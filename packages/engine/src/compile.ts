@@ -39,6 +39,8 @@ export interface CompiledEdge {
   index: number;
   to: number;
   weight: number;
+  /** Share of requests that make this call. */
+  probability: number;
   policy: CompiledPolicy;
 }
 
@@ -190,17 +192,17 @@ export function compile(model: Model): Compiled {
     const fromNode = model.nodes[e.from]!;
     if (from.route === ROUTE_QUEUE) {
       // Every edge out of a queue is a delivery to a consumer, whatever its mode.
-      from.out.push({ id, index, to, weight: e.weight, policy: NO_POLICY });
+      from.out.push({ id, index, to, weight: e.weight, probability: e.probability, policy: NO_POLICY });
       nodes[to]!.feeders.push(from.index);
       return;
     }
     if (e.mode === "async") {
-      from.asyncOut.push({ id, index, to, weight: e.weight, policy: NO_POLICY });
+      from.asyncOut.push({ id, index, to, weight: e.weight, probability: e.probability, policy: NO_POLICY });
       return;
     }
     const policy = e.policy ?? (fromNode.kind === "source" ? fromNode.policy : undefined);
     if (!policy) throw new CompileError("missingPolicy", `edges.${id}`);
-    from.out.push({ id, index, to, weight: e.weight, policy: policyOf(policy) });
+    from.out.push({ id, index, to, weight: e.weight, probability: e.probability, policy: policyOf(policy) });
   });
 
   for (const n of nodes) {

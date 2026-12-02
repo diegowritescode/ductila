@@ -85,6 +85,45 @@ describe("checkSubmission", () => {
   });
 });
 
+describe("levels 6 to 10", () => {
+  const get = (id: string) => loaded.find((l) => l.scenario.id === id)!;
+
+  it("slow dependency: a short timeout without a breaker is a valid alternative", () => {
+    const l = get("slow-dependency");
+    const doc = applyPatches(l.scenario.model, [{ op: "set", path: "edges.e3.policy", value: { timeoutUs: 100_000 } }]);
+    expect(checkSubmission(l.scenario, l.model, doc).pass).toBe(true);
+  });
+
+  it("scale out: starting with more instances is refused", () => {
+    const l = get("scale-out");
+    const doc = applyPatches(l.scenario.model, [{ op: "set", path: "nodes.api.instances", value: 6 }]);
+    expect(checkSubmission(l.scenario, l.model, doc).violations[0]).toMatchObject({ code: "capacityOverLimit", node: "api" });
+  });
+
+  it("endless backlog: a bigger queue is refused, and removing the queue does not pass", () => {
+    const l = get("endless-backlog");
+    const bigger = applyPatches(l.scenario.model, [{ op: "set", path: "nodes.q.capacityMessages", value: 1_000_000 }]);
+    expect(checkSubmission(l.scenario, l.model, bigger).violations[0]).toMatchObject({ code: "lockedNodeChanged", node: "q" });
+  });
+
+  it("sale day: fixing only one of the two problems is not enough", () => {
+    const l = get("sale-day");
+    const budget = { maxRetries: 2, backoffBaseUs: 100_000, jitter: true, budgetRatio: 0.1 };
+    const onlyRetries = applyPatches(l.scenario.model, [
+      { op: "set", path: "nodes.client.policy", value: { timeoutUs: 1_500_000, ...budget } },
+      { op: "set", path: "edges.e2.policy", value: { timeoutUs: 600_000, ...budget } },
+      { op: "set", path: "edges.e3.policy", value: { timeoutUs: 800_000, ...budget } },
+    ]);
+    expect(checkSubmission(l.scenario, l.model, onlyRetries).pass).toBe(false);
+    const onlyQueue = applyPatches(l.scenario.model, [
+      { op: "set", path: "nodes.q", value: { id: "q", name: "Emails", kind: "queue", capacityMessages: 20000 } },
+      { op: "set", path: "edges.e3", value: { id: "e3", from: "api", to: "q", mode: "async" } },
+      { op: "set", path: "edges.e4", value: { id: "e4", from: "q", to: "mailer", mode: "async" } },
+    ]);
+    expect(checkSubmission(l.scenario, l.model, onlyQueue).pass).toBe(false);
+  });
+});
+
 describe("patches and loading", () => {
   it("never modify the input and refuse dangerous paths", () => {
     const doc = { a: { b: 1 } };

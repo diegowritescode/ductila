@@ -13,7 +13,7 @@ export function Verdict({ result, error, t }: Pick<Props, "result" | "error" | "
       <strong>{result.pass ? t.passed : t.failed}</strong>
       <ul>
         {problems.map((p) => <li key={p}>{p}</li>)}
-        {result.evaluation?.checks.map((c) => <li key={c.code} className={c.pass ? "ok" : "bad"}>{c.code === "successRatio" ? t.check_successRatio(c.value, c.limit) : t.check_p99(c.value, c.limit)}</li>)}
+        {result.evaluation?.checks.map((c) => <li key={c.code + (c.node ?? "")} className={c.pass ? "ok" : "bad"}>{c.code === "successRatio" ? t.check_successRatio(c.value, c.limit) : c.code === "p99" ? t.check_p99(c.value, c.limit) : t.check_rejectedAt(c.node ?? "", c.value, c.limit)}</li>)}
         {result.robustness && <li className={result.robustness.passes >= result.robustness.required ? "ok" : "bad"}>{t.robustness(result.robustness.passes, result.robustness.total, result.robustness.required)}</li>}
       </ul>
     </div>

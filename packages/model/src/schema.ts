@@ -70,6 +70,8 @@ export const edge = z.object({
   policy: callPolicy.optional(),
   /** Share of traffic when a node has several outgoing edges of the same mode. */
   weight: z.number().positive().default(1),
+  /** Share of requests that make this call. Below 1, the caller makes it only for some requests. */
+  probability: z.number().gt(0).max(1).default(1),
 });
 
 export const group = z.object({ id, name: z.string().max(120), kind: z.enum(["zone", "region", "domain"]) });

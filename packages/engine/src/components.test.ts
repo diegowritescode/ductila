@@ -214,6 +214,38 @@ describe("rate limit", () => {
   });
 });
 
+describe("call probability", () => {
+  const model = (probability: number) => build(
+    { client: client(200), api: svc(200, 2), db: db(100, 5), pay: { kind: "external", service: { dist: "const", meanUs: 30 * MS } } },
+    [["client", "api"], ["api", "db", call()], ["api", "pay", { ...call(), probability }]],
+  );
+
+  it("makes the call for the configured share of requests only", () => {
+    const r = simulate(model(0.2), { seed: 1, endUs: 60 * SEC });
+    expect(r.failed).toBe(0);
+    expect(node(r, "pay").received / r.requests).toBeCloseTo(0.2, 1);
+    expect(node(r, "db").received).toBe(r.requests);
+    expect(r.latency.p50Us).toBe(7 * MS); // most requests skip payments
+    expect(r.latency.p99Us).toBe(37 * MS);
+  });
+
+  it("does not change which requests arrive or how the database serves them", () => {
+    const a = simulate(model(0.2), { seed: 4, endUs: 30 * SEC });
+    const b = simulate(model(0.6), { seed: 4, endUs: 30 * SEC });
+    expect(b.windows.map((w) => w.arrivals)).toEqual(a.windows.map((w) => w.arrivals));
+    expect(node(b, "pay").received).toBeGreaterThan(node(a, "pay").received * 2);
+  });
+
+  it("applies to async calls too", () => {
+    const m = build(
+      { client: client(100), api: svc(200, 2), q: { kind: "queue", capacityMessages: 100000 }, worker: { kind: "worker", instances: 1, concurrency: 50, queueLimit: 0, service: { dist: "const", meanUs: 10 * MS } } },
+      [["client", "api"], ["api", "q", { mode: "async", probability: 0.5 }], ["q", "worker"]],
+    );
+    const r = simulate(m, { seed: 1, endUs: 60 * SEC });
+    expect(node(r, "q").received / r.requests).toBeCloseTo(0.5, 1);
+  });
+});
+
 describe("compile", () => {
   it("rejects a load balancer without targets and a queue without consumers", () => {
     const lb = build({ client: client(1), lb: { kind: "loadBalancer", algorithm: "roundRobin" } }, [["client", "lb"]]);

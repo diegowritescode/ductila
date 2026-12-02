@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "id": "uneven-backends",
+  "version": 1,
+  "kind": "level",
+  "order": 8,
+  "concept": "load-balancing",
+  "text": {
+    "en": {
+      "title": "Half the traffic goes to the sick server",
+      "brief": "Two identical servers sit behind a load balancer that alternates between them. At second 10, one of them becomes ten times slower. The balancer keeps sending it half of the traffic.",
+      "goal": "From second 15 on, serve at least 97 % of requests. You cannot change the servers.",
+      "hints": [
+        "Alternating is fair only when both servers are equally fast.",
+        "Which server has fewer requests in progress right now?"
+      ],
+      "lesson": "Round robin assumes every backend is equally healthy. Sending each request to the backend with the fewest requests in progress shifts traffic away from a slow one automatically, with no health check involved."
+    },
+    "es": {
+      "title": "La mitad del tráfico va al servidor enfermo",
+      "brief": "Dos servidores idénticos están detrás de un balanceador que alterna entre ellos. En el segundo 10, uno se vuelve diez veces más lento. El balanceador le sigue mandando la mitad del tráfico.",
+      "goal": "Desde el segundo 15, atiende al menos el 97 % de las solicitudes. No puedes cambiar los servidores.",
+      "hints": [
+        "Alternar es justo solo cuando los dos servidores son igual de rápidos.",
+        "¿Qué servidor tiene menos solicitudes en curso ahora mismo?"
+      ],
+      "lesson": "Round robin supone que todos los servidores están igual de sanos. Mandar cada solicitud al que tiene menos solicitudes en curso aleja el tráfico del lento de forma automática, sin necesidad de un chequeo de salud."
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "uneven-backends",
+    "name": "Uneven backends",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Client",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 300
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "lb": {
+        "id": "lb",
+        "name": "Load balancer",
+        "kind": "loadBalancer",
+        "algorithm": "roundRobin"
+      },
+      "a": {
+        "id": "a",
+        "name": "Server A",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 20000,
+          "cv": 0.5
+        }
+      },
+      "b": {
+        "id": "b",
+        "name": "Server B",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 20000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "lb",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "lb",
+        "to": "a",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "lb",
+        "to": "b",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 50000000,
+    "faults": [
+      {
+        "node": "b",
+        "kind": "slow",
+        "atUs": 10000000,
+        "untilUs": 50000000,
+        "factor": 10
+      }
+    ]
+  },
+  "objective": {
+    "minSuccessRatio": 0.97,
+    "fromUs": 15000000,
+    "toUs": 50000000
+  },
+  "constraints": {
+    "locked": [
+      "a",
+      "b"
+    ],
+    "maxNodes": 4
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.lb.algorithm",
+      "value": "leastConnections"
+    }
+  ]
+}

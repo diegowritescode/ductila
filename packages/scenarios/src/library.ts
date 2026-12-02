@@ -4,6 +4,11 @@ import s02 from "../library/02-read-cache.json" with { type: "json" };
 import s03 from "../library/03-retry-storm.json" with { type: "json" };
 import s04 from "../library/04-async-queue.json" with { type: "json" };
 import s05 from "../library/05-load-shedding.json" with { type: "json" };
+import s06 from "../library/06-slow-dependency.json" with { type: "json" };
+import s07 from "../library/07-scale-out.json" with { type: "json" };
+import s08 from "../library/08-uneven-backends.json" with { type: "json" };
+import s09 from "../library/09-endless-backlog.json" with { type: "json" };
+import s10 from "../library/10-sale-day.json" with { type: "json" };
 
 /** Raw scenario documents, in track order. Load each with `loadScenario`. */
-export const LIBRARY: unknown[] = [s01, s02, s03, s04, s05];
+export const LIBRARY: unknown[] = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10];

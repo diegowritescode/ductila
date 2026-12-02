@@ -24,6 +24,15 @@ describe("objective", () => {
   });
 });
 
+describe("rejected-calls objective", () => {
+  it("fails when a node rejects more than its limit, and when the node is gone", () => {
+    const r = simulate(retryStormModel("naive"), { seed: 1, endUs: 70 * SEC });
+    expect(evaluate(r, { maxRejectedAt: { db: 0 } }).checks[0]).toMatchObject({ code: "rejectedAt", node: "db", pass: false });
+    expect(evaluate(r, { maxRejectedAt: { api: 1_000_000 } }).pass).toBe(true);
+    expect(evaluate(r, { maxRejectedAt: { ghost: 5 } }).pass).toBe(false);
+  });
+});
+
 describe("compare", () => {
   it("says the retry budget is better than immediate retries, on every seed", () => {
     const c = compare(retryStormModel("naive"), retryStormModel("budget"), { seeds, endUs: 70 * SEC, objective: recovers });

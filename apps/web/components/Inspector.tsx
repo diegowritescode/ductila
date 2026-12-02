@@ -70,6 +70,7 @@ export default function Inspector({ node, edge, edgeFromKind, locked, t, onNode,
           </label>
         )}
         {sync && !fromSource && !fromQueue && <PolicyFields prefix="edge" policy={edge.policy ?? { timeoutUs: 1000 * MS }} disabled={false} t={t} set={(p) => onEdge({ ...edge, policy: p })} />}
+        {!fromQueue && !fromSource && <Num id="edge-share" label={t.share} value={edge.probability ?? 1} step={0.05} min={0.01} max={1} onChange={(v) => onEdge({ ...edge, probability: Math.min(1, Math.max(0.01, v)) })} />}
         <button type="button" className="danger" onClick={onRemove}>{t.remove}</button>
       </div>
     );
@@ -91,6 +92,27 @@ export default function Inspector({ node, edge, edgeFromKind, locked, t, onNode,
         </>
       )}
       {svc && <Num id="node-svc" label={t.serviceMs} value={svc.meanUs / MS} step={0.5} min={0.001} disabled={locked} onChange={(v) => onNode({ ...n, service: { ...svc, meanUs: Math.max(1, us(v)) } })} />}
+      {n.kind === "loadBalancer" && (
+        <label className="field wide" htmlFor="node-algo"><span>{t.algorithm}</span>
+          <select id="node-algo" value={n.algorithm} disabled={locked} onChange={(e) => onNode({ ...n, algorithm: e.target.value })}>
+            <option value="roundRobin">{t.roundRobin}</option><option value="leastConnections">{t.leastConnections}</option><option value="random">{t.random}</option>
+          </select>
+        </label>
+      )}
+      {n.kind === "service" && (
+        <>
+          <label className="field check" htmlFor="node-as"><input id="node-as" type="checkbox" checked={!!n.autoscale} disabled={locked}
+            onChange={(e) => { const { autoscale: _drop, ...rest } = n; void _drop; onNode(e.target.checked ? { ...rest, autoscale: { min: n.instances, max: Math.max(n.instances, n.instances * 3), targetUtilization: 0.7, provisionUs: 5_000_000 } } : rest); }} /><span>{t.autoscale}</span></label>
+          {n.autoscale && (
+            <>
+              <Num id="node-asmin" label={t.asMin} value={n.autoscale.min} min={1} disabled={locked} onChange={(v) => onNode({ ...n, autoscale: { ...n.autoscale, min: Math.max(1, Math.round(v)) } })} />
+              <Num id="node-asmax" label={t.asMax} value={n.autoscale.max} min={1} disabled={locked} onChange={(v) => onNode({ ...n, autoscale: { ...n.autoscale, max: Math.max(1, Math.round(v)) } })} />
+              <Num id="node-astgt" label={t.asTarget} value={n.autoscale.targetUtilization} step={0.05} min={0.05} max={1} disabled={locked} onChange={(v) => onNode({ ...n, autoscale: { ...n.autoscale, targetUtilization: Math.min(1, Math.max(0.05, v)) } })} />
+              <Num id="node-asprov" label={t.asProvision} value={n.autoscale.provisionUs / 1_000_000} disabled={locked} onChange={(v) => onNode({ ...n, autoscale: { ...n.autoscale, provisionUs: Math.max(0, Math.round(v * 1_000_000)) } })} />
+            </>
+          )}
+        </>
+      )}
       {n.kind === "gateway" && <Num id="node-rl" label={t.rateLimit} value={n.rateLimitRps ?? 0} disabled={locked} onChange={(v) => { const { rateLimitRps: _drop, ...rest } = n; void _drop; onNode(v > 0 ? { ...rest, rateLimitRps: v } : rest); }} />}
       {n.kind === "cdn" && <Num id="node-hit" label={t.hitRatio} value={n.hitRatio} step={0.05} max={1} disabled={locked} onChange={(v) => onNode({ ...n, hitRatio: Math.min(1, Math.max(0, v)) })} />}
       {n.kind === "cache" && (

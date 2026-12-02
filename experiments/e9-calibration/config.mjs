@@ -47,3 +47,10 @@ export function backoffMs(policy, attemptNo) {
   if (policy.jitter) b *= Math.random();
   return b;
 }
+
+// Optional per-second counters for calibration: STATS=file writes them on SIGTERM or exit.
+import { writeFileSync as __w } from "node:fs";
+const __t0 = Date.now();
+const __stats = {};
+export function count(name) { const s = Math.floor((Date.now() - __t0) / 1000); (__stats[name] ??= [])[s] = ((__stats[name] ?? [])[s] ?? 0) + 1; }
+export function dumpStats(extra = {}) { if (process.env.STATS) __w(process.env.STATS, JSON.stringify({ ...__stats, ...extra })); }

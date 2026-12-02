@@ -2,7 +2,7 @@
 
 Motor de simulación de arquitectura de software: diseñas un sistema, lo ves como una estructura física y lo sometes a cargas y fallas para comprobar si resiste antes de construirlo.
 
-Estado actual: **planificación**. No hay código todavía, a propósito.
+Estado actual: **planificación cerrada (fases A a E aprobadas). En curso: H0 (experimentos) y el inicio de H1 (fundaciones).**
 
 ## Proceso
 
@@ -23,12 +23,17 @@ El trabajo avanza por fases. Cada fase termina con una revisión y aprobación d
 | [Guiones de entrevistas y encuesta (Ola 1)](docs/experiments/guiones-entrevistas.md) | Listo para usar | [Guiones de entrevistas Strukt](https://claude.ai/artifact/5oAte6uXxnegSmifnVowQ7) |
 | [E-11 · Auditoría de Breakscale](docs/experiments/E-11-auditoria-breakscale.md) | Hecha: DF-4 (motor propio) se mantiene; E-4 se inclina a TypeScript | — |
 | [Sesión de naming (DF-1)](docs/experiments/naming.md) | Lista corta para decidir | — |
+| [E-4 · Prototipos de motor: resultados](docs/experiments/E-4-resultados.md) | Hecho: TypeScript determinista confirmado en 12 combinaciones; ADR-005 corregido | — |
+| [E-9 · Calibración contra un sistema real: resultados](docs/experiments/E-9-resultados.md) | Hecho: el motor ordenó las cuatro políticas igual que el sistema real | — |
+| [E-3 · Vistas: prototipo y protocolo](docs/experiments/E-3-protocolo.md) | Prototipo listo; falta la prueba con usuarios | [Prototipo de vistas Strukt](https://claude.ai/artifact/67nrgADMytRYCTb3ktb4KC) |
 
 ## Estructura del repositorio
 
 ```
-docs/        Fuente de verdad en Markdown. Desde aquí se exporta a .docx, PDF u otros formatos.
-artifacts/   Versión visual de cada documento como página HTML, publicada como Claude Artifact.
+docs/         Fuente de verdad en Markdown: fases A a E, ADRs, investigación y experimentos.
+artifacts/    Versión visual de cada documento como página HTML, publicada como Claude Artifact.
+packages/     Código del producto: núcleo compartido (detmath, model; después engine, report, scenarios, player).
+experiments/  Prototipos desechables de los experimentos (E-3, E-4, E-9). No son código del producto.
 ```
 
 Convenciones:

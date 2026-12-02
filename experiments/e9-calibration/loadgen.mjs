@@ -1,7 +1,7 @@
 // Open-loop load generator: Poisson arrivals, client timeout, client retries with the same policy.
 import { request, Agent } from "node:http";
 import { writeFileSync } from "node:fs";
-import { CONFIG, Budget, backoffMs } from "./config.mjs";
+import { CONFIG, Budget, backoffMs, count, dumpStats } from "./config.mjs";
 const policyName = process.env.POLICY || "none";
 const policy = CONFIG.policies[policyName];
 const budget = new Budget(policy.budgetRatio);
@@ -16,9 +16,10 @@ let open = 0;
 function attempt(cb) {
   let settled = false;
   const finish = (ok) => { if (!settled) { settled = true; clearTimeout(timer); cb(ok); } };
-  const r = request({ host: "127.0.0.1", port: CONFIG.ports.api, path: "/", agent }, (res) => { res.resume(); res.on("end", () => finish(res.statusCode === 200)); });
-  r.on("error", () => finish(false));
-  const timer = setTimeout(() => { finish(false); r.destroy(); }, CONFIG.client.timeoutMs);
+  const r = request({ host: "127.0.0.1", port: CONFIG.ports.api, path: "/", agent }, (res) => { res.resume(); res.on("end", () => { count("http" + res.statusCode); finish(res.statusCode === 200); }); });
+  count("attempt");
+  r.on("error", (e) => { if (!settled) count("err_" + (e.code || "other")); finish(false); });
+  const timer = setTimeout(() => { if (!settled) count("timeout"); finish(false); /* socket kept: see README */ }, CONFIG.client.timeoutMs);
   r.end();
 }
 
@@ -49,7 +50,7 @@ function finishRun() {
   setTimeout(() => {
     latencies.sort((a, b) => a - b);
     const out = { policy: policyName, windows, p50Ms: latencies[Math.floor(latencies.length * 0.5)] ?? 0, p99Ms: latencies[Math.floor(latencies.length * 0.99)] ?? 0 };
-    writeFileSync(process.env.OUT, JSON.stringify(out));
+    writeFileSync(process.env.OUT, JSON.stringify(out)); dumpStats();
     process.exit(0);
   }, 2500); // let in-flight requests settle
 }

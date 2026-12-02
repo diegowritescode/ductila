@@ -1,0 +1,470 @@
+<title>MVP de Strukt</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: hoja de plano técnico, cierre de la serie A-E. Objetivo del MVP, puertas de una y dos vías, ADRs, alcance dentro/fuera, arquitectura de paquetes como plano, hitos H0-H7, criterios de salida y decisiones pendientes. */
+:root {
+  --paper: #F3F5F7;
+  --sheet: #FFFFFF;
+  --ink: #14202B;
+  --ink-2: #4B5967;
+  --ink-3: #6A7783;
+  --rule: #D3DAE1;
+  --grid: rgba(31, 95, 191, 0.055);
+  --accent: #1F5FBF;
+  --on-accent: #FFFFFF;
+  --q-bg: #EEF3FB;
+  --ok: #0E7F74;
+  --amber: #A4620A;
+  --no: #B42318;
+  --oneway: #B42318;
+  --twoway: #0E7F74;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0D1319; --sheet: #141C24; --ink: #E2E8EE; --ink-2: #A3B0BD; --ink-3: #85919D;
+    --rule: #27323D; --grid: rgba(110, 160, 240, 0.05); --accent: #6FA2F2; --on-accent: #0D1319;
+    --q-bg: #172231; --ok: #38BFAF; --amber: #E2A548; --no: #F97066; --oneway: #F97066; --twoway: #38BFAF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0D1319; --sheet: #141C24; --ink: #E2E8EE; --ink-2: #A3B0BD; --ink-3: #85919D;
+  --rule: #27323D; --grid: rgba(110, 160, 240, 0.05); --accent: #6FA2F2; --on-accent: #0D1319;
+  --q-bg: #172231; --ok: #38BFAF; --amber: #E2A548; --no: #F97066; --oneway: #F97066; --twoway: #38BFAF;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--f-mono); font-size: 0.88em; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; }
+h1 { font-weight: 700; font-size: clamp(42px, 7vw, 64px); line-height: 1; letter-spacing: -0.01em; }
+h2 { font-weight: 600; font-size: 30px; line-height: 1.1; }
+h3 { font-weight: 600; font-size: 22px; line-height: 1.15; }
+.intro { color: var(--ink-2); max-width: 65ch; }
+.mono { font-family: var(--f-mono); font-size: 0.9em; }
+
+.sheet-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: end; border-bottom: 2px solid var(--ink); padding-bottom: 24px; }
+.title-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lede { color: var(--ink-2); font-size: 18px; max-width: 50ch; }
+.cajetin { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; border: 1.5px solid var(--ink); background: var(--sheet); font-size: 13px; min-width: 0; }
+.cajetin > div { display: contents; }
+.cajetin dt, .cajetin dd { padding: 6px 12px; border-bottom: 1px solid var(--rule); margin: 0; }
+.cajetin dt { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); border-right: 1px solid var(--rule); }
+.cajetin > div:last-child > * { border-bottom: 0; }
+.cajetin dd { overflow-wrap: anywhere; }
+.pill { display: inline-block; padding: 1px 8px; border: 1px solid var(--amber); color: var(--amber); font-weight: 500; font-size: 12px; }
+.pill.ok { border-color: var(--ok); color: var(--ok); }
+.phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--rule); background: var(--sheet); }
+.phases li { padding: 12px 14px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px; }
+.phases li:last-child { border-right: 0; }
+.phases .k { font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); }
+.phases .n { font-weight: 600; font-size: 14px; line-height: 1.3; }
+.phases li.done .k { color: var(--ok); }
+.phases li.current { background: var(--accent); color: var(--on-accent); }
+.phases li.current .k { color: var(--on-accent); opacity: 0.85; }
+
+/* Objetivo */
+.goal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); border: 1.5px solid var(--ink); background: var(--sheet); }
+.goal > div { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.goal > div + div { border-left: 1px solid var(--rule); }
+.goal .k { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.goal .promise { font-family: var(--f-display); font-weight: 500; font-size: 22px; line-height: 1.25; }
+.goal ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--ink-2); }
+
+/* Puertas */
+.doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.door { background: var(--sheet); border: 1px solid var(--rule); border-left: 5px solid var(--dc); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.door .k { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dc); }
+.door strong { font-family: var(--f-display); font-weight: 600; font-size: 20px; }
+.door p { font-size: 14.5px; color: var(--ink-2); }
+.rule-line { font-family: var(--f-display); font-weight: 600; font-size: 21px; border: 2px solid var(--ink); background: var(--sheet); padding: 10px 16px; align-self: flex-start; max-width: 100%; }
+
+/* Tablas */
+.scroll-x { overflow-x: auto; border: 1px solid var(--rule); background: var(--sheet); }
+table.grid { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.grid th, table.grid td { border-bottom: 1px solid var(--rule); padding: 8px 12px; text-align: left; vertical-align: top; }
+table.grid thead th { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; white-space: nowrap; }
+table.grid tbody tr:last-child td, table.grid tbody tr:last-child th { border-bottom: 0; }
+.st { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.04em; padding: 1px 7px; border: 1px solid var(--sc); color: var(--sc); white-space: nowrap; }
+.st.prop { --sc: var(--accent); }
+.st.exp { --sc: var(--amber); border-style: dashed; }
+.st.dec { --sc: var(--no); }
+.adr-code { font-family: var(--f-mono); font-weight: 500; color: var(--oneway); white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-family: var(--f-mono); font-size: 11px; padding: 0 6px; border: 1px solid var(--rule); color: var(--ink-2); white-space: nowrap; }
+
+/* Alcance */
+.scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sc { background: var(--sheet); border: 1px solid var(--rule); border-top: 3px solid var(--ok); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sc .head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.sc strong { font-family: var(--f-display); font-weight: 600; font-size: 19px; }
+.sc p { font-size: 14px; color: var(--ink-2); }
+.tiers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1.5px solid var(--ink); background: var(--sheet); }
+.tiers > div { padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+.tiers > div + div { border-left: 1px solid var(--rule); }
+.tiers .k { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.tiers strong { font-family: var(--f-display); font-weight: 600; font-size: 19px; }
+.tiers ul { margin: 0; padding-left: 18px; font-size: 14.5px; color: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
+
+/* Arquitectura como plano */
+.arch { border: 1.5px solid var(--ink); background: var(--sheet); display: flex; flex-direction: column; }
+.arch .band { display: grid; grid-template-columns: 150px minmax(0, 1fr); border-top: 1px solid var(--rule); }
+.arch .band:first-child { border-top: 0; }
+.arch .bl { padding: 12px 14px; border-right: 1px solid var(--rule); font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); display: flex; flex-direction: column; gap: 2px; }
+.arch .bl strong { font-family: var(--f-display); font-size: 18px; color: var(--ink); font-weight: 600; }
+.arch .boxes { padding: 12px 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.box { border: 1.5px solid var(--bc); padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.box code { font-weight: 500; color: var(--bc); font-size: 13px; overflow-wrap: anywhere; }
+.box span { font-size: 13px; color: var(--ink-2); }
+.box.core { --bc: var(--oneway); }
+.box.app { --bc: var(--accent); }
+.box.tool { --bc: var(--ok); }
+.deps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); max-width: 78ch; }
+.deps strong { color: var(--ink); }
+
+/* Hitos */
+.hitos { display: flex; flex-direction: column; gap: 0; border: 1.5px solid var(--ink); background: var(--sheet); }
+.hito { display: grid; grid-template-columns: 70px minmax(0, 1.3fr) minmax(0, 1fr) 110px; border-top: 1px solid var(--rule); }
+.hito:first-child { border-top: 0; }
+.hito > * { padding: 12px 14px; min-width: 0; }
+.hito .code { font-family: var(--f-display); font-weight: 700; font-size: 26px; color: var(--accent); border-right: 1px solid var(--rule); line-height: 1; }
+.hito.h0 .code { color: var(--amber); }
+.hito .what strong { display: block; font-family: var(--f-display); font-weight: 600; font-size: 19px; margin-bottom: 4px; }
+.hito .what p { font-size: 14px; color: var(--ink-2); }
+.hito .gate { font-size: 14px; border-left: 1px dashed var(--rule); }
+.hito .gate .lab, .hito .est .lab { display: block; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
+.hito .est { font-family: var(--f-mono); font-size: 13px; border-left: 1px dashed var(--rule); font-variant-numeric: tabular-nums; }
+.total { font-size: 15px; color: var(--ink-2); }
+
+.risks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.risk { border-top: 2px solid var(--ink); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.risk strong { font-weight: 600; }
+.risk p { font-size: 14px; color: var(--ink-2); }
+.dfs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.df { background: var(--sheet); border: 1.5px solid var(--ink); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.df .code { font-family: var(--f-mono); font-size: 12px; color: var(--no); }
+.df strong { font-family: var(--f-display); font-weight: 600; font-size: 19px; }
+.df p { font-size: 14px; color: var(--ink-2); }
+.df .rec { font-size: 14px; color: var(--ink); border-left: 2px solid var(--ok); padding-left: 8px; }
+.next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.next > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.next ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+footer { border-top: 2px solid var(--ink); padding-top: 12px; font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 20px; }
+
+@media (max-width: 860px) {
+  .arch .boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hito { grid-template-columns: 56px minmax(0, 1fr); }
+  .hito .code { grid-row: span 3; }
+  .hito .gate, .hito .est { border-left: 0; border-top: 1px dashed var(--rule); }
+  .dfs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .sheet-head, .goal, .doors, .scope, .tiers, .risks, .next { grid-template-columns: minmax(0, 1fr); }
+  .goal > div + div, .tiers > div + div { border-left: 0; border-top: 1px solid var(--rule); }
+  .arch .band { grid-template-columns: minmax(0, 1fr); }
+  .arch .bl { border-right: 0; border-bottom: 1px solid var(--rule); }
+}
+@media (max-width: 640px) {
+  .phases { grid-template-columns: minmax(0, 1fr); }
+  .phases li { border-right: 0; border-bottom: 1px solid var(--rule); flex-direction: row; gap: 10px; align-items: baseline; }
+  .phases li:last-child { border-bottom: 0; }
+  .arch .boxes { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+
+<div class="wrap">
+  <header class="sheet-head">
+    <div class="title-col">
+      <p class="eyebrow">Strukt · Documento de planificación</p>
+      <h1>MVP sin stoppers</h1>
+      <p class="lede">El MVP para el primer comprador, diseñado al revés desde el producto completo, para seguir construyendo sin rehacer nada.</p>
+    </div>
+    <dl class="cajetin">
+      <div><dt>Fase</dt><dd>E de E</dd></div>
+      <div><dt>Revisión</dt><dd>0</dd></div>
+      <div><dt>Fecha</dt><dd>2026-12-02</dd></div>
+      <div><dt>Estado</dt><dd><span class="pill ok">Aprobado</span></dd></div>
+      <div><dt>Fuente</dt><dd class="mono">docs/05-mvp.md · docs/adr/</dd></div>
+    </dl>
+  </header>
+
+  <section aria-label="Fases del proceso">
+    <ol class="phases">
+      <li class="done"><span class="k">Fase A · aprobada</span><span class="n">Producto completo</span></li>
+      <li class="done"><span class="k">Fase B · aprobada</span><span class="n">Pros y contras</span></li>
+      <li class="done"><span class="k">Fase C · aprobada</span><span class="n">Soluciones</span></li>
+      <li class="done"><span class="k">Fase D · aprobada</span><span class="n">Modelo de negocio</span></li>
+      <li class="current"><span class="k">Fase E</span><span class="n">MVP sin stoppers</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Qué es el MVP</h2>
+    <div class="goal">
+      <div>
+        <span class="k">Para quién</span>
+        <p>El ingeniero de nivel medio o senior que quiere entender cómo se rompe una arquitectura y practicar diseño de sistemas, en inglés o en español.</p>
+        <span class="k">Promesa</span>
+        <p class="promise">Diseña o repara una arquitectura, sométela a carga y fallas, y compara alternativas bajo supuestos explícitos.</p>
+      </div>
+      <div>
+        <span class="k">Qué tiene que lograr</span>
+        <ol>
+          <li><strong>Validar</strong> los supuestos que deciden el orden del negocio: se paga por comparar, por qué no despegaron los simuladores, demanda en español y que el motor ordena como la realidad.</li>
+          <li><strong>Construir los activos compartidos</strong> de todas las líneas: motor, formatos, biblioteca de escenarios, reproductor embebible y Strukt Lab.</li>
+          <li><strong>Dejar abiertas las puertas</strong> de Teams, Edu, licencias, API y Enterprise, sin construirlas.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>El principio "sin stoppers"</h2>
+    <div class="doors">
+      <div class="door" style="--dc:var(--oneway)"><span class="k">Puerta de una vía</span><strong>Sin vuelta atrás</strong><p>Si se equivoca, corregirla obliga a reescribir el núcleo, invalidar datos guardados o romper a clientes. Se decide con cuidado, se documenta como ADR y se protege con pruebas.</p></div>
+      <div class="door" style="--dc:var(--twoway)"><span class="k">Puerta de dos vías</span><strong>Reversible</strong><p>Se puede cambiar después con costo acotado. Se elige un valor por defecto razonable y se avanza sin debatir.</p></div>
+    </div>
+    <p class="rule-line">El MVP puede tener poco alcance, pero ninguna decisión de una vía mal tomada.</p>
+  </section>
+
+  <section>
+    <h2>18 decisiones sin vuelta atrás</h2>
+    <p class="intro">Cada una tiene su ADR en <code>docs/adr/</code>, con contexto, alternativas, consecuencias y cómo se verifica.</p>
+    <div class="scroll-x"><table class="grid" id="adrs"></table></div>
+    <h3>Decisiones reversibles: valores por defecto</h3>
+    <div class="scroll-x"><table class="grid" id="rev"></table></div>
+  </section>
+
+  <section>
+    <h2>Alcance</h2>
+    <p class="intro">Lo que entra en el MVP. Esta lista y la de "fuera" son el contrato: cualquier adición pasa por un ADR o espera al lanzamiento.</p>
+    <div class="scope" id="scope"></div>
+    <div class="tiers">
+      <div><span class="k">Gratis</span><strong>Para adoptar y compartir</strong><ul><li>Sandbox</li><li>Comparaciones: son la métrica norte y no se cobran</li><li>Niveles 1 a 5 y un incidente</li><li>Replays públicos</li></ul></div>
+      <div><span class="k">Pase o plan anual</span><strong>Para aprender en serio</strong><ul><li>Los 16 escenarios</li><li>Retos de entrevista</li><li>Replays privados</li><li>Sensibilidad avanzada</li></ul></div>
+    </div>
+    <h3>Fuera, con la puerta abierta</h3>
+    <div class="scroll-x"><table class="grid" id="out"></table></div>
+  </section>
+
+  <section>
+    <h2>Arquitectura</h2>
+    <div class="arch">
+      <div class="band"><div class="bl"><strong>packages/</strong>núcleo compartido</div>
+        <div class="boxes">
+          <div class="box core"><code>@strukt/model</code><span>Esquemas Zod, JSON Schema publicable, migraciones</span></div>
+          <div class="box core"><code>@strukt/detmath</code><span>Funciones matemáticas deterministas y generador aleatorio</span></div>
+          <div class="box core"><code>@strukt/engine</code><span>Motor de eventos discretos, sin DOM</span></div>
+          <div class="box core"><code>@strukt/report</code><span>Análisis estático y comparativo</span></div>
+          <div class="box core"><code>@strukt/scenarios</code><span>Contenido bilingüe y pruebas de solución</span></div>
+          <div class="box core"><code>@strukt/player</code><span>Reproductor embebible (web component)</span></div>
+        </div>
+      </div>
+      <div class="band"><div class="bl"><strong>apps/</strong>aplicación</div>
+        <div class="boxes">
+          <div class="box app"><code>web</code><span>Next.js: editor, vistas, cuentas, cobro y páginas públicas</span></div>
+        </div>
+      </div>
+      <div class="band"><div class="bl"><strong>tools/</strong>verificación</div>
+        <div class="boxes">
+          <div class="box tool"><code>golden</code><span>Pruebas doradas en Chromium, Firefox, WebKit y Node</span></div>
+          <div class="box tool"><code>lab</code><span>Strukt Lab: k6, contenedores y comparación</span></div>
+        </div>
+      </div>
+    </div>
+    <ul class="deps">
+      <li><strong>El motor no importa nada del navegador ni de React.</strong> Corre igual en un Web Worker, en Node y en las pruebas.</li>
+      <li><strong><code>detmath</code> es el único lugar con funciones matemáticas.</strong> Una regla de lint prohíbe <code>Math.exp</code>, <code>log</code>, <code>pow</code>, <code>sin</code>, <code>cos</code>, <code>random</code> y <code>**</code> en el núcleo.</li>
+      <li><strong>La animación nunca decide nada:</strong> interpola sobre eventos que el motor ya calculó.</li>
+      <li><strong>La puntuación oficial la calcula el servidor</strong> con la versión del motor guardada en el replay.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Plan de construcción</h2>
+    <p class="intro">Estimaciones de baja confianza para una persona con asistente de IA. El tiempo no es la restricción; el orden sí.</p>
+    <div class="hitos" id="hitos"></div>
+    <p class="total">Total estimado: entre 6 y 8 meses hasta el lanzamiento público. Las olas 1 y 2 de experimentos corren en paralelo desde ya.</p>
+  </section>
+
+  <section>
+    <h2>Criterios de salida</h2>
+    <p class="intro">Los umbrales de negocio son hipótesis iniciales; se ajustan con los datos de las olas 1 y 2.</p>
+    <div class="scroll-x"><table class="grid" id="exit"></table></div>
+  </section>
+
+  <section>
+    <h2>Riesgos del MVP</h2>
+    <div class="risks">
+      <div class="risk"><strong>El motor tarda en ser creíble</strong><p>H2 no termina hasta que los 5 experimentos canónicos coincidan con la teoría. Mejor menos componentes y bien hechos.</p></div>
+      <div class="risk"><strong>El contenido bilingüe consume demasiado</strong><p>Textos por clave, prueba de solución automática, primer borrador en un idioma y revisión del segundo con IA y lectura humana.</p></div>
+      <div class="risk"><strong>El isométrico no aporta</strong><p>La vista 2D ya es de igual rango; la regla RD-4 baja la prioridad del 3D.</p></div>
+      <div class="risk"><strong>Nadie paga</strong><p>RD-3: Academy queda gratis y el ingreso se busca en licencias y universidades, con los mismos activos.</p></div>
+      <div class="risk"><strong>El alcance crece</strong><p>Las listas de "dentro" y "fuera" son el contrato. Toda adición pasa por un ADR o espera.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Decisiones pendientes</h2>
+    <div class="dfs">
+      <div class="df"><span class="code">DF-1</span><strong>Nombre público</strong><p>Riostra, Tensegra o Stresia.</p><p class="rec">Recomendación: probar los tres en la encuesta E-8 antes de elegir.</p></div>
+      <div class="df"><span class="code">DF-8 · ADR-018</span><strong>Licencia del motor</strong><p>(a) Motor propietario, formatos y Strukt Lab abiertos. (b) Source-available, como tldraw. (c) MIT.</p><p class="rec">Recomendación: (a) ahora. Abrir después es posible; cerrar lo que ya se abrió, no. Revisar (b) en la Etapa 2.</p></div>
+      <div class="df"><span class="code">ADR-013</span><strong>Proveedor de cobro</strong><p>Paddle o Polar.</p><p class="rec">Recomendación: decidir después de hablar con un contador colombiano.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Qué sigue</h2>
+    <div class="next">
+      <div>
+        <h3>Para revisar ahora</h3>
+        <ol>
+          <li>Alcance, ADRs, plan y criterios de salida.</li>
+          <li>DF-1 (nombre) y DF-8 (licencia del motor).</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Después de aprobar</h3>
+        <p class="intro">Termina la planificación. El siguiente paso es H0: los experimentos con prototipos desechables que confirman los ADR-002, ADR-005 y ADR-014.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Strukt · Fase E · Revisión 0</span>
+    <span>Fuente: docs/05-mvp.md · docs/adr/</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  var ST = { prop: ['Propuesto', 'prop'], exp: ['Lo confirma un experimento', 'exp'], dec: ['Decide el fundador', 'dec'] };
+
+  var ADRS = [
+    ['001','Monorepo con TypeScript en todo el stack','prop','',['Todas']],
+    ['002','Motor en TypeScript puro, sin DOM, con funciones matemáticas propias','exp','E-4',['L5','L6','M9','P3']],
+    ['003','Tiempo simulado en microsegundos enteros','prop','',['Replays','Puntuaciones']],
+    ['004','Generador aleatorio por contador, con subflujos por propósito y entidad','prop','',['Comparar A/B','Sensibilidad']],
+    ['005','Eventos discretos con peticiones representativas; modo agregado para escala','exp','E-4',['Escenarios grandes','L7']],
+    ['006','Formato de modelo abierto: mapas por ID estable, versión de esquema y migraciones','prop','',['L3','Importación','L5']],
+    ['007','Formato de escenarios abierto, versionado y bilingüe','prop','',['L2','L4','L5','P8']],
+    ['008','Sobre de replay versionado; versiones del motor conservadas; servidor como autoridad','prop','',['Replays','L4','P3','L5']],
+    ['009','Motor en un Web Worker de un hilo, sin memoria compartida','prop','',['Embed universal']],
+    ['010','Pruebas doradas en Chromium, Firefox, WebKit y Node, en x86-64 y arm64','prop','',['Determinismo']],
+    ['011','Organizaciones desde el día 1','prop','',['L3','L4','L7']],
+    ['012','Inglés y español desde el día 1','prop','',['Todas']],
+    ['013','Cobro con merchant of record que paga a Colombia','dec','Contador',['Líneas pagas']],
+    ['014','Vista isométrica y 2D animada de igual rango; efectos procedimentales, sin motor de física','exp','E-3',['Experiencia','Replays']],
+    ['015','Ninguna cifra sin sus supuestos; alcance del motor publicado','prop','',['Credibilidad']],
+    ['016','Telemetría centrada en comparaciones, con privacidad desde el diseño','prop','',['Métrica norte','Cumplimiento']],
+    ['017','Reproductor embebible con licenciamiento técnico','prop','',['L5']],
+    ['018','Formatos y datos de Strukt Lab abiertos; motor propietario','dec','DF-8',['L5','Defensa']]
+  ];
+  document.getElementById('adrs').innerHTML = '<thead><tr><th scope="col">ADR</th><th scope="col">Decisión</th><th scope="col">Estado</th><th scope="col">Protege a</th></tr></thead><tbody>' +
+    ADRS.map(function (a) {
+      var st = ST[a[2]];
+      return '<tr><td class="adr-code">ADR-' + a[0] + '</td><td>' + esc(a[1]) + '</td><td><span class="st ' + st[1] + '">' + (a[3] ? esc(a[3]) : st[0]) + '</span></td><td><div class="chips">' + a[4].map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</div></td></tr>';
+    }).join('') + '</tbody>';
+
+  var REV = [
+    ['Framework web','Next.js (App Router)','Renderizado en servidor para páginas públicas, rutas por idioma y API en el mismo proyecto.'],
+    ['Base de datos','Postgres administrado (Neon o Supabase)','Estándar, con aislamiento por organización.'],
+    ['Acceso a datos','Drizzle ORM','Tipado y migraciones en SQL legible.'],
+    ['Autenticación','Better Auth con plugin de organizaciones','Sin costo por usuario; alternativa: Clerk.'],
+    ['Editor 2D','React Flow (MIT)','Maduro y conocido.'],
+    ['Layout','ELK en un worker, diferido','Soporta agrupaciones por zona.'],
+    ['3D','three.js + React Three Fiber, cámara ortográfica, WebGL 2','Vuelve solo a WebGL 2 sin WebGPU.'],
+    ['Estado de interfaz','Zustand','Simple, fuera del árbol de React.'],
+    ['Esquemas','Zod → JSON Schema','Un solo origen para tipos y especificación abierta.'],
+    ['Estilos','Tailwind CSS','Rápido para una persona.'],
+    ['Hosting','Vercel + almacenamiento de objetos','Cero operación al inicio.'],
+    ['Errores y analítica','Sentry y PostHog (con consentimiento)','Estándar.'],
+    ['Correo','Resend o similar','Reemplazable.']
+  ];
+  document.getElementById('rev').innerHTML = '<thead><tr><th scope="col">Tema</th><th scope="col">Por defecto</th><th scope="col">Por qué basta por ahora</th></tr></thead><tbody>' +
+    REV.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody>';
+
+  var SCOPE = [
+    ['Motor','M2, M3','Eventos discretos determinista. 10 componentes: fuente de tráfico, CDN, balanceador, API gateway, servicio, worker, base de datos con réplicas, cache con tasa de acierto dinámica, cola, dependencia externa. Timeouts, reintentos con backoff, jitter y presupuesto, circuit breaker, bulkhead, rate limiting, autoescalado con retraso, pools, pausas de GC, contención (USL). Fallas: caída, lentitud, partición, pérdida de zona, mensajes envenenados.'],
+    ['Comparar','M2, M5','A/B con números aleatorios comunes y sensibilidad básica: "A resiste en 9 de 10".'],
+    ['Reporte','M5','Hallazgos estáticos, resultado dinámico explicado y comparación. Cada hallazgo muestra su regla.'],
+    ['Escenarios','M4, P1, P2, T9','16 escenarios bilingües: 10 niveles de fundamentos de resiliencia, 3 incidentes reales simplificados, 3 retos de entrevista, más el Sandbox con 4 plantillas. Prueba de solución automática.'],
+    ['Editor','M6, M10 parcial','Lienzo 2D con plantillas, propiedades, validación en vivo y atajos. Importar y exportar JSON.'],
+    ['Vistas','M7, M8','2D animada e isométrica de igual rango, recuperable frente a metaestable, modo limpio, métricas con supuestos.'],
+    ['Replays','M9','Sobre versionado, link y página pública indexable, reproductor embebible.'],
+    ['Cuentas','T1, T3','Correo o GitHub. Organización personal; organizaciones de equipo solo en el modelo de datos.'],
+    ['Cobro','T2','Pase de 3 meses y plan anual, con precio por paridad en Latinoamérica.'],
+    ['Telemetría','T4','Comparaciones ejecutadas, escenarios completados, replays compartidos y conversión, con consentimiento.'],
+    ['Credibilidad','T8','Strukt Lab v1 con 2 experimentos publicados y documento público de alcance.'],
+    ['Idiomas','T6','Inglés y español en todo, desde el primer commit.']
+  ];
+  document.getElementById('scope').innerHTML = SCOPE.map(function (s) {
+    return '<div class="sc"><div class="head"><strong>' + esc(s[0]) + '</strong><span class="chip">' + esc(s[1]) + '</span></div><p>' + esc(s[2]) + '</p></div>';
+  }).join('');
+
+  var OUT = [
+    ['Colaboración en tiempo real y espacios de equipo','L3 Teams','Modelo con mapas por ID y versión de esquema (ADR-006); organizaciones (ADR-011).'],
+    ['Panel docente y LTI','L4 Edu','Organizaciones (ADR-011), escenarios asignables (ADR-007), puntuación en servidor (ADR-008).'],
+    ['API pública y servidor MCP','L6 API','Motor sin interfaz que corre igual en Node (ADR-002, ADR-009).'],
+    ['Licencias formales','L5','Reproductor licenciable (ADR-017) y formatos abiertos (ADR-006, ADR-007).'],
+    ['Strukt as code e importación de IaC','M10','El DSL será otra vista del mismo JSON (ADR-006).'],
+    ['Asistente de IA','M11','La IA generará el mismo JSON validado por Zod.'],
+    ['Gemelo digital, SSO, cumplimiento','L7','Datos ya aislados por organización.'],
+    ['Assess','P3','Puntuación en servidor y escenarios versionados (ADR-008).'],
+    ['Edición en móvil','—','Los replays se ven en móvil; editar queda para escritorio.']
+  ];
+  document.getElementById('out').innerHTML = '<thead><tr><th scope="col">Fuera del MVP</th><th scope="col">Línea</th><th scope="col">Qué deja listo el MVP</th></tr></thead><tbody>' +
+    OUT.map(function (o) { return '<tr><th scope="row">' + esc(o[0]) + '</th><td class="mono">' + esc(o[1]) + '</td><td>' + esc(o[2]) + '</td></tr>'; }).join('') + '</tbody>';
+
+  var HITOS = [
+    ['H0','Experimentos','E-4 (dos prototipos de motor), E-9 (calibración con tormenta de reintentos), E-3 (isométrico frente a 2D), E-10 (tiempo de modelado). Desechables, en experiments/.','ADR-002, ADR-005 y ADR-014 confirmados o corregidos con datos.','2-4 sem'],
+    ['H1','Fundaciones','Monorepo, esquemas, detmath portado desde fdlibm o V8, generador por contador, núcleo de eventos con 4 componentes, pruebas doradas en CI.','Mismo hash en los 4 motores de JavaScript y las 2 arquitecturas.','3-4 sem'],
+    ['H2','Motor v1','10 componentes, comportamientos y fallas, comparación con números aleatorios comunes, sensibilidad, reporte.','Los 5 experimentos canónicos corren y el orden coincide con la teoría.','4-6 sem'],
+    ['H3','Experiencia 2D','Editor, vista 2D animada, métricas con supuestos, 16 escenarios bilingües con prueba de solución.','Primera comparación en menos de 5 minutos (prueba con 5 personas).','4-5 sem'],
+    ['H4','Isométrico y replays','Vista isométrica, recuperable frente a metaestable, modo limpio, sobre de replay, página pública, reproductor embebible.','Un replay se reproduce idéntico tras cambiar la versión del motor.','3-4 sem'],
+    ['H5','Plataforma','Cuentas y organizaciones, persistencia, cobro, telemetría con consentimiento, páginas indexables.','Compra de prueba de punta a punta en COP y USD.','3-4 sem'],
+    ['H6','Credibilidad y beta','Strukt Lab v1 publicado, documento de alcance, beta cerrada con lista de espera y entrevistados.','Criterios de salida medidos.','3-4 sem'],
+    ['H7','Lanzamiento','Nombre definitivo, incidentes reconstruidos como contenido, comunidad en español.','—','—']
+  ];
+  document.getElementById('hitos').innerHTML = HITOS.map(function (h) {
+    return '<div class="hito ' + h[0].toLowerCase() + '"><span class="code">' + h[0] + '</span><div class="what"><strong>' + esc(h[1]) + '</strong><p>' + esc(h[2]) + '</p></div>' +
+      '<div class="gate"><span class="lab">Para pasar</span>' + esc(h[3]) + '</div><div class="est"><span class="lab">Estimación</span>' + esc(h[4]) + '</div></div>';
+  }).join('');
+
+  var EXIT = [
+    ['Técnico','Determinismo','100 % de escenarios con el mismo hash en Chromium, Firefox, WebKit y Node, en x86-64 y arm64.'],
+    ['Técnico','Replays','Todo replay se reproduce idéntico tras una actualización del motor.'],
+    ['Técnico','Rendimiento','Objetivo fijado por E-4 y cumplido en una laptop de gama media.'],
+    ['Credibilidad','Strukt Lab','2 experimentos publicados con datos, código y acierto en el orden.'],
+    ['Producto','Primer valor','Primera comparación en menos de 5 minutos.'],
+    ['Producto','Contenido','16 escenarios bilingües, todos con prueba de solución.'],
+    ['Negocio','Uso','Al menos 30 % de los registrados ejecuta una comparación.'],
+    ['Negocio','Pago','Al menos 3 % de los activos compra pase o plan anual (referencia: 3-5 %).'],
+    ['Negocio','B2B temprano','Al menos un piloto de licencia o universitario en curso.'],
+    ['Validación','Supuestos','S-01, S-04, S-05 y S-06 respondidos; reglas RD-1 a RD-6 aplicadas.']
+  ];
+  document.getElementById('exit').innerHTML = '<thead><tr><th scope="col">Tipo</th><th scope="col">Criterio</th><th scope="col">Umbral</th></tr></thead><tbody>' +
+    EXIT.map(function (e) { return '<tr><td class="mono">' + esc(e[0]) + '</td><th scope="row">' + esc(e[1]) + '</th><td>' + esc(e[2]) + '</td></tr>'; }).join('') + '</tbody>';
+})();
+</script>

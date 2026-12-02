@@ -1,0 +1,629 @@
+<title>Mapa del producto Strukt</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: hoja de plano técnico. Cajetín arriba, corte estructural por capas (cimentación bajo el nivel del terreno), fichas de módulo y matriz de dependencias. */
+:root {
+  --paper: #F3F5F7;
+  --sheet: #FFFFFF;
+  --ink: #14202B;
+  --ink-2: #4B5967;
+  --ink-3: #6A7783;
+  --rule: #D3DAE1;
+  --grid: rgba(31, 95, 191, 0.055);
+  --accent: #1F5FBF;
+  --on-accent: #FFFFFF;
+  --q-bg: #EEF3FB;
+  --hatch: rgba(90, 100, 114, 0.2);
+  --core: #1F5FBF;
+  --exp: #0E7F74;
+  --prod: #A4620A;
+  --plat: #5A6472;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0D1319; --sheet: #141C24; --ink: #E2E8EE; --ink-2: #A3B0BD; --ink-3: #85919D;
+    --rule: #27323D; --grid: rgba(110, 160, 240, 0.05); --accent: #6FA2F2; --on-accent: #0D1319;
+    --q-bg: #172231; --hatch: rgba(147, 160, 174, 0.18);
+    --core: #6FA2F2; --exp: #38BFAF; --prod: #E2A548; --plat: #93A0AE;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0D1319; --sheet: #141C24; --ink: #E2E8EE; --ink-2: #A3B0BD; --ink-3: #85919D;
+  --rule: #27323D; --grid: rgba(110, 160, 240, 0.05); --accent: #6FA2F2; --on-accent: #0D1319;
+  --q-bg: #172231; --hatch: rgba(147, 160, 174, 0.18);
+  --core: #6FA2F2; --exp: #38BFAF; --prod: #E2A548; --plat: #93A0AE;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.eyebrow {
+  font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+h1, h2, h3, h4 { font-family: var(--f-display); margin: 0; text-wrap: balance; }
+h1 { font-weight: 700; font-size: clamp(42px, 7vw, 64px); line-height: 1; letter-spacing: -0.01em; }
+h2 { font-weight: 600; font-size: 30px; line-height: 1.1; }
+h3 { font-weight: 600; font-size: 24px; line-height: 1.15; }
+h4 { font-weight: 600; font-size: 22px; line-height: 1.15; }
+.intro { color: var(--ink-2); max-width: 65ch; }
+.mono { font-family: var(--f-mono); font-size: 0.9em; }
+
+/* Cabecera y cajetín */
+.sheet-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: end;
+  border-bottom: 2px solid var(--ink); padding-bottom: 24px;
+}
+.title-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lede { color: var(--ink-2); font-size: 18px; max-width: 48ch; }
+.cajetin {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0;
+  border: 1.5px solid var(--ink); background: var(--sheet); font-size: 13px; min-width: 0;
+}
+.cajetin > div { display: contents; }
+.cajetin dt, .cajetin dd { padding: 6px 12px; border-bottom: 1px solid var(--rule); margin: 0; }
+.cajetin dt {
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink-3); border-right: 1px solid var(--rule);
+}
+.cajetin > div:last-child > * { border-bottom: 0; }
+.cajetin dd { overflow-wrap: anywhere; }
+.pill {
+  display: inline-block; padding: 1px 8px; border: 1px solid var(--prod); color: var(--prod);
+  font-weight: 500; font-size: 12px;
+}
+.pill.ok { border-color: var(--exp); color: var(--exp); }
+
+/* Fases */
+.phases {
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid var(--rule); background: var(--sheet);
+}
+.phases li { padding: 12px 14px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px; }
+.phases li:last-child { border-right: 0; }
+.phases .k { font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); }
+.phases .n { font-weight: 600; font-size: 14px; line-height: 1.3; }
+.phases li.current { background: var(--accent); color: var(--on-accent); }
+.phases li.current .k { color: var(--on-accent); opacity: 0.85; }
+
+/* Tesis */
+.big {
+  font-family: var(--f-display); font-weight: 500; font-size: clamp(22px, 3.2vw, 30px);
+  line-height: 1.25; max-width: 44ch; text-wrap: pretty;
+}
+.plate { display: inline-flex; align-self: flex-start; border: 2px solid var(--ink); background: var(--sheet); max-width: 100%; }
+.plate span { padding: 10px 16px; font-family: var(--f-display); font-weight: 600; font-size: 20px; line-height: 1.2; }
+.plate span + span { border-left: 2px solid var(--ink); }
+
+/* Corte por capas */
+.cut { border: 2px solid var(--ink); background: var(--sheet); }
+.band { display: grid; grid-template-columns: 210px minmax(0, 1fr); border-top: 1px solid var(--rule); }
+.band:first-child { border-top: 0; }
+.band .bl { padding: 14px 16px; border-right: 1px solid var(--rule); border-left: 6px solid var(--lc); display: flex; flex-direction: column; gap: 2px; }
+.band .bl .name { font-family: var(--f-display); font-weight: 600; font-size: 20px; line-height: 1.1; }
+.band .bl .range { font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); }
+.band .bl .role { font-size: 13px; color: var(--ink-2); }
+.band .chips { padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-content: center; }
+.band.plat .chips { background: repeating-linear-gradient(45deg, var(--hatch) 0 1px, transparent 1px 9px); }
+.ground {
+  border-top: 2px dashed var(--ink); padding: 4px 16px; font-family: var(--f-mono); font-size: 11px;
+  letter-spacing: 0.05em; color: var(--ink-2); background: var(--sheet);
+}
+.chip {
+  display: inline-flex; gap: 6px; align-items: baseline; padding: 5px 10px;
+  border: 1px solid var(--rule); background: var(--sheet); color: var(--ink);
+  text-decoration: none; font-size: 13px; line-height: 1.3;
+}
+.chip .c { font-family: var(--f-mono); font-weight: 500; color: var(--lc); }
+.chip:hover { border-color: var(--lc); }
+
+/* Fichas */
+.mod-bar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+.filter { display: flex; flex-wrap: wrap; gap: 0; }
+.filter button {
+  font: 500 13px var(--f-body); padding: 6px 12px; border: 1px solid var(--rule); margin-left: -1px;
+  background: var(--sheet); color: var(--ink); cursor: pointer;
+}
+.filter button:first-child { margin-left: 0; }
+.filter button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); position: relative; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.count { font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+.layer-group { display: flex; flex-direction: column; gap: 14px; }
+.layer-group > header { display: flex; flex-direction: column; gap: 4px; border-left: 6px solid var(--lc); padding-left: 12px; }
+.layer-group > header p { color: var(--ink-2); font-size: 15px; }
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.mod {
+  background: var(--sheet); border: 1px solid var(--rule); border-top: 3px solid var(--lc);
+  padding: 16px 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start;
+  scroll-margin-top: 16px; min-width: 0;
+}
+.mod.split { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 24px; }
+.mod .head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.mod .origins { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.mod .main, .mod .side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mod ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.mod .summary { font-weight: 500; }
+.mod.mini h4 { font-size: 18px; }
+.mod.mini { padding: 14px 16px; }
+.code { font-family: var(--f-mono); font-weight: 500; font-size: 13px; color: var(--lc); border: 1px solid var(--lc); padding: 0 6px; }
+.alias { font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); }
+.tag {
+  font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 1px 6px; border: 1px solid var(--ink-3); color: var(--ink-2); white-space: nowrap;
+}
+.tag.docs { background: var(--ink-2); border-color: var(--ink-2); color: var(--sheet); }
+.tag.nuevo { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.questions { background: var(--q-bg); border-left: 2px solid var(--accent); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.q-label { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.questions ul { font-size: 14.5px; }
+.deps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.deps .chip { padding: 2px 8px; font-size: 12px; }
+.deps .chip.opt { border-style: dashed; }
+.key-note { font-size: 14px; color: var(--ink); border-left: 2px solid var(--prod); padding-left: 10px; }
+
+/* Matriz */
+.scroll-x { overflow-x: auto; border: 1px solid var(--rule); background: var(--sheet); }
+.matrix { border-collapse: collapse; font-family: var(--f-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.matrix th, .matrix td { border: 1px solid var(--rule); min-width: 32px; height: 30px; text-align: center; padding: 0 4px; }
+.matrix thead th { color: var(--lc); font-weight: 500; vertical-align: bottom; padding-block: 6px; }
+.matrix th.row { text-align: left; padding: 0 12px; white-space: nowrap; font-family: var(--f-body); font-weight: 400; font-size: 13px; }
+.matrix th.row .c { font-family: var(--f-mono); font-weight: 500; color: var(--lc); margin-right: 8px; }
+.matrix .hot { background: var(--q-bg); }
+.matrix tfoot td, .matrix tfoot th { font-weight: 600; color: var(--ink); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--lc); vertical-align: middle; }
+.dot.opt { background: transparent; border: 1.5px solid var(--lc); }
+.matrix-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--ink-2); align-items: center; }
+.matrix-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Límites, glosario, siguiente */
+.limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.limit { border-top: 2px solid var(--ink); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.limit strong { font-family: var(--f-display); font-weight: 600; font-size: 19px; }
+.limit p { color: var(--ink-2); font-size: 15px; }
+.gloss { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 28px; margin: 0; }
+.gloss dt { font-weight: 600; }
+.gloss dd { margin: 0; color: var(--ink-2); }
+.next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.next > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.next ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.dims { list-style: none; padding: 0 !important; display: flex !important; flex-direction: row !important; flex-wrap: wrap; gap: 6px !important; }
+.dims li { border: 1px solid var(--rule); background: var(--sheet); padding: 3px 9px; font-size: 13px; }
+footer { border-top: 2px solid var(--ink); padding-top: 12px; font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 20px; }
+
+@media (max-width: 860px) {
+  .cards.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .sheet-head { grid-template-columns: minmax(0, 1fr); }
+  .cards.two, .cards.three, .limits, .next { grid-template-columns: minmax(0, 1fr); }
+  .mod.split { grid-template-columns: minmax(0, 1fr); }
+  .band { grid-template-columns: minmax(0, 1fr); }
+  .band .bl { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .gloss { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .gloss dd { margin-bottom: 10px; }
+}
+@media (max-width: 640px) {
+  .phases { grid-template-columns: minmax(0, 1fr); }
+  .phases li { border-right: 0; border-bottom: 1px solid var(--rule); flex-direction: row; gap: 10px; align-items: baseline; }
+  .phases li:last-child { border-bottom: 0; }
+  .plate { flex-direction: column; }
+  .plate span + span { border-left: 0; border-top: 2px solid var(--ink); }
+  .mod .origins { margin-left: 0; width: 100%; }
+}
+</style>
+
+<div class="wrap">
+  <header class="sheet-head">
+    <div class="title-col">
+      <p class="eyebrow">Strukt · Documento de planificación</p>
+      <h1>Producto completo</h1>
+      <p class="lede">Strukt descrito como si todas sus fases ya estuvieran construidas. Sobre este mapa se hace el análisis de pros y contras.</p>
+    </div>
+    <dl class="cajetin">
+      <div><dt>Fase</dt><dd>A de E</dd></div>
+      <div><dt>Revisión</dt><dd>0</dd></div>
+      <div><dt>Fecha</dt><dd>2026-12-01</dd></div>
+      <div><dt>Estado</dt><dd><span class="pill ok">Aprobado</span></dd></div>
+      <div><dt>Fuente</dt><dd class="mono">docs/01-producto-completo.md</dd></div>
+    </dl>
+  </header>
+
+  <section aria-label="Fases del proceso">
+    <ol class="phases">
+      <li class="current"><span class="k">Fase A</span><span class="n">Producto completo</span></li>
+      <li><span class="k">Fase B</span><span class="n">Pros y contras</span></li>
+      <li><span class="k">Fase C</span><span class="n">Soluciones a cada debilidad</span></li>
+      <li><span class="k">Fase D</span><span class="n">Modelo de negocio completo</span></li>
+      <li><span class="k">Fase E</span><span class="n">MVP sin stoppers</span></li>
+    </ol>
+    <p class="intro">Aquí no se decide qué se construye primero ni cómo se cobra. Eso llega en las fases D y E.</p>
+  </section>
+
+  <section>
+    <p class="eyebrow">Visión provisional</p>
+    <p class="big">Strukt es un motor de simulación de arquitectura de software. Diseñas un sistema, lo ves como una estructura física y lo sometes a cargas y fallas para comprobar si resiste antes de construirlo.</p>
+    <div class="plate" aria-label="Principio rector"><span>Un modelo, muchas vistas.</span><span>Un motor, muchos productos.</span></div>
+    <p class="intro">Todo Strukt se apoya en dos piezas: un modelo de arquitectura (un grafo) y un motor que lo simula. El editor 2D, la ciudad 3D, los niveles de Academy, las evaluaciones de contratación y el gemelo digital empresarial son formas distintas de crear, mirar y evaluar ese mismo modelo con ese mismo motor.</p>
+  </section>
+
+  <section>
+    <h2>Corte por capas</h2>
+    <p class="intro">Se lee como un edificio. La plataforma es la cimentación, bajo el nivel del terreno. El núcleo es la estructura, la experiencia son los pisos y los productos son lo que usa cada tipo de cliente. Toca un código para ir a su ficha.</p>
+    <div class="cut" id="cut"></div>
+  </section>
+
+  <section>
+    <div class="mod-bar">
+      <h2>Fichas de módulo</h2>
+      <div class="filter" role="group" aria-label="Filtrar por origen">
+        <button type="button" id="f-all" data-origin="all" aria-pressed="true">Todos</button>
+        <button type="button" id="f-docs" data-origin="docs" aria-pressed="false">Whitepaper</button>
+        <button type="button" id="f-prop" data-origin="propuestas" aria-pressed="false">Propuestas</button>
+        <button type="button" id="f-new" data-origin="nuevo" aria-pressed="false">Nuevo</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><span class="tag docs">Whitepaper</span> aparece en "Análisis de STRUKT"</span>
+      <span><span class="tag">Propuestas</span> aparece en una o más de las cuatro propuestas</span>
+      <span><span class="tag nuevo">Nuevo</span> no aparece en ningún documento</span>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="groups" style="display:flex;flex-direction:column;gap:40px"></div>
+  </section>
+
+  <section>
+    <h2>Dependencias directas</h2>
+    <p class="intro">Cada fila es un módulo y cada punto marca una pieza de la que depende. La fila inferior cuenta cuántos módulos dependen de cada columna. M1 y M2 concentran la mayoría, y por dependencia indirecta los nueve productos se apoyan en ambos. Un error de diseño en cualquiera de los dos se propaga a todo Strukt, por eso serán el centro de la Fase E.</p>
+    <div class="matrix-legend">
+      <span><span class="dot" style="--lc:var(--ink-2)"></span> depende</span>
+      <span><span class="dot opt" style="--lc:var(--ink-2)"></span> depende solo para una función opcional</span>
+    </div>
+    <div class="scroll-x"><table class="matrix" id="matrix"></table></div>
+  </section>
+
+  <section>
+    <h2>Lo que Strukt no es</h2>
+    <p class="intro">Límites provisionales. La Fase B los valida o los corrige.</p>
+    <div class="limits">
+      <div class="limit"><strong>No es una herramienta de monitoreo</strong><p>Puede calibrarse con datos reales en Enterprise, pero no reemplaza a Datadog ni a Grafana.</p></div>
+      <div class="limit"><strong>No es una herramienta de pruebas de carga</strong><p>No genera tráfico real contra sistemas reales. Simula.</p></div>
+      <div class="limit"><strong>No es un diagramador genérico</strong><p>No compite en dibujar cualquier cosa. Compite en evaluar arquitecturas.</p></div>
+      <div class="limit"><strong>No promete predecir el rendimiento exacto</strong><p>Detecta fragilidad estructural y compara alternativas con reglas explícitas.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Glosario</h2>
+    <dl class="gloss">
+      <dt>Modelo</dt><dd>El grafo que describe una arquitectura (M1).</dd>
+      <dt>Motor</dt><dd>El simulador determinista que evalúa el modelo bajo carga (M2).</dd>
+      <dt>Prueba de fuego</dt><dd>La ejecución de un escenario sobre un modelo.</dd>
+      <dt>Escenario</dt><dd>Definición declarativa de tráfico, caos, restricciones y condiciones de éxito (M4).</dd>
+      <dt>Loders</dt><dd>Las unidades de tráfico que caen sobre la estructura en el mundo 3D.</dd>
+      <dt>Material</dt><dd>La piel visual de un perfil de runtime con propiedades medibles (M3).</dd>
+      <dt>Bioma</dt><dd>Agrupación temática de niveles en Academy.</dd>
+      <dt>Boss</dt><dd>Escenario difícil que combina varios conceptos.</dd>
+      <dt>Reporte de Integridad</dt><dd>Resultado explicable de evaluar un modelo: puntuación, hallazgos y recomendaciones (M5).</dd>
+      <dt>Replay</dt><dd>Reproducción exacta de una prueba de fuego a partir de modelo, escenario y semilla.</dd>
+      <dt>Calibración</dt><dd>Ajuste del motor contra mediciones de sistemas reales (T8).</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Qué sigue</h2>
+    <div class="next">
+      <div>
+        <h3>Para revisar ahora</h3>
+        <ul>
+          <li>¿Falta alguna pieza que tengas en mente?</li>
+          <li>¿Sobra alguna que no quieres en el producto completo?</li>
+          <li>¿Estás de acuerdo con el principio "un modelo, muchas vistas; un motor, muchos productos"?</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Lo que analiza la Fase B</h3>
+        <p class="intro">Cada debilidad tendrá código, severidad, probabilidad y evidencia con fuentes.</p>
+        <ul class="dims">
+          <li>Problema y mercado</li><li>Metáfora</li><li>Rigor de la simulación</li><li>Viabilidad técnica</li>
+          <li>UX</li><li>Competencia y defensa</li><li>Negocio</li><li>Distribución</li>
+          <li>Equipo y ejecución</li><li>Legal y ética</li><li>Finanzas</li><li>Riesgo de la IA</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Strukt · Fase A · Revisión 0</span>
+    <span>Fuente: docs/01-producto-completo.md</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var LAYERS = {
+    core: { name: 'Núcleo', range: 'M1–M5', color: 'var(--core)', role: 'La estructura', desc: 'No es un producto visible, pero todo depende de estas cinco piezas. Son las decisiones más difíciles de cambiar después.' },
+    exp:  { name: 'Experiencia', range: 'M6–M11', color: 'var(--exp)', role: 'Los pisos', desc: 'Las formas de crear, mirar, compartir y explicar un modelo.' },
+    prod: { name: 'Productos', range: 'P1–P9', color: 'var(--prod)', role: 'Lo que usa cada cliente', desc: 'Cada producto combina piezas del núcleo y de la experiencia, más contenido y funciones propias. Cada uno es una posible línea de negocio.' },
+    plat: { name: 'Plataforma', range: 'T1–T9', color: 'var(--plat)', role: 'La cimentación', desc: 'Lo que ningún usuario pide, pero sin lo cual nada funciona.' }
+  };
+  var ORIGIN = { docs: 'Whitepaper', propuestas: 'Propuestas', nuevo: 'Nuevo' };
+
+  var MODULES = [
+    { code: 'M1', layer: 'core', name: 'Modelo de arquitectura', alias: 'Strukt Model', origins: ['propuestas', 'nuevo'],
+      summary: 'Representación formal de un sistema de software como un grafo tipado.',
+      points: [
+        'Nodos: cliente, CDN, API gateway, balanceador, servicio, worker, base de datos SQL o NoSQL, cache, cola o stream, almacenamiento y servicio externo.',
+        'Relaciones: llamada síncrona, evento asíncrono, lectura, escritura y replicación.',
+        'Propiedades por nodo: capacidad por instancia, instancias, autoescalado, timeouts, reintentos, circuit breaker, límite de conexiones y costo.',
+        'Agrupaciones por zona, región o dominio, con zoom por niveles inspirado en el modelo C4.',
+        'Formato JSON con esquema, versionado y comparable entre versiones.'
+      ], deps: [],
+      questions: ['¿Qué nivel de detalle es el mínimo útil sin volver tedioso el modelado?', '¿Se adopta C4 tal cual o una variante propia?', '¿Cómo se migran los modelos viejos cuando cambie el esquema?'] },
+    { code: 'M2', layer: 'core', name: 'Motor de simulación', alias: 'Strukt Engine', origins: ['docs', 'propuestas', 'nuevo'],
+      summary: 'Decide qué le pasa a una arquitectura bajo carga. Es la decisión técnica más importante de Strukt.',
+      points: [
+        'Simula colas y flujo sobre el grafo. La física (gravedad, colisiones, escombros) existe solo en la capa visual, M7.',
+        'Es determinista. El mismo modelo con el mismo escenario y la misma semilla da siempre el mismo resultado.',
+        'Corre sin interfaz, igual en el navegador que en el servidor (evaluaciones, procesos en lote, CI).',
+        'Cubre tráfico variable, utilización, colas, latencia por ley de Little, errores, cascadas por cadenas síncronas, tormentas de reintentos y absorción de picos con colas.',
+        'Modela patrones de resiliencia (backoff, circuit breaker, bulkhead, rate limiting, autoescalado con retraso, cache, réplicas) y fallas inyectadas (caída de nodo, latencia, partición, pérdida de zona, carga maliciosa).',
+        'Entrega series de tiempo por nodo y por relación, los eventos de falla y recuperación, y el costo por hora.'
+      ], deps: ['M1', 'M3'],
+      questions: ['¿Simulación por pasos de tiempo o por eventos discretos?', '¿Qué fidelidad necesita para que un senior le crea, y cómo se demuestra?', '¿Qué conceptos quedan fuera, como la consistencia eventual o las condiciones de carrera?', '¿Hasta qué tamaño de grafo corre fluido en un navegador?'] },
+    { code: 'M3', layer: 'core', name: 'Catálogo de componentes', alias: 'Perfiles y materiales', origins: ['docs', 'propuestas', 'nuevo'],
+      summary: 'Biblioteca de tipos de nodo con valores por defecto realistas.',
+      points: [
+        'Perfiles de componente como "Postgres estándar", Redis, Kafka o Lambda, con capacidad, latencia y costo aproximados.',
+        'Perfiles de runtime según el modelo de concurrencia: event loop, hilos, procesos, actores y arranque en frío.',
+        'Los materiales del whitepaper (madera, acero, adamantium) pasan a ser la piel visual de un perfil de runtime medible. Dejan de ser un juicio sobre un lenguaje.',
+        'Admite tipos nuevos sin tocar el motor.'
+      ], deps: ['M1'],
+      questions: ['¿De dónde salen los números por defecto y cómo se justifican?', '¿Se muestran nombres de lenguajes o solo modelos de concurrencia?', '¿Quién mantiene el catálogo cuando cambian las tecnologías?'] },
+    { code: 'M4', layer: 'core', name: 'Escenarios', alias: 'Strukt Scenario', origins: ['docs', 'propuestas', 'nuevo'],
+      summary: 'Archivo declarativo que define una prueba de fuego. Lo usan todos los productos, así que el contenido educativo y de evaluación es datos y no código.',
+      points: [
+        'Arquitectura inicial opcional: vacía en el Sandbox, rota a propósito en un nivel de Academy.',
+        'Perfil de tráfico en el tiempo y eventos de caos programados, por ejemplo "en el minuto 3 cae la zona A".',
+        'Restricciones de presupuesto, componentes permitidos y tiempo.',
+        'Condiciones de éxito como objetivos de servicio: latencia p99, tasa de error y costo.',
+        'Regla de puntuación.'
+      ], deps: ['M1', 'M2'],
+      questions: ['¿Cómo se evita que un escenario tenga una sola solución memorizable?', '¿Cómo se versiona un escenario sin invalidar puntuaciones anteriores?'] },
+    { code: 'M5', layer: 'core', name: 'Integridad y evaluación', alias: 'Reporte de Integridad', origins: ['docs', 'propuestas'],
+      summary: 'Une el análisis estático del grafo y el resultado de la simulación en un reporte explicable.',
+      points: [
+        'Estático: puntos únicos de falla, cadenas síncronas largas, ciclos, exceso de dependencias y acoplamiento.',
+        'Dinámico: qué pasó en la simulación, cuándo y por qué.',
+        'Puntuación con desglose, hallazgos priorizados y recomendaciones. Cada hallazgo muestra la regla que lo generó.'
+      ], deps: ['M1', 'M2', 'M4'],
+      questions: ['¿Cómo se pondera la puntuación sin que sea arbitraria?', '¿Quién valida que las recomendaciones sean correctas?'] },
+
+    { code: 'M6', layer: 'exp', name: 'Editor 2D', alias: 'Lienzo técnico', origins: ['docs', 'propuestas'],
+      summary: 'Lienzo de arrastrar y soltar con notación técnica estándar.',
+      points: ['Conexiones, panel de propiedades y validación en vivo.', 'Plantillas: monolito, tres capas, hexagonal y microservicios básicos.', 'Zoom semántico por niveles C4.'],
+      deps: ['M1', 'M3'],
+      questions: ['¿Cómo se logra que modelar tome minutos y no horas?', '¿Qué atajos de teclado necesitan los usuarios avanzados?'] },
+    { code: 'M7', layer: 'exp', name: 'Mundo 3D', alias: 'Vista civil', origins: ['docs', 'propuestas'],
+      summary: 'Traducción determinista del modelo a una estructura física que muestra la simulación.',
+      points: [
+        'Disposición automática de edificios sin superposiciones.',
+        'Reglas fijas: tipo de nodo a tipo de edificio, capacidad a tamaño, relaciones a puentes, datos a cimientos y colas a tanques.',
+        'Loders que caen y se acumulan, grietas según la utilización y colapso cuando un nodo falla.',
+        'Leyenda siempre visible, para que el 3D funcione como un lenguaje.'
+      ], deps: ['M1', 'M2'],
+      questions: ['¿3D completo o isométrico?', '¿Qué estilo visual: low-poly, maqueta o plano?', '¿Rinde bien en laptops comunes, y en móvil para ver replays?'] },
+    { code: 'M8', layer: 'exp', name: 'Vista de métricas', alias: 'Modo técnico', origins: ['propuestas', 'nuevo'],
+      summary: 'Las mismas cifras del motor en paneles: latencia p50 y p99, throughput, errores, utilización y costo por nodo.',
+      points: ['Para quien quiere números en vez de metáforas.', 'Alternativa accesible al 3D.'], deps: ['M2'], questions: [] },
+    { code: 'M9', layer: 'exp', name: 'Replays y compartir', alias: '', origins: ['propuestas', 'nuevo'],
+      summary: 'Un replay es modelo + escenario + semilla, así que se reproduce idéntico sin guardar video.',
+      points: ['Link público y embebible en blogs, README de GitHub y Notion.', 'Exportación a imagen, GIF y video.', 'Galería pública de arquitecturas y colapsos.'],
+      deps: ['M1', 'M2', 'M4'], questions: [] },
+    { code: 'M10', layer: 'exp', name: 'Strukt as Code', alias: 'Importar y exportar', origins: ['docs', 'propuestas', 'nuevo'],
+      summary: 'Un lenguaje textual equivalente al editor, más importación y exportación.',
+      points: [
+        'DSL propio para escribir arquitecturas y versionarlas en git.',
+        'Importa desde Mermaid, Structurizr/C4, docker-compose, Kubernetes y Terraform leyendo archivos, sin pedir acceso a la nube.',
+        'Exporta a imagen, Mermaid y un esqueleto de Terraform o Pulumi.'
+      ], deps: ['M1'],
+      questions: ['¿DSL propio o adoptar uno existente?', '¿Qué tan fiel puede ser una importación desde Terraform?'] },
+    { code: 'M11', layer: 'exp', name: 'Asistente IA', alias: 'Strukt Copilot', origins: ['docs', 'nuevo'],
+      summary: 'Usos concretos de IA sobre el modelo y el reporte.',
+      points: ['Describes tu sistema y la IA genera el modelo a través del DSL.', 'Explica un colapso en lenguaje natural.', 'Sugiere mejoras y compara alternativas.', 'Hace de tutor socrático en Academy y genera escenarios nuevos.'],
+      deps: ['M1', 'M5', 'M10'],
+      questions: ['¿Cuánto cuesta por uso?', '¿Cómo se evita que resuelva los desafíos por el usuario, sobre todo en Assess?', '¿Qué pasa cuando se equivoca?'] },
+
+    { code: 'P1', layer: 'prod', name: 'Sandbox', alias: '', origins: ['propuestas'],
+      summary: 'Lienzo libre más escenarios estándar. Es la puerta de entrada y la mayor fuente de contenido compartible.',
+      points: [], deps: ['M4', 'M6', 'M7', 'M8', 'M9'], questions: [] },
+    { code: 'P2', layer: 'prod', name: 'Academy', alias: '', origins: ['docs', 'propuestas'],
+      summary: 'Currículo progresivo de arquitectura organizado en biomas.',
+      points: [
+        'Biomas como Valle del Monolito, Archipiélago de Microservicios y Data Foundry.',
+        'Niveles hechos con escenarios: reparar una arquitectura rota o cumplir un requisito con presupuesto limitado.',
+        'Bosses que combinan varios conceptos.',
+        'Ruta de entrevistas con casos clásicos: acortador de URLs, chat, feed, streaming y pagos.',
+        'Progreso, rachas y certificados.'
+      ], deps: ['P1', 'M5', 'T9'], depsOpt: ['M11'],
+      questions: ['¿Cuánto cuesta producir y mantener el currículo?', '¿Qué hace el usuario después de conseguir el trabajo?'] },
+    { code: 'P3', layer: 'prod', name: 'Assess', alias: '', origins: ['docs', 'propuestas'],
+      summary: 'Evaluaciones estandarizadas de diseño de sistemas para procesos de contratación.',
+      points: ['Tiempo límite, grabación del proceso de diseño y controles contra trampa.', 'Reporte para el reclutador con puntuación calibrada y explicada.', 'Integración con ATS como Greenhouse o Lever.'],
+      deps: ['M2', 'M4', 'M5', 'T5'],
+      questions: ['¿Predice de verdad el desempeño en el trabajo?', '¿Cómo se controla el sesgo?', '¿Qué pasa si el candidato usa IA?', '¿Qué normas regulan las evaluaciones automatizadas en contratación?'] },
+    { code: 'P4', layer: 'prod', name: 'Teams', alias: '', origins: ['propuestas'],
+      summary: 'Strukt como herramienta de trabajo del equipo.',
+      points: ['Espacios por equipo, colaboración en tiempo real y comentarios.', 'Historial de versiones y comparación entre versiones.', 'Revisión de diseño: arquitectura y reporte adjuntos a un RFC o ADR.', 'Plantillas y catálogo propios de la organización.', 'Modo lectura para personas no técnicas.'],
+      deps: ['M6', 'M9', 'T1', 'T3'], questions: [] },
+    { code: 'P5', layer: 'prod', name: 'Edu', alias: 'Instituciones', origins: ['propuestas', 'nuevo'],
+      summary: 'Licencias para universidades y bootcamps.',
+      points: ['Panel docente para asignar escenarios y seguir al grupo.', 'Calificación automática.', 'Integración LTI con Canvas y Moodle.'],
+      deps: ['P2', 'P3', 'T1'], questions: [] },
+    { code: 'P6', layer: 'prod', name: 'Enterprise / Live', alias: 'Gemelo digital', origins: ['docs', 'propuestas'],
+      summary: 'El modelo conectado a la infraestructura real de la empresa.',
+      points: ['SSO/SAML, SCIM y auditoría.', 'Sincronización con repositorios leyendo IaC y manifiestos en CI.', 'Calibración con observabilidad real: OpenTelemetry, Prometheus, Datadog.', 'Detección de desvío entre el diseño aprobado y la infraestructura real.', 'Verificación en CI: avisa si un cambio hace que la arquitectura no resista un escenario.'],
+      deps: ['M10', 'P4', 'T5', 'T8'], questions: [] },
+    { code: 'P7', layer: 'prod', name: 'FinOps', alias: '', origins: ['docs', 'propuestas'],
+      summary: 'Costo por escenario y comparación entre costo y resiliencia, con precios de varios proveedores de nube.',
+      points: [], deps: ['M2', 'M3'], questions: ['¿Es un producto aparte o una función de Teams y Enterprise?'] },
+    { code: 'P8', layer: 'prod', name: 'Comunidad', alias: '', origins: ['propuestas', 'nuevo'],
+      summary: 'Lo que crean y comparten los usuarios.',
+      points: ['Escenarios y plantillas de la comunidad.', 'Desafíos semanales y tablas de clasificación.', 'Duelos: una persona diseña y otra configura el ataque.', 'Programa para creadores de contenido de system design.'],
+      deps: ['M4', 'M9', 'T1'], questions: [] },
+    { code: 'P9', layer: 'prod', name: 'API y Embed', alias: 'Licenciar el motor', origins: ['nuevo'],
+      summary: 'El motor disponible para terceros.',
+      points: ['API pública para correr simulaciones desde código o CI.', 'Componente embebible para plataformas educativas, blogs técnicos y plataformas de entrevistas.'],
+      deps: ['M2', 'M4', 'M5', 'T1', 'T2'], questions: ['¿Convierte a competidores en clientes o les regala la tecnología?'] },
+
+    { code: 'T1', layer: 'plat', name: 'Identidad y organizaciones', origins: ['nuevo'], summary: 'Usuarios, organizaciones con datos separados desde el inicio, roles y permisos.', deps: [] },
+    { code: 'T2', layer: 'plat', name: 'Facturación', origins: ['propuestas'], summary: 'Planes, asientos, licencias e impuestos internacionales.', deps: [] },
+    { code: 'T3', layer: 'plat', name: 'Persistencia y versionado', origins: ['nuevo'], summary: 'Proyectos, versiones del modelo y migraciones de esquema.', deps: [] },
+    { code: 'T4', layer: 'plat', name: 'Telemetría de producto', origins: ['nuevo'], summary: 'Eventos de uso, embudos y privacidad.', deps: [] },
+    { code: 'T5', layer: 'plat', name: 'Seguridad y cumplimiento', origins: ['propuestas'], summary: 'SOC 2 para Enterprise, GDPR y datos de candidatos en Assess.', deps: [] },
+    { code: 'T6', layer: 'plat', name: 'Internacionalización', origins: ['propuestas'], summary: 'Español e inglés como mínimo.', deps: [] },
+    { code: 'T7', layer: 'plat', name: 'Infraestructura y operación', origins: ['nuevo'], summary: 'Hosting, CDN para recursos 3D, simulación en servidor y costo de IA.', deps: [] },
+    { code: 'T8', layer: 'plat', name: 'Laboratorio de calibración', origins: ['nuevo'], summary: 'Arquitecturas de referencia sometidas a pruebas de carga reales, por ejemplo con k6, para ajustar el motor y publicar su margen de error.', deps: [],
+      note: 'Responde al riesgo que señalan las cuatro propuestas: que la simulación no sea creíble.' },
+    { code: 'T9', layer: 'plat', name: 'Herramientas de contenido', origins: ['nuevo'], summary: 'Editor interno de escenarios y niveles, con pruebas automáticas de que cada nivel tiene solución.', deps: [] }
+  ];
+
+  var byCode = {};
+  MODULES.forEach(function (m) { byCode[m.code] = m; });
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function colorOf(code) { return LAYERS[byCode[code].layer].color; }
+  function chip(code, extra) {
+    var m = byCode[code];
+    return '<a class="chip' + (extra || '') + '" href="#mod-' + code + '" style="--lc:' + colorOf(code) + '"><span class="c">' + code + '</span>' + esc(m.name) + '</a>';
+  }
+  function tags(origins) {
+    return origins.map(function (o) { return '<span class="tag ' + o + '">' + ORIGIN[o] + '</span>'; }).join('');
+  }
+
+  /* Corte por capas: de arriba hacia abajo, con el nivel del terreno antes de la plataforma */
+  var cutOrder = ['prod', 'exp', 'core', 'plat'];
+  var cutHtml = '';
+  cutOrder.forEach(function (id) {
+    var L = LAYERS[id];
+    if (id === 'plat') {
+      cutHtml += '<div class="ground">± 0.00 · nivel del terreno · por debajo, lo que el usuario no ve</div>';
+    }
+    var chips = MODULES.filter(function (m) { return m.layer === id; }).map(function (m) { return chip(m.code); }).join('');
+    cutHtml += '<div class="band ' + id + '" style="--lc:' + L.color + '">' +
+      '<div class="bl"><span class="name">' + L.name + '</span><span class="range">' + L.range + '</span><span class="role">' + L.role + '</span></div>' +
+      '<div class="chips">' + chips + '</div></div>';
+  });
+  document.getElementById('cut').innerHTML = cutHtml;
+
+  /* Fichas por capa */
+  var groupOrder = ['core', 'exp', 'prod', 'plat'];
+  var gridClass = { core: '', exp: '', prod: 'two', plat: 'three' };
+  var groupsHtml = '';
+  groupOrder.forEach(function (id) {
+    var L = LAYERS[id];
+    var cards = MODULES.filter(function (m) { return m.layer === id; }).map(function (m) {
+      var hasQ = m.questions && m.questions.length;
+      var wide = (id === 'core' || id === 'exp') && hasQ;
+      var mini = id === 'plat';
+      var cls = 'mod' + (wide ? ' split' : '') + (mini ? ' mini' : '');
+      var head = '<div class="head"><span class="code">' + m.code + '</span><h4>' + esc(m.name) + '</h4>' +
+        (m.alias ? '<span class="alias">' + esc(m.alias) + '</span>' : '') +
+        '<span class="origins">' + tags(m.origins) + '</span></div>';
+      var main = '<p class="summary">' + esc(m.summary) + '</p>';
+      if (m.points && m.points.length) {
+        main += '<ul>' + m.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>';
+      }
+      if (m.note) { main += '<p class="key-note">' + esc(m.note) + '</p>'; }
+      var depList = (m.deps || []).map(function (d) { return chip(d); }).concat((m.depsOpt || []).map(function (d) { return chip(d, ' opt'); }));
+      var deps = depList.length ? '<div class="deps"><span>Depende de</span>' + depList.join('') + '</div>' : '';
+      var q = hasQ ? '<div class="questions"><p class="q-label">Preguntas abiertas · Fase B</p><ul>' +
+        m.questions.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '';
+      var body = wide
+        ? '<div class="main">' + main + '</div><div class="side">' + q + deps + '</div>'
+        : '<div class="main">' + main + q + deps + '</div>';
+      return '<article class="' + cls + '" id="mod-' + m.code + '" data-origins="' + m.origins.join(' ') + '" style="--lc:' + L.color + '">' + head + body + '</article>';
+    }).join('');
+    groupsHtml += '<div class="layer-group" data-layer="' + id + '" style="--lc:' + L.color + '">' +
+      '<header><p class="eyebrow">' + L.range + ' · ' + L.role + '</p><h3>' + L.name + '</h3><p>' + esc(L.desc) + '</p></header>' +
+      '<div class="cards ' + gridClass[id] + '">' + cards + '</div></div>';
+  });
+  document.getElementById('groups').innerHTML = groupsHtml;
+
+  /* Matriz de dependencias */
+  function allDeps(m) { return (m.deps || []).concat(m.depsOpt || []); }
+  var rows = MODULES.filter(function (m) { return allDeps(m).length; });
+  var cols = MODULES.filter(function (c) { return rows.some(function (r) { return allDeps(r).indexOf(c.code) !== -1; }); }).map(function (c) { return c.code; });
+  var hot = { M1: true, M2: true };
+  var t = '<thead><tr><th class="row" scope="col">Módulo</th>' +
+    cols.map(function (c) { return '<th scope="col" class="' + (hot[c] ? 'hot' : '') + '" style="--lc:' + colorOf(c) + '">' + c + '</th>'; }).join('') + '</tr></thead><tbody>';
+  rows.forEach(function (r) {
+    t += '<tr><th class="row" scope="row" style="--lc:' + colorOf(r.code) + '"><span class="c">' + r.code + '</span>' + esc(r.name) + '</th>';
+    cols.forEach(function (c) {
+      var mark = '';
+      if ((r.deps || []).indexOf(c) !== -1) mark = '<span class="dot" style="--lc:' + colorOf(c) + '" aria-label="depende de ' + c + '"></span>';
+      else if ((r.depsOpt || []).indexOf(c) !== -1) mark = '<span class="dot opt" style="--lc:' + colorOf(c) + '" aria-label="depende de ' + c + ' para una función opcional"></span>';
+      t += '<td class="' + (hot[c] ? 'hot' : '') + '">' + mark + '</td>';
+    });
+    t += '</tr>';
+  });
+  t += '</tbody><tfoot><tr><th class="row" scope="row">Dependientes directos</th>' +
+    cols.map(function (c) {
+      var n = rows.filter(function (r) { return allDeps(r).indexOf(c) !== -1; }).length;
+      return '<td class="' + (hot[c] ? 'hot' : '') + '">' + n + '</td>';
+    }).join('') + '</tr></tfoot>';
+  document.getElementById('matrix').innerHTML = t;
+
+  /* Filtro por origen */
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.filter button'));
+  var countEl = document.getElementById('count');
+  function apply(origin) {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.mod'));
+    var shown = 0;
+    cards.forEach(function (c) {
+      var ok = origin === 'all' || c.getAttribute('data-origins').split(' ').indexOf(origin) !== -1;
+      c.hidden = !ok;
+      if (ok) shown++;
+    });
+    Array.prototype.slice.call(document.querySelectorAll('.layer-group')).forEach(function (g) {
+      g.hidden = !g.querySelector('.mod:not([hidden])');
+    });
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-origin') === origin)); });
+    countEl.textContent = 'Mostrando ' + shown + ' de ' + cards.length + ' módulos';
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.getAttribute('data-origin')); }); });
+  apply('all');
+})();
+</script>

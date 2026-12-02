@@ -1,0 +1,361 @@
+<title>Guiones de entrevistas Strukt</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: cuaderno de campo de la misma familia de planos. Barra de navegación por experimento, reglas arriba, una ficha por experimento con mensaje copiable, preguntas numeradas y señales. Pensado para leer en el teléfono durante una llamada. */
+:root {
+  --paper: #F3F5F7;
+  --sheet: #FFFFFF;
+  --ink: #14202B;
+  --ink-2: #4B5967;
+  --ink-3: #6A7783;
+  --rule: #D3DAE1;
+  --grid: rgba(31, 95, 191, 0.055);
+  --accent: #1F5FBF;
+  --on-accent: #FFFFFF;
+  --q-bg: #EEF3FB;
+  --ok: #0E7F74;
+  --amber: #A4620A;
+  --warn: #B42318;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0D1319; --sheet: #141C24; --ink: #E2E8EE; --ink-2: #A3B0BD; --ink-3: #85919D;
+    --rule: #27323D; --grid: rgba(110, 160, 240, 0.05); --accent: #6FA2F2; --on-accent: #0D1319;
+    --q-bg: #172231; --ok: #38BFAF; --amber: #E2A548; --warn: #F97066;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0D1319; --sheet: #141C24; --ink: #E2E8EE; --ink-2: #A3B0BD; --ink-3: #85919D;
+  --rule: #27323D; --grid: rgba(110, 160, 240, 0.05); --accent: #6FA2F2; --on-accent: #0D1319;
+  --q-bg: #172231; --ok: #38BFAF; --amber: #E2A548; --warn: #F97066;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 64px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+section { display: flex; flex-direction: column; gap: 14px; min-width: 0; scroll-margin-top: 64px; }
+p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; }
+h1 { font-weight: 700; font-size: clamp(38px, 6vw, 56px); line-height: 1; }
+h2 { font-weight: 600; font-size: 28px; line-height: 1.1; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+h2 .code { font-family: var(--f-mono); font-size: 14px; font-weight: 500; color: var(--accent); border: 1px solid var(--accent); padding: 0 6px; }
+h3 { font-weight: 600; font-size: 19px; }
+.intro { color: var(--ink-2); max-width: 65ch; }
+
+header.top { display: flex; flex-direction: column; gap: 10px; border-bottom: 2px solid var(--ink); padding-bottom: 18px; }
+nav.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); padding-block: 8px; border-bottom: 1px solid var(--rule); display: flex; gap: 6px; overflow-x: auto; }
+nav.tabs a { flex: none; font: 500 13px var(--f-body); text-decoration: none; color: var(--ink); border: 1px solid var(--rule); background: var(--sheet); padding: 6px 12px; }
+nav.tabs a:hover { border-color: var(--accent); }
+nav.tabs a.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; counter-reset: r; }
+.rules li { background: var(--sheet); border: 1px solid var(--rule); padding: 10px 12px 10px 40px; position: relative; font-size: 14.5px; color: var(--ink-2); counter-increment: r; }
+.rules li::before { content: counter(r); position: absolute; left: 12px; top: 8px; font-family: var(--f-display); font-weight: 700; font-size: 20px; color: var(--accent); }
+.rules li strong { color: var(--ink); display: block; }
+
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1.5px solid var(--ink); background: var(--sheet); }
+.facts div { padding: 10px 14px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.facts div:last-child { border-right: 0; }
+.facts .k { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.facts .v { font-size: 14.5px; }
+
+.who { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); font-size: 15px; }
+.msg { background: var(--sheet); border: 1px solid var(--rule); border-left: 3px solid var(--accent); display: flex; flex-direction: column; }
+.msg .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px 6px 14px; border-bottom: 1px solid var(--rule); }
+.msg .lang { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.msg button { font: 500 12.5px var(--f-body); border: 1px solid var(--accent); background: transparent; color: var(--accent); padding: 3px 10px; cursor: pointer; }
+.msg button.done { background: var(--ok); border-color: var(--ok); color: var(--sheet); }
+.msg p { padding: 12px 14px; font-size: 15px; white-space: pre-wrap; }
+ol.qs { margin: 0; padding-left: 26px; display: flex; flex-direction: column; gap: 8px; }
+ol.qs li { padding-left: 4px; }
+ol.qs li::marker { font-family: var(--f-mono); font-size: 13px; color: var(--accent); }
+ol.qs .close { color: var(--ink-2); font-style: italic; }
+.signals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sig { background: var(--sheet); border: 1px solid var(--rule); border-top: 3px solid var(--sc); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.sig .k { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sc); }
+.sig ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ink-2); }
+.notice { border-left: 3px solid var(--amber); background: var(--sheet); padding: 10px 14px; font-size: 14.5px; }
+.scroll-x { overflow-x: auto; border: 1px solid var(--rule); background: var(--sheet); }
+table.grid { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.grid th, table.grid td { border-bottom: 1px solid var(--rule); padding: 8px 12px; text-align: left; vertical-align: top; }
+table.grid thead th { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; }
+table.grid tbody tr:last-child td, table.grid tbody tr:last-child th { border-bottom: 0; }
+pre.tpl { margin: 0; background: var(--sheet); border: 1px solid var(--rule); padding: 12px 14px; font-family: var(--f-mono); font-size: 13px; overflow-x: auto; white-space: pre; color: var(--ink); }
+footer { border-top: 2px solid var(--ink); padding-top: 12px; font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 20px; }
+@media (max-width: 700px) {
+  .rules, .signals { grid-template-columns: minmax(0, 1fr); }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts div { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .facts div:last-child { border-bottom: 0; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Strukt · Ola 1 de experimentos</p>
+    <h1>Guiones de entrevistas</h1>
+    <p class="intro">A quién buscar, qué escribir, qué preguntar y qué escuchar en cada conversación. Los mensajes se copian con un toque.</p>
+  </header>
+
+  <nav class="tabs" aria-label="Secciones">
+    <a href="#reglas">Reglas</a>
+    <a href="#e1">E-1 Simuladores</a>
+    <a href="#e5">E-5 Equipos</a>
+    <a href="#e6">E-6 Plataformas</a>
+    <a href="#e8">E-8 Encuesta</a>
+    <a href="#e12">E-12 Universidades</a>
+    <a href="#notas">Notas</a>
+  </nav>
+
+  <section id="reglas">
+    <h2>Reglas para todas las conversaciones</h2>
+    <ol class="rules">
+      <li><strong>Habla de su vida, no de tu idea.</strong>El objetivo es aprender qué hacen hoy, no convencer.</li>
+      <li><strong>Pregunta por hechos pasados.</strong>"¿Cuándo fue la última vez que…?" sirve. "¿Usarías…?" no: todos dicen que sí.</li>
+      <li><strong>Escucha el 80 % del tiempo.</strong>Si algo duele, profundiza: "¿qué pasó después?", "¿cuánto les costó?".</li>
+      <li><strong>No muestres el producto hasta el final.</strong>Describe la idea en dos frases solo para ver la reacción.</li>
+      <li><strong>Pide un compromiso al cierre.</strong>Una presentación, un piloto, una carta de intención. Vale más que un elogio.</li>
+      <li><strong>No uses el nombre "Strukt" en público.</strong>Di "un proyecto de simulación de arquitecturas que estoy construyendo".</li>
+      <li><strong>Pide permiso para tomar notas o grabar.</strong>No hace falta acuerdo de confidencialidad.</li>
+      <li><strong>Escribe las notas en 24 horas</strong>con la plantilla del final.</li>
+    </ol>
+  </section>
+
+  <section id="e1">
+    <h2><span class="code">E-1</span>Autores de simuladores y sus usuarios</h2>
+    <div class="facts">
+      <div><span class="k">Responde</span><span class="v">¿Por qué ningún simulador despegó?</span></div>
+      <div><span class="k">Meta</span><span class="v">4 autores y 5 usuarios</span></div>
+      <div><span class="k">Éxito</span><span class="v">Una causa señalada por 3 fuentes o más</span></div>
+    </div>
+    <h3>A quién buscar</h3>
+    <ul class="who">
+      <li><strong>Breakscale:</strong> organización workersio en GitHub (discussions o issues), o el contacto de breakscale.tech.</li>
+      <li><strong>StackMonkey:</strong> contacto en stackmonkey.dev.</li>
+      <li><strong>PRISM:</strong> contacto en prismhld.com.</li>
+      <li><strong>SysSimulator:</strong> su post en Hacker News o syssimulator.com.</li>
+      <li><strong>Usuarios:</strong> quienes abrieron issues, comentaron sus lanzamientos o los mencionaron en r/systemdesign y r/ExperiencedDevs.</li>
+    </ul>
+    <div class="msg"><div class="bar"><span class="lang">Mensaje · inglés</span><button type="button" id="copy-e1">Copiar</button></div><p id="m-e1">Hi [name], I'm a software engineer building in the architecture-simulation space, and I found [product]. I really liked [one concrete thing]. I'm trying to understand what people actually need from tools like this, and you know more than almost anyone. Would you be open to a 20-minute call? I'm happy to share everything I learn from other builders and users.</p></div>
+    <h3>Preguntas para autores</h3>
+    <ol class="qs">
+      <li>¿Qué te llevó a construirlo? ¿Para quién lo pensaste?</li>
+      <li>¿Cuánta gente lo usó? ¿Cuántos volvieron después de la primera vez?</li>
+      <li>¿Qué canales te trajeron usuarios? ¿Cuál te sorprendió?</li>
+      <li>¿Qué te pidieron los usuarios con más frecuencia?</li>
+      <li>¿Alguien se ofreció a pagar o preguntó por un plan pago? ¿Quién y para qué?</li>
+      <li>¿Qué fue lo más difícil de modelar? ¿Dónde dejaba de ser creíble?</li>
+      <li>¿Qué harías distinto si empezaras hoy?</li>
+      <li>¿Sigues trabajando en él? ¿Por qué?</li>
+      <li class="close">Cierre: ¿te interesaría colaborar o compartir aprendizajes más adelante?</li>
+    </ol>
+    <h3>Preguntas para usuarios</h3>
+    <ol class="qs">
+      <li>¿Cuándo fue la última vez que lo usaste? ¿Para qué?</li>
+      <li>¿Qué estabas tratando de resolver ese día?</li>
+      <li>¿Qué pasó después? ¿Volviste a usarlo?</li>
+      <li>¿Qué usas ahora para eso?</li>
+      <li>¿Qué te hizo dejarlo, si lo dejaste?</li>
+      <li>¿Pagaste alguna vez por algo para practicar diseño de sistemas? ¿Por qué eso sí?</li>
+    </ol>
+    <div class="signals">
+      <div class="sig" style="--sc:var(--amber)"><span class="k">Falta de razón para volver</span><ul><li>"Lo usé una vez, fue divertido, y no volví."</li></ul></div>
+      <div class="sig" style="--sc:var(--accent)"><span class="k">Distribución</span><ul><li>"Nadie se enteró."</li></ul></div>
+      <div class="sig" style="--sc:var(--warn)"><span class="k">Credibilidad o flujo</span><ul><li>"Los números no me cuadraban."</li><li>"Me habría servido en el trabajo si…" (pista para Teams)</li></ul></div>
+    </div>
+  </section>
+
+  <section id="e5">
+    <h2><span class="code">E-5</span>Líderes técnicos y arquitectos</h2>
+    <div class="facts">
+      <div><span class="k">Responde</span><span class="v">¿Hay dolor activo de "simular antes de construir"?</span></div>
+      <div><span class="k">Meta</span><span class="v">10 entrevistas</span></div>
+      <div><span class="k">Éxito</span><span class="v">3 o más con dolor activo y disposición a pagar</span></div>
+    </div>
+    <h3>A quién buscar</h3>
+    <ul class="who">
+      <li>Líderes técnicos, arquitectos, staff engineers o CTOs de startups y scale-ups de 10 a 200 ingenieros.</li>
+      <li>Tu red, empresas de tecnología de Medellín y Colombia, comunidades locales, LinkedIn, ex compañeros. Mezcla Latinoamérica y afuera.</li>
+    </ul>
+    <div class="msg"><div class="bar"><span class="lang">Mensaje · español</span><button type="button" id="copy-e5es">Copiar</button></div><p id="m-e5es">Hola [nombre], soy desarrollador full-stack y estoy investigando cómo los equipos de ingeniería toman y revisan decisiones de arquitectura. No te voy a vender nada: quiero aprender de tu experiencia. ¿Tendrías 20 minutos esta semana o la próxima para una llamada?</p></div>
+    <div class="msg"><div class="bar"><span class="lang">Mensaje · inglés</span><button type="button" id="copy-e5en">Copiar</button></div><p id="m-e5en">Hi [name], I'm a full-stack engineer researching how engineering teams make and review architecture decisions. I'm not selling anything; I'd like to learn from your experience. Would you have 20 minutes for a call this week or next?</p></div>
+    <h3>Preguntas</h3>
+    <ol class="qs">
+      <li>Cuéntame de la última decisión de arquitectura importante de tu equipo. ¿Cómo fue el proceso?</li>
+      <li>¿Cómo compararon las alternativas? ¿Con qué herramientas o documentos?</li>
+      <li>¿Quién más tuvo que entender la decisión? ¿Cómo se la explicaron?</li>
+      <li>¿Cuál fue el último incidente serio por capacidad, reintentos, una dependencia lenta o una cascada? ¿Qué pasó y cuánto costó?</li>
+      <li>¿Alguien había anticipado ese riesgo? ¿Por qué no se vio antes?</li>
+      <li>¿Hacen pruebas de carga o de caos antes de construir o cambiar algo? ¿Con qué? ¿Quién las mantiene?</li>
+      <li>¿Dónde documentan las decisiones? ¿Alguien las lee?</li>
+      <li>¿Qué herramientas de arquitectura o diagramación pagan hoy? ¿Cuánto? ¿Quién aprobó la compra?</li>
+      <li>Al final, describe la idea en dos frases: ¿dónde encajaría, si encaja? ¿Qué tendría que demostrar para que lo pruebes?</li>
+      <li class="close">Cierre: ¿con quién más debería hablar? ¿Te interesaría probar un piloto cuando exista?</li>
+    </ol>
+    <div class="signals">
+      <div class="sig" style="--sc:var(--ok)"><span class="k">Dolor activo</span><ul><li>Incidente reciente con costo concreto.</li><li>Hojas de cálculo o scripts caseros para estimar capacidad.</li><li>Tiempo perdido en revisiones de diseño.</li></ul></div>
+      <div class="sig" style="--sc:var(--accent)"><span class="k">Disposición a pagar</span><ul><li>Ya pagan IcePanel, Eraser, Lucid u otra.</li><li>Hay alguien con presupuesto propio.</li></ul></div>
+      <div class="sig" style="--sc:var(--warn)"><span class="k">Señal débil</span><ul><li>"Sería interesante", "suena genial", sin ejemplo concreto.</li></ul></div>
+    </div>
+  </section>
+
+  <section id="e6">
+    <h2><span class="code">E-6</span>Plataformas que podrían licenciar el motor</h2>
+    <div class="facts">
+      <div><span class="k">Responde</span><span class="v">¿Pagarían por un motor calibrado en lugar de uno MIT?</span></div>
+      <div><span class="k">Meta</span><span class="v">4 a 6 conversaciones</span></div>
+      <div><span class="k">Éxito</span><span class="v">Un piloto o una carta de intención</span></div>
+    </div>
+    <h3>A quién buscar</h3>
+    <div class="scroll-x"><table class="grid">
+      <thead><tr><th scope="col">Tipo</th><th scope="col">Ejemplos</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Preparación de entrevistas</th><td>Hello Interview, Codemia, DesignGurus, Educative, Aced (antes Exponent)</td></tr>
+        <tr><th scope="row">Evaluación técnica</th><td>HackerRank, CodeSignal, CoderPad</td></tr>
+        <tr><th scope="row">Educación en español</th><td>Platzi y otras plataformas de la región</td></tr>
+        <tr><th scope="row">Creadores</th><td>Creadores de system design en YouTube y newsletters, en inglés y español</td></tr>
+      </tbody>
+    </table></div>
+    <p class="intro">Contacta a quien decide producto o alianzas. LinkedIn y correo directo funcionan mejor que los formularios.</p>
+    <div class="msg"><div class="bar"><span class="lang">Mensaje · inglés</span><button type="button" id="copy-e6en">Copiar</button></div><p id="m-e6en">Hi [name], I'm building a deterministic simulator for software architectures: you design a system, inject traffic spikes and failures, and compare alternatives under explicit assumptions, with published calibration against real load tests. I think it could make [platform]'s system design content interactive without you building an engine. Would you be open to a 25-minute call to see whether there's a fit? No pitch deck; I mostly want to understand how you think about this.</p></div>
+    <div class="msg"><div class="bar"><span class="lang">Mensaje · español</span><button type="button" id="copy-e6es">Copiar</button></div><p id="m-e6es">Hola [nombre], estoy construyendo un simulador determinista de arquitecturas de software: diseñas un sistema, le inyectas picos de tráfico y fallas, y comparas alternativas bajo supuestos explícitos, con calibración publicada contra pruebas de carga reales. Creo que podría volver interactivo el contenido de diseño de sistemas de [plataforma] sin que tengan que construir un motor. ¿Tendrías 25 minutos para ver si encaja? Sin presentaciones largas: quiero entender cómo lo piensan ustedes.</p></div>
+    <h3>Preguntas</h3>
+    <ol class="qs">
+      <li>¿Cómo enseñan o evalúan diseño de sistemas hoy? ¿Qué funciona y qué no?</li>
+      <li>¿Qué piden sus usuarios que todavía no les dan?</li>
+      <li>¿Han pensado en simulación interactiva? ¿Lo intentaron? ¿Qué pasó?</li>
+      <li>Si lo hicieran, ¿lo construirían o lo comprarían? ¿Por qué?</li>
+      <li>¿Qué tendría que cumplir un componente externo: marca blanca, SSO, rendimiento, soporte, datos?</li>
+      <li>¿Cómo deciden una compra así? ¿Quién participa y cuánto tarda?</li>
+      <li>¿En qué rango de precio piensan: licencia anual, por usuario o reparto de ingresos?</li>
+      <li class="close">Cierre: ¿les interesaría un piloto con 3 a 5 escenarios en su contenido? ¿Qué necesitarían ver primero?</li>
+    </ol>
+    <div class="signals">
+      <div class="sig" style="--sc:var(--ok)"><span class="k">Fuerte</span><ul><li>"Lo intentamos y era difícil."</li><li>"Nuestros usuarios lo piden."</li><li>Un nombre de quien decide. Acepta un piloto.</li></ul></div>
+      <div class="sig" style="--sc:var(--warn)"><span class="k">Débil</span><ul><li>"Mándame información", sin siguiente paso con fecha.</li></ul></div>
+      <div class="sig" style="--sc:var(--amber)"><span class="k">Riesgo</span><ul><li>"Lo construiríamos con un motor open source." Pregunta qué los haría cambiar de opinión.</li></ul></div>
+    </div>
+  </section>
+
+  <section id="e8">
+    <h2><span class="code">E-8</span>Encuesta para la comunidad en español</h2>
+    <div class="facts">
+      <div><span class="k">Responde</span><span class="v">¿Cuánta demanda hay en español y a qué precio?</span></div>
+      <div><span class="k">Meta</span><span class="v">150 respuestas o más</span></div>
+      <div><span class="k">Éxito</span><span class="v">Datos para dimensionar y fijar precios por paridad</span></div>
+    </div>
+    <p class="intro">Puede salir ya, sin nombre de producto, como un estudio sobre cómo aprenden diseño de sistemas los desarrolladores hispanohablantes. La lista de espera con nombre va en la Ola 2. Publícala en comunidades de desarrollo en español (Discord, Telegram, r/programacion, LinkedIn, X) y pide a creadores en español que la compartan.</p>
+    <div class="msg"><div class="bar"><span class="lang">Introducción · español</span><button type="button" id="copy-e8">Copiar</button></div><p id="m-e8">Estoy investigando cómo aprenden diseño de sistemas y arquitectura de software los desarrolladores hispanohablantes. Son 10 preguntas, unos 3 minutos. Los resultados agregados los publico para la comunidad.</p></div>
+    <h3>Preguntas</h3>
+    <ol class="qs">
+      <li>¿Cuál es tu rol? (Backend, full-stack, frontend, DevOps/SRE, líder técnico o arquitecto, estudiante, otro)</li>
+      <li>¿Cuántos años de experiencia tienes? (0-2, 3-5, 6-10, más de 10)</li>
+      <li>¿En qué país vives?</li>
+      <li>En los últimos 2 años, ¿te preparaste para una entrevista de diseño de sistemas?</li>
+      <li>¿Qué recursos usaste para aprender diseño de sistemas?</li>
+      <li>¿Pagaste por alguno? ¿Cuánto en total, y en qué moneda?</li>
+      <li>¿En qué idioma prefieres aprender temas técnicos?</li>
+      <li>¿Qué tan útil te parecería un simulador donde diseñas una arquitectura, le aplicas carga y fallas, y comparas alternativas? (1 a 5)</li>
+      <li>Precio de un pase de 3 meses en tu moneda: ¿tan barato que dudarías? ¿Buena compra? ¿Caro, pero lo considerarías? ¿No lo comprarías?</li>
+      <li>(Opcional) Deja tu correo para recibir los resultados o probarlo cuando exista.</li>
+    </ol>
+    <p class="notice"><strong>Aviso de datos, obligatorio si pides correo:</strong> "Tu correo se usa solo para enviarte los resultados o una invitación a probar el producto. No se comparte con terceros y puedes pedir que se borre en cualquier momento." Atiende la Ley 1581 de 2012 de Colombia.</p>
+  </section>
+
+  <section id="e12">
+    <h2><span class="code">E-12</span>Universidades</h2>
+    <div class="facts">
+      <div><span class="k">Responde</span><span class="v">¿Aceptarían un piloto gratuito de un semestre?</span></div>
+      <div><span class="k">Meta</span><span class="v">3 universidades</span></div>
+      <div><span class="k">Éxito</span><span class="v">Al menos un piloto acordado</span></div>
+    </div>
+    <h3>A quién buscar</h3>
+    <ul class="who">
+      <li>Directores de programa y profesores de arquitectura de software, sistemas distribuidos o ingeniería de software.</li>
+      <li>Ingeniería de sistemas en Medellín: EAFIT, Universidad de Antioquia, Universidad Nacional sede Medellín, UPB, Politécnico Jaime Isaza Cadavid, ITM. Y de otras ciudades.</li>
+    </ul>
+    <div class="msg"><div class="bar"><span class="lang">Mensaje · español</span><button type="button" id="copy-e12">Copiar</button></div><p id="m-e12">Profesor(a) [nombre], soy desarrollador de software en Medellín y estoy construyendo un simulador de arquitecturas para enseñar diseño de sistemas: los estudiantes diseñan un sistema, le aplican carga y fallas, y ven cómo se propaga el problema. Me gustaría conocer cómo enseñan hoy estos temas y explorar un piloto gratuito de un semestre. ¿Tendría 20 minutos para conversar?</p></div>
+    <h3>Preguntas</h3>
+    <ol class="qs">
+      <li>¿Cómo enseñan arquitectura de software o sistemas distribuidos hoy? ¿Con qué herramientas?</li>
+      <li>¿Qué les cuesta más entender a los estudiantes?</li>
+      <li>¿Cómo evalúan esos temas? ¿Qué parte es manual?</li>
+      <li>¿Han usado simuladores o laboratorios en estos cursos? ¿Cómo les fue?</li>
+      <li>¿Qué tendría que cumplir una herramienta externa: idioma, Moodle o Canvas, protección de datos, aprobación institucional?</li>
+      <li>¿Quién decide incorporar una herramienta y cuánto tarda?</li>
+      <li class="close">Cierre: ¿le interesaría un piloto gratuito el próximo semestre con uno de sus cursos?</li>
+    </ol>
+  </section>
+
+  <section id="notas">
+    <h2>Plantilla de notas y registro</h2>
+    <p class="intro">Una nota por conversación en <code>docs/experiments/notas/AAAA-MM-DD-experimento-persona.md</code>. Usa iniciales o rol si prefieres no guardar nombres.</p>
+    <pre class="tpl"># [Experimento] · [rol y tipo de organización] · [fecha]
+
+- Contexto: cómo llegué a esta persona.
+- Hechos concretos que contó (pasado, no opiniones):
+- Dolor: ¿activo, latente o ninguno? Evidencia:
+- Qué usan hoy y cuánto pagan:
+- Citas textuales importantes:
+- Señales fuertes:
+- Señales débiles:
+- Compromiso al cierre (presentación, piloto, carta, lista):
+- Qué cambia en el plan, si algo:</pre>
+  </section>
+
+  <footer>
+    <span>Strukt · Ola 1 · Guiones</span>
+    <span>Fuente: docs/experiments/guiones-entrevistas.md</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var pairs = [['copy-e1','m-e1'],['copy-e5es','m-e5es'],['copy-e5en','m-e5en'],['copy-e6en','m-e6en'],['copy-e6es','m-e6es'],['copy-e8','m-e8'],['copy-e12','m-e12']];
+  pairs.forEach(function (p) {
+    var btn = document.getElementById(p[0]);
+    var txt = document.getElementById(p[1]);
+    if (!btn || !txt) return;
+    btn.addEventListener('click', function () {
+      function ok() { btn.textContent = 'Copiado'; btn.classList.add('done'); setTimeout(function () { btn.textContent = 'Copiar'; btn.classList.remove('done'); }, 1800); }
+      function fallback() {
+        var r = document.createRange(); r.selectNodeContents(txt);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = 'Seleccionado: copia con tu teclado';
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt.textContent).then(ok, fallback);
+        } else { fallback(); }
+      } catch (e) { fallback(); }
+    });
+  });
+
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.tabs a'));
+  function mark() {
+    var h = location.hash || '#reglas';
+    links.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === h); });
+  }
+  window.addEventListener('hashchange', mark);
+  mark();
+})();
+</script>

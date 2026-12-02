@@ -1,0 +1,22 @@
+# ADR-016 · Telemetría centrada en comparaciones, con privacidad desde el diseño
+
+- **Estado:** Aceptado (2026-12-02)
+- **Fecha:** 2026-12-02
+- **Relacionado:** Fase D (métrica norte), R-11, D-39
+
+## Contexto
+La métrica norte es "comparaciones ejecutadas por semana" y las reglas de decisión de la Fase D dependen de medir uso y conversión. A la vez, hay usuarios en la UE, Brasil y Colombia, con leyes de datos personales.
+
+## Decisión
+- Esquema de eventos propio y versionado desde el inicio: comparación ejecutada, escenario completado, replay compartido, conversión.
+- Analítica solo con consentimiento; minimización de datos; retención definida.
+- Los modelos y replays privados no se usan para nada distinto del servicio sin permiso explícito.
+
+## Alternativas consideradas
+- **Agregar analítica después:** se pierde la línea base de la beta, justo cuando más importa.
+
+## Consecuencias
+- Política de privacidad y aviso de datos listos antes de la beta (Ley 1581 de 2012, GDPR).
+
+## Cómo se verifica
+Cada evento del esquema tiene propósito declarado; prueba de que sin consentimiento no se envía analítica.

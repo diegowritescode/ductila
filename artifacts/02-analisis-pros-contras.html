@@ -1,0 +1,600 @@
+<title>Análisis de Strukt</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: hoja de plano técnico, misma familia que la Fase A. Cajetín, veredicto, supuestos que cambian, registro de debilidades filtrable con franja de severidad, fortalezas, huecos y preguntas. */
+:root {
+  --paper: #F3F5F7;
+  --sheet: #FFFFFF;
+  --ink: #14202B;
+  --ink-2: #4B5967;
+  --ink-3: #6A7783;
+  --rule: #D3DAE1;
+  --grid: rgba(31, 95, 191, 0.055);
+  --accent: #1F5FBF;
+  --on-accent: #FFFFFF;
+  --q-bg: #EEF3FB;
+  --ok: #0E7F74;
+  --amber: #A4620A;
+  --sev-crit: #B42318;
+  --sev-high: #C4560A;
+  --sev-med: #8A6A00;
+  --sev-low: #5A6472;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0D1319; --sheet: #141C24; --ink: #E2E8EE; --ink-2: #A3B0BD; --ink-3: #85919D;
+    --rule: #27323D; --grid: rgba(110, 160, 240, 0.05); --accent: #6FA2F2; --on-accent: #0D1319;
+    --q-bg: #172231; --ok: #38BFAF; --amber: #E2A548;
+    --sev-crit: #F97066; --sev-high: #F79A4B; --sev-med: #E3C04A; --sev-low: #93A0AE;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0D1319; --sheet: #141C24; --ink: #E2E8EE; --ink-2: #A3B0BD; --ink-3: #85919D;
+  --rule: #27323D; --grid: rgba(110, 160, 240, 0.05); --accent: #6FA2F2; --on-accent: #0D1319;
+  --q-bg: #172231; --ok: #38BFAF; --amber: #E2A548;
+  --sev-crit: #F97066; --sev-high: #F79A4B; --sev-med: #E3C04A; --sev-low: #93A0AE;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--f-mono); font-size: 0.88em; }
+
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+h1, h2, h3, h4 { font-family: var(--f-display); margin: 0; text-wrap: balance; }
+h1 { font-weight: 700; font-size: clamp(42px, 7vw, 64px); line-height: 1; letter-spacing: -0.01em; }
+h2 { font-weight: 600; font-size: 30px; line-height: 1.1; }
+h3 { font-weight: 600; font-size: 22px; line-height: 1.15; }
+.intro { color: var(--ink-2); max-width: 65ch; }
+.mono { font-family: var(--f-mono); font-size: 0.9em; }
+
+/* Cabecera y cajetín */
+.sheet-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: end; border-bottom: 2px solid var(--ink); padding-bottom: 24px; }
+.title-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lede { color: var(--ink-2); font-size: 18px; max-width: 50ch; }
+.cajetin { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; border: 1.5px solid var(--ink); background: var(--sheet); font-size: 13px; min-width: 0; }
+.cajetin > div { display: contents; }
+.cajetin dt, .cajetin dd { padding: 6px 12px; border-bottom: 1px solid var(--rule); margin: 0; }
+.cajetin dt { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); border-right: 1px solid var(--rule); }
+.cajetin > div:last-child > * { border-bottom: 0; }
+.cajetin dd { overflow-wrap: anywhere; }
+.pill { display: inline-block; padding: 1px 8px; border: 1px solid var(--amber); color: var(--amber); font-weight: 500; font-size: 12px; }
+.pill.ok { border-color: var(--ok); color: var(--ok); }
+
+/* Fases */
+.phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--rule); background: var(--sheet); }
+.phases li { padding: 12px 14px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px; }
+.phases li:last-child { border-right: 0; }
+.phases .k { font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); }
+.phases .n { font-weight: 600; font-size: 14px; line-height: 1.3; }
+.phases li.done .k { color: var(--ok); }
+.phases li.current { background: var(--accent); color: var(--on-accent); }
+.phases li.current .k { color: var(--on-accent); opacity: 0.85; }
+
+/* Veredicto */
+.big { font-family: var(--f-display); font-weight: 500; font-size: clamp(22px, 3.2vw, 30px); line-height: 1.25; max-width: 46ch; text-wrap: pretty; }
+.survives { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.survives li { border-top: 2px solid var(--ok); background: var(--sheet); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.survives strong { font-weight: 600; }
+.survives span { color: var(--ink-2); font-size: 15px; }
+.plate { display: inline-flex; align-self: flex-start; border: 2px solid var(--ink); background: var(--sheet); max-width: 100%; }
+.plate span { padding: 10px 16px; font-family: var(--f-display); font-weight: 600; font-size: 20px; line-height: 1.2; }
+.plate span + span { border-left: 2px solid var(--ink); }
+
+/* Resumen de severidad */
+.sev-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1.5px solid var(--ink); background: var(--sheet); }
+.sev-strip div { padding: 14px 16px; border-right: 1px solid var(--rule); border-top: 4px solid var(--sc); display: flex; flex-direction: column; gap: 2px; }
+.sev-strip div:last-child { border-right: 0; }
+.sev-strip .num { font-family: var(--f-display); font-weight: 700; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--sc); }
+.sev-strip .lab { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.sev-strip .def { font-size: 13px; color: var(--ink-2); }
+.scroll-x { overflow-x: auto; border: 1px solid var(--rule); background: var(--sheet); }
+table.grid { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.grid th, table.grid td { border-bottom: 1px solid var(--rule); padding: 8px 12px; text-align: left; vertical-align: top; }
+table.grid thead th { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; white-space: nowrap; }
+table.grid tbody tr:last-child td, table.grid tbody tr:last-child th { border-bottom: 0; }
+table.counts td.n { text-align: center; font-family: var(--f-mono); font-variant-numeric: tabular-nums; width: 70px; color: var(--ink-3); }
+table.counts td.n.has { color: var(--ink); font-weight: 600; }
+table.counts td.n.crit.has { color: var(--sev-crit); }
+table.counts tfoot td, table.counts tfoot th { border-top: 1.5px solid var(--ink); font-weight: 600; color: var(--ink); }
+table.counts thead th.n { text-align: center; }
+
+/* Supuestos que cambian */
+.shifts { display: flex; flex-direction: column; gap: 12px; }
+.shift { background: var(--sheet); border: 1px solid var(--rule); display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); }
+.shift > * { padding: 12px 14px; border-right: 1px solid var(--rule); min-width: 0; }
+.shift > *:last-child { border-right: 0; }
+.shift .no { font-family: var(--f-mono); font-size: 13px; color: var(--ink-3); text-align: center; }
+.shift .lab { display: block; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+.shift .before { color: var(--ink-2); text-decoration: line-through; text-decoration-color: var(--sev-crit); text-decoration-thickness: 1px; }
+.shift .ev { font-size: 14.5px; color: var(--ink-2); }
+.shift .after { font-weight: 500; border-left: 3px solid var(--ok); }
+
+/* Registro */
+.reg-bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
+.seg { display: flex; flex-wrap: wrap; }
+.seg button { font: 500 13px var(--f-body); padding: 6px 12px; border: 1px solid var(--rule); margin-left: -1px; background: var(--sheet); color: var(--ink); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.seg button:first-child { margin-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); position: relative; }
+.seg .sw { width: 8px; height: 8px; background: var(--sc); display: inline-block; }
+.select-wrap { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.select-wrap select { font: 500 13px var(--f-body); padding: 6px 8px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); }
+.count { font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.reg { display: flex; flex-direction: column; gap: 28px; }
+.dim-group { display: flex; flex-direction: column; gap: 8px; }
+.dim-group h3 { font-size: 20px; display: flex; gap: 10px; align-items: baseline; }
+.dim-group h3 .count { font-size: 12px; }
+.wk { background: var(--sheet); border: 1px solid var(--rule); border-left: 5px solid var(--sc); padding: 12px 16px; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 14px; align-items: baseline; }
+.wk .code { font-family: var(--f-mono); font-weight: 500; font-size: 13px; color: var(--ink-2); }
+.wk .t { font-weight: 600; }
+.wk .chip { justify-self: end; }
+.wk .e { grid-column: 2 / -1; color: var(--ink-2); font-size: 14.5px; }
+.wk .f { grid-column: 2 / -1; font-family: var(--f-mono); font-size: 11.5px; color: var(--ink-3); }
+.wk .sn { grid-column: 2 / -1; font-size: 13px; color: var(--ink); }
+.wk.crit { background: color-mix(in srgb, var(--sev-crit) 7%, var(--sheet)); }
+.chip { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; padding: 1px 7px; border: 1px solid var(--sc); color: var(--sc); white-space: nowrap; }
+.chip.solid { background: var(--sc); color: var(--sheet); }
+
+/* Fortalezas */
+.strengths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.st { background: var(--sheet); border: 1px solid var(--rule); border-top: 3px solid var(--ok); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.st .code { font-family: var(--f-mono); font-size: 12px; color: var(--ok); }
+.st strong { font-weight: 600; line-height: 1.3; }
+.st p { color: var(--ink-2); font-size: 14px; }
+.st .src { font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); margin-top: auto; }
+
+/* Estados */
+.status { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 7px; border: 1px solid var(--sc); color: var(--sc); white-space: nowrap; }
+.status.st-resp { --sc: var(--ok); }
+.status.st-incl { --sc: var(--accent); }
+.status.st-parc { --sc: var(--accent); border-style: dashed; }
+.status.st-exp { --sc: var(--amber); }
+.status.st-pend { --sc: var(--ink-3); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13px; color: var(--ink-2); }
+
+/* Experimentos y listas */
+.exps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ex { background: var(--sheet); border: 1px solid var(--rule); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ex .code { font-family: var(--f-mono); font-size: 12px; color: var(--amber); }
+.ex strong { font-weight: 600; line-height: 1.3; }
+.ex p { color: var(--ink-2); font-size: 14px; }
+.ex .proto { font-family: var(--f-mono); font-size: 11px; color: var(--amber); border: 1px dashed var(--amber); padding: 0 6px; align-self: flex-start; }
+.note { border-left: 3px solid var(--amber); padding: 10px 14px; background: var(--sheet); font-size: 15px; max-width: 75ch; }
+ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); }
+.next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.next > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.next ol, .next ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+footer { border-top: 2px solid var(--ink); padding-top: 12px; font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 20px; }
+
+@media (max-width: 860px) {
+  .strengths, .exps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shift { grid-template-columns: 36px minmax(0, 1fr); }
+  .shift > * { border-right: 0; }
+  .shift .no { grid-row: span 3; border-right: 1px solid var(--rule); }
+  .shift .ev, .shift .after { border-top: 1px solid var(--rule); }
+}
+@media (max-width: 760px) {
+  .sheet-head, .survives, .next { grid-template-columns: minmax(0, 1fr); }
+  .sev-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sev-strip div:nth-child(2) { border-right: 0; }
+  .sev-strip div:nth-child(-n+2) { border-bottom: 1px solid var(--rule); }
+}
+@media (max-width: 640px) {
+  .phases { grid-template-columns: minmax(0, 1fr); }
+  .phases li { border-right: 0; border-bottom: 1px solid var(--rule); flex-direction: row; gap: 10px; align-items: baseline; }
+  .phases li:last-child { border-bottom: 0; }
+  .plate { flex-direction: column; }
+  .plate span + span { border-left: 0; border-top: 2px solid var(--ink); }
+  .strengths, .exps { grid-template-columns: minmax(0, 1fr); }
+  .wk { grid-template-columns: minmax(0, 1fr) auto; }
+  .wk .code { grid-column: 1; }
+  .wk .t { grid-column: 1 / -1; grid-row: 2; }
+  .wk .chip { grid-column: 2; grid-row: 1; }
+  .wk .e, .wk .f, .wk .sn { grid-column: 1 / -1; }
+}
+</style>
+
+<div class="wrap">
+  <header class="sheet-head">
+    <div class="title-col">
+      <p class="eyebrow">Strukt · Documento de planificación</p>
+      <h1>Pros y contras</h1>
+      <p class="lede">Lo que dicen la competencia, el mercado, la técnica y la ley sobre el producto completo. Cada debilidad tiene severidad y fuente.</p>
+    </div>
+    <dl class="cajetin">
+      <div><dt>Fase</dt><dd>B de E</dd></div>
+      <div><dt>Revisión</dt><dd>0</dd></div>
+      <div><dt>Fecha</dt><dd>2026-12-01</dd></div>
+      <div><dt>Estado</dt><dd><span class="pill ok">Aprobado</span></dd></div>
+      <div><dt>Fuente</dt><dd class="mono">docs/02-analisis-pros-contras.md</dd></div>
+    </dl>
+  </header>
+
+  <section aria-label="Fases del proceso">
+    <ol class="phases">
+      <li class="done"><span class="k">Fase A · aprobada</span><span class="n">Producto completo</span></li>
+      <li class="current"><span class="k">Fase B</span><span class="n">Pros y contras</span></li>
+      <li><span class="k">Fase C</span><span class="n">Soluciones a cada debilidad</span></li>
+      <li><span class="k">Fase D</span><span class="n">Modelo de negocio completo</span></li>
+      <li><span class="k">Fase E</span><span class="n">MVP sin stoppers</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <p class="eyebrow">Veredicto</p>
+    <p class="big">La idea sigue siendo viable, pero su tesis original no sobrevive intacta. Ya existen más de quince simuladores, y estos modelos aciertan al comparar alternativas, no al dar cifras absolutas.</p>
+    <ul class="survives">
+      <li><strong>El problema es real y caro</strong><span>El 57 % de las caídas graves cuesta más de USD 100.000. Los reintentos sostienen más de la mitad de las fallas metaestables documentadas.</span></li>
+      <li><strong>"Entender y comparar" tiene respaldo académico</strong><span>Lazowska et al., optimización ordinal, números aleatorios comunes y MiSim. La limitación se vuelve una postura profesional.</span></li>
+      <li><strong>Nadie ha hecho de la simulación un negocio</strong><span>Hay huecos sin dueño: calibración pública, revisión de diseño en equipo, evaluación ejecutando el diseño, licencias institucionales, metáfora civil y español.</span></li>
+      <li><strong>La arquitectura de producto es la correcta</strong><span>Los competidores son productos de una sola vista. "Un modelo, un motor, muchos productos" sigue en pie.</span></li>
+    </ul>
+    <div class="plate" aria-label="Conclusión"><span>El valor está encima del motor,</span><span>no en el motor.</span></div>
+  </section>
+
+  <section>
+    <h2>Severidad del registro</h2>
+    <p class="intro">44 debilidades consolidadas de cinco insumos de investigación, en 12 dimensiones.</p>
+    <div class="sev-strip">
+      <div style="--sc:var(--sev-crit)"><span class="num">1</span><span class="lab">Crítica</span><span class="def">Sin resolverla, el proyecto no tiene razón de ser.</span></div>
+      <div style="--sc:var(--sev-high)"><span class="num">18</span><span class="lab">Alta</span><span class="def">Limita seriamente negocio, credibilidad o ejecución.</span></div>
+      <div style="--sc:var(--sev-med)"><span class="num">21</span><span class="lab">Media</span><span class="def">Afecta una parte; tiene salidas conocidas.</span></div>
+      <div style="--sc:var(--sev-low)"><span class="num">4</span><span class="lab">Baja</span><span class="def">Molestia o brecha de información.</span></div>
+    </div>
+    <div class="scroll-x"><table class="grid counts" id="counts"></table></div>
+  </section>
+
+  <section>
+    <h2>Supuestos de la Fase A que cambian</h2>
+    <p class="intro">Nueve ideas del mapa original que la evidencia obliga a corregir.</p>
+    <div class="shifts" id="shifts"></div>
+  </section>
+
+  <section>
+    <div class="reg-bar">
+      <h2>Registro de debilidades</h2>
+      <span class="count" id="reg-count"></span>
+    </div>
+    <div class="reg-bar">
+      <div class="seg" role="group" aria-label="Filtrar por severidad" id="sev-filter">
+        <button type="button" id="sv-all" data-sev="all" aria-pressed="true">Todas</button>
+        <button type="button" id="sv-crit" data-sev="crit" aria-pressed="false" style="--sc:var(--sev-crit)"><span class="sw"></span>Crítica</button>
+        <button type="button" id="sv-high" data-sev="high" aria-pressed="false" style="--sc:var(--sev-high)"><span class="sw"></span>Alta</button>
+        <button type="button" id="sv-med" data-sev="med" aria-pressed="false" style="--sc:var(--sev-med)"><span class="sw"></span>Media</button>
+        <button type="button" id="sv-low" data-sev="low" aria-pressed="false" style="--sc:var(--sev-low)"><span class="sw"></span>Baja</button>
+      </div>
+      <label class="select-wrap" for="dim-select">Dimensión
+        <select id="dim-select"><option value="all">Todas</option></select>
+      </label>
+    </div>
+    <div class="reg" id="reg"></div>
+  </section>
+
+  <section>
+    <h2>Fortalezas confirmadas</h2>
+    <p class="intro">Lo que la investigación respalda a favor de Strukt.</p>
+    <div class="strengths" id="strengths"></div>
+  </section>
+
+  <section>
+    <h2>Huecos que nadie ocupa</h2>
+    <p class="intro">Donde puede vivir el valor que está encima del motor.</p>
+    <div class="scroll-x"><table class="grid" id="gaps"></table></div>
+  </section>
+
+  <section>
+    <h2>Preguntas abiertas de la Fase A</h2>
+    <div class="legend">
+      <span class="status st-resp">Respondida</span>
+      <span class="status st-incl">Inclinada</span>
+      <span class="status st-parc">Parcial</span>
+      <span class="status st-exp">Requiere experimento</span>
+      <span class="status st-pend">Pendiente</span>
+    </div>
+    <div class="scroll-x"><table class="grid" id="openq"></table></div>
+  </section>
+
+  <section>
+    <h2>Preguntas que solo responde un experimento</h2>
+    <p class="intro">La investigación de escritorio llegó a su límite aquí. La Fase C propondrá cómo responderlas.</p>
+    <div class="exps" id="exps"></div>
+    <p class="note">E-3, E-4, E-7 y E-9 necesitan prototipos pequeños y desechables. El proceso acordado dice "sin código hasta terminar la Fase D". La Fase C los propondrá y tú decides si se permiten como experimentos antes de esa fase.</p>
+  </section>
+
+  <section>
+    <h2>Datos sin verificar</h2>
+    <p class="intro">Los agentes agotaron su presupuesto de búsquedas. Nada de esto cambia el veredicto.</p>
+    <ul class="plain">
+      <li>Precios de Codemia, Hava, Holori, Mermaid Chart, Educative y AWS Skill Builder.</li>
+      <li>Tracción de Hello Interview y financiación de Eraser.</li>
+      <li>Ingresos de Ardoq, Miro y Lucid, y precio de compra de LeanIX.</li>
+      <li>Efecto de herramientas de trampa con IA (Cluely, Interview Coder) sobre Assess.</li>
+      <li>Benchmarks de three.js y React Three Fiber en laptops de gama media y móviles.</li>
+      <li>Editores de grafos alternativos (JointJS, Rete.js, Cytoscape.js, AntV X6) y Loro.</li>
+      <li>Rendimiento reciente de Show HN y Product Hunt como canales.</li>
+      <li>Dos publicaciones de marca en el Reino Unido y el estado de la marca STRUKT en EE. UU.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Qué sigue</h2>
+    <div class="next">
+      <div>
+        <h3>Para revisar ahora</h3>
+        <ul>
+          <li>¿Algo del veredicto o de los supuestos que cambian te parece mal leído?</li>
+          <li>¿Alguna severidad te parece exagerada o corta?</li>
+          <li>¿Falta alguna debilidad que tú veas y la investigación no?</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Fase C</h3>
+        <p class="intro">Cada debilidad crítica, alta y media con salida conocida recibe:</p>
+        <ol>
+          <li>Una propuesta de solución, o varias con una recomendada.</li>
+          <li>El módulo o la decisión que cambia.</li>
+          <li>Cómo se valida: experimento, entrevista o decisión tuya.</li>
+          <li>El riesgo que queda después.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Strukt · Fase B · Revisión 0</span>
+    <span>Fuente: docs/02-analisis-pros-contras.md</span>
+    <span>Evidencia: docs/research/</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var SEV = {
+    crit: { label: 'Crítica', color: 'var(--sev-crit)' },
+    high: { label: 'Alta', color: 'var(--sev-high)' },
+    med:  { label: 'Media', color: 'var(--sev-med)' },
+    low:  { label: 'Baja', color: 'var(--sev-low)' }
+  };
+  var DIMS = [
+    ['mer', 'Problema y mercado'], ['met', 'Metáfora'], ['rig', 'Rigor de la simulación'], ['tec', 'Viabilidad técnica'],
+    ['ux', 'UX'], ['com', 'Competencia y defensa'], ['neg', 'Negocio'], ['dis', 'Distribución'],
+    ['eje', 'Equipo y ejecución'], ['leg', 'Legal y ética'], ['fin', 'Finanzas'], ['ia', 'Riesgo de la IA']
+  ];
+
+  var W = [
+    ['D-01','mer','med','No hay cifras confiables de tamaño de mercado para los segmentos de Strukt.','Los informes de consultoras difieren hasta 10 veces. Base real: ~36,5 M de desarrolladores profesionales, ~3,4 M en Sudamérica. Estimación de 1-4 M de personas al año preparando system design, con confianza baja.','MN-2'],
+    ['D-02','mer','med','El motor no ataca la causa más frecuente de las caídas.','La gestión de cambios y configuración causa el 62 % de las caídas de software. El motor modela la amplificación: sobrecarga, reintentos, cascadas.','MN-6, I-1.2'],
+    ['D-03','mer','med','Casi no hay vacantes de entrada; el segmento más grande de edtech paga menos.','Solo 4,5 % de los avisos de software en EE. UU. son de entrada; los avisos siguen 19-27 % por debajo de 2020.','MN-8'],
+    ['D-04','mer','med','La tesis "el código se abarata y la arquitectura importa más" no está demostrada.','Evidencia indirecta y mixta: DORA a favor, METR inestable.','IA-04'],
+    ['D-05','met','med','Un edificio colapsado no se recupera; un sistema sobrecargado normalmente sí.','Si la vista siempre derrumba, enseña una dinámica falsa, salvo en los casos metaestables.','TEC-06'],
+    ['D-06','met','med','Los efectos visuales pueden restar aprendizaje.','Meta-análisis de 58 estudios: los detalles interesantes pero irrelevantes reducen el rendimiento, sobre todo junto a los diagramas relevantes.','TEC-15'],
+    ['D-07','met','med','"Materiales = lenguajes" y la analogía civil pueden alejar a los seniors.','La investigación recomienda perfiles de runtime como parámetros, nunca juicios por lenguaje. Un sector de seniors desconfía de las analogías con obras civiles.','Técnico 2.7 y 4.1, propuestas'],
+    ['D-08','rig','high','Las cifras absolutas serán inexactas sin calibración.','La exactitud no supera la de las entradas, y los servidores reales tienen colas de latencia peores que las de los modelos. Un número que no cuadra puede hacer que un senior deje de creer en todo.','TEC-01, I-1.2'],
+    ['D-09','rig','med','El listón de credibilidad ya está alto.','StackMonkey publica tolerancias (~5 % en latencia media frente a la fórmula) y cita M/M/c/K y Erlang. Un motor de heurísticas visuales no alcanza.','B-COMP-8'],
+    ['D-10','rig','med','Los valores por defecto del catálogo son fáciles de criticar.','La capacidad de un "Postgres estándar" varía en órdenes de magnitud según la carga.','TEC-08'],
+    ['D-11','rig','high','La calibración contra sistemas reales (T8) es cara si se promete completa.','Ni el equipo académico de MiSim lo logró con rigor. Para una persona, T8 completo es un proyecto de investigación de meses.','TEC-07'],
+    ['D-12','tec','high','El determinismo entre navegadores y servidor no viene gratis.','Math.exp, log, pow y sin dependen de la implementación, y Math.random no se puede sembrar. Si el motor los usa, replays y puntuaciones divergen. Barato al inicio, muy caro después.','TEC-03'],
+    ['D-13','tec','high','Cada cambio del motor altera los replays y las puntuaciones antiguas.','M9 promete replays idénticos y P3 necesita puntuaciones comparables en el tiempo.','TEC-04'],
+    ['D-14','tec','med','El costo de simular por eventos crece con el tráfico y no se sabe el tamaño máximo viable en el navegador.','Un escenario de 10 minutos a 50.000 rps con 6 saltos son ~180 millones de eventos. No hay mediciones públicas.','TEC-10'],
+    ['D-15','tec','med','Embeber el motor en sitios de terceros choca con el aislamiento entre orígenes si usa memoria compartida.','SharedArrayBuffer y WASM con hilos exigen COOP y COEP del sitio anfitrión.','TEC-11'],
+    ['D-16','tec','med','La colaboración en tiempo real es cara para una persona.','El costo real está en deshacer, permisos, invariantes del grafo y migraciones de esquema sobre CRDT.','TEC-13'],
+    ['D-17','tec','low','El layout automático es pesado y no garantiza estabilidad; WebGPU no es universal.','ELK pesa ~1,45 MB. WebGPU falla en Linux y Firefox Android; three.js vuelve solo a WebGL 2.','TEC-14, TEC-12'],
+    ['D-18','ux','med','La evidencia a favor del 3D es débil y el 3D tiene costos de usabilidad.','El 62 % de los estudios de visualización de software no tiene evaluación seria. Navegación, oclusión, selección y texto son problemas conocidos, y la perspectiva distorsiona el tamaño que M7 usa para la capacidad.','TEC-05','Alta si el 3D es la propuesta principal.'],
+    ['D-19','ux','med','Modelar una arquitectura puede sentirse como trabajo extra.','Riesgo señalado en las propuestas, sin evidencia directa. Pendiente de validar.','Propuestas'],
+    ['D-20','com','crit','El núcleo de Strukt ya existe.','Más de 15 simuladores (StackMonkey, Breakscale, PRISM, SysSimulator, Server Survival y otros) diseñan un grafo, inyectan tráfico y fallas y muestran qué se rompe. Varios son deterministas, en WASM, gratuitos y MIT.','B-COMP-1'],
+    ['D-21','com','high','El motor no es un foso defensivo.','Breakscale (MIT) ofrece eventos discretos en el navegador, replays por semilla, tormentas de reintentos, 33 componentes y MCP.','B-COMP-2, TEC-02'],
+    ['D-22','com','high','Los incumbentes de preparación pueden agregar simulación.','ByteByteGo (5 M+ usuarios autodeclarados), Aced (1 M+) y Hello Interview tienen audiencia, contenido y dinero. Integrar un motor MIT les costaría poco.','B-COMP-5'],
+    ['D-23','com','med','Los diagramas se volvieron commodity y Eraser avanza hacia la evaluación de arquitecturas.','Eraser ya tiene "what if this fails?", revisiones con agente, reglas, MCP y 5.000+ clientes. Cloudcraft es gratis dentro de Datadog.','B-COMP-7, MN-7'],
+    ['D-24','com','med','El 3D y el formato de juego ya están explorados.','Server Survival (tower defense 3D, 25 niveles), k8sgames, Uptime en Steam. La metáfora civil sigue libre, pero no es protegible.','B-COMP-6'],
+    ['D-25','neg','high','La preparación de entrevistas es un gasto de paso.','Los líderes venden planes de por vida o pagos que no se renuevan. Cerca del 30 % de los suscriptores de apps cancela el primer mes.','MN-1, I-1.5'],
+    ['D-26','neg','high','El precio de referencia en B2C es gratis o casi.','Casi todos los simuladores son gratis; PRISM cobra USD 13,19 al mes. USD 1 M de ARR solo con B2C exigiría ~10.400 pagos activos y 210.000-350.000 usuarios gratuitos activos, renovados varias veces al año.','B-COMP-3, MN-3'],
+    ['D-27','neg','high','Nueve productos implican seis compradores con economías distintas.','Individuos, reclutadores, líderes de ingeniería, universidades, grandes empresas y plataformas que licencian. Al principio no se puede servir a públicos opuestos.','MN-11, I-1.3'],
+    ['D-28','neg','med','Los canales institucionales se contraen.','Matrículas de 2U −40 %, despidos en Pluralsight y Codecademy, capital de edtech en su mínimo de la década. Las universidades son estables pero lentas.','MN-4'],
+    ['D-29','neg','med','En Latinoamérica se paga menos y cobrar cuesta más.','Referencia regional: Platzi, ~USD 400 al año por catálogo completo. Las comisiones fijas pesan 8-10 % en tickets de USD 15.','MN-9'],
+    ['D-30','neg','low','Los precios de la IA cambian y la capa gratuita se puede abusar.','Hoy USD 0,08-1,56 por usuario activo al mes. Controlable con límites y modelos pequeños.','MN-10'],
+    ['D-31','dis','high','Las señales de tracción de la categoría son débiles.','Los lanzamientos de simuladores sacaron de 1 a 6 puntos en Hacker News; incluso Server Survival (6,5k estrellas) tuvo 6. El crecimiento viral está en duda hasta explicar por qué ninguno despegó.','B-COMP-4'],
+    ['D-32','dis','high','La audiencia de system design la controlan creadores que venden preparación.','ByteByteGo, Gaurav Sen y Hello Interview. Sin presupuesto, Strukt depende de alianzas o de replays virales.','DIS-01'],
+    ['D-33','dis','low','No hay evidencia fresca de cómo rinden Show HN y Product Hunt.','Brecha de información.','DIS-02'],
+    ['D-34','eje','high','El alcance es enorme para una persona y existe el riesgo de quedarse planeando.','29 módulos y 9 productos. Coincide con la revisión externa.','I-1.1'],
+    ['D-35','eje','high','Fundador solo: dependencia de una persona, desgaste y sesgo de financiación.','Los fundadores solos reciben el 14,7 % del capital. Los mejores resultados se concentran en B2B recurrente que vende desde el inicio. YC acepta fundadores solos pero recomienda cofundador.','EJE-02, EJE-03'],
+    ['D-36','leg','high','El nombre "Strukt" está ocupado en devtools.','strukt.app ("structure for building with AI") y strukt.ai activos y verificados. strukt.com, .io y .dev responden. Marca STRUKT en EE. UU. clase 9. Cambiar el nombre es barato hoy y caro después.','MAR-01'],
+    ['D-37','leg','high','Assess está regulado aunque el motor sea determinista.','California, GDPR art. 22, LGPD, LFPDPPP y Colorado (desde 1-ene-2027) regulan decisiones automatizadas en contratación. Con un evaluador de IA, alto riesgo en la UE desde 2-dic-2027.','LEG-01, LEG-02, I-1.4','Baja si Assess se pospone.'],
+    ['D-38','leg','high','Assess tiene además problemas de validez y de canal.','Fraude con IA en evaluaciones remotas y regreso a rondas presenciales. Canal dominado por HackerRank, CodeSignal y Karat. Puntuar con un modelo simplificado premia optimizar para el modelo.','IA-02, MN-5, B-COMP-9, TEC-09','Alta para Assess; no afecta a los demás productos.'],
+    ['D-39','leg','med','Datos de candidatos y estudiantes con transferencias internacionales.','Transferencias desde la UE y Brasil hacia Colombia, contratos de encargo, menores en Edu y, más adelante, SOC 2 para Enterprise.','LEG-03, LEG-04'],
+    ['D-40','fin','high','Runway de unos 3 meses frente a un producto de años.','El fundador indica que el tiempo no es una restricción y que el MVP se dimensiona por solidez. Es el único riesgo cuya severidad depende solo de información del fundador.','EJE-01','Vigilada: no dicta el diseño.'],
+    ['D-41','fin','med','Cobro y estructura societaria desde Colombia.','Stripe no acepta empresas colombianas y Lemon Squeezy cierra el 31-mar-2027. Una C-Corp en Delaware dirigida desde Medellín podría ser residente fiscal colombiana; requiere contador.','PAG-01, PAG-02'],
+    ['D-42','ia','high','Generar arquitecturas con IA ya es común; el asistente propio no diferencia.','Hello Interview y Codemia ya dan retroalimentación con IA; Eraser genera y revisa. Un asistente generalista con Breakscale por MCP hace "diseña, simula y explica" gratis.','IA-01, B-COMP-10'],
+    ['D-43','ia','med','Un asistente de IA puede resolver los desafíos por el usuario.','Afecta la validez de certificados y puntuaciones en Academy y Assess.','IA-03'],
+    ['D-44','ia','low','Los agentes podrían verificar diseños con sus propias herramientas.','Horizonte de 2-3 años; el motor de verificación también se volvería commodity.','IA-05']
+  ];
+
+  var SHIFTS = [
+    ['Strukt hace algo que nadie hace: simular arquitecturas.', 'Más de 15 simuladores en 2025-2026. Breakscale (MIT, 2.609 estrellas) y Server Survival (MIT, 6.528, 3D) verificados en GitHub.', 'El diferencial viene de lo que va encima del motor.'],
+    ['El motor es el activo central.', 'Hay motores equivalentes con licencia MIT: eventos discretos, WASM, replays por semilla, MCP.', 'Lo defendible: calibración, escenarios, evaluación explicable, marca y distribución.'],
+    ['Simular sirve para anticipar el comportamiento real.', 'Los modelos proyectan mejor lo relativo que lo absoluto. Aun calibrados fallan 5-10 % en throughput y 10-30 % en latencia.', 'Entender y comparar alternativas bajo supuestos explícitos. Nunca "predice".'],
+    ['La preparación de entrevistas es la línea B2C natural.', 'Gasto de paso: planes de por vida o pagos sin renovación. Precio de referencia de los simuladores: gratis o casi.', 'Probablemente canal de adquisición, no negocio principal.'],
+    ['Assess es una línea de ingresos.', 'Regulado aun con motor determinista; con IA, alto riesgo en la UE desde dic-2027. Fraude remoto y canal dominado.', 'Posponer. Si vuelve, para la entrevista en vivo o vía API.'],
+    ['El 3D es la experiencia central.', 'Evidencia débil e indirecta, costos de usabilidad conocidos, ningún estudio sobre fallas dinámicas. La metáfora civil no la usa nadie.', 'Isométrico u ortográfico, 2D animado de igual rango, prueba A/B.'],
+    ['El nombre es Strukt.', 'strukt.app y strukt.ai activos en devtools; marca STRUKT en EE. UU. clase 9.', 'Decidir el nombre antes de construir marca.'],
+    ['Strukt ayuda a prevenir caídas.', 'La causa más frecuente es la gestión de cambios y configuración (62 %). El motor modela la amplificación.', 'Entender cómo se propaga una falla.'],
+    ['El asistente de IA diferencia.', 'Generar arquitecturas con IA es común, pero los modelos aciertan menos del 20 % de las relaciones entre componentes.', 'IA como complemento. Ángulo posible: verificador de lo que diseña la IA.']
+  ];
+
+  var STRENGTHS = [
+    ['F-01','Hay interés por la idea','Más de 15 personas construyeron el concepto por su cuenta y dos repositorios tienen miles de estrellas. La oferta abundante no prueba demanda que pague.','Competencia'],
+    ['F-02','Los líderes de preparación no simulan, y hay disposición a pagar','Cobran de USD 47 a 1.467 sin ejecutar nada. B2C: USD 150-400 al año. B2B: USD 14-20 por candidato.','Competencia, Mercado'],
+    ['F-03','"Entender y comparar" tiene respaldo académico','Lazowska et al. (1984), optimización ordinal, números aleatorios comunes, MiSim (2022).','Técnico'],
+    ['F-04','El motor ataca algo que los seniors reconocen','Los reintentos sostienen más del 50 % de 22 fallas metaestables reales (OSDI 2022).','Técnico'],
+    ['F-05','Lo que se critica de los modelos se puede aproximar','GC, pools agotados, inanición de hilos, caches frías y contención, con parámetros visibles y editables.','Técnico'],
+    ['F-06','Viabilidad demostrada y stack maduro','Breakscale y SysSimulator corren en el navegador. React Flow, ELK, three.js con WebGL 2, instancing.','Técnico'],
+    ['F-07','El determinismo es alcanzable','WASM con libm o TypeScript con funciones propias, PRNG sembrable, punto fijo, pruebas doradas. Las semillas permiten comparaciones A/B nítidas.','Técnico'],
+    ['F-08','Costo marginal casi nulo','El motor corre en el navegador. Una interacción con IA cuesta USD 0,001-0,05.','Mercado'],
+    ['F-09','Licenciar el motor tiene precedente','tldraw facturó cerca de USD 1 M en el primer año licenciando su SDK.','Mercado'],
+    ['F-10','Ventaja regulatoria del motor determinista','Probablemente fuera de la definición de IA de la UE y de la ley de Nueva York; facilita explicar decisiones.','Legal'],
+    ['F-11','Espacio como verificador de diseños hechos con IA','En un benchmark de 2026 los modelos acertaron menos del 20 % de las relaciones entre componentes.','Legal/IA'],
+    ['F-12','La entrevista vuelve a pedir criterio, en vivo','69,3 % de las vacantes de software en EE. UU. piden perfil senior; la IA empuja a rondas en vivo.','Mercado, Legal/IA'],
+    ['F-13','El replay de un colapso se comparte solo','Mismo tipo de artefacto que impulsó a Excalidraw y tldraw.','Legal/IA'],
+    ['F-14','La arquitectura de producto es la correcta','Los competidores son productos de una sola vista.','Competencia'],
+    ['F-15','Cobrar desde Colombia tiene solución','Polar y Paddle pagan a Colombia; Paddle cobra en COP, MXN y BRL; exportar servicios está exento de IVA.','Legal']
+  ];
+
+  var GAPS = [
+    ['Calibración pública contra sistemas reales','StackMonkey valida contra fórmulas; nadie contra pruebas de carga reales.','T8'],
+    ['Revisión de diseño en equipo con simulación adjunta','IcePanel tiene registros de decisión y Eraser revisiones con agente, sin simulación.','P4, M5, M9'],
+    ['Evaluación calificada ejecutando el diseño','HackerRank califica a mano; Karat usa humanos.','P3, P9'],
+    ['Gemelo digital calibrado con IaC y observabilidad','Cloudcraft tiene topología sin simulación; la investigación muestra que es viable.','P6, M10'],
+    ['Verificación en CI','"Este cambio no resiste el Black Friday": no se encontró ningún producto (búsqueda poco profunda).','P6'],
+    ['Licencias institucionales con simulación','No se encontró ninguna con panel docente y simulación.','P5'],
+    ['Metáfora civil explicable','El 3D existe como tower defense; la metáfora de edificio y puente, no.','M7'],
+    ['Importar Terraform, Kubernetes o docker-compose','StackMonkey importa draw.io y fotos; nadie IaC.','M10'],
+    ['Producto en español','Todos los competidores revisados están en inglés.','T6'],
+    ['Negocio sostenible con simulación','Ninguno de los ~15 simuladores muestra ingresos relevantes.','—']
+  ];
+
+  var OPENQ = [
+    ['M1','¿Cómo se migran modelos viejos cuando cambie el esquema?','resp','Mapas indexados por ID, versión de esquema en el documento, validar invariantes al leer.'],
+    ['M2','¿Pasos de tiempo o eventos discretos?','exp','Dos prototipos mínimos medidos.'],
+    ['M2','¿Qué fidelidad necesita para que un senior le crea?','resp','Comparar bajo supuestos visibles, rangos o sensibilidad, fórmulas consultables, T8 acotado a 3-5 experimentos.'],
+    ['M2','¿Qué conceptos quedan fuera?','resp','Consistencia, carreras, consenso, corrupción de datos, seguridad real, efectos de sistema operativo y predicción absoluta.'],
+    ['M2','¿Hasta qué tamaño de grafo corre fluido en un navegador?','exp','Sin datos públicos; 5-50 nodos no debería ser problema.'],
+    ['M3','¿De dónde salen los números por defecto?','resp','Ilustrativos y editables, con procedencia. En Enterprise, solo calibrados.'],
+    ['M3','¿Nombres de lenguajes o modelos de concurrencia?','incl','Parámetros de runtime; los materiales pueden quedar como piel visual. Decides tú en la Fase C.'],
+    ['M4','¿Cómo evitar una única solución memorizable?','resp','Variantes por semilla, varias soluciones válidas, puntuar robustez y proceso.'],
+    ['M4','¿Cómo versionar escenarios sin invalidar puntuaciones?','resp','Cada replay guarda versión del motor, modelo, escenario y semilla.'],
+    ['M5','¿Cómo ponderar la puntuación?','pend','Se define en la Fase E.'],
+    ['M6','¿Cómo lograr que modelar tome minutos?','exp','Plantillas, importación, texto a modelo. Medir con usuarios.'],
+    ['M7','¿3D completo o isométrico?','incl','La evidencia favorece isométrico u ortográfico. Validar con prueba A/B.'],
+    ['M7','¿Qué estilo visual?','incl','Los juegos esquemáticos rindieron mejor que los realistas: maqueta o plano.'],
+    ['M7','¿Rinde en laptops y móviles?','parc','WebGL 2 viable; móvil para ver, no para editar. Medir con prototipo.'],
+    ['M10','¿DSL propio o existente? ¿Fidelidad de importar Terraform?','pend','No se investigó en esta fase.'],
+    ['M11','¿Cuánto cuesta por uso?','resp','USD 0,001-0,05 por interacción.'],
+    ['M11','¿Cómo evitar que resuelva los desafíos por el usuario?','parc','Variantes por semilla y evaluación del proceso.'],
+    ['P2','¿Qué hace el usuario después de conseguir el trabajo?','resp','Se va: el gasto es de paso.'],
+    ['P3','¿Predice desempeño? ¿Sesgo? ¿IA del candidato? ¿Normas?','resp','Regulado, con fraude y canal dominado. Posponer.'],
+    ['P7','¿FinOps es producto aparte o función?','pend','Se decide en la Fase D.'],
+    ['P9','¿Convierte a competidores en clientes o les regala la tecnología?','parc','Hay precedente y compradores naturales; requiere conversaciones.']
+  ];
+  var STATUS = { resp: ['Respondida','st-resp'], incl: ['Inclinada','st-incl'], parc: ['Parcial','st-parc'], exp: ['Requiere experimento','st-exp'], pend: ['Pendiente','st-pend'] };
+
+  var EXPS = [
+    ['E-1','¿Por qué ninguno de los ~15 simuladores despegó?','Entrevistas con autores (StackMonkey, Breakscale, PRISM, SysSimulator) y sus usuarios.',false],
+    ['E-2','¿Se paga más, o se abandona menos, con simulación que con contenido?','Lista de espera y pruebas de precio mensual, anual y de por vida.',false],
+    ['E-3','¿El 3D mejora la comprensión frente a un 2D animado?','Prueba A/B con 10-20 desarrolladores. Podría ser publicable.',true],
+    ['E-4','¿Eventos discretos o pasos de tiempo? ¿Qué tamaño aguanta el navegador?','Dos prototipos mínimos medidos.',true],
+    ['E-5','¿Hay demanda B2B de "simular antes de construir"?','Entrevistas con líderes técnicos y arquitectos.',false],
+    ['E-6','¿Las plataformas licenciarían el motor?','Conversaciones con Hello Interview, Codemia, DesignGurus, HackerRank.',false],
+    ['E-7','¿Qué tan bien le va a un modelo de IA en los escenarios de Strukt?','Benchmark propio; sostiene o descarta el ángulo de verificador.',true],
+    ['E-8','¿Cuánta demanda hay en español y a qué precio?','Encuesta, comunidades, prueba de precio por paridad de poder adquisitivo.',false],
+    ['E-9','¿Qué experimentos de calibración demuestran el acierto en el orden?','Pruebas de carga reales, por ejemplo k6 sobre contenedores.',true]
+  ];
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function dimName(k) { for (var i = 0; i < DIMS.length; i++) { if (DIMS[i][0] === k) return DIMS[i][1]; } return k; }
+
+  /* Tabla de conteos */
+  var order = ['crit', 'high', 'med', 'low'];
+  var tot = { crit: 0, high: 0, med: 0, low: 0 };
+  var c = '<thead><tr><th scope="col">Dimensión</th>' + order.map(function (s) { return '<th scope="col" class="n">' + SEV[s].label + '</th>'; }).join('') + '<th scope="col" class="n">Total</th></tr></thead><tbody>';
+  DIMS.forEach(function (d) {
+    var row = { crit: 0, high: 0, med: 0, low: 0 }, n = 0;
+    W.forEach(function (w) { if (w[1] === d[0]) { row[w[2]]++; n++; } });
+    order.forEach(function (s) { tot[s] += row[s]; });
+    c += '<tr><th scope="row">' + d[1] + '</th>' + order.map(function (s) {
+      return '<td class="n ' + s + (row[s] ? ' has' : '') + '">' + row[s] + '</td>';
+    }).join('') + '<td class="n has">' + n + '</td></tr>';
+  });
+  c += '</tbody><tfoot><tr><th scope="row">Total</th>' + order.map(function (s) { return '<td class="n ' + s + ' has">' + tot[s] + '</td>'; }).join('') + '<td class="n has">' + W.length + '</td></tr></tfoot>';
+  document.getElementById('counts').innerHTML = c;
+
+  /* Supuestos */
+  document.getElementById('shifts').innerHTML = SHIFTS.map(function (s, i) {
+    return '<div class="shift"><span class="no">' + (i + 1) + '</span>' +
+      '<div><span class="lab">Antes</span><span class="before">' + esc(s[0]) + '</span></div>' +
+      '<div class="ev"><span class="lab">Evidencia</span>' + esc(s[1]) + '</div>' +
+      '<div class="after"><span class="lab">Ahora</span>' + esc(s[2]) + '</div></div>';
+  }).join('');
+
+  /* Registro */
+  var sel = document.getElementById('dim-select');
+  DIMS.forEach(function (d) { var o = document.createElement('option'); o.value = d[0]; o.textContent = d[1]; sel.appendChild(o); });
+  var regEl = document.getElementById('reg');
+  var countEl = document.getElementById('reg-count');
+  var state = { sev: 'all', dim: 'all' };
+  function renderReg() {
+    var html = '', shown = 0;
+    DIMS.forEach(function (d) {
+      if (state.dim !== 'all' && state.dim !== d[0]) return;
+      var items = W.filter(function (w) { return w[1] === d[0] && (state.sev === 'all' || w[2] === state.sev); });
+      if (!items.length) return;
+      shown += items.length;
+      html += '<div class="dim-group"><h3>' + d[1] + ' <span class="count">' + items.length + '</span></h3>' + items.map(function (w) {
+        var s = SEV[w[2]];
+        return '<article class="wk ' + w[2] + '" id="' + w[0].toLowerCase() + '" style="--sc:' + s.color + '">' +
+          '<span class="code">' + w[0] + '</span><span class="t">' + esc(w[3]) + '</span>' +
+          '<span class="chip' + (w[2] === 'crit' ? ' solid' : '') + '">' + s.label + '</span>' +
+          (w[6] ? '<span class="sn">' + esc(w[6]) + '</span>' : '') +
+          '<span class="e">' + esc(w[4]) + '</span><span class="f">Fuente: ' + esc(w[5]) + '</span></article>';
+      }).join('') + '</div>';
+    });
+    regEl.innerHTML = html || '<p class="intro">No hay debilidades con ese filtro.</p>';
+    countEl.textContent = 'Mostrando ' + shown + ' de ' + W.length;
+  }
+  var sevButtons = Array.prototype.slice.call(document.querySelectorAll('#sev-filter button'));
+  sevButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.sev = b.getAttribute('data-sev');
+      sevButtons.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      renderReg();
+    });
+  });
+  sel.addEventListener('change', function () { state.dim = sel.value; renderReg(); });
+  renderReg();
+
+  /* Fortalezas */
+  document.getElementById('strengths').innerHTML = STRENGTHS.map(function (s) {
+    return '<div class="st"><span class="code">' + s[0] + '</span><strong>' + esc(s[1]) + '</strong><p>' + esc(s[2]) + '</p><span class="src">' + esc(s[3]) + '</span></div>';
+  }).join('');
+
+  /* Huecos */
+  document.getElementById('gaps').innerHTML = '<thead><tr><th scope="col">Hueco</th><th scope="col">Situación actual</th><th scope="col">Módulos</th></tr></thead><tbody>' +
+    GAPS.map(function (g) { return '<tr><th scope="row">' + esc(g[0]) + '</th><td>' + esc(g[1]) + '</td><td class="mono">' + esc(g[2]) + '</td></tr>'; }).join('') + '</tbody>';
+
+  /* Preguntas abiertas */
+  document.getElementById('openq').innerHTML = '<thead><tr><th scope="col">Módulo</th><th scope="col">Pregunta</th><th scope="col">Estado</th><th scope="col">Lo que dice la Fase B</th></tr></thead><tbody>' +
+    OPENQ.map(function (q) {
+      var st = STATUS[q[2]];
+      return '<tr><td class="mono">' + q[0] + '</td><td>' + esc(q[1]) + '</td><td><span class="status ' + st[1] + '">' + st[0] + '</span></td><td>' + esc(q[3]) + '</td></tr>';
+    }).join('') + '</tbody>';
+
+  /* Experimentos */
+  document.getElementById('exps').innerHTML = EXPS.map(function (e) {
+    return '<div class="ex"><span class="code">' + e[0] + '</span><strong>' + esc(e[1]) + '</strong><p>' + esc(e[2]) + '</p>' +
+      (e[3] ? '<span class="proto">Necesita prototipo</span>' : '') + '</div>';
+  }).join('');
+})();
+</script>

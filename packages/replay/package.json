@@ -1,0 +1,16 @@
+{
+  "name": "@strukt/replay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Replay envelope: what a shared run is, how it travels in a link and how it is verified (ADR-008).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@strukt/engine": "workspace:*",
+    "@strukt/scenarios": "workspace:*",
+    "zod": "^4.0.0",
+    "@strukt/model": "workspace:*"
+  }
+}

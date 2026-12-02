@@ -70,7 +70,7 @@ export default function Inspector({ node, edge, edgeFromKind, locked, t, onNode,
           </label>
         )}
         {sync && !fromSource && !fromQueue && <PolicyFields prefix="edge" policy={edge.policy ?? { timeoutUs: 1000 * MS }} disabled={false} t={t} set={(p) => onEdge({ ...edge, policy: p })} />}
-        {!fromQueue && !fromSource && <Num id="edge-share" label={t.share} value={edge.probability ?? 1} step={0.05} min={0.01} max={1} onChange={(v) => onEdge({ ...edge, probability: Math.min(1, Math.max(0.01, v)) })} />}
+        {!fromQueue && !fromSource && <Num id="edge-share" label={t.callShare} value={edge.probability ?? 1} step={0.05} min={0.01} max={1} onChange={(v) => onEdge({ ...edge, probability: Math.min(1, Math.max(0.01, v)) })} />}
         <button type="button" className="danger" onClick={onRemove}>{t.remove}</button>
       </div>
     );

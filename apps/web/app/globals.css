@@ -22,6 +22,8 @@ button { background: var(--surface); border: 1px solid var(--line); border-radiu
 button:hover:not(:disabled) { border-color: var(--pri); }
 button:disabled { opacity: 0.55; cursor: default; }
 button.primary { background: var(--pri); color: var(--on-pri); border-color: var(--pri); font-weight: 600; min-width: 96px; }
+a.button { display: inline-block; text-decoration: none; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; }
+a.button.primary { background: var(--pri); color: var(--on-pri); border-color: var(--pri); font-weight: 600; }
 button.danger { color: var(--bad); border-color: var(--bad); align-self: flex-start; }
 :focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -77,6 +79,10 @@ nav.top { display: flex; justify-content: space-between; align-items: center; pa
 .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 .card.lesson { border-color: var(--ok); }
+.share { display: flex; gap: 6px; }
+.share input { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-size: 12px; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 6px; border: 1.5px solid var(--line); font-size: 13.5px; }
+.badge.verified { border-color: var(--ok); color: var(--ok); } .badge.mismatch, .badge.invalid { border-color: var(--bad); color: var(--bad); } .badge.engineChanged, .badge.scenarioChanged { border-color: var(--warm); color: var(--warm); }
 .hints { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
 .hints:empty { display: none; }
 

@@ -6,7 +6,9 @@ import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
 import type { Scenario } from "@strukt/scenarios";
 import { autoLayout, freshId, NODE_KINDS, template, type Json, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
+import { decodeReplay, encodeReplay, makeReplay } from "@strukt/replay";
 import { useSim } from "@/lib/useSim";
+import { useTimeline } from "@/lib/useTimeline";
 import Inspector from "./Inspector";
 import { Chart, Verdict } from "./Results";
 
@@ -25,36 +27,41 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
   const [hints, setHints] = useState(0);
   const [layoutKey, setLayoutKey] = useState(0);
   const [view, setView] = useState<"2d" | "iso">("2d");
-  const [tick, setTick] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const { running, result, error, run } = useSim(scenario);
 
   // Run the starting design once, so the first thing the player sees is the failure.
+  // A link from a replay can carry a design to open here (#d=...). Otherwise start from the level's design.
   const first = useRef(true);
-  useEffect(() => { if (first.current) { first.current = false; run(start); } }, [run, start]);
+  const [submitted, setSubmitted] = useState<ModelDoc>(start);
+  const submit = (d: ModelDoc) => { setSubmitted(d); setShare(null); run(d); };
+  useEffect(() => {
+    if (!first.current) return;
+    first.current = false;
+    const m = /^#d=(.+)$/.exec(window.location.hash);
+    if (!m) { run(start); return; }
+    void decodeReplay(m[1]!).then((env) => {
+      const d = env && env.scenarioId === scenario.id && env.model && typeof env.model === "object" ? (env.model as ModelDoc) : null;
+      if (d && d.nodes && d.edges) { setDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); run(d); }
+      else run(start);
+    });
+  }, [run, start, scenario.id]);
+
+  const [share, setShare] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const makeLink = async () => {
+    if (!result) return;
+    const env = makeReplay(scenario, submitted, result);
+    if (!env) return;
+    setShare(`${window.location.origin}/${locale}/replay#${await encodeReplay(env)}`);
+    setCopied(false);
+  };
+  const copy = async () => {
+    if (!share) return;
+    try { await navigator.clipboard.writeText(share); setCopied(true); } catch { (document.getElementById("share-link") as HTMLInputElement | null)?.select(); }
+  };
 
   const samples = result?.run?.samples ?? [];
-  const lastTick = Math.max(0, samples.length - 1);
-  useEffect(() => { setTick(0); setPlaying(samples.length > 0); }, [result]);
-
-  useEffect(() => {
-    if (!playing) return;
-    let raf = 0, prev = 0, acc = 0;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) { setTick(lastTick); setPlaying(false); return; }
-    const frame = (ts: number) => {
-      acc += prev ? Math.min(100, ts - prev) : 0;
-      prev = ts;
-      const adv = Math.floor(acc / 12.5); // 8x real time at 100 ms per sample
-      if (adv > 0) {
-        acc -= adv * 12.5;
-        setTick((k) => { const n = Math.min(lastTick, k + adv); if (n >= lastTick) setPlaying(false); return n; });
-      }
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, lastTick]);
+  const { tick, playing, lastTick, toggle, seek } = useTimeline(result, samples.length);
 
   const sampleById = useMemo(() => {
     const row = samples[tick];
@@ -106,7 +113,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
         <div><p className="eyebrow">{t.level} {scenario.order}</p><h1>{text.title}</h1></div>
         <div className="actions">
           <button type="button" onClick={reset}>{t.reset}</button>
-          <button type="button" className="primary" disabled={running} onClick={() => run(doc)}>{running ? t.running : t.run}</button>
+          <button type="button" className="primary" disabled={running} onClick={() => submit(doc)}>{running ? t.running : t.run}</button>
         </div>
       </header>
 
@@ -132,8 +139,8 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
           </div>
           {view === "iso" && <p className="assumptions">{t.isoKey}</p>}
           <div className="timeline">
-            <button type="button" disabled={samples.length === 0} onClick={() => { if (tick >= lastTick) setTick(0); setPlaying((p) => !p); }}>{playing ? t.pauseTimeline : t.playTimeline}</button>
-            <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => { setPlaying(false); setTick(Number(e.target.value)); }} />
+            <button type="button" disabled={samples.length === 0} onClick={toggle}>{playing ? t.pauseTimeline : t.playTimeline}</button>
+            <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => seek(Number(e.target.value))} />
             <span className="clock">{(tick / 10).toFixed(1)} s</span>
           </div>
           <Chart result={result} scenario={scenario} tick={tick} t={t} />
@@ -147,6 +154,18 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
             <p>{text.goal}</p>
           </section>
           <Verdict result={result} error={error} t={t} />
+          {result?.run && (
+            <section className="card">
+              <h2>{t.share}</h2>
+              {share ? (
+                <div className="share">
+                  <input id="share-link" type="text" readOnly value={share} aria-label={t.shareLink} onFocus={(e) => e.currentTarget.select()} />
+                  <button type="button" onClick={copy}>{copied ? t.copied : t.copyLink}</button>
+                </div>
+              ) : <button type="button" onClick={makeLink}>{t.makeLink}</button>}
+              <p className="muted">{t.shareNote}</p>
+            </section>
+          )}
           {result?.pass && <section className="card lesson"><h2>{t.lesson}</h2><p>{text.lesson}</p></section>}
           <section className="card">
             <h2>{t.design}</h2>

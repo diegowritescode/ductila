@@ -41,6 +41,9 @@ importers:
       '@strukt/model':
         specifier: workspace:*
         version: link:../../packages/model
+      '@strukt/replay':
+        specifier: workspace:*
+        version: link:../../packages/replay
       '@strukt/report':
         specifier: workspace:*
         version: link:../../packages/report
@@ -89,6 +92,21 @@ importers:
 
   packages/model:
     dependencies:
+      zod:
+        specifier: ^4.0.0
+        version: 4.6.7
+
+  packages/replay:
+    dependencies:
+      '@strukt/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@strukt/model':
+        specifier: workspace:*
+        version: link:../model
+      '@strukt/scenarios':
+        specifier: workspace:*
+        version: link:../scenarios
       zod:
         specifier: ^4.0.0
         version: 4.6.7

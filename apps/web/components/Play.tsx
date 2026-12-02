@@ -11,6 +11,7 @@ import Inspector from "./Inspector";
 import { Chart, Verdict } from "./Results";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
+const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
 
 type Selection = { type: "node" | "edge"; id: string } | null;
 
@@ -23,6 +24,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
   const [selected, setSelected] = useState<Selection>(null);
   const [hints, setHints] = useState(0);
   const [layoutKey, setLayoutKey] = useState(0);
+  const [view, setView] = useState<"2d" | "iso">("2d");
   const [tick, setTick] = useState(0);
   const [playing, setPlaying] = useState(false);
   const { running, result, error, run } = useSim(scenario);
@@ -111,13 +113,24 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
       <div className="play-grid">
         <section className="stage" aria-label={t.design}>
           <div className="toolbar">
-            <span className="eyebrow">{t.addNode}</span>
-            {allowed.map((k) => <button key={k} type="button" onClick={() => addNode(k)}>{t.kinds[k as keyof typeof t.kinds] ?? k}</button>)}
+            <div className="seg" role="group" aria-label={t.viewLabel}>
+              <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")}>{t.view2d}</button>
+              <button type="button" aria-pressed={view === "iso"} onClick={() => setView("iso")}>{t.viewIso}</button>
+            </div>
+            {view === "2d" ? (
+              <>
+                <span className="eyebrow">{t.addNode}</span>
+                {allowed.map((k) => <button key={k} type="button" onClick={() => addNode(k)}>{t.kinds[k as keyof typeof t.kinds] ?? k}</button>)}
+              </>
+            ) : <span className="muted">{t.isoNote}</span>}
           </div>
           <div className="canvas">
-            <Canvas key={layoutKey} doc={doc} positions={positions} samples={sampleById} locked={locked} selected={selected} t={t}
-              onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: { x, y } }))} onSelect={setSelected} onConnect={connect} />
+            {view === "2d" ? (
+              <Canvas key={layoutKey} doc={doc} positions={positions} samples={sampleById} locked={locked} selected={selected} t={t}
+                onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: { x, y } }))} onSelect={setSelected} onConnect={connect} />
+            ) : <IsoView doc={doc} positions={positions} run={result?.run ?? null} tick={tick} playing={playing} t={t} />}
           </div>
+          {view === "iso" && <p className="assumptions">{t.isoKey}</p>}
           <div className="timeline">
             <button type="button" disabled={samples.length === 0} onClick={() => { if (tick >= lastTick) setTick(0); setPlaying((p) => !p); }}>{playing ? t.pauseTimeline : t.playTimeline}</button>
             <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => { setPlaying(false); setTick(Number(e.target.value)); }} />

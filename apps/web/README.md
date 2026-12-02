@@ -16,4 +16,6 @@ pnpm dev          # http://localhost:3000
 pnpm build:web    # production build
 ```
 
-Not here yet: the isometric view, accounts, saving, replays and payments.
+  - Isometric view (three.js, orthographic camera): the same run drawn as structures. Colour is utilization, tanks and troughs fill with the queue, cracks follow recent saturation and close when it eases, a structure tilts after several seconds of sustained overload. Everything is derived from the samples at the time cursor, with no physics engine. Read-only for now.
+
+Not here yet: editing in the isometric view, accounts, saving, replays and payments.

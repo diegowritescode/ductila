@@ -53,7 +53,8 @@ export function validateModel(m: Model): Issue[] {
     if (e.from === e.to) issues.push({ code: "selfLoop", path: `edges.${key}` });
     if (to.kind === "source") issues.push({ code: "sourceHasInbound", path: `edges.${key}` });
     if (e.mode === "sync") {
-      if (!e.policy && from.kind !== "source") issues.push({ code: "syncPolicyMissing", path: `edges.${key}.policy` });
+      // A source uses its own policy; a queue delivers without waiting for a reply.
+      if (!e.policy && from.kind !== "source" && from.kind !== "queue") issues.push({ code: "syncPolicyMissing", path: `edges.${key}.policy` });
       const list = syncOut.get(e.from) ?? [];
       list.push(e.to);
       syncOut.set(e.from, list);

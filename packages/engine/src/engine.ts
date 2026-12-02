@@ -4,19 +4,32 @@
  * - Simulated time is an integer number of microseconds.
  * - Every random draw is keyed by (seed, purpose, entity, counter): no sequential state.
  * - One simulated entity per request. Ties are broken by insertion sequence.
- * - Control logic never depends on wall-clock time or on how the run is chunked.
+ * - Control logic (autoscaling, faults, breakers, rate limits) runs on simulated time only.
  *
- * What a node does with a request:
+ * What a node does with a call:
  *   wait for a free server (bounded queue, reject when full) -> own service time ->
- *   call each downstream edge in order, holding the server -> reply to the caller.
+ *   call each downstream sync edge in order, holding the server -> fire async edges -> reply.
  * A caller that times out stops waiting, but the callee keeps working (orphaned work).
  */
 import { exponential, lognormal, uniform, Stream, Fingerprint } from "@strukt/detmath";
-import { DIST_CONST, DIST_EXP, type Compiled, type CompiledEdge, type CompiledNode } from "./compile.ts";
+import {
+  DIST_CONST, DIST_EXP, LB_LEAST_CONNECTIONS, LB_ROUND_ROBIN, ROUTE_ONE, ROUTE_QUEUE,
+  type Compiled, type CompiledEdge, type CompiledNode,
+} from "./compile.ts";
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.1.0";
+export const ENGINE_VERSION = "0.2.0";
+
+export interface Fault {
+  /** Node id. */
+  node: string;
+  /** down: the node loses its in-flight work and refuses calls. slow: service times are multiplied by `factor`. */
+  kind: "down" | "slow";
+  atUs: number;
+  untilUs: number;
+  factor?: number;
+}
 
 export interface RunOptions {
   seed: number;
@@ -28,17 +41,18 @@ export interface RunOptions {
   sampleUs?: number;
   /** Safety cap. The run stops at the last processed event and reports `truncated`. */
   maxEvents?: number;
+  faults?: Fault[];
 }
 
 export interface WindowStats { arrivals: number; ok: number; failed: number }
 
 export interface NodeTotals {
   id: string;
-  /** Calls that reached the node, including retries. */
+  /** Calls or messages that reached the node, including retries. */
   received: number;
-  /** Calls turned away because the queue was full. */
+  /** Turned away: queue full, node down, rate limit, or (queues) message dropped. */
   rejected: number;
-  /** Calls the node finished working on, whether or not anyone was still waiting. */
+  /** Calls the node finished working on, whether or not anyone was still waiting. For queues: messages delivered. */
   completed: number;
   /** Finished calls whose caller had already given up. */
   orphaned: number;
@@ -46,9 +60,13 @@ export interface NodeTotals {
   callTimeouts: number;
   /** Retries issued by this node. */
   retries: number;
+  /** Calls this node did not send because a circuit breaker was open. */
+  shortCircuited: number;
+  /** Calls answered from the cache without going downstream. */
+  cacheHits: number;
 }
 
-export interface NodeSample { busy: number; queued: number; received: number; rejected: number }
+export interface NodeSample { busy: number; queued: number; servers: number; received: number; rejected: number }
 
 export interface RunResult {
   engineVersion: string;
@@ -73,14 +91,19 @@ const EV_ARRIVAL = 0;
 const EV_SERVICE_DONE = 1;
 const EV_TIMEOUT = 2;
 const EV_RETRY = 3;
+const EV_FAULT_ON = 4;
+const EV_FAULT_OFF = 5;
+const EV_AUTOSCALE = 6;
+const EV_SCALE_UP = 7;
 
 const BUDGET_CAP = 20;
 const MAX_ORDINAL = 0xffff;
+const AUTOSCALE_PERIOD_US = 1_000_000;
 
 interface Req {
   id: number;
   startUs: number;
-  /** How many times this request has reached each node; keys service-time draws. */
+  /** How many times this request has reached each node; keys per-node draws. */
   ordinal: Uint16Array;
   done: boolean;
 }
@@ -88,17 +111,25 @@ interface Req {
 interface Attempt {
   req: Req;
   node: number;
-  /** The upstream attempt waiting for this one. Null only for the attempt that represents the client. */
+  /** The upstream attempt waiting for this one. Null for the client attempt and for detached work. */
   parent: Attempt | null;
-  /** The edge this call travelled. Null only for the client attempt. */
+  /** The edge this call travelled. Null for the client attempt. */
   edge: CompiledEdge | null;
+  /** Position of `edge` in the caller's `out` list. */
+  outIdx: number;
   attemptNo: number;
   /** Which of the node's own downstream calls comes next. */
   nextEdge: number;
+  /** The node's restart count when this attempt started; a mismatch means the node crashed meanwhile. */
+  epoch: number;
   /** The node is done with it. */
   finished: boolean;
-  /** The caller has its answer (a reply or a timeout). */
+  /** The caller has its answer (a reply or a timeout), or nobody is waiting. */
   replied: boolean;
+  /** Fire-and-forget work: async calls and queue deliveries. */
+  detached: boolean;
+  /** This call is the single trial a half-open breaker let through. */
+  trial: boolean;
 }
 
 export function run(model: Compiled, opts: RunOptions): RunResult {
@@ -110,19 +141,44 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const nodes = model.nodes;
   const nNodes = nodes.length;
 
+  const faults = (opts.faults ?? []).map((f) => {
+    const node = model.indexOf.get(f.node);
+    if (node === undefined) throw new Error(`fault refers to unknown node "${f.node}"`);
+    return { node, down: f.kind === "down", atUs: f.atUs, untilUs: f.untilUs, factor: f.factor ?? 1 };
+  });
+
   const nWindows = Math.max(1, Math.ceil(endUs / windowUs));
   const windows: WindowStats[] = [];
   for (let i = 0; i < nWindows; i++) windows.push({ arrivals: 0, ok: 0, failed: 0 });
   const windowAt = (t: number): WindowStats => windows[Math.min(nWindows - 1, Math.floor(t / windowUs))]!;
 
   // Per-node state, as parallel arrays indexed by node.
+  const cap = new Float64Array(nNodes);
+  for (let i = 0; i < nNodes; i++) cap[i] = nodes[i]!.servers;
   const busy = new Float64Array(nNodes);
   const queues: Attempt[][] = nodes.map(() => []);
   const qHead = new Int32Array(nNodes);
-  const totals: NodeTotals[] = nodes.map((n) => ({ id: n.id, received: 0, rejected: 0, completed: 0, orphaned: 0, callTimeouts: 0, retries: 0 }));
+  const messages: Req[][] = nodes.map(() => []); // queue nodes only
+  const mHead = new Int32Array(nNodes);
+  const epoch = new Int32Array(nNodes);
+  const down = new Uint8Array(nNodes);
+  const slow = new Float64Array(nNodes).fill(1);
+  const coldSince = new Float64Array(nNodes);
+  const rrNext = new Int32Array(nNodes);
+  const lbCounter = new Float64Array(nNodes);
+  const rlTokens = new Float64Array(nNodes);
+  const rlLast = new Float64Array(nNodes);
+  const pendingServers = new Float64Array(nNodes);
+  for (let i = 0; i < nNodes; i++) rlTokens[i] = Math.max(1, nodes[i]!.rateLimitRps);
+  const totals: NodeTotals[] = nodes.map((n) => ({ id: n.id, received: 0, rejected: 0, completed: 0, orphaned: 0, callTimeouts: 0, retries: 0, shortCircuited: 0, cacheHits: 0 }));
   const tickReceived = new Float64Array(nNodes);
   const tickRejected = new Float64Array(nNodes);
+
+  // Per-edge state.
   const tokens = new Float64Array(model.edgeCount).fill(BUDGET_CAP);
+  const brFails = new Int32Array(model.edgeCount);
+  const brOpenUntil = new Float64Array(model.edgeCount);
+  const brTrial = new Uint8Array(model.edgeCount);
 
   const heap = new EventHeap<Attempt>();
   let seq = 0;
@@ -140,13 +196,13 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   let ok = 0;
   let failed = 0;
 
+  const queuedAt = (i: number): number => (nodes[i]!.route === ROUTE_QUEUE ? messages[i]!.length - mHead[i]! : queues[i]!.length - qHead[i]!);
+
   const samples: NodeSample[][] = [];
   let nextSample = sampleUs > 0 ? sampleUs : Infinity;
   const takeSample = (): void => {
     const row: NodeSample[] = [];
-    for (let i = 0; i < nNodes; i++) {
-      row.push({ busy: busy[i]!, queued: queues[i]!.length - qHead[i]!, received: tickReceived[i]!, rejected: tickRejected[i]! });
-    }
+    for (let i = 0; i < nNodes; i++) row.push({ busy: busy[i]!, queued: queuedAt(i), servers: cap[i]!, received: tickReceived[i]!, rejected: tickRejected[i]! });
     samples.push(row);
     tickReceived.fill(0);
     tickRejected.fill(0);
@@ -186,10 +242,19 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     phaseIdx[src.index] = pi;
   };
 
+  /** Key for per-node draws of one visit of a request. */
+  const visitKey = (node: CompiledNode, req: Req): number => node.index * 65536 + Math.min(req.ordinal[node.index]!, MAX_ORDINAL);
+
   const serviceUs = (node: CompiledNode, a: Attempt): number => {
-    if (node.dist === DIST_CONST) return node.meanUs;
-    const u = uniform(seed, Stream.Service, node.index * 65536 + Math.min(a.req.ordinal[node.index]!, MAX_ORDINAL), a.req.id);
-    const x = node.dist === DIST_EXP ? exponential(u, node.meanUs) : lognormal(u, node.mu, node.sigma);
+    if (node.meanUs === 0) return 0;
+    let x: number;
+    if (node.dist === DIST_CONST) x = node.meanUs;
+    else {
+      const u = uniform(seed, Stream.Service, visitKey(node, a.req), a.req.id);
+      x = node.dist === DIST_EXP ? exponential(u, node.meanUs) : lognormal(u, node.mu, node.sigma);
+    }
+    const f = slow[node.index]!;
+    if (f !== 1) x *= f;
     return Math.max(1, Math.round(x));
   };
 
@@ -217,20 +282,99 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     }
   };
 
-  /** Sends a call across an edge. */
-  const issue = (req: Req, edge: CompiledEdge, parent: Attempt, attemptNo: number): void => {
-    const node = nodes[edge.to]!;
+  const newAttempt = (req: Req, node: number, parent: Attempt | null, edge: CompiledEdge | null, outIdx: number, attemptNo: number, detached: boolean): Attempt => ({
+    req, node, parent, edge, outIdx, attemptNo, nextEdge: 0, epoch: epoch[node]!, finished: false, replied: detached, detached, trial: false,
+  });
+
+  const countReject = (i: number): void => {
+    totals[i]!.rejected++;
+    tickRejected[i] = tickRejected[i]! + 1;
+  };
+
+  /** Hands queued messages to consumers that have a free slot. */
+  const dispatchQueue = (qi: number): void => {
+    if (down[qi]) return;
+    const q = nodes[qi]!;
+    const msgs = messages[qi]!;
+    while (mHead[qi]! < msgs.length) {
+      let target: CompiledEdge | null = null;
+      for (const e of q.out) {
+        if (!down[e.to] && busy[e.to]! < cap[e.to]!) {
+          target = e;
+          break;
+        }
+      }
+      if (target === null) break;
+      const req = msgs[mHead[qi]!]!;
+      mHead[qi] = mHead[qi]! + 1;
+      totals[qi]!.completed++;
+      const consumer = nodes[target.to]!;
+      if (req.ordinal[consumer.index]! < MAX_ORDINAL) req.ordinal[consumer.index] = req.ordinal[consumer.index]! + 1;
+      totals[consumer.index]!.received++;
+      tickReceived[consumer.index] = tickReceived[consumer.index]! + 1;
+      start(consumer, newAttempt(req, consumer.index, null, target, 0, 0, true));
+    }
+    if (mHead[qi]! > 1024 && mHead[qi]! * 2 > msgs.length) {
+      messages[qi] = msgs.slice(mHead[qi]!);
+      mHead[qi] = 0;
+    }
+  };
+
+  /** Starts queued calls while there is free capacity, then lets feeding queues deliver. */
+  const drain = (node: CompiledNode): void => {
     const i = node.index;
-    if (req.ordinal[i]! < MAX_ORDINAL) req.ordinal[i] = req.ordinal[i]! + 1;
+    while (busy[i]! < cap[i]! && qHead[i]! < queues[i]!.length) {
+      const next = queues[i]![qHead[i]!]!;
+      qHead[i] = qHead[i]! + 1;
+      start(node, next); // still served even if its caller gave up: nobody told the node to stop
+    }
+    if (qHead[i]! > 1024 && qHead[i]! * 2 > queues[i]!.length) {
+      queues[i] = queues[i]!.slice(qHead[i]!);
+      qHead[i] = 0;
+    }
+    for (const f of node.feeders) dispatchQueue(f);
+  };
+
+  /** A call or message arrives at a node. */
+  const deliver = (node: CompiledNode, a: Attempt): void => {
+    const i = node.index;
+    if (a.req.ordinal[i]! < MAX_ORDINAL) a.req.ordinal[i] = a.req.ordinal[i]! + 1;
     totals[i]!.received++;
     tickReceived[i] = tickReceived[i]! + 1;
-    const a: Attempt = { req, node: i, parent, edge, attemptNo, nextEdge: 0, finished: false, replied: false };
-    push(now + edge.policy.timeoutUs, EV_TIMEOUT, a);
-    if (busy[i]! < node.servers) start(node, a);
+    if (down[i]) {
+      countReject(i);
+      a.finished = true;
+      reply(a, false);
+      return;
+    }
+    if (node.rateLimitRps > 0) {
+      const burst = Math.max(1, node.rateLimitRps);
+      rlTokens[i] = Math.min(burst, rlTokens[i]! + ((now - rlLast[i]!) * node.rateLimitRps) / 1_000_000);
+      rlLast[i] = now;
+      if (rlTokens[i]! < 1) {
+        countReject(i);
+        a.finished = true;
+        reply(a, false);
+        return;
+      }
+      rlTokens[i] = rlTokens[i]! - 1;
+    }
+    if (node.route === ROUTE_QUEUE) {
+      a.finished = true;
+      if (messages[i]!.length - mHead[i]! >= node.queueLimit) {
+        countReject(i); // message dropped
+        reply(a, false);
+        return;
+      }
+      messages[i]!.push(a.req);
+      reply(a, true); // a queue acknowledges as soon as it has the message
+      dispatchQueue(i);
+      return;
+    }
+    if (busy[i]! < cap[i]!) start(node, a);
     else if (queues[i]!.length - qHead[i]! < node.queueLimit) queues[i]!.push(a);
     else {
-      totals[i]!.rejected++;
-      tickRejected[i] = tickRejected[i]! + 1;
+      countReject(i);
       a.finished = true;
       reply(a, false);
     }
@@ -238,49 +382,114 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
 
   const start = (node: CompiledNode, a: Attempt): void => {
     busy[node.index] = busy[node.index]! + 1;
+    a.epoch = epoch[node.index]!;
     push(now + serviceUs(node, a), EV_SERVICE_DONE, a);
+  };
+
+  /** Sends a sync call across an edge, unless its circuit breaker is open. */
+  const issue = (req: Req, edge: CompiledEdge, outIdx: number, parent: Attempt, attemptNo: number): void => {
+    const a = newAttempt(req, edge.to, parent, edge, outIdx, attemptNo, false);
+    const pol = edge.policy;
+    if (pol.breakerThreshold > 0 && brOpenUntil[edge.index]! > 0) {
+      // Open: fail fast. Half-open (the open period has passed): let one trial call through.
+      if (now < brOpenUntil[edge.index]! || brTrial[edge.index]) {
+        totals[parent.node]!.shortCircuited++;
+        a.finished = true;
+        a.replied = true;
+        callerSawFailure(a);
+        return;
+      }
+      brTrial[edge.index] = 1;
+      a.trial = true;
+    }
+    push(now + pol.timeoutUs, EV_TIMEOUT, a);
+    deliver(nodes[edge.to]!, a);
+  };
+
+  const pickTarget = (node: CompiledNode): number => {
+    const out = node.out;
+    const i = node.index;
+    if (out.length === 1) return 0;
+    if (node.lbAlgorithm === LB_ROUND_ROBIN) {
+      const k = rrNext[i]!;
+      rrNext[i] = (k + 1) % out.length;
+      return k;
+    }
+    if (node.lbAlgorithm === LB_LEAST_CONNECTIONS) {
+      let best = 0;
+      let bestLoad = Infinity;
+      for (let k = 0; k < out.length; k++) {
+        const t = out[k]!.to;
+        const load = down[t] ? Infinity : busy[t]! + queuedAt(t);
+        if (load < bestLoad) {
+          bestLoad = load;
+          best = k;
+        }
+      }
+      return best;
+    }
+    let total = 0;
+    for (const e of out) total += e.weight;
+    const c = lbCounter[i]!;
+    lbCounter[i] = c + 1;
+    let x = uniform(seed, Stream.Routing, i, c) * total;
+    for (let k = 0; k < out.length; k++) {
+      x -= out[k]!.weight;
+      if (x < 0) return k;
+    }
+    return out.length - 1;
   };
 
   /** Makes the node's next downstream call, or finishes when there are none left. */
   const proceed = (a: Attempt): void => {
     const node = nodes[a.node]!;
-    if (a.nextEdge >= node.out.length) {
+    if (a.epoch !== epoch[a.node]!) {
+      complete(a, false); // the node crashed while this was in flight
+      return;
+    }
+    let k = a.nextEdge;
+    if (node.route === ROUTE_ONE) {
+      if (k > 0) {
+        complete(a, true);
+        return;
+      }
+      k = pickTarget(node);
+    } else if (k >= node.out.length) {
       complete(a, true);
       return;
     }
-    const edge = node.out[a.nextEdge]!;
+    const edge = node.out[k]!;
     if (edge.policy.budgetRatio > 0) tokens[edge.index] = Math.min(BUDGET_CAP, tokens[edge.index]! + edge.policy.budgetRatio);
-    issue(a.req, edge, a, 0);
+    issue(a.req, edge, k, a, 0);
   };
 
-  /** The node is done with this attempt: free the server, start the next queued call, tell the caller. */
+  /** The node is done with this attempt: free the server, start queued work, fire async calls, tell the caller. */
   const complete = (a: Attempt, success: boolean): void => {
     const node = nodes[a.node]!;
+    const i = node.index;
     a.finished = true;
+    const stale = a.epoch !== epoch[i]!;
+    if (stale) success = false;
+    if (success) {
+      for (const e of node.asyncOut) deliver(nodes[e.to]!, newAttempt(a.req, e.to, null, e, 0, 0, true));
+    }
     if (node.isSource) {
       finishRequest(a.req, success);
       return;
     }
-    const i = node.index;
     totals[i]!.completed++;
-    if (a.replied) totals[i]!.orphaned++;
-    busy[i] = busy[i]! - 1;
-    const q = queues[i]!;
-    if (qHead[i]! < q.length) {
-      const next = q[qHead[i]!]!;
-      qHead[i] = qHead[i]! + 1;
-      if (qHead[i]! > 1024 && qHead[i]! * 2 > q.length) {
-        queues[i] = q.slice(qHead[i]!);
-        qHead[i] = 0;
-      }
-      start(node, next); // still served even if its caller gave up: nobody told the node to stop
+    if (a.replied && !a.detached) totals[i]!.orphaned++;
+    if (!stale) {
+      busy[i] = busy[i]! - 1;
+      drain(node);
     }
     reply(a, success);
   };
 
   const reply = (a: Attempt, success: boolean): void => {
-    if (a.replied) return; // the caller already timed out: this was orphaned work
+    if (a.replied) return; // the caller already timed out, or nobody is waiting
     a.replied = true;
+    noteBreaker(a, success);
     const parent = a.parent!;
     if (success) {
       parent.nextEdge++;
@@ -288,11 +497,27 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     } else callerSawFailure(a);
   };
 
+  /** Updates the breaker of the edge this call travelled. */
+  const noteBreaker = (a: Attempt, success: boolean): void => {
+    const edge = a.edge!;
+    const pol = edge.policy;
+    if (pol.breakerThreshold === 0) return;
+    const e = edge.index;
+    if (a.trial) brTrial[e] = 0;
+    if (success) {
+      brFails[e] = 0;
+      brOpenUntil[e] = 0; // closed
+    } else {
+      brFails[e] = brFails[e]! + 1;
+      if (a.trial || brFails[e]! >= pol.breakerThreshold) brOpenUntil[e] = now + pol.breakerOpenUs;
+    }
+  };
+
   const callerSawFailure = (a: Attempt): void => {
     const edge = a.edge!;
     const pol = edge.policy;
     const parent = a.parent!;
-    if (a.attemptNo < pol.maxRetries) {
+    if (a.attemptNo < pol.maxRetries && parent.epoch === epoch[parent.node]!) {
       let allowed = true;
       if (pol.budgetRatio > 0) {
         if (tokens[edge.index]! >= 1) tokens[edge.index] = tokens[edge.index]! - 1;
@@ -305,15 +530,61 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
           backoff = Math.round(backoff * uniform(seed, Stream.Retry, edge.index * 65536 + a.attemptNo, a.req.id));
         }
         totals[parent.node]!.retries++;
-        push(now + backoff, EV_RETRY, parent, a.attemptNo + 1, a.parent!.nextEdge);
+        push(now + backoff, EV_RETRY, parent, a.attemptNo + 1, a.outIdx);
         return;
       }
     }
     complete(parent, false);
   };
 
+  const setDown = (i: number): void => {
+    const node = nodes[i]!;
+    down[i] = 1;
+    epoch[i] = epoch[i]! + 1; // everything in flight on this node is lost
+    busy[i] = 0;
+    pendingServers[i] = 0;
+    const q = queues[i]!;
+    const waiting = q.slice(qHead[i]!);
+    queues[i] = [];
+    qHead[i] = 0;
+    if (node.route === ROUTE_QUEUE) {
+      totals[i]!.rejected += messages[i]!.length - mHead[i]!; // buffered messages are lost
+      messages[i] = [];
+      mHead[i] = 0;
+    }
+    for (const a of waiting) {
+      a.finished = true;
+      countReject(i);
+      reply(a, false);
+    }
+  };
+
+  const setUp = (i: number): void => {
+    const node = nodes[i]!;
+    down[i] = 0;
+    coldSince[i] = now; // a cache comes back empty
+    if (node.autoscale) cap[i] = Math.max(node.autoscale.minServers, Math.min(cap[i]!, node.autoscale.maxServers));
+    if (node.route === ROUTE_QUEUE) dispatchQueue(i);
+    else drain(node);
+  };
+
+  const cacheHit = (node: CompiledNode, a: Attempt): boolean => {
+    let ratio = node.hitRatio;
+    if (node.warmupUs > 0) {
+      const warm = (now - coldSince[node.index]!) / node.warmupUs;
+      if (warm < 1) ratio *= warm;
+    }
+    return uniform(seed, Stream.Cache, visitKey(node, a.req), a.req.id) < ratio;
+  };
+
   // --- main loop ------------------------------------------------------------------------------
   for (const s of model.sources) scheduleArrival(nodes[s]!, 0);
+  faults.forEach((f, k) => {
+    if (f.atUs <= endUs) push(f.atUs, EV_FAULT_ON, null, k);
+    if (f.untilUs <= endUs) push(f.untilUs, EV_FAULT_OFF, null, k);
+  });
+  for (const n of nodes) if (n.autoscale) push(AUTOSCALE_PERIOD_US, EV_AUTOSCALE, null, n.index);
+
   let truncated = false;
   let lastT = 0;
   while (heap.size > 0) {
@@ -338,15 +609,27 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
         windowAt(now).arrivals++;
         totals[src.index]!.received++;
         // The client is an attempt at the source node: no server, no service time, just its calls.
-        proceed({ req, node: src.index, parent: null, edge: null, attemptNo: 0, nextEdge: 0, finished: false, replied: false });
+        proceed(newAttempt(req, src.index, null, null, 0, 0, false));
         scheduleArrival(src, now);
         break;
       }
       case EV_SERVICE_DONE: {
         const a = ev.a!;
         const node = nodes[a.node]!;
-        if (node.errorRate > 0 && uniform(seed, Stream.Fault, node.index * 65536 + Math.min(a.req.ordinal[node.index]!, MAX_ORDINAL), a.req.id) < node.errorRate) complete(a, false);
-        else proceed(a);
+        if (a.epoch !== epoch[a.node]!) {
+          complete(a, false); // the node crashed while serving this
+          break;
+        }
+        if (node.errorRate > 0 && uniform(seed, Stream.Fault, visitKey(node, a.req), a.req.id) < node.errorRate) {
+          complete(a, false);
+          break;
+        }
+        if (node.hitRatio >= 0 && cacheHit(node, a)) {
+          totals[node.index]!.cacheHits++;
+          complete(a, true);
+          break;
+        }
+        proceed(a);
         break;
       }
       case EV_TIMEOUT: {
@@ -354,18 +637,69 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
         if (a.replied) break;
         a.replied = true; // the caller stops waiting; the node keeps working
         totals[a.parent!.node]!.callTimeouts++;
+        noteBreaker(a, false);
         callerSawFailure(a);
         break;
       }
       case EV_RETRY: {
         const parent = ev.a!;
         if (parent.finished) break;
-        issue(parent.req, nodes[parent.node]!.out[ev.e]!, parent, ev.n);
+        if (parent.epoch !== epoch[parent.node]!) {
+          complete(parent, false);
+          break;
+        }
+        issue(parent.req, nodes[parent.node]!.out[ev.e]!, ev.e, parent, ev.n);
+        break;
+      }
+      case EV_FAULT_ON: {
+        const f = faults[ev.n]!;
+        if (f.down) setDown(f.node);
+        else slow[f.node] = f.factor;
+        break;
+      }
+      case EV_FAULT_OFF: {
+        const f = faults[ev.n]!;
+        if (f.down) setUp(f.node);
+        else slow[f.node] = 1;
+        break;
+      }
+      case EV_AUTOSCALE: {
+        const i = ev.n;
+        const node = nodes[i]!;
+        const as = node.autoscale!;
+        if (!down[i]) {
+          const load = (busy[i]! + queuedAt(i)) / cap[i]!;
+          const planned = cap[i]! + pendingServers[i]!;
+          if (load > as.target) {
+            const desired = Math.min(as.maxServers, Math.ceil((cap[i]! * load) / as.target / as.concurrency) * as.concurrency);
+            const add = desired - planned;
+            if (add > 0) {
+              pendingServers[i] = pendingServers[i]! + add;
+              push(now + as.provisionUs, EV_SCALE_UP, null, i, add);
+            }
+          } else if (load < as.target / 2 && pendingServers[i] === 0 && cap[i]! - as.concurrency >= as.minServers) {
+            cap[i] = cap[i]! - as.concurrency; // work in flight above the new capacity finishes normally
+          }
+        }
+        if (now + AUTOSCALE_PERIOD_US <= endUs) push(now + AUTOSCALE_PERIOD_US, EV_AUTOSCALE, null, i);
+        break;
+      }
+      case EV_SCALE_UP: {
+        const i = ev.n;
+        if (down[i] || pendingServers[i]! < ev.e) break; // the order was cancelled by a crash
+        pendingServers[i] = pendingServers[i]! - ev.e;
+        cap[i] = cap[i]! + ev.e;
+        drain(nodes[i]!);
         break;
       }
     }
   }
-  if (!truncated) while (nextSample <= endUs) { takeSample(); nextSample += sampleUs; }
+  if (!truncated) {
+    while (nextSample <= endUs) {
+      takeSample();
+      nextSample += sampleUs;
+    }
+  }
 
   const sorted = latencies.slice(0, nLat).sort();
   const pct = (p: number): number => (nLat === 0 ? 0 : sorted[Math.min(nLat - 1, Math.floor(p * nLat))]!);

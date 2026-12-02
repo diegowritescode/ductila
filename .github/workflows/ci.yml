@@ -1,7 +1,7 @@
 name: ci
 on:
   push:
-    paths: ["packages/**", "tools/**", "package.json", "pnpm-lock.yaml", "tsconfig.json", "eslint.config.js", "vitest.config.ts", ".github/workflows/ci.yml"]
+    paths: ["packages/**", "apps/**", "tools/**", "package.json", "pnpm-lock.yaml", "tsconfig.json", "eslint.config.js", "vitest.config.ts", ".github/workflows/ci.yml"]
   workflow_dispatch:
 jobs:
   check:
@@ -21,6 +21,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - name: Build the web app
+        if: matrix.os == 'ubuntu-latest'
+        run: pnpm --filter @strukt/web typecheck && pnpm build:web
   golden-browsers:
     strategy:
       fail-fast: false

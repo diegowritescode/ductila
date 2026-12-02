@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Barlow+Semi+Condensed:wght@500;600;700&family=Bricolage+Grotesque:wght@500;800&family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Rubik:wght@400;500&family=Sora:wght@300;400;600&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Barlow+Semi+Condensed:wght@500;600;700&family=Bricolage+Grotesque:wght@500;800&family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Rubik:wght@400;500&family=Sora:wght@300;400;600&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500&family=Outfit:wght@300;400;600&family=Unbounded:wght@800&family=Manrope:wght@400;600&display=swap">
 <style>
 /* Layout: muestrario. Cada dirección de marca es una lámina con su propio mundo visual fijo (nombre, signo, voz, paleta, tipografía, pantalla de muestra). El marco de la página sigue el tema del lector; las láminas no, porque son muestras de marca. */
 :root {
@@ -105,6 +105,20 @@ nav.jump a:hover { border-color: var(--accent); }
 #cargalab .word b { color: #9BF26B; font-weight: 700; }
 #cargalab .arch, #cargalab .types .big, #cargalab h3, #cargalab .letter, #cargalab .voice .k, #cargalab .facts .k, #cargalab .screen { font-family: "Space Mono", monospace; }
 
+/* E · Ductila */
+#ductila { --bg: #F6F8F6; --fg: #0F2A32; --mut: #51686E; --pri: #0F3B46; --sec: #C8743A; --line: #D5DEDB; --card: #EAF0EC; --on-pri: #F6F8F6; font-family: "Outfit", system-ui, sans-serif; font-weight: 300; }
+#ductila .word { font-family: "Outfit", sans-serif; font-weight: 600; letter-spacing: -0.02em; color: #0F3B46; }
+#ductila .arch, #ductila .types .big, #ductila strong { font-weight: 600; }
+#ductila .traits span, #ductila .screen .btn { border-radius: 6px; }
+#ductila .voice div, #ductila .screen { border-radius: 10px; }
+/* F · Zarandea */
+#zarandea { --bg: #1B1033; --fg: #F7F2FF; --mut: #B3A6CF; --pri: #C6F432; --sec: #FF5FA2; --line: #34225A; --card: #261747; --on-pri: #1B1033; font-family: "Manrope", system-ui, sans-serif; }
+#zarandea .word { font-family: "Unbounded", sans-serif; font-weight: 800; font-size: clamp(30px, 5.4vw, 54px); letter-spacing: -0.02em; transform: rotate(-2deg); display: inline-block; }
+#zarandea .word b { color: #FF5FA2; font-weight: 800; }
+#zarandea .arch, #zarandea .types .big { font-family: "Unbounded", sans-serif; font-weight: 800; font-size: 20px; }
+#zarandea .traits span, #zarandea .screen .btn { border-radius: 999px; }
+#zarandea .voice div, #zarandea .screen { border-radius: 14px; }
+
 .scroll-x { overflow-x: auto; border: 1px solid var(--rule); background: var(--sheet); }
 table.grid { border-collapse: collapse; width: 100%; font-size: 14px; }
 table.grid th, table.grid td { border-bottom: 1px solid var(--rule); padding: 8px 12px; text-align: left; vertical-align: top; }
@@ -127,10 +141,10 @@ footer { border-top: 2px solid var(--ink); padding-top: 12px; font-family: var(-
 <div class="wrap">
   <header class="top">
     <p class="eyebrow">Strukt · Decisión DF-1 · nombre y marca</p>
-    <h1>Cuatro personalidades de marca</h1>
+    <h1>Seis personalidades de marca</h1>
     <p class="intro">Cada propuesta une un nombre con una forma de ser: a quién le habla, cómo suena, cómo se ve y a qué línea de negocio favorece. Todas respetan lo que ya decidimos. Elige la que más se parezca a lo que quieres construir; también puedes mezclar el nombre de una con la voz de otra.</p>
     <nav class="jump" aria-label="Propuestas">
-      <a href="#riostra">A · Riostra</a><a href="#tensegra">B · Tensegra</a><a href="#stresia">C · Stresia</a><a href="#cargalab">D · Cargalab</a><a href="#comparar">Comparar</a>
+      <a href="#riostra">A · Riostra</a><a href="#tensegra">B · Tensegra</a><a href="#stresia">C · Stresia</a><a href="#cargalab">D · Cargalab</a><a href="#ductila">E · Ductila</a><a href="#zarandea">F · Zarandea</a><a href="#comparar">Comparar</a>
     </nav>
   </header>
 
@@ -284,10 +298,10 @@ footer { border-top: 2px solid var(--ink); padding-top: 12px; font-family: var(-
       </div>
     </div>
     <div class="facts">
-      <div><span class="k">Dominios</span><span class="v">.dev y .io libres; .com tomado</span></div>
+      <div><span class="k">Dominios</span><span class="v">.dev, .io, .app y .co libres; el .com es de Strezia Group (Suecia)</span></div>
       <div><span class="k">Favorece</span><span class="v">Academy, preparación de entrevistas, replays compartidos</span></div>
       <div><span class="k">Fuerza</span><span class="v">Corto y fácil de recordar; ningún conflicto encontrado</span></div>
-      <div><span class="k">Riesgo</span><span class="v">Suena a enfermedad; puede restar seriedad ante empresas</span></div>
+      <div><span class="k">Riesgo</span><span class="v">Suena a enfermedad; casi igual a Strezia, que ofrece consultoría de IT en la UE</span></div>
     </div>
   </article>
 
@@ -340,29 +354,129 @@ footer { border-top: 2px solid var(--ink); padding-top: 12px; font-family: var(-
     </div>
   </article>
 
+  <!-- E -->
+  <article class="brand" id="ductila">
+    <div class="hero">
+      <div>
+        <div class="mark-row">
+          <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 24 Q32 52 58 24" fill="none" stroke="#0F3B46" stroke-width="6" stroke-linecap="round"/><path d="M10 50 L6 24 M54 50 L58 24" stroke="#C8743A" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="14" r="6" fill="#C8743A"/></svg>
+          <span class="word">ductila</span>
+        </div>
+        <p class="tag">Que ceda sin romperse.<small>Bend, don't break.</small></p>
+      </div>
+      <div class="who">
+        <span class="letter">Propuesta E · La ingeniera que explica</span>
+        <p class="arch">Serena, segura y con una idea clara.</p>
+        <div class="traits"><span>Tranquila</span><span>Didáctica</span><span>Confiable</span><span>Flexible</span></div>
+        <p>Habla como la ingeniera senior que te explica el porqué. Un material dúctil se deforma bajo carga y avisa antes de fallar; uno frágil se parte de golpe. Eso mismo distingue a una buena arquitectura.</p>
+      </div>
+    </div>
+    <div class="body">
+      <div class="col">
+        <h3>Suena así</h3>
+        <div class="voice">
+          <div><span class="k">Titular</span><span class="es">Diseña sistemas que ceden sin romperse.</span><span class="en">Design systems that bend without breaking.</span></div>
+          <div><span class="k">Cuando tu diseño colapsa</span><span class="es">Este diseño es frágil: se rompe sin avisar. Mira dónde cede el otro.</span><span class="en">This design is brittle: it breaks without warning. See where the other one gives.</span></div>
+          <div><span class="k">Cuando resiste</span><span class="es">Cedió y se recuperó. Así se ve un sistema dúctil.</span><span class="en">It gave way and recovered. That is what ductile looks like.</span></div>
+        </div>
+        <p class="never">Nunca dice: "irrompible", "a prueba de todo", "cero caídas".</p>
+        <p class="never">Extra: "frágil" y "dúctil" sirven como vocabulario del producto para calificar un diseño.</p>
+      </div>
+      <div class="col">
+        <h3>Se ve así</h3>
+        <div class="swatches">
+          <div><i style="--c:#0F3B46"></i><span>Petróleo #0F3B46</span></div><div><i style="--c:#C8743A"></i><span>Cobre #C8743A</span></div><div><i style="--c:#A9C0B6"></i><span>Salvia #A9C0B6</span></div><div><i style="--c:#F6F8F6"></i><span>Cal #F6F8F6</span></div><div><i style="--c:#51686E"></i><span>Pizarra #51686E</span></div>
+        </div>
+        <div class="types"><span class="big">Outfit, fina y seminegra</span><span class="small">Curvas suaves y esquinas apenas redondeadas. El cobre es el metal dúctil por excelencia.</span></div>
+        <div class="screen">
+          <div class="row"><strong>Tormenta de reintentos</strong><span class="chip">Frágil</span></div>
+          <div class="lbl"><span>A · reintentos inmediatos</span><span>0 %</span></div><div class="bar b"><i style="--w:2%"></i></div>
+          <div class="lbl"><span>B · con presupuesto</span><span>100 %</span></div><div class="bar"><i style="--w:100%"></i></div>
+          <div class="row"><span class="lbl">Semilla 1 · supuestos visibles</span><span class="btn">Comparar</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="facts">
+      <div><span class="k">Dominios</span><span class="v">.com, .dev y .io libres</span></div>
+      <div><span class="k">Favorece</span><span class="v">Academy y también licencias y equipos</span></div>
+      <div><span class="k">Fuerza</span><span class="v">Nombra la solución, no la falla; funciona en los dos idiomas</span></div>
+      <div><span class="k">Riesgo</span><span class="v">Menos pegajoso; fuera de ingeniería "dúctil" se conoce poco</span></div>
+    </div>
+  </article>
+
+  <!-- F -->
+  <article class="brand" id="zarandea">
+    <div class="hero">
+      <div>
+        <div class="mark-row">
+          <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="16" width="30" height="34" fill="#C6F432" transform="rotate(-10 33 33)"/><path d="M6 22 H13 M4 34 H12 M7 46 H14 M52 20 H59 M53 32 H61 M51 44 H58" stroke="#FF5FA2" stroke-width="4" stroke-linecap="round"/></svg>
+          <span class="word">zaran<b>dea</b></span>
+        </div>
+        <p class="tag">Sacúdelo a ver si aguanta.<small>Shake it. See if it holds.</small></p>
+      </div>
+      <div class="who">
+        <span class="letter">Propuesta F · La que te sacude el diseño</span>
+        <p class="arch">Pícara, callejera y con mucha energía.</p>
+        <div class="traits"><span>Atrevida</span><span>Divertida</span><span>Latina</span><span>Sin miedo</span></div>
+        <p>Habla como el colega que agarra tu diagrama y lo sacude para ver qué se cae. Zarandear es mover algo con fuerza de un lado a otro: una prueba de fuego hecha verbo.</p>
+      </div>
+    </div>
+    <div class="body">
+      <div class="col">
+        <h3>Suena así</h3>
+        <div class="voice">
+          <div><span class="k">Titular</span><span class="es">Zarandea tu arquitectura antes de que lo haga el Black Friday.</span><span class="en">Shake your architecture before Black Friday does.</span></div>
+          <div><span class="k">Cuando tu diseño colapsa</span><span class="es">Se vino abajo al tercer sacudón. Vamos de nuevo.</span><span class="en">It came down on the third shake. Let's go again.</span></div>
+          <div><span class="k">Cuando resiste</span><span class="es">¡Ni se movió! 9 de 10 sacudidas.</span><span class="en">Didn't even flinch! 9 of 10 shakes.</span></div>
+        </div>
+        <p class="never">Nunca dice: "estimado usuario", "se ha producido un error", "solución empresarial".</p>
+      </div>
+      <div class="col">
+        <h3>Se ve así</h3>
+        <div class="swatches">
+          <div><i style="--c:#1B1033"></i><span>Berenjena #1B1033</span></div><div><i style="--c:#C6F432"></i><span>Lima #C6F432</span></div><div><i style="--c:#FF5FA2"></i><span>Chicle #FF5FA2</span></div><div><i style="--c:#F7F2FF"></i><span>Tiza #F7F2FF</span></div><div><i style="--c:#B3A6CF"></i><span>Lila #B3A6CF</span></div>
+        </div>
+        <div class="types"><span class="big">Unbounded 800</span><span class="small">Texto en Manrope. Letras anchas, un poco torcidas, como un afiche.</span></div>
+        <div class="screen">
+          <div class="row"><strong>Tormenta de reintentos</strong><span class="chip">Se cayó</span></div>
+          <div class="lbl"><span>A · reintentos inmediatos</span><span>0 %</span></div><div class="bar b" style="border-radius:999px;overflow:hidden"><i style="--w:2%"></i></div>
+          <div class="lbl"><span>B · con presupuesto</span><span>100 %</span></div><div class="bar" style="border-radius:999px;overflow:hidden"><i style="--w:100%"></i></div>
+          <div class="row"><span class="lbl">Semilla 1 · ver supuestos</span><span class="btn">Zarandear</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="facts">
+      <div><span class="k">Dominios</span><span class="v">.com, .dev y .io libres</span></div>
+      <div><span class="k">Favorece</span><span class="v">Academy en español, comunidad, contenido viral</span></div>
+      <div><span class="k">Fuerza</span><span class="v">Es un verbo: "zarandea tu diseño". Muy memorable.</span></div>
+      <div><span class="k">Riesgo</span><span class="v">Difícil de pronunciar y escribir en inglés; poco serio ante empresas</span></div>
+    </div>
+  </article>
+
   <section id="comparar" style="display:flex;flex-direction:column;gap:16px;scroll-margin-top:16px">
     <h2>Comparación</h2>
     <div class="scroll-x"><table class="grid">
-      <thead><tr><th scope="col">Criterio</th><th scope="col">A · Riostra</th><th scope="col">B · Tensegra</th><th scope="col">C · Stresia</th><th scope="col">D · Cargalab</th></tr></thead>
+      <thead><tr><th scope="col">Criterio</th><th scope="col">A · Riostra</th><th scope="col">B · Tensegra</th><th scope="col">C · Stresia</th><th scope="col">D · Cargalab</th><th scope="col">E · Ductila</th><th scope="col">F · Zarandea</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Arquetipo</th><td>La maestra de obra</td><td>El laboratorio</td><td>La compañera de práctica</td><td>El taller</td></tr>
-        <tr><th scope="row">Encaja con el primer comprador (Academy)</th><td>Bien</td><td>Regular</td><td>Muy bien</td><td>Regular</td></tr>
-        <tr><th scope="row">Encaja con licencias y equipos</th><td>Bien</td><td>Muy bien</td><td>Regular</td><td>Bien</td></tr>
-        <tr><th scope="row">Refuerza la credibilidad</th><td>Bien</td><td>Muy bien</td><td>Regular</td><td>Bien</td></tr>
-        <tr><th scope="row">Funciona en inglés</th><td>Regular</td><td>Bien</td><td>Bien</td><td>Regular</td></tr>
-        <tr><th scope="row">Identidad en español</th><td>Muy bien</td><td>Bien</td><td>Bien</td><td>Muy bien</td></tr>
-        <tr><th scope="row">Aprovecha la metáfora civil</th><td>Muy bien</td><td>Muy bien</td><td>Regular</td><td>Bien</td></tr>
-        <tr><th scope="row">Dominios libres</th><td>.dev, .io</td><td>.dev</td><td>.dev, .io</td><td>.com, .dev, .io</td></tr>
-        <tr><th scope="row">Conflictos encontrados</th><td>Ninguno</td><td>Una marca muerta de otra clase</td><td>Ninguno</td><td>CargoLab, parecido</td></tr>
+        <tr><th scope="row">Arquetipo</th><td>La maestra de obra</td><td>El laboratorio</td><td>La compañera de práctica</td><td>El taller</td><td>La ingeniera que explica</td><td>La que te sacude el diseño</td></tr>
+        <tr><th scope="row">Encaja con el primer comprador (Academy)</th><td>Bien</td><td>Regular</td><td>Muy bien</td><td>Regular</td><td>Bien</td><td>Muy bien</td></tr>
+        <tr><th scope="row">Encaja con licencias y equipos</th><td>Bien</td><td>Muy bien</td><td>Regular</td><td>Bien</td><td>Muy bien</td><td>Regular</td></tr>
+        <tr><th scope="row">Refuerza la credibilidad</th><td>Bien</td><td>Muy bien</td><td>Regular</td><td>Bien</td><td>Muy bien</td><td>Regular</td></tr>
+        <tr><th scope="row">Funciona en inglés</th><td>Regular</td><td>Bien</td><td>Bien</td><td>Regular</td><td>Bien</td><td>Regular</td></tr>
+        <tr><th scope="row">Identidad en español</th><td>Muy bien</td><td>Bien</td><td>Bien</td><td>Muy bien</td><td>Bien</td><td>Muy bien</td></tr>
+        <tr><th scope="row">Aprovecha la metáfora civil</th><td>Muy bien</td><td>Muy bien</td><td>Regular</td><td>Bien</td><td>Muy bien</td><td>Bien</td></tr>
+        <tr><th scope="row">Dominios libres</th><td>.dev, .io</td><td>.dev</td><td>.dev, .io, .app, .co</td><td>.com, .dev, .io</td><td>.com, .dev, .io</td><td>.com, .dev, .io</td></tr>
+        <tr><th scope="row">Conflictos encontrados</th><td>Ninguno</td><td>Una marca muerta de otra clase</td><td>Strezia Group, parecido</td><td>CargoLab, parecido</td><td>Ninguno en GitHub ni npm; marcas sin revisar</td><td>Ninguno en GitHub ni npm; marcas sin revisar</td></tr>
       </tbody>
     </table></div>
     <div class="how">
       <div>
         <h3 style="font-size:22px">Mi recomendación</h3>
         <ul>
-          <li><strong>Tensegra como nombre,</strong> con una voz más cálida que la de su lámina: el rigor del laboratorio y la franqueza de Riostra. Sirve para Academy hoy y no estorba cuando lleguen licencias y equipos.</li>
-          <li><strong>Riostra es la alternativa</strong> si quieres que la marca nazca con acento latino.</li>
-          <li>Stresia y Cargalab funcionan mejor como nombres de producto dentro de la marca (por ejemplo, el modo de práctica o la API) que como nombre de la empresa.</li>
+          <li><strong>Ductila</strong> es hoy la más completa: nombra la solución, sirve para Academy y para licencias, funciona en los dos idiomas y tiene los tres dominios.</li>
+          <li><strong>Stresia</strong> sigue siendo la más pegajosa. Sus riesgos son el parecido con Strezia y que a algunos les suena a enfermedad.</li>
+          <li><strong>Zarandea</strong> es la más divertida, pero pierde en inglés. Puede vivir como nombre de una función: el botón "Zarandear".</li>
+          <li>Tensegra y Riostra quedan como opciones serias si prefieres ese tono.</li>
         </ul>
       </div>
       <div>
@@ -377,5 +491,5 @@ footer { border-top: 2px solid var(--ink); padding-top: 12px; font-family: var(-
     </div>
   </section>
 
-  <footer>Strukt · Personalidad de marca · v1 · dominios verificados el 2026-12-01 · un dominio libre no implica marca libre</footer>
+  <footer>Strukt · Personalidad de marca · v2 · dominios verificados el 2026-12-01 y el 2026-12-02 · un dominio libre no implica marca libre</footer>
 </div>

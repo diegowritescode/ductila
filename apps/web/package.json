@@ -11,16 +11,19 @@
   "dependencies": {
     "@strukt/engine": "workspace:*",
     "@strukt/model": "workspace:*",
+    "@strukt/replay": "workspace:*",
     "@strukt/report": "workspace:*",
     "@strukt/scenarios": "workspace:*",
     "@xyflow/react": "^12.3.0",
+    "better-auth": "^1.7.29",
     "next": "^15.1.0",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "three": "^0.170.0",
-    "@strukt/replay": "workspace:*"
+    "three": "^0.170.0"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.170.0",

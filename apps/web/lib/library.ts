@@ -1,4 +1,5 @@
 import { LIBRARY, loadScenario, type Scenario } from "@strukt/scenarios";
+import type { Model } from "@strukt/model";
 
 /** Scenarios that load cleanly, in track order. */
 export function allScenarios(): Scenario[] {
@@ -8,4 +9,13 @@ export function allScenarios(): Scenario[] {
     if (r.ok) out.push(r.scenario);
   }
   return out.sort((a, b) => a.order - b.order);
+}
+
+/** A scenario and its starting model, by id. */
+export function findScenario(id: string): { scenario: Scenario; model: Model } | null {
+  for (const doc of LIBRARY) {
+    const r = loadScenario(doc);
+    if (r.ok && r.scenario.id === id) return { scenario: r.scenario, model: r.model };
+  }
+  return null;
 }

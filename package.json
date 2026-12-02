@@ -10,12 +10,15 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint packages",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "golden:browsers": "node tools/golden/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",
     "@types/node": "^24",
+    "esbuild": "^0.24.0",
     "eslint": "^9.15.0",
+    "playwright": "^1.49.0",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.15.0",
     "vitest": "^2.1.0"

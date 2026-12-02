@@ -1,0 +1,6 @@
+/* Runs the pinned engine cases inside a Web Worker: one thread, no shared memory (ADR-009). */
+import { GOLDEN } from "../../packages/engine/src/golden.ts";
+self.onmessage = () => {
+  const results = GOLDEN.map((g) => { const t0 = Date.now(); const got = g.run(); return { name: g.name, expected: g.expected, got, ms: Date.now() - t0 }; });
+  (self as unknown as { postMessage(m: unknown): void }).postMessage(results);
+};

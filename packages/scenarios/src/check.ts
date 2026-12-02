@@ -63,7 +63,7 @@ function violationsOf(s: Scenario, start: Model, submitted: Model): Violation[] 
 }
 
 /** Runs a submitted model document against the scenario. */
-export function checkSubmission(s: Scenario, start: Model, submission: unknown): CheckResult {
+export function checkSubmission(s: Scenario, start: Model, submission: unknown, opts: { sampleUs?: number } = {}): CheckResult {
   const base: CheckResult = { engineVersion: ENGINE_VERSION, scenarioId: s.id, scenarioVersion: s.version, modelIssues: [], violations: [], evaluation: null, robustness: null, pass: false, run: null };
   const loaded = loadModel(submission);
   if (!loaded.ok) return { ...base, modelIssues: loaded.issues };
@@ -71,7 +71,8 @@ export function checkSubmission(s: Scenario, start: Model, submission: unknown):
   if (violations.length) return { ...base, violations };
 
   const runOpts = { seed: s.run.seed, endUs: s.run.endUs, faults: s.run.faults.map((f) => ({ node: f.node, kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) })) };
-  const run = simulate(loaded.model, runOpts);
+  // Sampling feeds the views and never changes the run.
+  const run = simulate(loaded.model, opts.sampleUs ? { ...runOpts, sampleUs: opts.sampleUs } : runOpts);
   const evaluation = evaluate(run, s.objective);
   let robustness: CheckResult["robustness"] = null;
   let pass = evaluation.pass;

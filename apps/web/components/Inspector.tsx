@@ -1,0 +1,107 @@
+"use client";
+import type { Messages } from "@/lib/i18n";
+import type { Json } from "@/lib/doc";
+
+interface FieldProps { id: string; label: string; value: number; step?: number; min?: number; max?: number; disabled?: boolean; onChange: (v: number) => void }
+
+function Num({ id, label, value, step = 1, min = 0, max, disabled, onChange }: FieldProps) {
+  return (
+    <label className="field" htmlFor={id}>
+      <span>{label}</span>
+      <input id={id} type="number" value={Number.isFinite(value) ? value : 0} step={step} min={min} max={max} disabled={disabled}
+        onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) onChange(v); }} />
+    </label>
+  );
+}
+
+const MS = 1000;
+const us = (ms: number) => Math.max(0, Math.round(ms * MS));
+
+function PolicyFields({ prefix, policy, disabled, t, set }: { prefix: string; policy: Json; disabled: boolean; t: Messages; set: (p: Json) => void }) {
+  const p = policy;
+  return (
+    <>
+      <Num id={`${prefix}-timeout`} label={t.timeoutMs} value={(p.timeoutUs ?? 0) / MS} min={1} disabled={disabled} onChange={(v) => set({ ...p, timeoutUs: Math.max(1, us(v)) })} />
+      <Num id={`${prefix}-retries`} label={t.maxRetries} value={p.maxRetries ?? 0} max={10} disabled={disabled} onChange={(v) => set({ ...p, maxRetries: Math.min(10, Math.max(0, Math.round(v))) })} />
+      <Num id={`${prefix}-backoff`} label={t.backoffMs} value={(p.backoffBaseUs ?? 0) / MS} disabled={disabled} onChange={(v) => set({ ...p, backoffBaseUs: us(v) })} />
+      <label className="field check" htmlFor={`${prefix}-jitter`}><input id={`${prefix}-jitter`} type="checkbox" checked={!!p.jitter} disabled={disabled} onChange={(e) => set({ ...p, jitter: e.target.checked })} /><span>{t.jitter}</span></label>
+      <Num id={`${prefix}-budget`} label={t.budget} value={p.budgetRatio ?? 0} step={0.05} max={1} disabled={disabled} onChange={(v) => set({ ...p, budgetRatio: Math.min(1, Math.max(0, v)) })} />
+      <label className="field check" htmlFor={`${prefix}-breaker`}><input id={`${prefix}-breaker`} type="checkbox" checked={!!p.breaker} disabled={disabled}
+        onChange={(e) => { const { breaker: _drop, ...rest } = p; void _drop; set(e.target.checked ? { ...rest, breaker: { failureThreshold: 5, openUs: 2000 * MS } } : rest); }} /><span>{t.breaker}</span></label>
+      {p.breaker && (
+        <>
+          <Num id={`${prefix}-brf`} label={t.breakerFails} value={p.breaker.failureThreshold} min={1} disabled={disabled} onChange={(v) => set({ ...p, breaker: { ...p.breaker, failureThreshold: Math.max(1, Math.round(v)) } })} />
+          <Num id={`${prefix}-bro`} label={t.breakerOpenMs} value={p.breaker.openUs / MS} min={1} disabled={disabled} onChange={(v) => set({ ...p, breaker: { ...p.breaker, openUs: Math.max(1, us(v)) } })} />
+        </>
+      )}
+    </>
+  );
+}
+
+interface Props {
+  node: Json | null;
+  edge: Json | null;
+  edgeFromKind: string | null;
+  locked: boolean;
+  t: Messages;
+  onNode: (n: Json) => void;
+  onEdge: (e: Json) => void;
+  onRemove: () => void;
+}
+
+export default function Inspector({ node, edge, edgeFromKind, locked, t, onNode, onEdge, onRemove }: Props) {
+  if (!node && !edge) return <p className="muted">{t.selectHint}</p>;
+
+  if (edge) {
+    const fromQueue = edgeFromKind === "queue";
+    const fromSource = edgeFromKind === "source";
+    const sync = edge.mode === "sync";
+    return (
+      <div className="inspector">
+        <h3>{t.edge}: {edge.from} → {edge.to}</h3>
+        {!fromQueue && !fromSource && (
+          <label className="field" htmlFor="edge-mode"><span>{t.mode}</span>
+            <select id="edge-mode" value={edge.mode} onChange={(e) => {
+              if (e.target.value === "async") { const { policy: _drop, ...rest } = edge; void _drop; onEdge({ ...rest, mode: "async" }); }
+              else onEdge({ ...edge, mode: "sync", policy: edge.policy ?? { timeoutUs: 1000 * MS } });
+            }}>
+              <option value="sync">{t.sync}</option><option value="async">{t.async}</option>
+            </select>
+          </label>
+        )}
+        {sync && !fromSource && !fromQueue && <PolicyFields prefix="edge" policy={edge.policy ?? { timeoutUs: 1000 * MS }} disabled={false} t={t} set={(p) => onEdge({ ...edge, policy: p })} />}
+        <button type="button" className="danger" onClick={onRemove}>{t.remove}</button>
+      </div>
+    );
+  }
+
+  const n = node!;
+  const hasCapacity = "instances" in n;
+  const svc = n.service as Json | undefined;
+  return (
+    <div className="inspector">
+      <h3>{t.kinds[n.kind as keyof Messages["kinds"]] ?? n.kind}: {n.name}</h3>
+      {locked && <p className="muted">{t.locked}</p>}
+      <label className="field" htmlFor="node-name"><span>{t.name}</span><input id="node-name" type="text" value={n.name} maxLength={60} disabled={locked} onChange={(e) => onNode({ ...n, name: e.target.value })} /></label>
+      {hasCapacity && (
+        <>
+          <Num id="node-inst" label={t.instances} value={n.instances} min={1} disabled={locked} onChange={(v) => onNode({ ...n, instances: Math.max(1, Math.round(v)) })} />
+          <Num id="node-conc" label={t.concurrency} value={n.concurrency} min={1} disabled={locked} onChange={(v) => onNode({ ...n, concurrency: Math.max(1, Math.round(v)) })} />
+          <Num id="node-q" label={t.queueLimit} value={n.queueLimit} disabled={locked} onChange={(v) => onNode({ ...n, queueLimit: Math.max(0, Math.round(v)) })} />
+        </>
+      )}
+      {svc && <Num id="node-svc" label={t.serviceMs} value={svc.meanUs / MS} step={0.5} min={0.001} disabled={locked} onChange={(v) => onNode({ ...n, service: { ...svc, meanUs: Math.max(1, us(v)) } })} />}
+      {n.kind === "gateway" && <Num id="node-rl" label={t.rateLimit} value={n.rateLimitRps ?? 0} disabled={locked} onChange={(v) => { const { rateLimitRps: _drop, ...rest } = n; void _drop; onNode(v > 0 ? { ...rest, rateLimitRps: v } : rest); }} />}
+      {n.kind === "cdn" && <Num id="node-hit" label={t.hitRatio} value={n.hitRatio} step={0.05} max={1} disabled={locked} onChange={(v) => onNode({ ...n, hitRatio: Math.min(1, Math.max(0, v)) })} />}
+      {n.kind === "cache" && (
+        <>
+          <Num id="node-chit" label={t.hitRatio} value={n.steadyHitRatio} step={0.05} max={1} disabled={locked} onChange={(v) => onNode({ ...n, steadyHitRatio: Math.min(1, Math.max(0, v)) })} />
+          <Num id="node-warm" label={t.warmupS} value={(n.warmupUs ?? 0) / 1_000_000} disabled={locked} onChange={(v) => onNode({ ...n, warmupUs: Math.max(0, Math.round(v * 1_000_000)) })} />
+        </>
+      )}
+      {n.kind === "queue" && <Num id="node-cap" label={t.capacityMessages} value={n.capacityMessages} min={1} disabled={locked} onChange={(v) => onNode({ ...n, capacityMessages: Math.max(1, Math.round(v)) })} />}
+      {n.kind === "source" && (<><h4>{t.clientPolicy}</h4><PolicyFields prefix="client" policy={n.policy} disabled={locked} t={t} set={(p) => onNode({ ...n, policy: p })} /></>)}
+      {n.kind !== "source" && !locked && <button type="button" className="danger" onClick={onRemove}>{t.remove}</button>}
+    </div>
+  );
+}

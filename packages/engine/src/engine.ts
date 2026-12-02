@@ -608,6 +608,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
         requests++;
         windowAt(now).arrivals++;
         totals[src.index]!.received++;
+        tickReceived[src.index] = tickReceived[src.index]! + 1;
         // The client is an attempt at the source node: no server, no service time, just its calls.
         proceed(newAttempt(req, src.index, null, null, 0, 0, false));
         scheduleArrival(src, now);

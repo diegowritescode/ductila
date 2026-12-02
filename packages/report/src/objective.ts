@@ -12,11 +12,13 @@ export interface Objective {
   toUs?: number | undefined;
   /** Maximum p99 latency of successful requests over the whole run. */
   maxP99Us?: number | undefined;
+  /** Upper limit of rejected calls or dropped messages per node id, over the whole run. */
+  maxRejectedAt?: Record<string, number> | undefined;
 }
 
-export type CheckCode = "successRatio" | "p99";
+export type CheckCode = "successRatio" | "p99" | "rejectedAt";
 
-export interface Check { code: CheckCode; pass: boolean; value: number; limit: number }
+export interface Check { code: CheckCode; pass: boolean; value: number; limit: number; node?: string }
 
 export interface Evaluation { pass: boolean; checks: Check[] }
 
@@ -42,6 +44,15 @@ export function evaluate(r: RunResult, objective: Objective): Evaluation {
   if (objective.maxP99Us !== undefined) {
     const value = r.latency.p99Us;
     checks.push({ code: "p99", pass: r.ok > 0 && value <= objective.maxP99Us, value, limit: objective.maxP99Us });
+  }
+  if (objective.maxRejectedAt !== undefined) {
+    for (const id of Object.keys(objective.maxRejectedAt).sort()) {
+      const limit = objective.maxRejectedAt[id]!;
+      const node = r.nodes.find((n) => n.id === id);
+      // A node that is no longer in the design cannot meet a limit set on it.
+      const value = node ? node.rejected : Infinity;
+      checks.push({ code: "rejectedAt", pass: value <= limit, value, limit, node: id });
+    }
   }
   return { pass: checks.every((c) => c.pass), checks };
 }

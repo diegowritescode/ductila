@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "id": "sale-day",
+  "version": 1,
+  "kind": "level",
+  "order": 10,
+  "concept": "resilience-review",
+  "text": {
+    "en": {
+      "title": "Sale day",
+      "brief": "A flash sale triples traffic for fifteen seconds. Every order reads the database, then waits for the mailer. In the middle of the sale the database slows down for three seconds. Every caller retries three times, right away. After the sale the shop stays down.",
+      "goal": "Over the whole run, serve at least 62 % of orders. Your design must hold in 8 of 10 variations. You cannot change the database or the mailer.",
+      "hints": [
+        "Two different things break here. Find the slowest one first.",
+        "Does the customer have to wait for the email?",
+        "Then look at what the retries do to the database after its three slow seconds."
+      ],
+      "lesson": "Real incidents rarely have one cause. Here a synchronous call to a slow worker made the spike fatal, and unbounded retries kept the system down afterwards. Take work that can wait off the request path, and cap retries so an overload can end."
+    },
+    "es": {
+      "title": "Día de ofertas",
+      "brief": "Una oferta relámpago triplica el tráfico durante quince segundos. Cada pedido lee la base de datos y después espera al servicio de correos. En plena oferta la base de datos se pone lenta durante tres segundos. Todo el que llama reintenta tres veces, de inmediato. Después de la oferta la tienda sigue caída.",
+      "goal": "En toda la corrida, atiende al menos el 62 % de los pedidos. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar la base de datos ni el servicio de correos.",
+      "hints": [
+        "Aquí se rompen dos cosas distintas. Busca primero la más lenta.",
+        "¿El cliente tiene que esperar al correo?",
+        "Después mira qué le hacen los reintentos a la base de datos tras sus tres segundos lentos."
+      ],
+      "lesson": "Los incidentes reales casi nunca tienen una sola causa. Aquí una llamada síncrona a un worker lento volvió fatal el pico, y los reintentos sin límite mantuvieron caído el sistema después. Saca del camino de la solicitud el trabajo que puede esperar, y ponle tope a los reintentos para que una sobrecarga pueda terminar."
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "sale-day",
+    "name": "Sale day",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Client",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 100
+          },
+          {
+            "fromUs": 15000000,
+            "rps": 300
+          },
+          {
+            "fromUs": 30000000,
+            "rps": 100
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1500000,
+          "maxRetries": 3
+        }
+      },
+      "api": {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 300,
+        "queueLimit": 1000,
+        "service": {
+          "dist": "const",
+          "meanUs": 2000,
+          "cv": 1
+        }
+      },
+      "db": {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 1000,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 50000,
+          "cv": 0.6
+        }
+      },
+      "mailer": {
+        "id": "mailer",
+        "name": "Mailer",
+        "kind": "worker",
+        "instances": 1,
+        "concurrency": 15,
+        "queueLimit": 300,
+        "service": {
+          "dist": "const",
+          "meanUs": 100000,
+          "cv": 1
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "api",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "api",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 600000,
+          "maxRetries": 3
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "api",
+        "to": "mailer",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 800000,
+          "maxRetries": 3
+        }
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 70000000,
+    "faults": [
+      {
+        "node": "db",
+        "kind": "slow",
+        "atUs": 20000000,
+        "untilUs": 23000000,
+        "factor": 3
+      }
+    ]
+  },
+  "objective": {
+    "minSuccessRatio": 0.62
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "db",
+      "mailer"
+    ],
+    "allowedKinds": [
+      "queue",
+      "cache"
+    ],
+    "maxNodes": 6,
+    "maxCapacity": {
+      "api": 300
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.q",
+      "value": {
+        "id": "q",
+        "name": "Emails",
+        "kind": "queue",
+        "capacityMessages": 20000
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e3",
+      "value": {
+        "id": "e3",
+        "from": "api",
+        "to": "q",
+        "mode": "async"
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e4",
+      "value": {
+        "id": "e4",
+        "from": "q",
+        "to": "mailer",
+        "mode": "async"
+      }
+    },
+    {
+      "op": "set",
+      "path": "nodes.client.policy",
+      "value": {
+        "timeoutUs": 1500000,
+        "maxRetries": 2,
+        "backoffBaseUs": 100000,
+        "jitter": true,
+        "budgetRatio": 0.1
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e2.policy",
+      "value": {
+        "timeoutUs": 600000,
+        "maxRetries": 2,
+        "backoffBaseUs": 100000,
+        "jitter": true,
+        "budgetRatio": 0.1
+      }
+    }
+  ]
+}

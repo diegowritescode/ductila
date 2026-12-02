@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "id": "endless-backlog",
+  "version": 1,
+  "kind": "level",
+  "order": 9,
+  "concept": "queue-capacity",
+  "text": {
+    "en": {
+      "title": "The queue that never empties",
+      "brief": "Orders go to a queue and a worker processes them. Checkout is fast and nothing fails on screen. But 150 orders arrive every second and the worker finishes 100. Two minutes in, the queue is full and orders start disappearing.",
+      "goal": "Lose no orders: the queue must not drop a single message. The queue itself stays as it is.",
+      "hints": [
+        "A queue hides the problem; it does not solve it.",
+        "Compare what arrives per second with what the worker finishes per second."
+      ],
+      "lesson": "A queue absorbs a spike, not a permanent excess. If consumers are slower than producers on average, the backlog grows until the queue is full, and then messages are lost. The fix is on the consuming side."
+    },
+    "es": {
+      "title": "La cola que nunca se vacía",
+      "brief": "Los pedidos van a una cola y un worker los procesa. El checkout es rápido y en pantalla nada falla. Pero llegan 150 pedidos por segundo y el worker termina 100. A los dos minutos la cola está llena y empiezan a desaparecer pedidos.",
+      "goal": "No pierdas pedidos: la cola no puede descartar ni un mensaje. La cola se queda como está.",
+      "hints": [
+        "Una cola esconde el problema; no lo resuelve.",
+        "Compara lo que llega por segundo con lo que el worker termina por segundo."
+      ],
+      "lesson": "Una cola absorbe un pico, no un exceso permanente. Si en promedio los consumidores son más lentos que los productores, el atraso crece hasta llenar la cola, y entonces se pierden mensajes. El arreglo está del lado que consume."
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "endless-backlog",
+    "name": "Endless backlog",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Client",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 150
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "api": {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 300,
+        "queueLimit": 300,
+        "service": {
+          "dist": "const",
+          "meanUs": 2000,
+          "cv": 1
+        }
+      },
+      "q": {
+        "id": "q",
+        "name": "Orders",
+        "kind": "queue",
+        "capacityMessages": 4000
+      },
+      "worker": {
+        "id": "worker",
+        "name": "Worker",
+        "kind": "worker",
+        "instances": 1,
+        "concurrency": 10,
+        "queueLimit": 0,
+        "service": {
+          "dist": "const",
+          "meanUs": 100000,
+          "cv": 1
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "api",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "api",
+        "to": "q",
+        "mode": "async"
+      },
+      "e3": {
+        "id": "e3",
+        "from": "q",
+        "to": "worker",
+        "mode": "async"
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 120000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.99,
+    "maxRejectedAt": {
+      "q": 0
+    }
+  },
+  "constraints": {
+    "locked": [
+      "q"
+    ],
+    "maxNodes": 4,
+    "maxCapacity": {
+      "worker": 20
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.worker.instances",
+      "value": 2
+    }
+  ]
+}

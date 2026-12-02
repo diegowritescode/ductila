@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "id": "slow-dependency",
+  "version": 1,
+  "kind": "level",
+  "order": 6,
+  "concept": "circuit-breaker",
+  "text": {
+    "en": {
+      "title": "One slow dependency, everything down",
+      "brief": "One request in five calls the payments provider. For thirty seconds the provider answers a hundred times slower. Those requests sit on your API's slots until their 2-second timeout, and soon there are no slots left for anyone, including the four in five that never needed payments.",
+      "goal": "While the provider is slow (seconds 15 to 40), serve at least 75 % of requests. You cannot change the provider or the database.",
+      "hints": [
+        "How long does each stuck call hold a slot on the API?",
+        "A call that will fail anyway should fail fast.",
+        "After several failures in a row, stop calling for a while."
+      ],
+      "lesson": "A slow dependency is worse than a dead one: callers wait, hold their resources, and starve unrelated work. Short timeouts bound the wait, and a circuit breaker stops sending calls that are bound to fail, so the rest of the system keeps working."
+    },
+    "es": {
+      "title": "Una dependencia lenta, todo caído",
+      "brief": "Una de cada cinco solicitudes llama al proveedor de pagos. Durante treinta segundos el proveedor responde cien veces más lento. Esas solicitudes ocupan los turnos de tu API hasta su timeout de 2 segundos, y pronto no queda turno para nadie, ni siquiera para las cuatro de cada cinco que no necesitaban pagos.",
+      "goal": "Mientras el proveedor está lento (segundos 15 a 40), atiende al menos el 75 % de las solicitudes. No puedes cambiar el proveedor ni la base de datos.",
+      "hints": [
+        "¿Cuánto tiempo ocupa un turno de la API cada llamada atascada?",
+        "Una llamada que va a fallar de todos modos debería fallar rápido.",
+        "Después de varias fallas seguidas, deja de llamar por un rato."
+      ],
+      "lesson": "Una dependencia lenta es peor que una caída: quien llama espera, retiene sus recursos y deja sin atención a trabajo que no tenía nada que ver. Los timeouts cortos limitan la espera, y un circuit breaker deja de enviar llamadas que van a fallar, así el resto del sistema sigue funcionando."
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "slow-dependency",
+    "name": "Slow dependency",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Client",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 200
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "api": {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 60,
+        "queueLimit": 200,
+        "service": {
+          "dist": "const",
+          "meanUs": 2000,
+          "cv": 1
+        }
+      },
+      "db": {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "instances": 1,
+        "concurrency": 50,
+        "queueLimit": 500,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 10000,
+          "cv": 0.5
+        }
+      },
+      "pay": {
+        "id": "pay",
+        "name": "Payments",
+        "kind": "external",
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 50000,
+          "cv": 0.5
+        },
+        "errorRate": 0
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "api",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "api",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "api",
+        "to": "pay",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 2000000
+        },
+        "probability": 0.2
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000,
+    "faults": [
+      {
+        "node": "pay",
+        "kind": "slow",
+        "atUs": 10000000,
+        "untilUs": 40000000,
+        "factor": 100
+      }
+    ]
+  },
+  "objective": {
+    "minSuccessRatio": 0.75,
+    "fromUs": 15000000,
+    "toUs": 40000000
+  },
+  "constraints": {
+    "locked": [
+      "pay",
+      "db"
+    ],
+    "maxNodes": 4,
+    "maxCapacity": {
+      "api": 60
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "edges.e3.policy",
+      "value": {
+        "timeoutUs": 300000,
+        "breaker": {
+          "failureThreshold": 5,
+          "openUs": 2000000
+        }
+      }
+    }
+  ]
+}

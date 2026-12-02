@@ -32,6 +32,7 @@ const objective = z.object({
   fromUs: us.optional(),
   toUs: us.optional(),
   maxP99Us: us.optional(),
+  maxRejectedAt: z.record(id, z.number().int().nonnegative()).optional(),
 });
 
 /** One edit of the model document. Paths use dots: "nodes.db.concurrency". */

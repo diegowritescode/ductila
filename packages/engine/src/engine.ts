@@ -19,7 +19,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.2.0";
+export const ENGINE_VERSION = "0.3.0";
 
 export interface Fault {
   /** Node id. */
@@ -454,9 +454,14 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
         return;
       }
       k = pickTarget(node);
-    } else if (k >= node.out.length) {
-      complete(a, true);
-      return;
+    } else {
+      // Skip calls this request does not make. The draw is keyed by request, visit and edge, so it never shifts other draws.
+      while (k < node.out.length && node.out[k]!.probability < 1 && uniform(seed, Stream.Routing, node.out[k]!.index * 65536 + Math.min(a.req.ordinal[a.node]!, MAX_ORDINAL), a.req.id) >= node.out[k]!.probability) k++;
+      a.nextEdge = k;
+      if (k >= node.out.length) {
+        complete(a, true);
+        return;
+      }
     }
     const edge = node.out[k]!;
     if (edge.policy.budgetRatio > 0) tokens[edge.index] = Math.min(BUDGET_CAP, tokens[edge.index]! + edge.policy.budgetRatio);
@@ -471,7 +476,10 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     const stale = a.epoch !== epoch[i]!;
     if (stale) success = false;
     if (success) {
-      for (const e of node.asyncOut) deliver(nodes[e.to]!, newAttempt(a.req, e.to, null, e, 0, 0, true));
+      for (const e of node.asyncOut) {
+        if (e.probability < 1 && uniform(seed, Stream.Routing, e.index * 65536 + Math.min(a.req.ordinal[i]!, MAX_ORDINAL), a.req.id) >= e.probability) continue;
+        deliver(nodes[e.to]!, newAttempt(a.req, e.to, null, e, 0, 0, true));
+      }
     }
     if (node.isSource) {
       finishRequest(a.req, success);

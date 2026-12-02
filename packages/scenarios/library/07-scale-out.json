@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "scale-out",
+  "version": 1,
+  "kind": "level",
+  "order": 7,
+  "concept": "autoscaling",
+  "text": {
+    "en": {
+      "title": "The launch that outgrew its servers",
+      "brief": "A launch takes traffic from 100 to 500 requests per second in an instant and it stays there. Your service runs two instances that together serve 400. This level does not let you start with more than two.",
+      "goal": "From second 25 on, serve at least 95 % of requests.",
+      "hints": [
+        "You cannot start bigger, but the service can grow while it runs.",
+        "New instances take time to arrive. What happens during that time?"
+      ],
+      "lesson": "Autoscaling adds capacity when load rises, but only after it notices and only after new instances start. That delay is a window of overload you must survive some other way: headroom, queues or shedding."
+    },
+    "es": {
+      "title": "El lanzamiento que superó a sus servidores",
+      "brief": "Un lanzamiento lleva el tráfico de 100 a 500 solicitudes por segundo en un instante, y ahí se queda. Tu servicio corre dos instancias que juntas atienden 400. Este nivel no te deja empezar con más de dos.",
+      "goal": "Desde el segundo 25, atiende al menos el 95 % de las solicitudes.",
+      "hints": [
+        "No puedes empezar más grande, pero el servicio puede crecer mientras corre.",
+        "Las instancias nuevas tardan en llegar. ¿Qué pasa durante ese tiempo?"
+      ],
+      "lesson": "El autoescalado agrega capacidad cuando sube la carga, pero solo después de notarlo y de que arranquen las instancias nuevas. Ese retraso es una ventana de sobrecarga que tienes que sobrevivir de otra forma: margen, colas o descarte."
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "scale-out",
+    "name": "Scale out",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Client",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 100
+          },
+          {
+            "fromUs": 10000000,
+            "rps": 500
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "api": {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "instances": 2,
+        "concurrency": 10,
+        "queueLimit": 300,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 50000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "api",
+        "mode": "sync"
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.95,
+    "fromUs": 25000000,
+    "toUs": 60000000
+  },
+  "constraints": {
+    "maxNodes": 2,
+    "maxCapacity": {
+      "api": 20
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.api.autoscale",
+      "value": {
+        "min": 2,
+        "max": 6,
+        "targetUtilization": 0.7,
+        "provisionUs": 5000000
+      }
+    }
+  ]
+}

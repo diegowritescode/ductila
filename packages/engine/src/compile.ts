@@ -11,20 +11,43 @@ export const DIST_CONST = 0;
 export const DIST_EXP = 1;
 export const DIST_LOGNORMAL = 2;
 
+/** After its own work, the node calls every sync edge in order. */
+export const ROUTE_ALL = 0;
+/** The node forwards each call to exactly one sync edge (load balancer). */
+export const ROUTE_ONE = 1;
+/** The node buffers messages and hands them to whichever consumer has a free slot (queue). */
+export const ROUTE_QUEUE = 2;
+
+export const LB_ROUND_ROBIN = 0;
+export const LB_LEAST_CONNECTIONS = 1;
+export const LB_RANDOM = 2;
+
 export interface CompiledPolicy {
   timeoutUs: number;
   maxRetries: number;
   backoffBaseUs: number;
   jitter: boolean;
   budgetRatio: number;
+  /** 0 means no circuit breaker. */
+  breakerThreshold: number;
+  breakerOpenUs: number;
 }
 
 export interface CompiledEdge {
   id: string;
-  /** Position in the global, id-sorted edge list. Keys retry draws and budgets. */
+  /** Position in the global, id-sorted edge list. Keys retry draws, budgets and breakers. */
   index: number;
   to: number;
+  weight: number;
   policy: CompiledPolicy;
+}
+
+export interface CompiledAutoscale {
+  concurrency: number;
+  minServers: number;
+  maxServers: number;
+  target: number;
+  provisionUs: number;
 }
 
 export interface CompiledNode {
@@ -32,7 +55,9 @@ export interface CompiledNode {
   index: number;
   kind: Node["kind"];
   isSource: boolean;
-  /** Concurrent requests the node serves. Infinity for nodes without a capacity limit. */
+  route: number;
+  lbAlgorithm: number;
+  /** Concurrent requests the node serves at the start. Infinity for nodes without a capacity limit. */
   servers: number;
   queueLimit: number;
   dist: number;
@@ -41,8 +66,19 @@ export interface CompiledNode {
   sigma: number;
   /** Probability that a request fails after being served (external dependencies). */
   errorRate: number;
-  /** Synchronous calls this node makes, in edge-id order, one after another. */
+  /** -1 when the node is not a cache. Otherwise the share of calls answered without going downstream. */
+  hitRatio: number;
+  /** Time a cache needs to reach its hit ratio after starting empty. */
+  warmupUs: number;
+  /** 0 means no rate limit. */
+  rateLimitRps: number;
+  autoscale: CompiledAutoscale | null;
+  /** Sync calls. For a queue: its consumers. */
   out: CompiledEdge[];
+  /** Fire-and-forget calls made when the node finishes successfully. */
+  asyncOut: CompiledEdge[];
+  /** Queues that deliver to this node. */
+  feeders: number[];
   phases: { fromUs: number; rps: number }[];
 }
 
@@ -50,9 +86,10 @@ export interface Compiled {
   nodes: CompiledNode[];
   sources: number[];
   edgeCount: number;
+  indexOf: Map<string, number>;
 }
 
-export type CompileErrorCode = "unsupportedKind" | "unsupportedAsync" | "missingPolicy";
+export type CompileErrorCode = "missingPolicy" | "balancerNeedsTarget" | "queueNeedsConsumer" | "asyncFromQueue";
 
 export class CompileError extends Error {
   readonly code: CompileErrorCode;
@@ -64,8 +101,13 @@ export class CompileError extends Error {
   }
 }
 
+const NO_POLICY: CompiledPolicy = { timeoutUs: 0, maxRetries: 0, backoffBaseUs: 0, jitter: false, budgetRatio: 0, breakerThreshold: 0, breakerOpenUs: 0 };
+
 function policyOf(p: CallPolicy): CompiledPolicy {
-  return { timeoutUs: p.timeoutUs, maxRetries: p.maxRetries, backoffBaseUs: p.backoffBaseUs, jitter: p.jitter, budgetRatio: p.budgetRatio };
+  return {
+    timeoutUs: p.timeoutUs, maxRetries: p.maxRetries, backoffBaseUs: p.backoffBaseUs, jitter: p.jitter, budgetRatio: p.budgetRatio,
+    breakerThreshold: p.breaker ? p.breaker.failureThreshold : 0, breakerOpenUs: p.breaker ? p.breaker.openUs : 0,
+  };
 }
 
 export function compile(model: Model): Compiled {
@@ -75,46 +117,96 @@ export function compile(model: Model): Compiled {
 
   const nodes: CompiledNode[] = ids.map((id, index) => {
     const n = model.nodes[id]!;
-    const base: CompiledNode = { id, index, kind: n.kind, isSource: n.kind === "source", servers: Infinity, queueLimit: 0, dist: DIST_CONST, meanUs: 0, mu: 0, sigma: 0, errorRate: 0, out: [], phases: [] };
+    const c: CompiledNode = {
+      id, index, kind: n.kind, isSource: n.kind === "source", route: ROUTE_ALL, lbAlgorithm: LB_ROUND_ROBIN,
+      servers: Infinity, queueLimit: 0, dist: DIST_CONST, meanUs: 0, mu: 0, sigma: 0, errorRate: 0,
+      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
+    };
+    const setService = (service: { dist: "const" | "exp" | "lognormal"; meanUs: number; cv: number }): void => {
+      c.dist = service.dist === "const" ? DIST_CONST : service.dist === "exp" ? DIST_EXP : DIST_LOGNORMAL;
+      c.meanUs = service.meanUs;
+      if (c.dist === DIST_LOGNORMAL) {
+        const p = lognormalParams(service.meanUs, service.cv);
+        c.mu = p.mu;
+        c.sigma = p.sigma;
+      }
+    };
+    const setCapacity = (x: { instances: number; concurrency: number; queueLimit: number }): void => {
+      c.servers = x.instances * x.concurrency;
+      c.queueLimit = x.queueLimit;
+    };
     switch (n.kind) {
       case "source":
-        base.phases = [...n.phases].sort((x, y) => x.fromUs - y.fromUs);
-        return base;
+        c.phases = [...n.phases].sort((x, y) => x.fromUs - y.fromUs);
+        break;
       case "external":
-        base.errorRate = n.errorRate;
+        setService(n.service);
+        c.errorRate = n.errorRate;
+        break;
+      case "cdn":
+        setService(n.service);
+        c.hitRatio = n.hitRatio;
+        break;
+      case "cache":
+        setService(n.service);
+        setCapacity(n);
+        c.hitRatio = n.steadyHitRatio;
+        c.warmupUs = n.warmupUs;
+        break;
+      case "loadBalancer":
+        c.route = ROUTE_ONE;
+        c.lbAlgorithm = n.algorithm === "roundRobin" ? LB_ROUND_ROBIN : n.algorithm === "leastConnections" ? LB_LEAST_CONNECTIONS : LB_RANDOM;
+        break;
+      case "queue":
+        c.route = ROUTE_QUEUE;
+        c.queueLimit = n.capacityMessages;
         break;
       case "gateway":
+        setService(n.service);
+        setCapacity(n);
+        c.rateLimitRps = n.rateLimitRps ?? 0;
+        break;
       case "service":
+        setService(n.service);
+        setCapacity(n);
+        if (n.autoscale) {
+          c.autoscale = { concurrency: n.concurrency, minServers: n.autoscale.min * n.concurrency, maxServers: n.autoscale.max * n.concurrency, target: n.autoscale.targetUtilization, provisionUs: n.autoscale.provisionUs };
+        }
+        break;
       case "worker":
       case "database":
-        base.servers = n.instances * n.concurrency;
-        base.queueLimit = n.queueLimit;
+        setService(n.service);
+        setCapacity(n);
         break;
-      default:
-        // cdn, loadBalancer, cache and queue arrive with their behaviours in a later engine version.
-        throw new CompileError("unsupportedKind", `nodes.${id}`);
     }
-    const service = n.service;
-    base.dist = service.dist === "const" ? DIST_CONST : service.dist === "exp" ? DIST_EXP : DIST_LOGNORMAL;
-    base.meanUs = service.meanUs;
-    if (base.dist === DIST_LOGNORMAL) {
-      const p = lognormalParams(service.meanUs, service.cv);
-      base.mu = p.mu;
-      base.sigma = p.sigma;
-    }
-    return base;
+    return c;
   });
 
   const edgeIds = Object.keys(model.edges).sort();
   edgeIds.forEach((id, index) => {
     const e = model.edges[id]!;
-    if (e.mode !== "sync") throw new CompileError("unsupportedAsync", `edges.${id}`);
     const from = nodes[indexOf.get(e.from)!]!;
+    const to = indexOf.get(e.to)!;
     const fromNode = model.nodes[e.from]!;
+    if (from.route === ROUTE_QUEUE) {
+      // Every edge out of a queue is a delivery to a consumer, whatever its mode.
+      from.out.push({ id, index, to, weight: e.weight, policy: NO_POLICY });
+      nodes[to]!.feeders.push(from.index);
+      return;
+    }
+    if (e.mode === "async") {
+      from.asyncOut.push({ id, index, to, weight: e.weight, policy: NO_POLICY });
+      return;
+    }
     const policy = e.policy ?? (fromNode.kind === "source" ? fromNode.policy : undefined);
     if (!policy) throw new CompileError("missingPolicy", `edges.${id}`);
-    from.out.push({ id, index, to: indexOf.get(e.to)!, policy: policyOf(policy) });
+    from.out.push({ id, index, to, weight: e.weight, policy: policyOf(policy) });
   });
 
-  return { nodes, sources: nodes.filter((n) => n.isSource).map((n) => n.index), edgeCount: edgeIds.length };
+  for (const n of nodes) {
+    if (n.route === ROUTE_ONE && n.out.length === 0) throw new CompileError("balancerNeedsTarget", `nodes.${n.id}`);
+    if (n.route === ROUTE_QUEUE && n.out.length === 0) throw new CompileError("queueNeedsConsumer", `nodes.${n.id}`);
+  }
+
+  return { nodes, sources: nodes.filter((n) => n.isSource).map((n) => n.index), edgeCount: edgeIds.length, indexOf };
 }

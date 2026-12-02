@@ -1,0 +1,224 @@
+import { describe, expect, it } from "vitest";
+import { compile, CompileError, simulate, type RunResult } from "./index.ts";
+import { MS, SEC, mustLoad } from "./testkit.ts";
+
+type Doc = { nodes: Record<string, Record<string, unknown>>; edges: Record<string, Record<string, unknown>> };
+
+/** Builds a model from short node and edge lists. Edge ids follow list order. */
+function build(nodes: Record<string, Record<string, unknown>>, edges: [string, string, Record<string, unknown>?][]) {
+  const doc: Doc = { nodes: {}, edges: {} };
+  for (const [id, n] of Object.entries(nodes)) doc.nodes[id] = { id, name: id, ...n };
+  edges.forEach(([from, to, extra], i) => {
+    const id = `e${String(i).padStart(2, "0")}`;
+    doc.edges[id] = { id, from, to, mode: "sync", ...extra };
+  });
+  return mustLoad({ schemaVersion: 1, id: "t", name: "t", ...doc });
+}
+
+const client = (rps: number, timeoutMs = 2000, phases?: { fromUs: number; rps: number }[]) => ({ kind: "source", phases: phases ?? [{ fromUs: 0, rps }], policy: { timeoutUs: timeoutMs * MS } });
+const svc = (concurrency: number, meanMs: number, extra: Record<string, unknown> = {}) => ({ kind: "service", instances: 1, concurrency, queueLimit: 1000, service: { dist: "const", meanUs: meanMs * MS }, ...extra });
+const db = (concurrency: number, meanMs: number, queueLimit = 1000) => ({ kind: "database", instances: 1, concurrency, queueLimit, service: { dist: "const", meanUs: meanMs * MS } });
+const call = (timeoutMs = 1000, extra: Record<string, unknown> = {}) => ({ policy: { timeoutUs: timeoutMs * MS, ...extra } });
+const node = (r: RunResult, id: string) => r.nodes.find((n) => n.id === id)!;
+const okIn = (r: RunResult, from: number, to: number) => r.windows.slice(from, to).reduce((s, w) => s + w.ok, 0);
+const arrIn = (r: RunResult, from: number, to: number) => r.windows.slice(from, to).reduce((s, w) => s + w.arrivals, 0);
+
+describe("load balancer", () => {
+  const model = (algorithm: string, slowMs = 5) => build(
+    { client: client(200), lb: { kind: "loadBalancer", algorithm }, a: svc(50, 5), b: svc(50, slowMs) },
+    [["client", "lb"], ["lb", "a", call()], ["lb", "b", call()]],
+  );
+
+  it("round robin splits calls evenly", () => {
+    const r = simulate(model("roundRobin"), { seed: 1, endUs: 30 * SEC });
+    expect(r.failed).toBe(0);
+    expect(Math.abs(node(r, "a").received - node(r, "b").received)).toBeLessThanOrEqual(1);
+  });
+
+  it("random splits by weight", () => {
+    const m = build(
+      { client: client(200), lb: { kind: "loadBalancer", algorithm: "random" }, a: svc(50, 5), b: svc(50, 5) },
+      [["client", "lb"], ["lb", "a", { ...call(), weight: 3 }], ["lb", "b", { ...call(), weight: 1 }]],
+    );
+    const r = simulate(m, { seed: 1, endUs: 60 * SEC });
+    expect(node(r, "a").received / r.requests).toBeCloseTo(0.75, 1);
+  });
+
+  it("least connections sends less to the slower backend", () => {
+    const r = simulate(model("leastConnections", 50), { seed: 1, endUs: 30 * SEC });
+    expect(node(r, "b").received).toBeLessThan(node(r, "a").received);
+  });
+});
+
+describe("cache and CDN", () => {
+  const cached = (warmupUs: number) => build(
+    { client: client(200), api: svc(200, 1), cache: { kind: "cache", instances: 1, concurrency: 500, queueLimit: 100, service: { dist: "const", meanUs: 1 * MS }, steadyHitRatio: 0.8, warmupUs }, db: db(50, 10) },
+    [["client", "api"], ["api", "cache", call()], ["cache", "db", call()]],
+  );
+
+  it("answers the hit ratio without going downstream", () => {
+    const r = simulate(cached(0), { seed: 1, endUs: 60 * SEC });
+    expect(node(r, "db").received / r.requests).toBeCloseTo(0.2, 1);
+    expect(node(r, "cache").cacheHits / r.requests).toBeCloseTo(0.8, 1);
+  });
+
+  it("starts cold and warms up", () => {
+    const r = simulate(cached(20 * SEC), { seed: 1, endUs: 60 * SEC, sampleUs: SEC });
+    const dbIdx = r.nodes.findIndex((n) => n.id === "db");
+    const early = r.samples.slice(0, 5).reduce((s, row) => s + row[dbIdx]!.received, 0);
+    const late = r.samples.slice(40, 45).reduce((s, row) => s + row[dbIdx]!.received, 0);
+    expect(early).toBeGreaterThan(late * 3);
+  });
+
+  it("comes back empty after going down, and the database feels it", () => {
+    const r = simulate(cached(20 * SEC), { seed: 1, endUs: 90 * SEC, sampleUs: SEC, faults: [{ node: "cache", kind: "down", atUs: 40 * SEC, untilUs: 45 * SEC }] });
+    const dbIdx = r.nodes.findIndex((n) => n.id === "db");
+    const before = r.samples.slice(34, 39).reduce((s, row) => s + row[dbIdx]!.received, 0);
+    const after = r.samples.slice(45, 50).reduce((s, row) => s + row[dbIdx]!.received, 0);
+    expect(after).toBeGreaterThan(before * 3);
+    expect(okIn(r, 41, 44)).toBe(0);
+  });
+
+  it("CDN serves hits at the edge", () => {
+    const m = build(
+      { client: client(300), cdn: { kind: "cdn", hitRatio: 0.9, service: { dist: "const", meanUs: 1 * MS } }, origin: svc(100, 20) },
+      [["client", "cdn"], ["cdn", "origin", call()]],
+    );
+    const r = simulate(m, { seed: 1, endUs: 60 * SEC });
+    expect(node(r, "origin").received / r.requests).toBeCloseTo(0.1, 1);
+    expect(r.latency.p50Us).toBe(1 * MS);
+  });
+});
+
+describe("queues and async calls", () => {
+  const model = (capacityMessages: number) => build(
+    { client: client(0, 2000, [{ fromUs: 0, rps: 50 }, { fromUs: 10 * SEC, rps: 400 }, { fromUs: 20 * SEC, rps: 50 }]), api: svc(500, 2), q: { kind: "queue", capacityMessages }, worker: { kind: "worker", instances: 1, concurrency: 10, queueLimit: 0, service: { dist: "const", meanUs: 100 * MS } } },
+    [["client", "api"], ["api", "q", { mode: "async" }], ["q", "worker"]],
+  );
+
+  it("absorbs a spike: clients stay fast while the backlog grows and then drains", () => {
+    const r = simulate(model(100_000), { seed: 1, endUs: 100 * SEC, sampleUs: SEC });
+    const qi = r.nodes.findIndex((n) => n.id === "q");
+    expect(r.failed).toBe(0);
+    expect(r.latency.p99Us).toBe(2 * MS); // the client never waits for the worker
+    expect(r.samples[19]![qi]!.queued).toBeGreaterThan(2000);
+    expect(r.samples[99]![qi]!.queued).toBeLessThan(20);
+    expect(node(r, "q").rejected).toBe(0);
+  });
+
+  it("drops messages when the queue is full", () => {
+    const r = simulate(model(500), { seed: 1, endUs: 80 * SEC });
+    expect(r.failed).toBe(0); // the request itself already succeeded
+    expect(node(r, "q").rejected).toBeGreaterThan(1000);
+    expect(node(r, "worker").received + node(r, "q").rejected).toBeLessThanOrEqual(r.requests);
+  });
+
+  it("a synchronous call to a queue is acknowledged on enqueue", () => {
+    const m = build(
+      { client: client(50), q: { kind: "queue", capacityMessages: 1000 }, worker: { kind: "worker", instances: 1, concurrency: 10, queueLimit: 0, service: { dist: "const", meanUs: 100 * MS } } },
+      [["client", "q"], ["q", "worker"]],
+    );
+    const r = simulate(m, { seed: 1, endUs: 30 * SEC });
+    expect(r.failed).toBe(0);
+    expect(r.latency.p99Us).toBe(0);
+    expect(node(r, "worker").completed).toBeGreaterThan(r.requests * 0.95);
+  });
+});
+
+describe("faults", () => {
+  const model = (policy: Record<string, unknown> = {}) => build({ client: client(100), api: svc(200, 2), db: db(50, 10) }, [["client", "api"], ["api", "db", call(500, policy)]]);
+
+  it("a node that is down fails calls, and service returns when it is back", () => {
+    const r = simulate(model(), { seed: 1, endUs: 60 * SEC, faults: [{ node: "db", kind: "down", atUs: 20 * SEC, untilUs: 30 * SEC }] });
+    expect(okIn(r, 21, 29)).toBe(0);
+    expect(okIn(r, 0, 19) / arrIn(r, 0, 19)).toBeGreaterThan(0.99);
+    expect(okIn(r, 32, 60) / arrIn(r, 32, 60)).toBeGreaterThan(0.99);
+  });
+
+  it("work in flight is lost when a node goes down", () => {
+    const m = build({ client: client(20, 5000), slowdb: db(100, 2000) }, [["client", "slowdb"]]);
+    const r = simulate(m, { seed: 1, endUs: 20 * SEC, faults: [{ node: "slowdb", kind: "down", atUs: 5 * SEC, untilUs: 6 * SEC }] });
+    // Requests that started between 3 s and 5 s were in service at the crash: none of them succeed.
+    expect(okIn(r, 5, 7)).toBe(0);
+    expect(r.failed).toBeGreaterThan(30);
+  });
+
+  it("a slow node raises latency for the duration", () => {
+    const base = simulate(model(), { seed: 1, endUs: 30 * SEC });
+    const slowed = simulate(model(), { seed: 1, endUs: 30 * SEC, faults: [{ node: "db", kind: "slow", atUs: 0, untilUs: 30 * SEC, factor: 3 }] });
+    expect(base.latency.p50Us).toBe(12 * MS);
+    expect(slowed.latency.p50Us).toBe(32 * MS);
+  });
+
+  it("rejects a fault on an unknown node", () => {
+    expect(() => simulate(model(), { seed: 1, endUs: SEC, faults: [{ node: "ghost", kind: "down", atUs: 0, untilUs: 1 }] })).toThrow();
+  });
+});
+
+describe("circuit breaker", () => {
+  const model = (breaker: boolean) => build(
+    { client: client(100), api: svc(200, 2), db: db(50, 10) },
+    [["client", "api"], ["api", "db", call(500, { maxRetries: 2, ...(breaker ? { breaker: { failureThreshold: 5, openUs: 2 * SEC } } : {}) })]],
+  );
+  const fault = [{ node: "db", kind: "down" as const, atUs: 10 * SEC, untilUs: 30 * SEC }];
+
+  it("stops calling a failing dependency and closes again when it recovers", () => {
+    const plain = simulate(model(false), { seed: 1, endUs: 60 * SEC, faults: fault });
+    const guarded = simulate(model(true), { seed: 1, endUs: 60 * SEC, faults: fault });
+    expect(node(guarded, "db").rejected).toBeLessThan(node(plain, "db").rejected / 20);
+    expect(node(guarded, "api").shortCircuited).toBeGreaterThan(1000);
+    expect(okIn(guarded, 34, 60) / arrIn(guarded, 34, 60)).toBeGreaterThan(0.99);
+  });
+});
+
+describe("autoscaling", () => {
+  const model = (autoscale: boolean) => build(
+    { client: client(0, 2000, [{ fromUs: 0, rps: 100 }, { fromUs: 10 * SEC, rps: 600 }]),
+      api: { kind: "service", instances: 2, concurrency: 10, queueLimit: 200, service: { dist: "const", meanUs: 50 * MS }, ...(autoscale ? { autoscale: { min: 2, max: 10, targetUtilization: 0.7, provisionUs: 5 * SEC } } : {}) } },
+    [["client", "api"]],
+  );
+
+  it("adds capacity after the provisioning delay and goodput recovers", () => {
+    const fixed = simulate(model(false), { seed: 1, endUs: 60 * SEC });
+    const scaled = simulate(model(true), { seed: 1, endUs: 60 * SEC, sampleUs: SEC });
+    const i = scaled.nodes.findIndex((n) => n.id === "api");
+    expect(scaled.samples[9]![i]!.servers).toBe(20);
+    expect(scaled.samples[12]![i]!.servers).toBe(20); // still provisioning
+    expect(scaled.samples[30]![i]!.servers).toBeGreaterThanOrEqual(50);
+    expect(okIn(fixed, 40, 60) / arrIn(fixed, 40, 60)).toBeLessThan(0.75);
+    expect(okIn(scaled, 40, 60) / arrIn(scaled, 40, 60)).toBeGreaterThan(0.99);
+  });
+
+  it("scales back down when load falls", () => {
+    const m = build(
+      { client: client(0, 2000, [{ fromUs: 0, rps: 600 }, { fromUs: 30 * SEC, rps: 20 }]),
+        api: { kind: "service", instances: 2, concurrency: 10, queueLimit: 200, service: { dist: "const", meanUs: 50 * MS }, autoscale: { min: 2, max: 10, targetUtilization: 0.7, provisionUs: 2 * SEC } } },
+      [["client", "api"]],
+    );
+    const r = simulate(m, { seed: 1, endUs: 90 * SEC, sampleUs: SEC });
+    const i = r.nodes.findIndex((n) => n.id === "api");
+    expect(r.samples[25]![i]!.servers).toBeGreaterThanOrEqual(50);
+    expect(r.samples[89]![i]!.servers).toBe(20);
+  });
+});
+
+describe("rate limit", () => {
+  it("a gateway lets through its limit and rejects the rest", () => {
+    const m = build(
+      { client: client(300), gw: { kind: "gateway", instances: 1, concurrency: 1000, queueLimit: 100, service: { dist: "const", meanUs: 1 * MS }, rateLimitRps: 100 }, api: svc(500, 2) },
+      [["client", "gw"], ["gw", "api", call()]],
+    );
+    const r = simulate(m, { seed: 1, endUs: 60 * SEC });
+    expect(r.ok / 60).toBeCloseTo(100, -1);
+    expect(node(r, "api").received).toBe(r.ok);
+  });
+});
+
+describe("compile", () => {
+  it("rejects a load balancer without targets and a queue without consumers", () => {
+    const lb = build({ client: client(1), lb: { kind: "loadBalancer", algorithm: "roundRobin" } }, [["client", "lb"]]);
+    const q = build({ client: client(1), q: { kind: "queue", capacityMessages: 10 } }, [["client", "q"]]);
+    expect(() => compile(lb)).toThrow(CompileError);
+    expect(() => compile(q)).toThrow(CompileError);
+  });
+});

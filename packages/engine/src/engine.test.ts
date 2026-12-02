@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { simulate, compile, CompileError, ENGINE_VERSION, type RunResult } from "./index.ts";
+import { simulate, ENGINE_VERSION, type RunResult } from "./index.ts";
 import { GOLDEN } from "./golden.ts";
 import { MS, SEC, erlangCWaitUs, fanOutModel, mustLoad, retryStormModel, saturationModel, type RetryPolicyName } from "./testkit.ts";
 
@@ -91,16 +91,3 @@ describe("golden fingerprints", () => {
   for (const g of GOLDEN) it(g.name, () => expect(g.run()).toBe(g.expected));
 });
 
-describe("compile", () => {
-  it("rejects kinds this version cannot simulate", () => {
-    const m = mustLoad({
-      schemaVersion: 1, id: "x", name: "x",
-      nodes: {
-        client: { id: "client", name: "c", kind: "source", phases: [{ fromUs: 0, rps: 1 }], policy: { timeoutUs: SEC } },
-        q: { id: "q", name: "q", kind: "queue", capacityMessages: 10 },
-      },
-      edges: { e1: { id: "e1", from: "client", to: "q", mode: "sync" } },
-    });
-    expect(() => compile(m)).toThrow(CompileError);
-  });
-});

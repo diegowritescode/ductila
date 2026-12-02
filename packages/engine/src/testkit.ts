@@ -86,3 +86,50 @@ export function erlangCWaitUs(rps: number, servers: number, meanUs: number): num
   const pWait = last / (1 - rho) / (sum + last / (1 - rho));
   return (pWait * meanUs) / (servers * (1 - rho));
 }
+
+/**
+ * A model that exercises every component kind and behaviour at once: CDN, gateway with a rate limit,
+ * load balancer, autoscaled services, cache with warm-up, database, async queue, worker and an
+ * external dependency with errors behind a circuit breaker.
+ */
+export function everythingModel(): Model {
+  const call = (timeoutMs: number, extra: Record<string, unknown> = {}) => ({ timeoutUs: timeoutMs * MS, ...extra });
+  const svc = (id: string) => ({ id, name: id, kind: "service", instances: 2, concurrency: 20, queueLimit: 300, service: { dist: "lognormal", meanUs: 4 * MS, cv: 0.6 }, autoscale: { min: 2, max: 8, targetUtilization: 0.7, provisionUs: 4 * SEC } });
+  return mustLoad({
+    schemaVersion: 1, id: "everything", name: "Everything",
+    nodes: {
+      client: { id: "client", name: "Client", kind: "source", policy: call(2000, { maxRetries: 1, backoffBaseUs: 50 * MS, jitter: true, budgetRatio: 0.2 }),
+        phases: [{ fromUs: 0, rps: 300 }, { fromUs: 15 * SEC, rps: 900 }, { fromUs: 30 * SEC, rps: 300 }] },
+      cdn: { id: "cdn", name: "CDN", kind: "cdn", hitRatio: 0.3, service: { dist: "const", meanUs: 1 * MS } },
+      gw: { id: "gw", name: "Gateway", kind: "gateway", instances: 1, concurrency: 2000, queueLimit: 500, service: { dist: "const", meanUs: 1 * MS }, rateLimitRps: 500 },
+      lb: { id: "lb", name: "LB", kind: "loadBalancer", algorithm: "leastConnections" },
+      api1: svc("api1"),
+      api2: svc("api2"),
+      cache: { id: "cache", name: "Cache", kind: "cache", instances: 1, concurrency: 500, queueLimit: 200, service: { dist: "exp", meanUs: 500 }, steadyHitRatio: 0.7, warmupUs: 10 * SEC },
+      db: { id: "db", name: "DB", kind: "database", instances: 1, concurrency: 30, queueLimit: 500, service: { dist: "lognormal", meanUs: 12 * MS, cv: 0.8 } },
+      pay: { id: "pay", name: "Payments", kind: "external", service: { dist: "lognormal", meanUs: 30 * MS, cv: 1 }, errorRate: 0.02 },
+      q: { id: "q", name: "Events", kind: "queue", capacityMessages: 5000 },
+      worker: { id: "worker", name: "Worker", kind: "worker", instances: 2, concurrency: 5, queueLimit: 0, service: { dist: "exp", meanUs: 40 * MS } },
+    },
+    edges: {
+      e01: { id: "e01", from: "client", to: "cdn", mode: "sync" },
+      e02: { id: "e02", from: "cdn", to: "gw", mode: "sync", policy: call(1500) },
+      e03: { id: "e03", from: "gw", to: "lb", mode: "sync", policy: call(1200) },
+      e04: { id: "e04", from: "lb", to: "api1", mode: "sync", policy: call(1000) },
+      e05: { id: "e05", from: "lb", to: "api2", mode: "sync", policy: call(1000) },
+      e06: { id: "e06", from: "api1", to: "cache", mode: "sync", policy: call(300, { maxRetries: 2, backoffBaseUs: 20 * MS, jitter: true, budgetRatio: 0.1 }) },
+      e07: { id: "e07", from: "api2", to: "cache", mode: "sync", policy: call(300, { maxRetries: 2, backoffBaseUs: 20 * MS, jitter: true, budgetRatio: 0.1 }) },
+      e08: { id: "e08", from: "cache", to: "db", mode: "sync", policy: call(250) },
+      e09: { id: "e09", from: "api1", to: "pay", mode: "sync", policy: call(200, { maxRetries: 1, breaker: { failureThreshold: 5, openUs: 1 * SEC } }) },
+      e10: { id: "e10", from: "api1", to: "q", mode: "async" },
+      e11: { id: "e11", from: "api2", to: "q", mode: "async" },
+      e12: { id: "e12", from: "q", to: "worker", mode: "async" },
+    },
+  });
+}
+
+export const EVERYTHING_FAULTS = [
+  { node: "cache", kind: "down" as const, atUs: 40 * SEC, untilUs: 43 * SEC },
+  { node: "db", kind: "slow" as const, atUs: 50 * SEC, untilUs: 55 * SEC, factor: 4 },
+  { node: "pay", kind: "down" as const, atUs: 60 * SEC, untilUs: 66 * SEC },
+];

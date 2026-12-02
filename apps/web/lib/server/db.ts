@@ -1,0 +1,48 @@
+import { Pool } from "pg";
+import { env } from "./env.ts";
+
+const globalForDb = globalThis as unknown as { struktPool?: Pool };
+
+/** One connection pool per server process (kept across hot reloads in development). */
+export function pool(): Pool {
+  if (!globalForDb.struktPool) globalForDb.struktPool = new Pool({ connectionString: env.databaseUrl, max: 5 });
+  return globalForDb.struktPool;
+}
+
+/** Application tables. Every row belongs to an organization (ADR-011); a user gets a personal one on first use. */
+export const APP_SCHEMA = `
+create table if not exists org (
+  id text primary key,
+  name text not null,
+  personal boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create table if not exists org_member (
+  org_id text not null references org(id) on delete cascade,
+  user_id text not null,
+  role text not null default 'owner',
+  primary key (org_id, user_id)
+);
+create index if not exists org_member_user on org_member(user_id);
+create table if not exists progress (
+  org_id text not null references org(id) on delete cascade,
+  user_id text not null,
+  scenario_id text not null,
+  scenario_version integer not null,
+  engine_version text not null,
+  passed boolean not null,
+  ever_passed boolean not null,
+  fingerprint text,
+  design jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (org_id, user_id, scenario_id)
+);
+create table if not exists replay (
+  id text primary key,
+  org_id text not null references org(id) on delete cascade,
+  user_id text not null,
+  scenario_id text not null,
+  envelope jsonb not null,
+  created_at timestamptz not null default now()
+);
+`;

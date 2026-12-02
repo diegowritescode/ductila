@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
-import { decodeReplay, type Envelope } from "@strukt/replay";
+import { decodeReplay, encodeReplay, type Envelope } from "@strukt/replay";
 import type { Scenario } from "@strukt/scenarios";
 import { autoLayout, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
@@ -15,7 +15,7 @@ const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
 const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
 const noop = () => {};
 
-export default function ReplayView({ scenarios, locale }: { scenarios: Scenario[]; locale: Locale }) {
+export default function ReplayView({ scenarios, locale, stored }: { scenarios: Scenario[]; locale: Locale; stored?: Envelope }) {
   const t = messages[locale];
   const [state, setState] = useState<{ env: Envelope; text: string } | "bad" | "unknown" | null>(null);
   const scenario = state && typeof state === "object" ? scenarios.find((s) => s.id === state.env.scenarioId) ?? null : null;
@@ -23,13 +23,15 @@ export default function ReplayView({ scenarios, locale }: { scenarios: Scenario[
   const [view, setView] = useState<"2d" | "iso">("iso");
 
   useEffect(() => {
-    const text = window.location.hash.slice(1);
-    void decodeReplay(text).then((env) => {
+    const accept = (env: Envelope | null, text: string) => {
       if (!env) setState("bad");
       else if (!scenarios.some((s) => s.id === env.scenarioId)) setState("unknown");
       else setState({ env, text });
-    });
-  }, [scenarios]);
+    };
+    // A stored replay comes from the server; a link replay travels in the URL fragment.
+    if (stored) void encodeReplay(stored).then((text) => accept(stored, text));
+    else { const text = window.location.hash.slice(1); void decodeReplay(text).then((env) => accept(env, text)); }
+  }, [scenarios, stored]);
 
   const env = state && typeof state === "object" ? state.env : null;
   useEffect(() => { if (env && scenario) runReplay(env); }, [env, scenario, runReplay]);

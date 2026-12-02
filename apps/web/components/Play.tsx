@@ -9,6 +9,9 @@ import { messages, type Locale } from "@/lib/i18n";
 import { decodeReplay, encodeReplay, makeReplay } from "@strukt/replay";
 import { useSim } from "@/lib/useSim";
 import { useTimeline } from "@/lib/useTimeline";
+import { useBackend } from "@/lib/backend";
+import { useProgress } from "@/lib/progress";
+import { useSession } from "@/lib/session";
 import Inspector from "./Inspector";
 import { Chart, Verdict } from "./Results";
 
@@ -33,18 +36,38 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
   // A link from a replay can carry a design to open here (#d=...). Otherwise start from the level's design.
   const first = useRef(true);
   const [submitted, setSubmitted] = useState<ModelDoc>(start);
-  const submit = (d: ModelDoc) => { setSubmitted(d); setShare(null); run(d); };
+  const backend = useBackend();
+  const { email, pending } = useSession();
+  const { progress, loaded, save } = useProgress(email !== null);
+  const savedRef = useRef(progress[scenario.id]);
+  savedRef.current = progress[scenario.id];
+  const pendingSave = useRef(false);
+  const submit = (d: ModelDoc) => { setSubmitted(d); setShare(null); pendingSave.current = true; run(d); };
+  // Save once the result of a run the player asked for arrives.
   useEffect(() => {
-    if (!first.current) return;
+    if (!pendingSave.current || running || !result) return;
+    pendingSave.current = false;
+    save(scenario.id, scenario.version, submitted, result.pass);
+  }, [result, running, save, scenario.id, scenario.version, submitted]);
+  useEffect(() => {
+    if (!first.current || !loaded || pending) return;
     first.current = false;
     const m = /^#d=(.+)$/.exec(window.location.hash);
-    if (!m) { run(start); return; }
+    if (!m) {
+      // Resume the player's last design for this level when there is one for the current version.
+      const saved = savedRef.current;
+      if (saved && saved.scenarioVersion === scenario.version && saved.design?.nodes && saved.design.edges) {
+        const d = saved.design;
+        setDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); run(d);
+      } else run(start);
+      return;
+    }
     void decodeReplay(m[1]!).then((env) => {
       const d = env && env.scenarioId === scenario.id && env.model && typeof env.model === "object" ? (env.model as ModelDoc) : null;
       if (d && d.nodes && d.edges) { setDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); run(d); }
       else run(start);
     });
-  }, [run, start, scenario.id]);
+  }, [run, start, scenario.id, scenario.version, loaded, pending]);
 
   const [share, setShare] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -52,8 +75,15 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
     if (!result) return;
     const env = makeReplay(scenario, submitted, result);
     if (!env) return;
-    setShare(`${window.location.origin}/${locale}/replay#${await encodeReplay(env)}`);
     setCopied(false);
+    // Signed in: store it and get a short link. Otherwise, or if that fails, the design travels inside the link.
+    if (backend.enabled && email) {
+      try {
+        const res = await fetch("/api/replays", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(env) });
+        if (res.ok) { const { id } = (await res.json()) as { id: string }; setShare(`${window.location.origin}/${locale}/r/${id}`); return; }
+      } catch { /* fall through to the long link */ }
+    }
+    setShare(`${window.location.origin}/${locale}/replay#${await encodeReplay(env)}`);
   };
   const copy = async () => {
     if (!share) return;

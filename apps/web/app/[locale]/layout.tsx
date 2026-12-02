@@ -1,13 +1,16 @@
 import { Outfit } from "next/font/google";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import AccountNav from "@/components/AccountNav";
+import { BackendProvider } from "@/lib/backend";
 import { isLocale, LOCALES } from "@/lib/i18n";
+import { backendEnabled, githubEnabled } from "@/lib/server/env";
+import { SessionProvider } from "@/lib/session";
 
 const outfit = Outfit({ subsets: ["latin"], weight: ["300", "400", "600"], display: "swap" });
 
-export function generateStaticParams() {
-  return LOCALES.map((locale) => ({ locale }));
-}
+// Rendered per request: the layout reads server configuration (whether accounts are turned on).
+export const dynamic = "force-dynamic";
 
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -15,11 +18,18 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <html lang={locale} className={outfit.className}>
       <body>
-        <nav className="top">
-          <Link href={`/${locale}`} className="brand">ductila</Link>
-          <span className="langs">{LOCALES.map((l) => <Link key={l} href={`/${l}`} aria-current={l === locale ? "true" : undefined}>{l.toUpperCase()}</Link>)}</span>
-        </nav>
-        {children}
+        <BackendProvider value={{ enabled: backendEnabled, github: backendEnabled && githubEnabled }}>
+          <SessionProvider>
+            <nav className="top">
+              <Link href={`/${locale}`} className="brand">ductila</Link>
+              <span className="nav-right">
+                <AccountNav locale={locale} />
+                <span className="langs">{LOCALES.map((l) => <Link key={l} href={`/${l}`} aria-current={l === locale ? "true" : undefined}>{l.toUpperCase()}</Link>)}</span>
+              </span>
+            </nav>
+            {children}
+          </SessionProvider>
+        </BackendProvider>
       </body>
     </html>
   );

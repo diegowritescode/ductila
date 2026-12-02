@@ -50,6 +50,18 @@ importers:
         specifier: ^4.0.0
         version: 4.6.7
 
+  packages/report:
+    dependencies:
+      '@strukt/detmath':
+        specifier: workspace:*
+        version: link:../detmath
+      '@strukt/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@strukt/model':
+        specifier: workspace:*
+        version: link:../model
+
 packages:
 
   '@esbuild/aix-ppc64@0.21.5':

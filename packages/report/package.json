@@ -1,0 +1,9 @@
+{
+  "name": "@strukt/report",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Objectives, A/B comparison on common random numbers and sensitivity analysis (R-01, ADR-004, ADR-015).",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@strukt/detmath": "workspace:*", "@strukt/engine": "workspace:*", "@strukt/model": "workspace:*" }
+}

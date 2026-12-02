@@ -1,0 +1,381 @@
+<title>Personalidad de marca Strukt</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Barlow+Semi+Condensed:wght@500;600;700&family=Bricolage+Grotesque:wght@500;800&family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Rubik:wght@400;500&family=Sora:wght@300;400;600&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500&display=swap">
+<style>
+/* Layout: muestrario. Cada dirección de marca es una lámina con su propio mundo visual fijo (nombre, signo, voz, paleta, tipografía, pantalla de muestra). El marco de la página sigue el tema del lector; las láminas no, porque son muestras de marca. */
+:root {
+  --paper: #F3F5F7; --sheet: #FFFFFF; --ink: #14202B; --ink-2: #4B5967; --ink-3: #6A7783; --rule: #D3DAE1;
+  --accent: #1F5FBF; --ok: #0E7F74; --amber: #A4620A;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper: #0D1319; --sheet: #141C24; --ink: #E2E8EE; --ink-2: #A3B0BD; --ink-3: #85919D; --rule: #27323D; --accent: #6FA2F2; --ok: #38BFAF; --amber: #E2A548; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --paper: #0D1319; --sheet: #141C24; --ink: #E2E8EE; --ink-2: #A3B0BD; --ink-3: #85919D; --rule: #27323D; --accent: #6FA2F2; --ok: #38BFAF; --amber: #E2A548; color-scheme: dark; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
+p { margin: 0; } a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; }
+h1 { font-weight: 700; font-size: clamp(40px, 6.5vw, 60px); line-height: 1; }
+h2 { font-weight: 600; font-size: 30px; line-height: 1.1; }
+.intro { color: var(--ink-2); max-width: 68ch; }
+header.top { display: flex; flex-direction: column; gap: 10px; border-bottom: 2px solid var(--ink); padding-bottom: 20px; }
+nav.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+nav.jump a { text-decoration: none; color: var(--ink); border: 1px solid var(--rule); background: var(--sheet); padding: 6px 12px; font: 500 14px var(--f-body); }
+nav.jump a:hover { border-color: var(--accent); }
+.fixed-box { border-left: 3px solid var(--accent); background: var(--sheet); padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; max-width: 78ch; }
+.fixed-box ul { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
+
+/* Lámina de marca: mundo visual fijo por dirección */
+.brand { --bg: #fff; --fg: #111; --mut: #555; --pri: #000; --sec: #888; --line: #ddd; --card: #f5f5f5; --on-pri: #fff;
+  background: var(--bg); color: var(--fg); border: 1px solid var(--rule); display: flex; flex-direction: column; scroll-margin-top: 16px; min-width: 0; }
+.brand .hero { padding: 36px 32px 28px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: center; border-bottom: 1px solid var(--line); }
+.brand .mark-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.brand svg.mark { width: 64px; height: 64px; flex: none; }
+.brand .word { font-size: clamp(40px, 7vw, 68px); line-height: 1; overflow-wrap: anywhere; }
+.brand .tag { font-size: 20px; margin-top: 14px; max-width: 30ch; }
+.brand .tag small { display: block; font-size: 14px; color: var(--mut); margin-top: 4px; }
+.brand .who { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.brand .letter { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mut); }
+.brand .arch { font-size: 24px; line-height: 1.15; }
+.brand .traits { display: flex; flex-wrap: wrap; gap: 6px; }
+.brand .traits span { border: 1.5px solid var(--pri); color: var(--pri); padding: 2px 10px; font-size: 13px; }
+.brand .who p { color: var(--mut); font-size: 15px; }
+.brand .body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+.brand .col { padding: 24px 32px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.brand .col + .col { border-left: 1px solid var(--line); }
+.brand h3 { font: inherit; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mut); }
+.voice { display: flex; flex-direction: column; gap: 10px; }
+.voice div { background: var(--card); padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+.voice .k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mut); }
+.voice .es { font-size: 16px; }
+.voice .en { font-size: 14px; color: var(--mut); }
+.never { font-size: 14px; color: var(--mut); }
+.swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.swatches div { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--mut); min-width: 0; }
+.swatches i { display: block; height: 44px; background: var(--c); border: 1px solid var(--line); }
+.swatches span { overflow-wrap: anywhere; }
+.types { display: flex; flex-direction: column; gap: 6px; }
+.types .big { font-size: 26px; line-height: 1.1; }
+.types .small { font-size: 14px; color: var(--mut); }
+.screen { background: var(--card); border: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.screen .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.screen .btn { background: var(--pri); color: var(--on-pri); padding: 7px 14px; font-size: 14px; }
+.screen .chip { border: 1px solid var(--sec); color: var(--sec); padding: 1px 8px; font-size: 12px; }
+.screen .bar { height: 10px; background: var(--line); position: relative; }
+.screen .bar i { position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--pri); }
+.screen .bar.b i { background: var(--sec); }
+.screen .lbl { font-size: 13px; color: var(--mut); display: flex; justify-content: space-between; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.facts div { padding: 14px 20px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.facts div:last-child { border-right: 0; }
+.facts .k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mut); }
+.facts .v { font-size: 14px; }
+
+/* A · Riostra */
+#riostra { --bg: #F4F1EC; --fg: #1C1B19; --mut: #5E5A52; --pri: #1C1B19; --sec: #C24A12; --line: #D9D3C8; --card: #EAE5DC; --on-pri: #FFC21A; font-family: "Work Sans", system-ui, sans-serif; }
+#riostra .word { font-family: "Archivo", "Arial Black", sans-serif; font-weight: 800; font-stretch: 112%; text-transform: uppercase; letter-spacing: -0.01em; }
+#riostra .arch, #riostra .types .big { font-family: "Archivo", "Arial Black", sans-serif; font-weight: 800; font-stretch: 112%; }
+#riostra .hero { background: #FFC21A; border-bottom-color: #1C1B19; }
+#riostra .hero .traits span { background: #1C1B19; color: #FFC21A; border-color: #1C1B19; }
+#riostra .hero .who p, #riostra .hero .letter, #riostra .hero .tag small { color: #3A3528; }
+/* B · Tensegra */
+#tensegra { --bg: #0B1622; --fg: #E8EEF4; --mut: #8FA3B5; --pri: #5FE0C8; --sec: #F2A65A; --line: #1F3144; --card: #112131; --on-pri: #06121C; font-family: "Sora", system-ui, sans-serif; font-weight: 300; }
+#tensegra .word { font-family: "Sora", sans-serif; font-weight: 300; letter-spacing: 0.14em; text-transform: lowercase; }
+#tensegra .arch, #tensegra .types .big { font-weight: 600; }
+#tensegra .voice .k, #tensegra h3, #tensegra .letter, #tensegra .facts .k { font-family: "IBM Plex Mono", monospace; }
+/* C · Stresia */
+#stresia { --bg: #FFFFFF; --fg: #17132B; --mut: #5B5675; --pri: #FF4D3D; --sec: #2B4BFF; --line: #E4E2EE; --card: #F4F3FA; --on-pri: #FFFFFF; font-family: "DM Sans", system-ui, sans-serif; }
+#stresia .word { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -0.03em; color: #17132B; }
+#stresia .word b { color: #FF4D3D; font-weight: 800; }
+#stresia .arch, #stresia .types .big { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -0.02em; }
+#stresia .traits span, #stresia .screen .btn, #stresia .voice div, #stresia .screen { border-radius: 999px; }
+#stresia .voice div, #stresia .screen { border-radius: 16px; }
+/* D · Cargalab */
+#cargalab { --bg: #101411; --fg: #DCE8DD; --mut: #8DA08F; --pri: #9BF26B; --sec: #FFB84A; --line: #263026; --card: #171D18; --on-pri: #0C120D; font-family: "Rubik", system-ui, sans-serif; }
+#cargalab .word { font-family: "Space Mono", monospace; font-weight: 700; letter-spacing: -0.02em; }
+#cargalab .word b { color: #9BF26B; font-weight: 700; }
+#cargalab .arch, #cargalab .types .big, #cargalab h3, #cargalab .letter, #cargalab .voice .k, #cargalab .facts .k, #cargalab .screen { font-family: "Space Mono", monospace; }
+
+.scroll-x { overflow-x: auto; border: 1px solid var(--rule); background: var(--sheet); }
+table.grid { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.grid th, table.grid td { border-bottom: 1px solid var(--rule); padding: 8px 12px; text-align: left; vertical-align: top; }
+table.grid thead th { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; white-space: nowrap; }
+table.grid tbody tr:last-child td, table.grid tbody tr:last-child th { border-bottom: 0; }
+.how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.how > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.how ul, .how ol { margin: 0; padding-left: 20px; color: var(--ink-2); display: flex; flex-direction: column; gap: 5px; }
+footer { border-top: 2px solid var(--ink); padding-top: 12px; font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); }
+@media (max-width: 760px) {
+  .brand .hero, .brand .body, .how { grid-template-columns: minmax(0, 1fr); }
+  .brand .hero { padding: 28px 20px 22px; } .brand .col { padding: 20px; }
+  .brand .col + .col { border-left: 0; border-top: 1px solid var(--line); }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts div:nth-child(2) { border-right: 0; } .facts div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Strukt · Decisión DF-1 · nombre y marca</p>
+    <h1>Cuatro personalidades de marca</h1>
+    <p class="intro">Cada propuesta une un nombre con una forma de ser: a quién le habla, cómo suena, cómo se ve y a qué línea de negocio favorece. Todas respetan lo que ya decidimos. Elige la que más se parezca a lo que quieres construir; también puedes mezclar el nombre de una con la voz de otra.</p>
+    <nav class="jump" aria-label="Propuestas">
+      <a href="#riostra">A · Riostra</a><a href="#tensegra">B · Tensegra</a><a href="#stresia">C · Stresia</a><a href="#cargalab">D · Cargalab</a><a href="#comparar">Comparar</a>
+    </nav>
+  </header>
+
+  <div class="fixed-box">
+    <strong>Lo que no cambia con ninguna propuesta</strong>
+    <ul>
+      <li>La promesa: entender cómo se rompe una arquitectura y comparar alternativas. Nunca "predice".</li>
+      <li>Toda cifra muestra sus supuestos, y la calibración se publica.</li>
+      <li>Inglés y español desde el primer día.</li>
+      <li>La metáfora civil es honesta: lo que se recupera se ve distinto de lo que colapsa.</li>
+    </ul>
+  </div>
+
+  <!-- A -->
+  <article class="brand" id="riostra">
+    <div class="hero">
+      <div>
+        <div class="mark-row">
+          <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" fill="none" stroke="#1C1B19" stroke-width="6"/><path d="M6 6 L58 58 M58 6 L6 58" stroke="#1C1B19" stroke-width="6"/></svg>
+          <span class="word">Riostra</span>
+        </div>
+        <p class="tag">Lo que sostiene tu sistema.<small>What holds your system up.</small></p>
+      </div>
+      <div class="who">
+        <span class="letter">Propuesta A · La maestra de obra</span>
+        <p class="arch">Directa, de oficio y con acento propio.</p>
+        <div class="traits"><span>Franca</span><span>Práctica</span><span>Latina</span><span>Sin adornos</span></div>
+        <p>Habla como la ingeniera con más obras encima: te dice qué va a fallar y por qué, sin rodeos y sin humillarte. Una riostra es la pieza diagonal que evita que una estructura se caiga de lado.</p>
+      </div>
+    </div>
+    <div class="body">
+      <div class="col">
+        <h3>Suena así</h3>
+        <div class="voice">
+          <div><span class="k">Titular</span><span class="es">Ponle carga antes de que te la ponga producción.</span><span class="en">Load it before production does.</span></div>
+          <div><span class="k">Cuando tu diseño colapsa</span><span class="es">Se cayó la base de datos. Tus reintentos la terminaron de tumbar.</span><span class="en">The database went down. Your retries finished the job.</span></div>
+          <div><span class="k">Cuando resiste</span><span class="es">Aguantó. 9 de 10 variaciones.</span><span class="en">It held. 9 out of 10 variations.</span></div>
+        </div>
+        <p class="never">Nunca dice: "¡Ups!", "revoluciona", "impulsado por IA".</p>
+      </div>
+      <div class="col">
+        <h3>Se ve así</h3>
+        <div class="swatches">
+          <div><i style="--c:#FFC21A"></i><span>Señal #FFC21A</span></div><div><i style="--c:#1C1B19"></i><span>Hierro #1C1B19</span></div><div><i style="--c:#C24A12"></i><span>Óxido #C24A12</span></div><div><i style="--c:#F4F1EC"></i><span>Concreto #F4F1EC</span></div><div><i style="--c:#5E5A52"></i><span>Grava #5E5A52</span></div>
+        </div>
+        <div class="types"><span class="big">ARCHIVO EXPANDIDA 800</span><span class="small">Texto en Work Sans. Mayúsculas anchas, como un letrero de obra.</span></div>
+        <div class="screen">
+          <div class="row"><strong>Tormenta de reintentos</strong><span class="chip">Colapso metaestable</span></div>
+          <div class="lbl"><span>A · reintentos inmediatos</span><span>0 %</span></div><div class="bar"><i style="--w:2%"></i></div>
+          <div class="lbl"><span>B · con presupuesto</span><span>100 %</span></div><div class="bar b"><i style="--w:100%"></i></div>
+          <div class="row"><span class="lbl">Semilla 1 · supuestos visibles</span><span class="btn">Comparar</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="facts">
+      <div><span class="k">Dominios</span><span class="v">.dev y .io libres; .com tomado desde 2013</span></div>
+      <div><span class="k">Favorece</span><span class="v">Academy en español, universidades, comunidad</span></div>
+      <div><span class="k">Fuerza</span><span class="v">Identidad propia; ningún conflicto encontrado</span></div>
+      <div><span class="k">Riesgo</span><span class="v">Palabra poco conocida; en inglés se duda al escribirla</span></div>
+    </div>
+  </article>
+
+  <!-- B -->
+  <article class="brand" id="tensegra">
+    <div class="hero">
+      <div>
+        <div class="mark-row">
+          <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 50 L34 8 M54 50 L22 20 M30 56 L48 14" stroke="#E8EEF4" stroke-width="4" stroke-linecap="round"/><path d="M10 50 L54 50 L30 56 Z M34 8 L22 20 L48 14 Z M10 50 L22 20 M54 50 L48 14 M30 56 L34 8" fill="none" stroke="#5FE0C8" stroke-width="1.2"/></svg>
+          <span class="word">tensegra</span>
+        </div>
+        <p class="tag">Mira la tensión antes de que se rompa.<small>See the tension before it breaks.</small></p>
+      </div>
+      <div class="who">
+        <span class="letter">Propuesta B · El laboratorio</span>
+        <p class="arch">Precisa, serena y con evidencia.</p>
+        <div class="traits"><span>Rigurosa</span><span>Calmada</span><span>Transparente</span><span>Curiosa</span></div>
+        <p>Habla como un laboratorio de ensayos: muestra el método, los supuestos y el margen de error. En una estructura de tensegridad, cuando una pieza falla, la carga se reparte entre las demás.</p>
+      </div>
+    </div>
+    <div class="body">
+      <div class="col">
+        <h3>Suena así</h3>
+        <div class="voice">
+          <div><span class="k">Titular</span><span class="es">Compara arquitecturas bajo carga, con los supuestos a la vista.</span><span class="en">Compare architectures under load, with every assumption in view.</span></div>
+          <div><span class="k">Cuando tu diseño colapsa</span><span class="es">Colapso metaestable en el segundo 31. Causa: 2.200 llamadas por segundo contra una capacidad de 400.</span><span class="en">Metastable collapse at second 31. Cause: 2,200 calls per second against a capacity of 400.</span></div>
+          <div><span class="k">Cuando resiste</span><span class="es">B resiste en 9 de 10 variaciones. Ver método.</span><span class="en">B holds in 9 of 10 variations. See method.</span></div>
+        </div>
+        <p class="never">Nunca dice: "predice", "garantiza", "mágico".</p>
+      </div>
+      <div class="col">
+        <h3>Se ve así</h3>
+        <div class="swatches">
+          <div><i style="--c:#0B1622"></i><span>Noche #0B1622</span></div><div><i style="--c:#5FE0C8"></i><span>Cable #5FE0C8</span></div><div><i style="--c:#F2A65A"></i><span>Tensión #F2A65A</span></div><div><i style="--c:#E8EEF4"></i><span>Barra #E8EEF4</span></div><div><i style="--c:#8FA3B5"></i><span>Niebla #8FA3B5</span></div>
+        </div>
+        <div class="types"><span class="big">Sora, fina y seminegra</span><span class="small">Etiquetas en IBM Plex Mono. Líneas delgadas, mucho aire, datos al frente.</span></div>
+        <div class="screen">
+          <div class="row"><strong style="font-weight:600">Tormenta de reintentos</strong><span class="chip">Colapso metaestable</span></div>
+          <div class="lbl"><span>A · reintentos inmediatos</span><span>0 %</span></div><div class="bar b"><i style="--w:2%"></i></div>
+          <div class="lbl"><span>B · con presupuesto</span><span>100 %</span></div><div class="bar"><i style="--w:100%"></i></div>
+          <div class="row"><span class="lbl">Semilla 1 · calibrado en laboratorio</span><span class="btn">Comparar</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="facts">
+      <div><span class="k">Dominios</span><span class="v">.dev libre; .com parece estacionado; .io tomado</span></div>
+      <div><span class="k">Favorece</span><span class="v">Licencias, equipos, empresa y la calibración publicada</span></div>
+      <div><span class="k">Fuerza</span><span class="v">La mejor metáfora del producto; suena serio</span></div>
+      <div><span class="k">Riesgo</span><span class="v">Puede sentirse fría para Academy; solo un dominio libre</span></div>
+    </div>
+  </article>
+
+  <!-- C -->
+  <article class="brand" id="stresia">
+    <div class="hero">
+      <div>
+        <div class="mark-row">
+          <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#FF4D3D"/><path d="M14 34 L24 26 L30 38 L38 22 L44 36 L52 30" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="word">stres<b>ia</b></span>
+        </div>
+        <p class="tag">Rómpelo aquí, no en producción.<small>Break it here, not in production.</small></p>
+      </div>
+      <div class="who">
+        <span class="letter">Propuesta C · La compañera de práctica</span>
+        <p class="arch">Enérgica, juguetona y de tu lado.</p>
+        <div class="traits"><span>Lúdica</span><span>Animosa</span><span>Clara</span><span>Retadora</span></div>
+        <p>Habla como la amiga que te entrena para la entrevista: te reta, celebra cuando lo logras y te explica el porqué. El nombre viene de la prueba de estrés.</p>
+      </div>
+    </div>
+    <div class="body">
+      <div class="col">
+        <h3>Suena así</h3>
+        <div class="voice">
+          <div><span class="k">Titular</span><span class="es">Diseña. Ponlo bajo presión. Mira qué pasa.</span><span class="en">Design it. Stress it. See what happens.</span></div>
+          <div><span class="k">Cuando tu diseño colapsa</span><span class="es">Se rompió. Bien: ahora sabes por dónde. Prueba limitar los reintentos.</span><span class="en">It broke. Good: now you know where. Try capping the retries.</span></div>
+          <div><span class="k">Cuando resiste</span><span class="es">¡Aguantó el pico! Nivel 6 desbloqueado.</span><span class="en">It survived the spike! Level 6 unlocked.</span></div>
+        </div>
+        <p class="never">Nunca dice: "fallaste", "error fatal", "obviamente".</p>
+      </div>
+      <div class="col">
+        <h3>Se ve así</h3>
+        <div class="swatches">
+          <div><i style="--c:#FF4D3D"></i><span>Pulso #FF4D3D</span></div><div><i style="--c:#2B4BFF"></i><span>Eléctrico #2B4BFF</span></div><div><i style="--c:#17132B"></i><span>Tinta #17132B</span></div><div><i style="--c:#F4F3FA"></i><span>Bruma #F4F3FA</span></div><div><i style="--c:#FFFFFF"></i><span>Blanco #FFFFFF</span></div>
+        </div>
+        <div class="types"><span class="big">Bricolage Grotesque 800</span><span class="small">Texto en DM Sans. Formas redondas, color vivo, mucho movimiento.</span></div>
+        <div class="screen">
+          <div class="row"><strong>Tormenta de reintentos</strong><span class="chip">No se recuperó</span></div>
+          <div class="lbl"><span>A · reintentos inmediatos</span><span>0 %</span></div><div class="bar" style="border-radius:999px;overflow:hidden"><i style="--w:2%"></i></div>
+          <div class="lbl"><span>B · con presupuesto</span><span>100 %</span></div><div class="bar b" style="border-radius:999px;overflow:hidden"><i style="--w:100%"></i></div>
+          <div class="row"><span class="lbl">Semilla 1 · ver supuestos</span><span class="btn">Comparar</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="facts">
+      <div><span class="k">Dominios</span><span class="v">.dev y .io libres; .com tomado</span></div>
+      <div><span class="k">Favorece</span><span class="v">Academy, preparación de entrevistas, replays compartidos</span></div>
+      <div><span class="k">Fuerza</span><span class="v">Corto y fácil de recordar; ningún conflicto encontrado</span></div>
+      <div><span class="k">Riesgo</span><span class="v">Suena a enfermedad; puede restar seriedad ante empresas</span></div>
+    </div>
+  </article>
+
+  <!-- D -->
+  <article class="brand" id="cargalab">
+    <div class="hero">
+      <div>
+        <div class="mark-row">
+          <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 V30 M22 21 L32 31 L42 21" fill="none" stroke="#9BF26B" stroke-width="5" stroke-linecap="square"/><rect x="8" y="38" width="48" height="8" fill="#DCE8DD"/><rect x="14" y="50" width="36" height="8" fill="#FFB84A"/></svg>
+          <span class="word">carga<b>lab</b></span>
+        </div>
+        <p class="tag">Cárgalo hasta entenderlo.<small>Load it until you understand it.</small></p>
+      </div>
+      <div class="who">
+        <span class="letter">Propuesta D · El taller</span>
+        <p class="arch">Técnica, abierta y hecha por quien programa.</p>
+        <div class="traits"><span>Hacker</span><span>Abierta</span><span>Exacta</span><span>Sin marketing</span></div>
+        <p>Habla como un buen README: comandos, datos y enlaces al método. El nombre dice lo que es: un laboratorio de carga.</p>
+      </div>
+    </div>
+    <div class="body">
+      <div class="col">
+        <h3>Suena así</h3>
+        <div class="voice">
+          <div><span class="k">Titular</span><span class="es">Un laboratorio de carga para tu arquitectura. Determinista y reproducible.</span><span class="en">A load lab for your architecture. Deterministic and reproducible.</span></div>
+          <div><span class="k">Cuando tu diseño colapsa</span><span class="es">db: cola llena (800/800). 82 % de llamadas rechazadas. Semilla 1.</span><span class="en">db: queue full (800/800). 82 % of calls rejected. Seed 1.</span></div>
+          <div><span class="k">Cuando resiste</span><span class="es">ok · 9/10 variaciones · huella c025c2a4</span><span class="en">ok · 9/10 variations · fingerprint c025c2a4</span></div>
+        </div>
+        <p class="never">Nunca dice: "experiencia inmersiva", "sin esfuerzo", "increíble".</p>
+      </div>
+      <div class="col">
+        <h3>Se ve así</h3>
+        <div class="swatches">
+          <div><i style="--c:#101411"></i><span>Terminal #101411</span></div><div><i style="--c:#9BF26B"></i><span>Señal #9BF26B</span></div><div><i style="--c:#FFB84A"></i><span>Carga #FFB84A</span></div><div><i style="--c:#DCE8DD"></i><span>Papel #DCE8DD</span></div><div><i style="--c:#8DA08F"></i><span>Musgo #8DA08F</span></div>
+        </div>
+        <div class="types"><span class="big">Space Mono 700</span><span class="small" style="font-family:Rubik,sans-serif">Texto en Rubik. Monoespaciada, densa, con aire de consola.</span></div>
+        <div class="screen">
+          <div class="row"><strong>retry-storm</strong><span class="chip">metastable</span></div>
+          <div class="lbl"><span>A · reintentos inmediatos</span><span>0 %</span></div><div class="bar b"><i style="--w:2%"></i></div>
+          <div class="lbl"><span>B · con presupuesto</span><span>100 %</span></div><div class="bar"><i style="--w:100%"></i></div>
+          <div class="row"><span class="lbl">seed=1 · supuestos</span><span class="btn">comparar</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="facts">
+      <div><span class="k">Dominios</span><span class="v">.com, .dev y .io libres</span></div>
+      <div><span class="k">Favorece</span><span class="v">API, servidor MCP, Strukt as code, licencias a plataformas</span></div>
+      <div><span class="k">Fuerza</span><span class="v">Se entiende al instante en español; los tres dominios</span></div>
+      <div><span class="k">Riesgo</span><span class="v">Existe CargoLab (logística 3D); en inglés se entiende menos</span></div>
+    </div>
+  </article>
+
+  <section id="comparar" style="display:flex;flex-direction:column;gap:16px;scroll-margin-top:16px">
+    <h2>Comparación</h2>
+    <div class="scroll-x"><table class="grid">
+      <thead><tr><th scope="col">Criterio</th><th scope="col">A · Riostra</th><th scope="col">B · Tensegra</th><th scope="col">C · Stresia</th><th scope="col">D · Cargalab</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Arquetipo</th><td>La maestra de obra</td><td>El laboratorio</td><td>La compañera de práctica</td><td>El taller</td></tr>
+        <tr><th scope="row">Encaja con el primer comprador (Academy)</th><td>Bien</td><td>Regular</td><td>Muy bien</td><td>Regular</td></tr>
+        <tr><th scope="row">Encaja con licencias y equipos</th><td>Bien</td><td>Muy bien</td><td>Regular</td><td>Bien</td></tr>
+        <tr><th scope="row">Refuerza la credibilidad</th><td>Bien</td><td>Muy bien</td><td>Regular</td><td>Bien</td></tr>
+        <tr><th scope="row">Funciona en inglés</th><td>Regular</td><td>Bien</td><td>Bien</td><td>Regular</td></tr>
+        <tr><th scope="row">Identidad en español</th><td>Muy bien</td><td>Bien</td><td>Bien</td><td>Muy bien</td></tr>
+        <tr><th scope="row">Aprovecha la metáfora civil</th><td>Muy bien</td><td>Muy bien</td><td>Regular</td><td>Bien</td></tr>
+        <tr><th scope="row">Dominios libres</th><td>.dev, .io</td><td>.dev</td><td>.dev, .io</td><td>.com, .dev, .io</td></tr>
+        <tr><th scope="row">Conflictos encontrados</th><td>Ninguno</td><td>Una marca muerta de otra clase</td><td>Ninguno</td><td>CargoLab, parecido</td></tr>
+      </tbody>
+    </table></div>
+    <div class="how">
+      <div>
+        <h3 style="font-size:22px">Mi recomendación</h3>
+        <ul>
+          <li><strong>Tensegra como nombre,</strong> con una voz más cálida que la de su lámina: el rigor del laboratorio y la franqueza de Riostra. Sirve para Academy hoy y no estorba cuando lleguen licencias y equipos.</li>
+          <li><strong>Riostra es la alternativa</strong> si quieres que la marca nazca con acento latino.</li>
+          <li>Stresia y Cargalab funcionan mejor como nombres de producto dentro de la marca (por ejemplo, el modo de práctica o la API) que como nombre de la empresa.</li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="font-size:22px">Antes de cerrar</h3>
+        <ol>
+          <li>Dime cuál prefieres, o qué mezcla (nombre de una, voz o colores de otra).</li>
+          <li>Probamos los dos finalistas con 10 a 20 personas en la encuesta: si lo pronuncian, si lo recuerdan al día siguiente y qué les evoca.</li>
+          <li>Búsqueda formal de marca en Colombia (SIC), EE. UU. y la UE, clases 9, 41 y 42.</li>
+          <li>Compra de dominios el mismo día de la decisión.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <footer>Strukt · Personalidad de marca · v1 · dominios verificados el 2026-12-01 · un dominio libre no implica marca libre</footer>
+</div>

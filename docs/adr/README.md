@@ -9,10 +9,10 @@ Formato de cada ADR: contexto, decisión, alternativas consideradas, consecuenci
 | ADR | Título | Estado |
 |---|---|---|
 | [001](ADR-001-monorepo-typescript.md) | Monorepo con TypeScript en todo el stack | Aceptado |
-| [002](ADR-002-motor-typescript-determinista.md) | Motor en TypeScript puro y determinista | Propuesto (lo confirma E-4) |
+| [002](ADR-002-motor-typescript-determinista.md) | Motor en TypeScript puro y determinista | Aceptado (confirmado por E-4) |
 | [003](ADR-003-tiempo-entero.md) | Tiempo simulado en microsegundos enteros | Aceptado |
 | [004](ADR-004-prng-subflujos.md) | Generador aleatorio por contador con subflujos | Aceptado |
-| [005](ADR-005-eventos-discretos-y-escala.md) | Eventos discretos y modo de escala agregado | Propuesto (lo confirma E-4) |
+| [005](ADR-005-eventos-discretos-y-escala.md) | Eventos discretos, una entidad por solicitud | Aceptado (corregido por E-4) |
 | [006](ADR-006-formato-modelo.md) | Formato de modelo abierto | Aceptado |
 | [007](ADR-007-formato-escenarios.md) | Formato de escenarios abierto y bilingüe | Aceptado |
 | [008](ADR-008-replay-y-versionado.md) | Sobre de replay, versionado del motor y servidor como autoridad | Aceptado |

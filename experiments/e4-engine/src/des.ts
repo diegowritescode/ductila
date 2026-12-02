@@ -78,6 +78,12 @@ export interface DesOptions {
   /** Representative factor: each simulated request stands for k real ones. */
   k?: number;
   windowUs?: number;
+  /**
+   * Optional time series for the views. Sampling reads state between events and
+   * schedules nothing, so it cannot change the run or its fingerprint.
+   * Row: [tUs, arrivals, ok, failed, then per node: busy, queued, callsReceived].
+   */
+  sample?: { everyUs: number; rows: number[][] };
 }
 
 const BUDGET_CAP = 20;
@@ -124,6 +130,16 @@ export function runDes(model: Model, opts: DesOptions): RunResult {
   let failed = 0;
   let sumWait = 0;
   let nWait = 0;
+  const sample = opts.sample;
+  let nextSample = sample ? sample.everyUs : Infinity;
+  let arrTick = 0, okTick = 0, failTick = 0;
+  const callsTick = new Float64Array(model.nodes.length);
+  const takeSample = (t: number) => {
+    const row = [t, arrTick, okTick, failTick];
+    for (let i = 0; i < nodes.length; i++) row.push(nodes[i].busy * k, (nodes[i].queue.length - nodes[i].qHead) * k, callsTick[i]);
+    sample!.rows.push(row);
+    arrTick = 0; okTick = 0; failTick = 0; callsTick.fill(0);
+  };
 
   // --- arrivals -----------------------------------------------------------
   let arrivalCounter = 0;
@@ -160,12 +176,12 @@ export function runDes(model: Model, opts: DesOptions): RunResult {
     const w = windows[Math.min(nWindows - 1, Math.floor(now / windowUs))];
     fp.addInt(req.id); fp.addInt(now); fp.addU32(success ? 1 : 0);
     if (success) {
-      ok += k; w.ok += k;
+      ok += k; w.ok += k; okTick += k;
       const lat = now - req.startUs;
       if (nLat === latencies.length) { const g = new Float64Array(nLat * 2); g.set(latencies); latencies = g; }
       latencies[nLat++] = lat;
       sumLat += lat;
-    } else { failed += k; w.failed += k; }
+    } else { failed += k; w.failed += k; failTick += k; }
   };
 
   // --- calls --------------------------------------------------------------
@@ -174,6 +190,7 @@ export function runDes(model: Model, opts: DesOptions): RunResult {
   const issue = (req: Req, node: number, parent: Attempt | null, attemptNo: number) => {
     const ns = nodes[node];
     req.attemptsAt[node]++;
+    callsTick[node] += k;
     const a: Attempt = { req, node, parent, attemptNo, enqueuedUs: now, finished: false, abandoned: false, firstAtEntry: parent === null && attemptNo === 0 };
     push(now + policyFor(parent).timeoutUs, EV_TIMEOUT, a);
     if (ns.busy < ns.servers) start(ns, a);
@@ -237,12 +254,13 @@ export function runDes(model: Model, opts: DesOptions): RunResult {
   while (heap.size > 0) {
     const ev = heap.pop();
     if (ev.t > model.endUs) break;
+    while (nextSample <= ev.t) { takeSample(nextSample); nextSample += sample!.everyUs; }
     now = ev.t;
     events++;
     switch (ev.type) {
       case EV_ARRIVAL: {
         const req: Req = { id: requests / k, startUs: now, attemptsAt: new Uint16Array(nNodes), done: false };
-        requests += k;
+        requests += k; arrTick += k;
         windows[Math.min(nWindows - 1, Math.floor(now / windowUs))].arrivals += k;
         if (model.client.budgetRatio > 0) clientTokens = Math.min(BUDGET_CAP, clientTokens + model.client.budgetRatio);
         issue(req, model.entry, null, 0);

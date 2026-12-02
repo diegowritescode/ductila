@@ -13,8 +13,8 @@
    "name": "des chain3 seed 7",
    "hash": "31a86913d7a7652c",
    "events": 336804,
-   "ms": 81,
-   "eventsPerSec": 4158074
+   "ms": 72,
+   "eventsPerSec": 4677833
   },
   {
    "name": "des retryStorm none seed 1",
@@ -27,36 +27,36 @@
    "name": "des retryStorm naive seed 1",
    "hash": "4a4fbc1ce33ad2a5",
    "events": 1420254,
-   "ms": 279,
-   "eventsPerSec": 5090516
+   "ms": 280,
+   "eventsPerSec": 5072336
   },
   {
    "name": "des retryStorm backoff seed 2",
    "hash": "422a489459981d6f",
    "events": 1421880,
-   "ms": 314,
-   "eventsPerSec": 4528280
+   "ms": 313,
+   "eventsPerSec": 4542748
   },
   {
    "name": "des retryStorm budget seed 3",
    "hash": "1fdf1737b4d07e69",
    "events": 690463,
-   "ms": 144,
-   "eventsPerSec": 4794882
+   "ms": 143,
+   "eventsPerSec": 4828413
   },
   {
    "name": "des saturation 0.95 seed 4",
    "hash": "eb37c245fdc6c559",
    "events": 229109,
-   "ms": 101,
-   "eventsPerSec": 2268406
+   "ms": 91,
+   "eventsPerSec": 2517681
   },
   {
    "name": "des retryStorm naive x4 seed 5",
    "hash": "c70b8ba33f87ae54",
    "events": 5692290,
-   "ms": 1638,
-   "eventsPerSec": 3475147
+   "ms": 1686,
+   "eventsPerSec": 3376210
   },
   {
    "name": "fluid retryStorm naive",
@@ -69,8 +69,8 @@
    "name": "fluid retryStorm budget",
    "hash": "4fa0ebcd7e325a74",
    "events": 18000,
-   "ms": 6,
-   "eventsPerSec": 3000000
+   "ms": 4,
+   "eventsPerSec": 4500000
   }
  ],
  "combined": "c025c2a4fba581f9"

@@ -1,6 +1,6 @@
 # ADR-002 · Motor en TypeScript puro y determinista
 
-- **Estado:** Propuesto; lo confirma o corrige E-4
+- **Estado:** Aceptado (2026-12-02); confirmado por [E-4](../experiments/E-4-resultados.md)
 - **Fecha:** 2026-12-02
 - **Relacionado:** R-04, D-12, E-4, E-11
 
@@ -20,6 +20,9 @@ Los replays (M9), las puntuaciones oficiales y las licencias exigen que el mismo
 ## Consecuencias
 - Velocidad de desarrollo alta con el asistente de IA.
 - La disciplina numérica es obligatoria y la vigilan pruebas, no la memoria.
+
+## Resultado de E-4
+El prototipo dio la misma huella en 12 combinaciones: Node, Chromium, Firefox y WebKit, en macOS arm64, Linux x86-64 y Linux arm64. Las funciones nativas difieren entre motores hasta en 27.700 de 300.000 entradas. El rendimiento (2,3 a 4,6 millones de eventos por segundo) hace innecesario Rust/WASM.
 
 ## Cómo se verifica
 Pruebas bit a bit de `detmath` contra una referencia; barrido grande resumido en un hash; pruebas doradas del ADR-010.

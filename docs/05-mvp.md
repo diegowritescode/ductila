@@ -36,10 +36,10 @@ La regla: **el MVP puede tener poco alcance, pero no puede tener decisiones de u
 | ADR | Decisión | Estado | Protege a |
 |---|---|---|---|
 | [ADR-001](adr/ADR-001-monorepo-typescript.md) | Monorepo con TypeScript en todo el stack | Propuesto | Todas las líneas |
-| [ADR-002](adr/ADR-002-motor-typescript-determinista.md) | Motor en TypeScript puro, sin DOM, con funciones matemáticas propias | Propuesto; lo confirma E-4 | L5, L6, M9, P3 |
+| [ADR-002](adr/ADR-002-motor-typescript-determinista.md) | Motor en TypeScript puro, sin DOM, con funciones matemáticas propias | Aceptado; confirmado por E-4 | L5, L6, M9, P3 |
 | [ADR-003](adr/ADR-003-tiempo-entero.md) | Tiempo simulado en microsegundos enteros | Propuesto | Replays, puntuaciones |
 | [ADR-004](adr/ADR-004-prng-subflujos.md) | Generador aleatorio por contador, con subflujos por propósito y por entidad | Propuesto | Comparaciones A/B y sensibilidad |
-| [ADR-005](adr/ADR-005-eventos-discretos-y-escala.md) | Eventos discretos con peticiones representativas; modelo agregado como modo de escala | Propuesto; lo confirma E-4 | Escenarios grandes, Enterprise |
+| [ADR-005](adr/ADR-005-eventos-discretos-y-escala.md) | Eventos discretos, una entidad por solicitud; modelo agregado como modo de escala | Aceptado; corregido por E-4 | Escenarios grandes, Enterprise |
 | [ADR-006](adr/ADR-006-formato-modelo.md) | Formato de modelo abierto: JSON con mapas por ID estable, versión de esquema y migraciones | Propuesto | Teams (CRDT), importación, licencias |
 | [ADR-007](adr/ADR-007-formato-escenarios.md) | Formato de escenarios abierto, versionado y bilingüe | Propuesto | Academy, Edu, licencias, comunidad |
 | [ADR-008](adr/ADR-008-replay-y-versionado.md) | Sobre de replay versionado; versiones del motor conservadas; el servidor es la autoridad | Propuesto | Replays, Edu, Assess, licencias |

@@ -1,0 +1,9 @@
+{
+  "name": "@strukt/model",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Open architecture model format: schema, validation and migrations (ADR-006).",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "zod": "^4.0.0" }
+}

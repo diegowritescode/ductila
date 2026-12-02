@@ -1,0 +1,78 @@
+{
+ "env": {
+  "engine": "firefox 159.0",
+  "platform": "darwin",
+  "arch": "arm64"
+ },
+ "detmathHash": "e5f1ffcbcadc935a",
+ "nativeExpDiffs": 0,
+ "nativeLogDiffs": 0,
+ "sweepSize": 300000,
+ "runs": [
+  {
+   "name": "des chain3 seed 7",
+   "hash": "31a86913d7a7652c",
+   "events": 336804,
+   "ms": 122,
+   "eventsPerSec": 2760689
+  },
+  {
+   "name": "des retryStorm none seed 1",
+   "hash": "1c8f9f9bf9ca2eda",
+   "events": 683739,
+   "ms": 268,
+   "eventsPerSec": 2551265
+  },
+  {
+   "name": "des retryStorm naive seed 1",
+   "hash": "4a4fbc1ce33ad2a5",
+   "events": 1420254,
+   "ms": 551,
+   "eventsPerSec": 2577593
+  },
+  {
+   "name": "des retryStorm backoff seed 2",
+   "hash": "422a489459981d6f",
+   "events": 1421880,
+   "ms": 493,
+   "eventsPerSec": 2884138
+  },
+  {
+   "name": "des retryStorm budget seed 3",
+   "hash": "1fdf1737b4d07e69",
+   "events": 690463,
+   "ms": 222,
+   "eventsPerSec": 3110194
+  },
+  {
+   "name": "des saturation 0.95 seed 4",
+   "hash": "eb37c245fdc6c559",
+   "events": 229109,
+   "ms": 153,
+   "eventsPerSec": 1497444
+  },
+  {
+   "name": "des retryStorm naive x4 seed 5",
+   "hash": "c70b8ba33f87ae54",
+   "events": 5692290,
+   "ms": 2678,
+   "eventsPerSec": 2125575
+  },
+  {
+   "name": "fluid retryStorm naive",
+   "hash": "b7546b4d48416323",
+   "events": 18000,
+   "ms": 5,
+   "eventsPerSec": 3600000
+  },
+  {
+   "name": "fluid retryStorm budget",
+   "hash": "4fa0ebcd7e325a74",
+   "events": 18000,
+   "ms": 2,
+   "eventsPerSec": 9000000
+  }
+ ],
+ "combined": "c025c2a4fba581f9",
+ "sab": false
+}

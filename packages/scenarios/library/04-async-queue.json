@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "id": "async-queue",
+  "version": 1,
+  "kind": "level",
+  "order": 4,
+  "concept": "async-queue",
+  "text": {
+    "en": {
+      "title": "Checkout waits for the email",
+      "brief": "Each order calls the mailer and waits for it. The mailer sends about 100 emails per second. During a 10-second sale, orders reach 300 per second and checkouts start failing.",
+      "goal": "Serve at least 99 % of orders over the whole run. You cannot change the mailer.",
+      "hints": [
+        "Does the customer need the email to be sent before seeing 'order confirmed'?",
+        "Something has to hold the emails while the mailer catches up."
+      ],
+      "lesson": "When the caller does not need the result right away, hand the work to a queue and answer. The queue absorbs the spike and the worker drains it at its own pace. The cost is delay: watch how long the backlog takes to clear."
+    },
+    "es": {
+      "title": "El checkout espera al correo",
+      "brief": "Cada pedido llama al servicio de correos y espera a que termine. Ese servicio envía unos 100 correos por segundo. Durante una oferta de 10 segundos los pedidos llegan a 300 por segundo y el checkout empieza a fallar.",
+      "goal": "Atiende al menos el 99 % de los pedidos en toda la corrida. No puedes cambiar el servicio de correos.",
+      "hints": [
+        "¿El cliente necesita que el correo salga antes de ver 'pedido confirmado'?",
+        "Algo tiene que guardar los correos mientras el servicio se pone al día."
+      ],
+      "lesson": "Cuando quien llama no necesita el resultado de inmediato, entrega el trabajo a una cola y responde. La cola absorbe el pico y el consumidor la vacía a su ritmo. El costo es la demora: mira cuánto tarda en vaciarse el atraso."
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "async-queue",
+    "name": "Async queue",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Client",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 50
+          },
+          {
+            "fromUs": 10000000,
+            "rps": 300
+          },
+          {
+            "fromUs": 20000000,
+            "rps": 50
+          }
+        ],
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      },
+      "api": {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 500,
+        "queueLimit": 500,
+        "service": {
+          "dist": "const",
+          "meanUs": 2000,
+          "cv": 1
+        }
+      },
+      "mailer": {
+        "id": "mailer",
+        "name": "Mailer",
+        "kind": "worker",
+        "instances": 1,
+        "concurrency": 10,
+        "queueLimit": 100,
+        "service": {
+          "dist": "const",
+          "meanUs": 100000,
+          "cv": 1
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "api",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "api",
+        "to": "mailer",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.99
+  },
+  "constraints": {
+    "locked": [
+      "mailer"
+    ],
+    "allowedKinds": [
+      "queue"
+    ],
+    "maxNodes": 4
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.q",
+      "value": {
+        "id": "q",
+        "name": "Emails",
+        "kind": "queue",
+        "capacityMessages": 10000
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e2",
+      "value": {
+        "id": "e2",
+        "from": "api",
+        "to": "q",
+        "mode": "async"
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e3",
+      "value": {
+        "id": "e3",
+        "from": "q",
+        "to": "mailer",
+        "mode": "async"
+      }
+    }
+  ]
+}

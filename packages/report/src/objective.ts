@@ -6,12 +6,12 @@ import type { RunResult } from "@strukt/engine";
 
 export interface Objective {
   /** Minimum share of requests that must succeed, measured over the window below. */
-  minSuccessRatio?: number;
+  minSuccessRatio?: number | undefined;
   /** Window for the success ratio, by request arrival second. Default: the whole run. */
-  fromUs?: number;
-  toUs?: number;
+  fromUs?: number | undefined;
+  toUs?: number | undefined;
   /** Maximum p99 latency of successful requests over the whole run. */
-  maxP99Us?: number;
+  maxP99Us?: number | undefined;
 }
 
 export type CheckCode = "successRatio" | "p99";

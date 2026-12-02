@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "id": "saturation",
+  "version": 1,
+  "kind": "level",
+  "order": 1,
+  "concept": "capacity",
+  "text": {
+    "en": {
+      "title": "More traffic than servers",
+      "brief": "Your API handles each request in about 10 ms and runs 10 at a time, so it serves about 1,000 requests per second. Marketing just sent 1,200.",
+      "goal": "Serve at least 99 % of requests with a p99 under 100 ms.",
+      "hints": [
+        "Capacity is concurrency divided by service time.",
+        "Running close to 100 % makes queues grow without limit. Leave headroom."
+      ],
+      "lesson": "A service that receives more than it can serve builds a queue that never drains. Past about 80 % utilization, waiting time climbs steeply, so capacity planning is about headroom, not averages."
+    },
+    "es": {
+      "title": "Más tráfico que servidores",
+      "brief": "Tu API atiende cada solicitud en unos 10 ms y procesa 10 a la vez, así que sirve unas 1.000 solicitudes por segundo. Marketing acaba de mandar 1.200.",
+      "goal": "Atiende al menos el 99 % de las solicitudes con un p99 menor a 100 ms.",
+      "hints": [
+        "La capacidad es la concurrencia dividida entre el tiempo de servicio.",
+        "Cerca del 100 % de uso las colas crecen sin límite. Deja margen."
+      ],
+      "lesson": "Un servicio que recibe más de lo que puede atender forma una cola que nunca se vacía. Por encima de un 80 % de uso, la espera sube de golpe: planear capacidad es dejar margen, no mirar promedios."
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "saturation",
+    "name": "Saturation",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Client",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 1200
+          }
+        ],
+        "policy": {
+          "timeoutUs": 500000
+        }
+      },
+      "api": {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 10,
+        "queueLimit": 200,
+        "service": {
+          "dist": "exp",
+          "meanUs": 10000,
+          "cv": 1
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "api",
+        "mode": "sync"
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 30000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.99,
+    "maxP99Us": 100000
+  },
+  "constraints": {
+    "maxCapacity": {
+      "api": 20
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.api.instances",
+      "value": 2
+    }
+  ]
+}

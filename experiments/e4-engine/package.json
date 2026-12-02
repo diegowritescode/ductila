@@ -1,0 +1,17 @@
+{
+  "name": "e4-engine-prototypes",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway prototypes for experiment E-4. Not product code.",
+  "scripts": {
+    "test": "node --test src/*.test.ts",
+    "suite": "node src/run-node.ts",
+    "study": "node src/study.ts",
+    "bundle": "esbuild src/worker-entry.ts --bundle --format=iife --outfile=dist/worker.js",
+    "browsers": "npm run bundle && node browsers.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "playwright": "^1.49.0"
+  }
+}

@@ -1,0 +1,78 @@
+{
+ "env": {
+  "engine": "chromium 159.0.8154.6",
+  "platform": "darwin",
+  "arch": "arm64"
+ },
+ "detmathHash": "e5f1ffcbcadc935a",
+ "nativeExpDiffs": 27705,
+ "nativeLogDiffs": 327,
+ "sweepSize": 300000,
+ "runs": [
+  {
+   "name": "des chain3 seed 7",
+   "hash": "31a86913d7a7652c",
+   "events": 336804,
+   "ms": 70,
+   "eventsPerSec": 4811486
+  },
+  {
+   "name": "des retryStorm none seed 1",
+   "hash": "1c8f9f9bf9ca2eda",
+   "events": 683739,
+   "ms": 154,
+   "eventsPerSec": 4439864
+  },
+  {
+   "name": "des retryStorm naive seed 1",
+   "hash": "4a4fbc1ce33ad2a5",
+   "events": 1420254,
+   "ms": 271,
+   "eventsPerSec": 5240790
+  },
+  {
+   "name": "des retryStorm backoff seed 2",
+   "hash": "422a489459981d6f",
+   "events": 1421880,
+   "ms": 284,
+   "eventsPerSec": 5006620
+  },
+  {
+   "name": "des retryStorm budget seed 3",
+   "hash": "1fdf1737b4d07e69",
+   "events": 690463,
+   "ms": 130,
+   "eventsPerSec": 5311254
+  },
+  {
+   "name": "des saturation 0.95 seed 4",
+   "hash": "eb37c245fdc6c559",
+   "events": 229109,
+   "ms": 88,
+   "eventsPerSec": 2603511
+  },
+  {
+   "name": "des retryStorm naive x4 seed 5",
+   "hash": "c70b8ba33f87ae54",
+   "events": 5692290,
+   "ms": 1672,
+   "eventsPerSec": 3404480
+  },
+  {
+   "name": "fluid retryStorm naive",
+   "hash": "b7546b4d48416323",
+   "events": 18000,
+   "ms": 4,
+   "eventsPerSec": 4500000
+  },
+  {
+   "name": "fluid retryStorm budget",
+   "hash": "4fa0ebcd7e325a74",
+   "events": 18000,
+   "ms": 3,
+   "eventsPerSec": 6000000
+  }
+ ],
+ "combined": "c025c2a4fba581f9",
+ "sab": false
+}

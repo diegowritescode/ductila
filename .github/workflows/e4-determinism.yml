@@ -1,0 +1,30 @@
+name: e4-determinism
+on:
+  push:
+    paths: ["experiments/e4-engine/**", ".github/workflows/e4-determinism.yml"]
+  workflow_dispatch:
+jobs:
+  golden:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: experiments/e4-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run suite
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run browsers
+      - run: node check-golden.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.os }}
+          path: experiments/e4-engine/results

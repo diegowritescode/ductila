@@ -1,0 +1,8 @@
+{
+  "name": "@strukt/detmath",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic math and counter-based random numbers for the simulation engine (ADR-002, ADR-004).",
+  "exports": { ".": "./src/index.ts" }
+}

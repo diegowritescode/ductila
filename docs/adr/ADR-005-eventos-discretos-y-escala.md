@@ -1,6 +1,6 @@
-# ADR-005 · Eventos discretos con peticiones representativas y modo agregado
+# ADR-005 · Eventos discretos, una entidad por solicitud; modo agregado para escala
 
-- **Estado:** Propuesto; lo confirma o corrige E-4
+- **Estado:** Aceptado (2026-12-02); corregido por [E-4](../experiments/E-4-resultados.md)
 - **Fecha:** 2026-12-02
 - **Relacionado:** R-04, D-14, E-4
 
@@ -9,16 +9,24 @@ Simular cada petición da percentiles exactos y modela bien timeouts y reintento
 
 ## Decisión
 - Motor de eventos discretos con cola de prioridad y desempate determinista (tiempo, prioridad, número de secuencia).
-- Cada entidad simulada representa k peticiones reales, con k elegido por el escenario o de forma adaptativa, para acotar el costo.
-- Se reserva en la interfaz del motor un modo agregado (flujo por cohortes) para tráfico alto, que se implementa después del MVP si E-4 o los escenarios lo requieren.
+- **Una entidad simulada por solicitud.** No se usan "peticiones representativas".
+- Se reserva en la interfaz del motor un modo agregado (flujo por pasos de tiempo) para escenarios muy grandes. Responde preguntas de orden y de recuperación, no de latencia, y la interfaz debe decirlo.
+
+## Corrección tras E-4
+La versión original proponía que cada entidad representara k solicitudes, dividiendo tráfico y servidores entre k. E-4 mostró que eso distorsiona la latencia de forma estructural: el p99 sube 16 % con k = 2 y casi 400 % con k = 10, y la espera media se aleja de Erlang C entre 387 % y 4.547 %. El orden de las alternativas y la recuperación sí se conservan.
+
+También mostró que no hace falta: el prototipo procesa entre 2,3 y 4,6 millones de eventos por segundo en el navegador, y un escenario con 14.000 solicitudes por segundo durante 90 segundos corre en menos de 6 segundos.
+
+El modelo agregado acertó el orden y el colapso metaestable de las cuatro políticas de reintento casi sin costo, pero no ve la espera por debajo de la saturación.
 
 ## Alternativas consideradas
 - **Solo pasos de tiempo con flujo agregado:** costo constante, pero pierde percentiles exactos y complica los timeouts por petición.
-- **Una entidad por petición sin factor k:** exacta, pero inviable para escenarios grandes en el navegador.
+- **Peticiones representativas (factor k):** descartadas por E-4; distorsionan la latencia.
+- **Híbrido** (eventos en los nodos saturados y flujo agregado en el resto): idea para después del MVP.
 
 ## Consecuencias
-- Percentiles fieles en escenarios educativos.
-- Escenarios grandes posibles sin cambiar el formato de modelo ni el de escenarios.
+- Percentiles fieles en todos los escenarios del MVP.
+- Los escenarios de Enterprise necesitarán el modo agregado o correr en el servidor, sin cambiar los formatos.
 
 ## Cómo se verifica
-E-4 mide eventos por segundo, fidelidad de percentiles frente a k = 1 y costo en una laptop de gama media.
+Prueba automática contra Erlang C (error menor al 10 %) y medición de eventos por segundo en cada versión del motor.

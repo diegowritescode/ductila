@@ -1,0 +1,93 @@
+/*
+ * Architecture model, schema version 1 (ADR-006). DRAFT: pending founder review.
+ *
+ * Rules that must hold for every future version:
+ * - Nodes, edges and groups are maps keyed by a stable id, never ordered arrays,
+ *   so concurrent editing (CRDT) and stable diffs stay possible.
+ * - Durations are integer microseconds (ADR-003); field names end in `Us`.
+ * - No user-visible text lives here except names the user typed (ADR-012).
+ * - Invariants between entities are checked by `validateModel`, not assumed.
+ */
+import * as z from "zod";
+
+export const SCHEMA_VERSION = 1;
+
+const id = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/);
+const us = z.number().int().nonnegative();
+const positiveInt = z.number().int().positive();
+
+/** Service-time distribution. `cv` is the coefficient of variation (lognormal only). */
+export const serviceTime = z.object({
+  dist: z.enum(["const", "exp", "lognormal"]),
+  meanUs: us.min(1),
+  cv: z.number().min(0).max(10).default(1),
+});
+
+/** How a caller behaves when it calls across an edge. */
+export const callPolicy = z.object({
+  timeoutUs: us.min(1),
+  maxRetries: z.number().int().min(0).max(10).default(0),
+  backoffBaseUs: us.default(0),
+  jitter: z.boolean().default(false),
+  /** Retry budget as a fraction of first attempts. 0 means no budget. */
+  budgetRatio: z.number().min(0).max(1).default(0),
+  /** Consecutive-failure circuit breaker. Absent means none. */
+  breaker: z.object({ failureThreshold: positiveInt, openUs: us.min(1) }).optional(),
+});
+
+const base = { id, name: z.string().max(120), group: id.optional() };
+
+/** Anything that does work: a pool of servers with a bounded queue. */
+const capacity = {
+  instances: positiveInt,
+  /** Concurrent requests one instance serves. */
+  concurrency: positiveInt,
+  queueLimit: z.number().int().nonnegative(),
+  service: serviceTime,
+};
+
+const trafficPhase = z.object({ fromUs: us, rps: z.number().nonnegative() });
+
+export const node = z.discriminatedUnion("kind", [
+  z.object({ ...base, kind: z.literal("source"), phases: z.array(trafficPhase).min(1), policy: callPolicy }),
+  z.object({ ...base, kind: z.literal("cdn"), hitRatio: z.number().min(0).max(1), service: serviceTime }),
+  z.object({ ...base, kind: z.literal("loadBalancer"), algorithm: z.enum(["roundRobin", "leastConnections", "random"]) }),
+  z.object({ ...base, kind: z.literal("gateway"), ...capacity, rateLimitRps: z.number().positive().optional() }),
+  z.object({ ...base, kind: z.literal("service"), ...capacity, autoscale: z.object({ min: positiveInt, max: positiveInt, targetUtilization: z.number().gt(0).lte(1), provisionUs: us }).optional() }),
+  z.object({ ...base, kind: z.literal("worker"), ...capacity }),
+  z.object({ ...base, kind: z.literal("database"), ...capacity, readReplicas: z.number().int().nonnegative().default(0), connectionLimit: positiveInt.optional() }),
+  z.object({ ...base, kind: z.literal("cache"), ...capacity, steadyHitRatio: z.number().min(0).max(1), warmupUs: us.default(0) }),
+  z.object({ ...base, kind: z.literal("queue"), capacityMessages: positiveInt }),
+  z.object({ ...base, kind: z.literal("external"), service: serviceTime, errorRate: z.number().min(0).max(1).default(0) }),
+]);
+
+export const edge = z.object({
+  id,
+  from: id,
+  to: id,
+  /** sync: the caller waits and holds its slot. async: the caller hands off and moves on. */
+  mode: z.enum(["sync", "async"]),
+  policy: callPolicy.optional(),
+  /** Share of traffic when a node has several outgoing edges of the same mode. */
+  weight: z.number().positive().default(1),
+});
+
+export const group = z.object({ id, name: z.string().max(120), kind: z.enum(["zone", "region", "domain"]) });
+
+export const model = z.object({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  id,
+  name: z.string().max(200),
+  nodes: z.record(id, node),
+  edges: z.record(id, edge),
+  groups: z.record(id, group).default({}),
+  /** Editor positions. Kept apart from the semantics so a layout change is never a model change. */
+  layout: z.record(id, z.object({ x: z.number(), y: z.number() })).default({}),
+});
+
+export type Model = z.infer<typeof model>;
+export type Node = z.infer<typeof node>;
+export type Edge = z.infer<typeof edge>;
+export type Group = z.infer<typeof group>;
+export type CallPolicy = z.infer<typeof callPolicy>;
+export type NodeKind = Node["kind"];

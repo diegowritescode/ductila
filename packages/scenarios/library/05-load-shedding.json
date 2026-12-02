@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "id": "load-shedding",
+  "version": 1,
+  "kind": "level",
+  "order": 5,
+  "concept": "load-shedding",
+  "text": {
+    "en": {
+      "title": "Serve some, or serve none",
+      "brief": "One client floods you with seven times the normal traffic for twenty seconds. The database serves 400 requests per second and accepts a long queue, so every request waits longer than its caller is willing to. Nobody gets an answer.",
+      "goal": "During the flood (seconds 12 to 30), serve at least 20 % of requests. You cannot change the database.",
+      "hints": [
+        "A request that waits past its timeout is work thrown away.",
+        "Refusing early is cheaper than failing late.",
+        "What could turn requests away before they reach the database?"
+      ],
+      "lesson": "Under overload, accepting everything means finishing nothing in time. Shedding the excess at the edge keeps the system working at its capacity for the requests it does accept. A fast 'no' beats a slow timeout."
+    },
+    "es": {
+      "title": "Atender a algunos o a ninguno",
+      "brief": "Un cliente te inunda con siete veces el tráfico normal durante veinte segundos. La base de datos atiende 400 solicitudes por segundo y acepta una cola larga, así que todas esperan más de lo que su cliente está dispuesto a esperar. Nadie recibe respuesta.",
+      "goal": "Durante la inundación (segundos 12 a 30), atiende al menos el 20 % de las solicitudes. No puedes cambiar la base de datos.",
+      "hints": [
+        "Una solicitud que espera más que su timeout es trabajo tirado.",
+        "Rechazar temprano cuesta menos que fallar tarde.",
+        "¿Qué podría rechazar solicitudes antes de que lleguen a la base de datos?"
+      ],
+      "lesson": "Bajo sobrecarga, aceptar todo significa no terminar nada a tiempo. Descartar el exceso en la entrada mantiene al sistema trabajando a su capacidad para las solicitudes que sí acepta. Un 'no' rápido es mejor que un timeout lento."
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "load-shedding",
+    "name": "Load shedding",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Client",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 200
+          },
+          {
+            "fromUs": 10000000,
+            "rps": 1500
+          },
+          {
+            "fromUs": 30000000,
+            "rps": 200
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "gw": {
+        "id": "gw",
+        "name": "Gateway",
+        "kind": "gateway",
+        "instances": 1,
+        "concurrency": 5000,
+        "queueLimit": 5000,
+        "service": {
+          "dist": "const",
+          "meanUs": 1000,
+          "cv": 1
+        }
+      },
+      "api": {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 2000,
+        "queueLimit": 2000,
+        "service": {
+          "dist": "const",
+          "meanUs": 2000,
+          "cv": 1
+        }
+      },
+      "db": {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 3000,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 50000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "gw",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "gw",
+        "to": "api",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 900000
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "api",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 800000
+        }
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 50000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.2,
+    "fromUs": 12000000,
+    "toUs": 30000000
+  },
+  "constraints": {
+    "locked": [
+      "db"
+    ],
+    "maxNodes": 4
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.gw.rateLimitRps",
+      "value": 350
+    }
+  ]
+}

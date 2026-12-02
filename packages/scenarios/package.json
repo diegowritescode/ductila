@@ -1,0 +1,9 @@
+{
+  "name": "@strukt/scenarios",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Open scenario format, submission checking and the scenario library (ADR-007).",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@strukt/engine": "workspace:*", "@strukt/model": "workspace:*", "@strukt/report": "workspace:*", "zod": "^4.0.0" }
+}

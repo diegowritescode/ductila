@@ -8,7 +8,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        # macOS is left out: hosted macOS runners were repeatedly unavailable for this repo and
+        # cost ten times the minutes. macOS arm64 is covered by local runs of `pnpm check` and `pnpm golden:browsers`.
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

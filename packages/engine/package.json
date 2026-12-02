@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "description": "Deterministic discrete-event simulation of an architecture model (ADR-002 to ADR-005, ADR-008).",
-  "exports": { ".": "./src/index.ts" },
-  "dependencies": { "@strukt/detmath": "workspace:*", "@strukt/model": "workspace:*" }
+  "exports": {
+    ".": "./src/index.ts",
+    "./testkit": "./src/testkit.ts"
+  },
+  "dependencies": {
+    "@strukt/detmath": "workspace:*",
+    "@strukt/model": "workspace:*"
+  }
 }

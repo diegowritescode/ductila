@@ -17,6 +17,7 @@ export const Stream = {
   Fault: 4,
   Cache: 5,
   Routing: 6,
+  Variation: 7,
 } as const;
 export type StreamId = (typeof Stream)[keyof typeof Stream];
 

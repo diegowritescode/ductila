@@ -1,0 +1,98 @@
+/*
+ * Checking a submission against a scenario. The result is codes and numbers (ADR-012).
+ * The same function serves the browser (instant feedback) and the server (official result, ADR-008).
+ */
+import { simulate, ENGINE_VERSION, type RunResult } from "@strukt/engine";
+import { loadModel, type Issue, type Model } from "@strukt/model";
+import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
+import { applyPatches } from "./patch.ts";
+import { scenario as scenarioSchema, type Scenario } from "./schema.ts";
+
+export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit";
+
+export interface Violation { code: ViolationCode; node?: string; limit?: number; value?: number }
+
+export interface CheckResult {
+  engineVersion: string;
+  scenarioId: string;
+  scenarioVersion: number;
+  /** Shape or invariant problems in the submitted model. When present, nothing was simulated. */
+  modelIssues: Issue[];
+  /** Scenario limits the submission breaks. When present, nothing was simulated. */
+  violations: Violation[];
+  evaluation: Evaluation | null;
+  /** Present when the scenario asks for robustness and the base run passed. */
+  robustness: { total: number; passes: number; required: number } | null;
+  pass: boolean;
+  run: RunResult | null;
+}
+
+export type ScenarioLoad = { ok: true; scenario: Scenario; model: Model } | { ok: false; detail: string };
+
+/** Parses a scenario document and its starting model. */
+export function loadScenario(input: unknown): ScenarioLoad {
+  const parsed = scenarioSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, detail: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
+  const m = loadModel(parsed.data.model);
+  if (!m.ok) return { ok: false, detail: "model: " + m.issues.map((i) => `${i.code} at ${i.path}`).join("; ") };
+  for (const f of parsed.data.run.faults) if (!(f.node in m.model.nodes)) return { ok: false, detail: `fault refers to unknown node "${f.node}"` };
+  return { ok: true, scenario: parsed.data, model: m.model };
+}
+
+function capacityOf(n: Model["nodes"][string]): number {
+  return "instances" in n ? n.instances * n.concurrency : 0;
+}
+
+function violationsOf(s: Scenario, start: Model, submitted: Model): Violation[] {
+  const out: Violation[] = [];
+  const c = s.constraints;
+  for (const id of c.locked) {
+    const now = submitted.nodes[id];
+    if (!now) out.push({ code: "lockedNodeRemoved", node: id });
+    else if (JSON.stringify(now) !== JSON.stringify(start.nodes[id])) out.push({ code: "lockedNodeChanged", node: id });
+  }
+  const ids = Object.keys(submitted.nodes).sort();
+  if (c.maxNodes !== undefined && ids.length > c.maxNodes) out.push({ code: "tooManyNodes", limit: c.maxNodes, value: ids.length });
+  for (const id of ids) {
+    const n = submitted.nodes[id]!;
+    if (c.allowedKinds && !(id in start.nodes) && !c.allowedKinds.includes(n.kind)) out.push({ code: "kindNotAllowed", node: id });
+    const limit = c.maxCapacity[id];
+    if (limit !== undefined && capacityOf(n) > limit) out.push({ code: "capacityOverLimit", node: id, limit, value: capacityOf(n) });
+  }
+  return out;
+}
+
+/** Runs a submitted model document against the scenario. */
+export function checkSubmission(s: Scenario, start: Model, submission: unknown): CheckResult {
+  const base: CheckResult = { engineVersion: ENGINE_VERSION, scenarioId: s.id, scenarioVersion: s.version, modelIssues: [], violations: [], evaluation: null, robustness: null, pass: false, run: null };
+  const loaded = loadModel(submission);
+  if (!loaded.ok) return { ...base, modelIssues: loaded.issues };
+  const violations = violationsOf(s, start, loaded.model);
+  if (violations.length) return { ...base, violations };
+
+  const runOpts = { seed: s.run.seed, endUs: s.run.endUs, faults: s.run.faults.map((f) => ({ node: f.node, kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) })) };
+  const run = simulate(loaded.model, runOpts);
+  const evaluation = evaluate(run, s.objective);
+  let robustness: CheckResult["robustness"] = null;
+  let pass = evaluation.pass;
+  if (pass && s.robustness) {
+    const sens = sensitivity(loaded.model, { ...runOpts, objective: s.objective, variations: s.robustness.variations });
+    robustness = { total: sens.total, passes: sens.passes, required: s.robustness.minPasses };
+    pass = sens.passes >= s.robustness.minPasses;
+  }
+  return { ...base, evaluation, robustness, pass, run };
+}
+
+/** The reference solution as a model document. */
+export function solutionDocument(s: Scenario): unknown {
+  return applyPatches(s.model, s.solution);
+}
+
+export interface Fairness { startFails: boolean; solutionPasses: boolean; solution: CheckResult; start: CheckResult }
+
+/** A scenario is fair when the starting architecture misses the objective and the reference solution meets it within the limits. */
+export function verifyScenario(s: Scenario, start: Model): Fairness {
+  const startResult = checkSubmission(s, start, s.model);
+  const solution = checkSubmission(s, start, solutionDocument(s));
+  return { startFails: !startResult.pass, solutionPasses: solution.pass, solution, start: startResult };
+}

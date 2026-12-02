@@ -1,0 +1,78 @@
+/*
+ * Scenario format, schema version 1 (ADR-007). DRAFT: pending founder review.
+ *
+ * A scenario is data: a starting architecture, a run (seed, duration, faults), an
+ * objective, limits on what the player may change, and the text in every language.
+ * It also carries a reference solution, so a test can prove the scenario is fair:
+ * the starting architecture must miss the objective and the solution must meet it.
+ */
+import * as z from "zod";
+
+export const SCENARIO_SCHEMA_VERSION = 1;
+
+const id = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/);
+const us = z.number().int().nonnegative();
+
+/** Everything the interface shows for a scenario, in one language. */
+const text = z.object({
+  title: z.string().min(1).max(80),
+  /** The situation, in two or three sentences. */
+  brief: z.string().min(1).max(600),
+  /** What the player has to achieve. */
+  goal: z.string().min(1).max(300),
+  hints: z.array(z.string().min(1).max(300)).max(5).default([]),
+  /** Shown after solving: the idea to take away. */
+  lesson: z.string().min(1).max(600),
+});
+
+const fault = z.object({ node: id, kind: z.enum(["down", "slow"]), atUs: us, untilUs: us, factor: z.number().positive().optional() });
+
+const objective = z.object({
+  minSuccessRatio: z.number().min(0).max(1).optional(),
+  fromUs: us.optional(),
+  toUs: us.optional(),
+  maxP99Us: us.optional(),
+});
+
+/** One edit of the model document. Paths use dots: "nodes.db.concurrency". */
+export const patch = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("set"), path: z.string().min(1), value: z.unknown() }),
+  z.object({ op: z.literal("remove"), path: z.string().min(1) }),
+]);
+
+const constraints = z.object({
+  /** Nodes the player may not change or delete. */
+  locked: z.array(id).default([]),
+  /** Kinds of node the player may add. Absent: any. */
+  allowedKinds: z.array(z.string()).optional(),
+  maxNodes: z.number().int().positive().optional(),
+  /** Upper limit of instances x concurrency per node id: stops "just add servers". */
+  maxCapacity: z.record(id, z.number().int().positive()).default({}),
+});
+
+export const scenario = z.object({
+  schemaVersion: z.literal(SCENARIO_SCHEMA_VERSION),
+  id,
+  /** Bumped whenever the scenario changes in a way that affects results. Stored with every score. */
+  version: z.number().int().positive(),
+  kind: z.enum(["level", "incident", "challenge", "sandbox"]),
+  /** Position within its track. */
+  order: z.number().int().nonnegative(),
+  /** The one idea this scenario teaches, as a stable code. */
+  concept: id,
+  text: z.object({ en: text, es: text }),
+  /** Starting architecture, in the model format. Validated separately with loadModel. */
+  model: z.unknown(),
+  run: z.object({ seed: z.number().int(), endUs: us.min(1), faults: z.array(fault).default([]) }),
+  objective,
+  /** To pass, the design must also hold in at least `minPasses` of `variations` runs. */
+  robustness: z.object({ variations: z.number().int().min(2).max(50), minPasses: z.number().int().min(1) }).optional(),
+  constraints: constraints.default({ locked: [], maxCapacity: {} }),
+  /** Reference solution as edits of the starting model. Never shown to the player. */
+  solution: z.array(patch).min(1),
+});
+
+export type Scenario = z.infer<typeof scenario>;
+export type Patch = z.infer<typeof patch>;
+export type ScenarioText = z.infer<typeof text>;
+export type Locale = keyof Scenario["text"];

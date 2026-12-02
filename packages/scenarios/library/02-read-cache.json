@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "id": "read-cache",
+  "version": 1,
+  "kind": "level",
+  "order": 2,
+  "concept": "cache",
+  "text": {
+    "en": {
+      "title": "The database cannot keep up",
+      "brief": "Every request reads from the database, which serves about 330 reads per second. Traffic is 400. Most reads ask for the same popular items, and you cannot make the database bigger.",
+      "goal": "After the first 15 seconds, serve at least 99 % of requests.",
+      "hints": [
+        "What if most reads never reached the database?",
+        "A cache starts empty. Give it time to warm up."
+      ],
+      "lesson": "A cache in front of a slow dependency removes most of its load, as long as reads repeat. It also starts cold: until it fills, the dependency sees the full traffic. Remember that when a cache restarts."
+    },
+    "es": {
+      "title": "La base de datos no da abasto",
+      "brief": "Cada solicitud lee de la base de datos, que atiende unas 330 lecturas por segundo. El tráfico es de 400. Casi todas las lecturas piden los mismos productos populares, y no puedes agrandar la base de datos.",
+      "goal": "Después de los primeros 15 segundos, atiende al menos el 99 % de las solicitudes.",
+      "hints": [
+        "¿Y si la mayoría de las lecturas no llegara a la base de datos?",
+        "Una cache arranca vacía. Dale tiempo para calentarse."
+      ],
+      "lesson": "Una cache delante de una dependencia lenta le quita casi toda la carga, siempre que las lecturas se repitan. También arranca fría: hasta que se llena, la dependencia recibe todo el tráfico. Recuérdalo cuando una cache se reinicie."
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "read-cache",
+    "name": "Read cache",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Client",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 400
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "api": {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 400,
+        "queueLimit": 500,
+        "service": {
+          "dist": "const",
+          "meanUs": 2000,
+          "cv": 1
+        }
+      },
+      "db": {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "instances": 1,
+        "concurrency": 10,
+        "queueLimit": 400,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 30000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "api",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "api",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 800000
+        }
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 40000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.99,
+    "fromUs": 15000000,
+    "toUs": 40000000
+  },
+  "constraints": {
+    "locked": [
+      "db"
+    ],
+    "allowedKinds": [
+      "cache"
+    ],
+    "maxCapacity": {
+      "api": 400
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.cache",
+      "value": {
+        "id": "cache",
+        "name": "Cache",
+        "kind": "cache",
+        "instances": 1,
+        "concurrency": 500,
+        "queueLimit": 500,
+        "service": {
+          "dist": "const",
+          "meanUs": 1000
+        },
+        "steadyHitRatio": 0.8,
+        "warmupUs": 5000000
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e2.to",
+      "value": "cache"
+    },
+    {
+      "op": "set",
+      "path": "edges.e3",
+      "value": {
+        "id": "e3",
+        "from": "cache",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 700000
+        }
+      }
+    }
+  ]
+}

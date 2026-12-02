@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "id": "retry-storm",
+  "version": 1,
+  "kind": "level",
+  "order": 3,
+  "concept": "retry-budget",
+  "text": {
+    "en": {
+      "title": "The spike ended. The outage did not.",
+      "brief": "Traffic jumps to 150 % for ten seconds and then returns to normal. Every caller retries a failed call three times, right away. The database never comes back, even though the load is normal again.",
+      "goal": "Between seconds 50 and 70, serve at least 95 % of requests. Your design must hold in 8 of 10 variations.",
+      "hints": [
+        "Count the calls that reach the database during the outage, not the client requests.",
+        "Waiting between retries delays them. It does not reduce how many there are.",
+        "Limit retries to a share of normal traffic."
+      ],
+      "lesson": "Retries multiply load exactly when a dependency is weakest, and work for callers that already gave up keeps it busy. Backoff alone only postpones the retries. A retry budget caps them, so the system can drain and recover."
+    },
+    "es": {
+      "title": "El pico terminó. La caída, no.",
+      "brief": "El tráfico sube al 150 % durante diez segundos y vuelve a lo normal. Cada servicio reintenta tres veces, de inmediato, cuando una llamada falla. La base de datos no se recupera, aunque la carga ya es normal.",
+      "goal": "Entre los segundos 50 y 70, atiende al menos el 95 % de las solicitudes. Tu diseño debe aguantar en 8 de 10 variaciones.",
+      "hints": [
+        "Cuenta las llamadas que llegan a la base de datos durante la caída, no las solicitudes de los clientes.",
+        "Esperar entre reintentos los retrasa. No reduce cuántos son.",
+        "Limita los reintentos a una fracción del tráfico normal."
+      ],
+      "lesson": "Los reintentos multiplican la carga justo cuando una dependencia está más débil, y el trabajo para quienes ya dejaron de esperar la mantiene ocupada. El backoff solo aplaza los reintentos. Un presupuesto de reintentos les pone tope, y así el sistema puede vaciarse y recuperarse."
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "retry-storm",
+    "name": "Retry storm",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Client",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 280
+          },
+          {
+            "fromUs": 20000000,
+            "rps": 600
+          },
+          {
+            "fromUs": 30000000,
+            "rps": 280
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000,
+          "maxRetries": 3
+        }
+      },
+      "api": {
+        "id": "api",
+        "name": "API",
+        "kind": "service",
+        "instances": 4,
+        "concurrency": 100,
+        "queueLimit": 2000,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 2000,
+          "cv": 0.5
+        }
+      },
+      "db": {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 800,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 50000,
+          "cv": 0.7
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "api",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "api",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000,
+          "maxRetries": 3
+        }
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 70000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.95,
+    "fromUs": 50000000,
+    "toUs": 70000000
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "db"
+    ],
+    "maxNodes": 3,
+    "maxCapacity": {
+      "api": 400
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.client.policy",
+      "value": {
+        "timeoutUs": 1000000,
+        "maxRetries": 3,
+        "backoffBaseUs": 100000,
+        "jitter": true,
+        "budgetRatio": 0.1
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e2.policy",
+      "value": {
+        "timeoutUs": 500000,
+        "maxRetries": 3,
+        "backoffBaseUs": 100000,
+        "jitter": true,
+        "budgetRatio": 0.1
+      }
+    }
+  ]
+}

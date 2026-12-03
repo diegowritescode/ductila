@@ -291,7 +291,11 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
     const { content, pal, labelHost } = st;
     disposeTree(content);
     content.clear();
-    labelHost.replaceChildren();
+    // Labels are kept from one rebuild to the next. A label that was replaced between the press and the release
+    // of a click would lose the click, and one that had the keyboard focus would lose it.
+    const kept = new Map<string, HTMLElement>();
+    for (const el of Array.from(labelHost.children) as HTMLElement[]) if (el.dataset.key) kept.set(el.dataset.key, el);
+    const used = new Set<HTMLElement>();
 
     const ids = Object.keys(doc.nodes).sort();
     const pos = new Map<string, THREE.Vector3>();
@@ -356,17 +360,22 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
         g.add(cracks);
       }
       const name = String(n.name);
-      let label: HTMLElement;
-      if (editable) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.addEventListener("click", () => pick.current(id));
-        // The pointer handlers on the view would also see this press; the button handles it alone.
-        button.addEventListener("pointerdown", (ev) => ev.stopPropagation());
-        label = button;
-      } else label = document.createElement("div");
-      label.className = "iso-label";
-      labelHost.appendChild(label);
+      const key = `${editable ? "edit" : "show"}:${id}`;
+      let label = kept.get(key);
+      if (!label) {
+        if (editable) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.addEventListener("click", () => pick.current(id));
+          // The pointer handlers on the view would also see this press; the button handles it alone.
+          button.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+          label = button;
+        } else label = document.createElement("div");
+        label.className = "iso-label";
+        label.dataset.key = key;
+        labelHost.appendChild(label);
+      }
+      used.add(label);
       const limit = kind === "queue" ? Number(n.capacityMessages) : Number(n.queueLimit ?? 0);
       // A component in a zone stands on a plate with the zone's outline; the letter goes on its label.
       const zone = typeof n.group === "string" ? zoneLabel(n.group) : "";
@@ -377,6 +386,8 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
       }
       built.push({ id, name, zone, group: g, body, halo, fill, fillMax: h - 0.1, cracks, top: h, limit, label });
     }
+
+    for (const el of kept.values()) if (!used.has(el)) el.remove();
 
     // Beams between components and the calls travelling along them.
     const beams: Beam[] = [];

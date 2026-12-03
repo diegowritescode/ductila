@@ -22,6 +22,24 @@ pnpm build:web    # production build
 
 - `/es/replay#<data>`: a shared run. The link carries the design in its fragment; opening it runs the same simulation and shows whether the fingerprint matches the one recorded. "Open this design in the editor" loads it into the level.
 
+## Embeddable player (ADR-017)
+
+A shared run can be shown inside any page:
+
+```html
+<script src="https://HOST/player.js" async></script>
+<ductila-player replay="AbC123xyz0" lang="es"></ductila-player>
+```
+
+- `public/player.js` defines the `<ductila-player>` element. Attributes: `replay` (short id of a stored run) or `data` (the text after `#` in a replay link), `lang` (`es` or `en`), `height` in pixels, `licence`.
+- The element opens a frame on `/embed/<lang>` or `/embed/<lang>/r/<id>`. The run happens there, in its own worker, on the engine version that made it. The host page shares nothing with the frame and cannot change what it shows.
+- "Share this run" in a level gives the code to paste, under "Embed in a page".
+- **Public mode**: a line names Ductila and opens the full replay page. This is the default.
+- **Licensed mode**: with a licence key, on a domain listed for that key, the line is not shown (white label). Licences are set in `DUCTILA_EMBED_LICENCES`, a JSON list of `{ "key", "domains" }`; see `.env.example`. The domain is taken from the address of the embedding page, as the browser reports it for the frame's request. An unknown key, a domain that is not listed, or no reported address all give the public mode.
+- Only `/embed/...` may be framed. Every other page answers `X-Frame-Options: DENY`.
+
+Not built yet: private scenarios and the licensed library for licence holders, usage measurement, and an admin screen for licences.
+
 ## Accounts, saved progress and short links
 
 These are optional. Without `DATABASE_URL` and `BETTER_AUTH_SECRET` the app runs with accounts turned off: progress stays in the browser (`localStorage`) and shared runs use the long link.

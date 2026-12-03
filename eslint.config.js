@@ -27,6 +27,11 @@ export default tseslint.config(
     rules: { "react-hooks/rules-of-hooks": "error", "react-hooks/exhaustive-deps": "error" },
   },
   {
+    // The embeddable player is a plain script that runs in any page.
+    files: ["apps/web/public/**/*.js"],
+    languageOptions: { sourceType: "script", globals: { HTMLElement: "readonly", document: "readonly", customElements: "readonly", location: "readonly", URL: "readonly" } },
+  },
+  {
     // Node scripts and configuration files.
     files: ["**/*.mjs"],
     languageOptions: { globals: { process: "readonly", console: "readonly" } },

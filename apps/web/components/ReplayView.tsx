@@ -15,7 +15,10 @@ const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
 const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
 const noop = () => {};
 
-export default function ReplayView({ scenarios, locale, stored }: { scenarios: Scenario[]; locale: Locale; stored?: Envelope }) {
+/** How the embeddable player differs from the page: whether it names Ductila, and where its stored replay lives. */
+export interface EmbedOptions { attribution: boolean; page?: string }
+
+export default function ReplayView({ scenarios, locale, stored, embed }: { scenarios: Scenario[]; locale: Locale; stored?: Envelope; embed?: EmbedOptions }) {
   const t = messages[locale];
   const [state, setState] = useState<{ env: Envelope; text: string } | "bad" | "unknown" | null>(null);
   const scenario = state && typeof state === "object" ? scenarios.find((s) => s.id === state.env.scenarioId) ?? null : null;
@@ -48,13 +51,47 @@ export default function ReplayView({ scenarios, locale, stored }: { scenarios: S
     return out;
   }, [samples, tick, result]);
 
-  if (state === null) return <main className="play"><p className="muted">…</p></main>;
+  if (state === null) return <main className={embed ? "embed" : "play"}><p className="muted">…</p></main>;
   if (state === "bad" || state === "unknown" || !scenario || !doc || !env) {
+    if (embed) return <main className="embed"><p>{state === "unknown" ? t.replayUnknown : t.replayBad}</p></main>;
     return <main className="play"><h1>{t.replayTitle}</h1><p>{state === "unknown" ? t.replayUnknown : t.replayBad}</p><Link href={`/${locale}`} className="back">← {t.back}</Link></main>;
   }
   const text = scenario.text[locale];
   const statusText = !replayStatus ? "" : replayStatus === "engineChanged" ? t.replayStatus.engineChanged(env.engineVersion, ENGINE_VERSION) : replayStatus === "verified" ? t.replayStatus.verified(env.engineVersion) : t.replayStatus[replayStatus];
   const drawable = result?.run && doc.nodes && doc.edges;
+
+  if (embed) {
+    // The player: the run, its timeline and its verdict. On a public embed, a line that names Ductila and opens the full page.
+    return (
+      <main className="embed">
+        <header className="embed-head">
+          <h1>{text.title}</h1>
+          <div className="seg" role="group" aria-label={t.viewLabel}>
+            <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")}>{t.view2d}</button>
+            <button type="button" aria-pressed={view === "iso"} onClick={() => setView("iso")}>{t.viewIso}</button>
+          </div>
+        </header>
+        <div className="canvas">
+          {!drawable ? null : view === "2d"
+            ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} />
+            : <IsoView doc={doc} positions={positions} run={result!.run} tick={tick} playing={playing} t={t} />}
+        </div>
+        <div className="timeline">
+          <button type="button" disabled={samples.length === 0} onClick={toggle}>{playing ? t.pauseTimeline : t.playTimeline}</button>
+          <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => seek(Number(e.target.value))} />
+          <span className="clock">{(tick / 10).toFixed(1)} s</span>
+        </div>
+        <footer className="embed-foot">
+          <span className="embed-result">
+            {error ? <span className="badge invalid">{t.issues[error] ?? error}</span> : result && <span className={`badge ${result.pass ? "verified" : "mismatch"} embed-verdict`}>{result.pass ? t.passed : t.failed}</span>}
+            {replayStatus && replayStatus !== "verified" && <span className={`badge ${replayStatus}`}>{statusText}</span>}
+            <span className="muted">{text.goal}</span>
+          </span>
+          {embed.attribution && <a className="embed-by" href={embed.page ?? `/${locale}/replay#${state.text}`} target="_blank" rel="noopener">{t.embedBy}</a>}
+        </footer>
+      </main>
+    );
+  }
 
   return (
     <main className="play">

@@ -16,6 +16,8 @@ const serverEnv = {
   // No email provider in tests: the sign-in link goes to the server log, where the test reads it.
   DUCTILA_LOG_SIGN_IN_LINKS: "1",
   GITHUB_CLIENT_ID: "", GITHUB_CLIENT_SECRET: "", RESEND_API_KEY: "", EMAIL_FROM: "",
+  // One embed licence, for the pages the tests serve as "client.example" (ADR-017).
+  DUCTILA_EMBED_LICENCES: JSON.stringify([{ key: "e2e-licence-key", domains: ["client.example"] }]),
 };
 
 export const SERVER_LOG = "e2e/.server.log";
@@ -30,7 +32,15 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: "e2e/.report" }]] : "list",
   outputDir: "e2e/.results",
   use: { baseURL: BASE, locale: "es-CO", trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } } }],
+  projects: [{
+    name: "chromium",
+    use: {
+      ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 },
+      // The embed tests serve pages of made-up public sites that load the player from localhost.
+      // Chromium refuses a public page that reaches into the local network; that rule is about this test setup, not about the player.
+      launchOptions: { args: ["--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights"] },
+    },
+  }],
   webServer: {
     // Creates the tables, then serves the production build. Output goes to a file so a test can read the sign-in link.
     command: `node scripts/migrate.mjs && pnpm exec next start -p ${PORT} > ${SERVER_LOG} 2>&1`,

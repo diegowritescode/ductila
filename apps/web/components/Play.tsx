@@ -22,6 +22,14 @@ const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
 
 type Selection = { type: "node" | "edge"; id: string } | null;
 
+/** The page code that shows a shared run with the embeddable player (ADR-017). */
+function embedSnippet(link: string, locale: string): string {
+  const url = new URL(link);
+  const stored = /\/r\/([A-Za-z0-9]{6,20})$/.exec(url.pathname);
+  const what = stored ? `replay="${stored[1]}"` : `data="${url.hash.slice(1)}"`;
+  return `<script src="${url.origin}/player.js" async></script>\n<ductila-player ${what} lang="${locale}"></ductila-player>`;
+}
+
 export default function Play({ scenario, locale }: { scenario: Scenario; locale: Locale }) {
   const t = messages[locale];
   const text = scenario.text[locale];
@@ -204,6 +212,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
                   <button type="button" onClick={copy}>{copied ? t.copied : t.copyLink}</button>
                 </div>
               ) : <button type="button" onClick={makeLink}>{t.makeLink}</button>}
+              {share && <details className="embed-code"><summary>{t.embedShow}</summary><textarea id="embed-code" readOnly rows={4} aria-label={t.embedCode} value={embedSnippet(share, locale)} onFocus={(e) => e.currentTarget.select()} /></details>}
               <p className="muted">{t.shareNote}</p>
             </section>
           )}

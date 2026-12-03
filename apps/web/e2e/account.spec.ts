@@ -20,7 +20,15 @@ test.describe("playing with an account", () => {
     const visitor = await visitorContext.newPage();
     await visitor.goto(link);
     await expect(visitor.locator(".badge.verified")).toBeVisible();
+    // The stored run in the embeddable player: its attribution opens the short link.
+    const id = link.split("/").pop()!;
+    await visitor.goto(`/embed/es/r/${id}`);
+    await expect(visitor.locator(".embed-verdict")).toHaveText("Aguantó");
+    await expect(visitor.locator(".embed-by")).toHaveAttribute("href", `/es/r/${id}`);
     await visitorContext.close();
+    // The code to paste names the stored run by its id.
+    await page.getByText("Insertar en una página").click();
+    expect(await page.locator("#embed-code").inputValue()).toContain(`<ductila-player replay="${id}" lang="es">`);
 
     // The same person signs in from a browser that has never seen the app.
     const secondContext = await browser.newContext();

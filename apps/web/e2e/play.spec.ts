@@ -61,6 +61,11 @@ test.describe("playing without an account", () => {
     await page.getByRole("button", { name: "Crear link" }).click();
     const link = await page.locator("#share-link").inputValue();
     expect(link).toContain("/es/replay#");
+    // The same run, as code to paste in a page.
+    await page.getByText("Insertar en una página").click();
+    const code = await page.locator("#embed-code").inputValue();
+    expect(code).toContain("/player.js");
+    expect(code).toContain(`<ductila-player data="${link.split("#")[1]}" lang="es">`);
 
     const other = await browser.newContext();
     const visitor = await other.newPage();

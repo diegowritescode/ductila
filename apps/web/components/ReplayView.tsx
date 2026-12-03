@@ -60,7 +60,7 @@ export default function ReplayView({ scenarios, locale, stored }: { scenarios: S
     <main className="play">
       <header className="play-head">
         <Link href={`/${locale}`} className="back">← {t.back}</Link>
-        <div><p className="eyebrow">{t.replayTitle} · {t.replayOf} {scenario.order}</p><h1>{text.title}</h1></div>
+        <div><p className="eyebrow">{t.replayTitle} · {scenario.kind === "incident" ? t.incident : t.level} {scenario.order}</p><h1>{text.title}</h1></div>
         <div className="actions"><Link className="button primary" href={`/${locale}/play/${scenario.id}#d=${state.text}`}>{t.openInEditor}</Link></div>
       </header>
       <div className="play-grid">

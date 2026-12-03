@@ -9,6 +9,9 @@ import s07 from "../library/07-scale-out.json" with { type: "json" };
 import s08 from "../library/08-uneven-backends.json" with { type: "json" };
 import s09 from "../library/09-endless-backlog.json" with { type: "json" };
 import s10 from "../library/10-sale-day.json" with { type: "json" };
+import i01 from "../library/i01-square-2017.json" with { type: "json" };
+import i02 from "../library/i02-heroku-2013.json" with { type: "json" };
+import i03 from "../library/i03-slack-2021.json" with { type: "json" };
 
-/** Raw scenario documents, in track order. Load each with `loadScenario`. */
-export const LIBRARY: unknown[] = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10];
+/** Raw scenario documents: the levels in track order, then the incidents. Load each with `loadScenario`. */
+export const LIBRARY: unknown[] = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, i01, i02, i03];

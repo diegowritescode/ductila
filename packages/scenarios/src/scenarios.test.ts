@@ -12,7 +12,17 @@ const get = (id: string) => loaded.find((l) => l.scenario.id === id)!;
 describe("library", () => {
   it("has unique ids and consecutive order", () => {
     expect(new Set(loaded.map((l) => l.scenario.id)).size).toBe(loaded.length);
-    expect(loaded.map((l) => l.scenario.order)).toEqual(loaded.map((_, i) => i + 1));
+    for (const kind of ["level", "incident"] as const) {
+      const of = loaded.filter((l) => l.scenario.kind === kind);
+      expect(of.map((l) => l.scenario.order), kind).toEqual(of.map((_, i) => i + 1));
+    }
+  });
+
+  it("cites a public source for every incident, and for nothing else", () => {
+    for (const l of loaded) {
+      if (l.scenario.kind === "incident") expect(l.scenario.source?.url, l.scenario.id).toMatch(/^https:\/\//);
+      else expect(l.scenario.source, l.scenario.id).toBeUndefined();
+    }
   });
 
   it("has complete text in English and Spanish", () => {
@@ -151,6 +161,38 @@ describe("names in the player's language", () => {
     const doc = localizedModel(l.scenario, "es") as { nodes: Record<string, { concurrency: number }> };
     doc.nodes.db!.concurrency = 200;
     expect(checkSubmission(l.scenario, l.model, doc).violations).toEqual([{ code: "lockedNodeChanged", node: "db" }]);
+  });
+});
+
+describe("incidents", () => {
+  const dynos = (concurrency: number) => [1, 2, 3, 4, 5, 6].map((i) => ({ op: "set" as const, path: `nodes.d${i}.concurrency`, value: concurrency }));
+
+  it("Square 2017: fewer retries alone is not robust enough, and a wait alone does not help", () => {
+    const l = get("square-2017");
+    const with_ = (patch: object) => checkSubmission(l.scenario, l.model, applyPatches(l.scenario.model, [{ op: "set", path: "edges.e2.policy", value: { timeoutUs: 150_000, maxRetries: 10, ...patch } }]));
+    expect(with_({ maxRetries: 3 }).pass).toBe(false);
+    expect(with_({ backoffBaseUs: 100_000 }).pass).toBe(false);
+    expect(with_({ maxRetries: 0 }).pass).toBe(true);
+  });
+
+  it("Heroku 2013: both real fixes pass, and round robin is not enough", () => {
+    const l = get("heroku-2013");
+    expect(checkSubmission(l.scenario, l.model, applyPatches(l.scenario.model, dynos(2))).pass).toBe(true);
+    expect(checkSubmission(l.scenario, l.model, applyPatches(l.scenario.model, [{ op: "set", path: "nodes.router.algorithm", value: "roundRobin" }])).pass).toBe(false);
+    expect(checkSubmission(l.scenario, l.model, applyPatches(l.scenario.model, dynos(4))).violations[0]?.code).toBe("capacityOverLimit");
+  });
+
+  it("Slack 2021: reacting faster or more eagerly is not enough; capacity must be there before the surge", () => {
+    const l = get("slack-2021");
+    const as = (patch: object, instances = 1) => checkSubmission(l.scenario, l.model, applyPatches(l.scenario.model, [
+      { op: "set", path: "nodes.web.autoscale", value: { min: 1, max: 8, targetUtilization: 0.7, provisionUs: 15_000_000, ...patch } },
+      { op: "set", path: "nodes.web.instances", value: instances },
+    ]));
+    expect(as({ targetUtilization: 0.3 }).pass).toBe(false);
+    expect(as({ provisionUs: 1_000_000 }).pass).toBe(false);
+    // More servers at the start, with the same minimum: the autoscaler removes them during the quiet period.
+    expect(as({}, 6).pass).toBe(false);
+    expect(as({ min: 4 }, 4).pass).toBe(true);
   });
 });
 

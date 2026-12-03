@@ -6,14 +6,15 @@ import { useSession } from "@/lib/session";
 
 interface Item { id: string; order: number; title: string; brief: string }
 
-export default function LevelList({ items, locale }: { items: Item[]; locale: Locale }) {
+export default function LevelList({ items, locale, title, note }: { items: Item[]; locale: Locale; title: string; note?: string }) {
   const t = messages[locale];
   const { email } = useSession();
   const { progress } = useProgress(email !== null);
   const done = items.filter((s) => progress[s.id]?.everPassed).length;
   return (
     <>
-      <h2>{t.levels} <span className="count">{t.solvedCount(done, items.length)}</span></h2>
+      <h2>{title} <span className="count">{t.solvedCount(done, items.length)}</span></h2>
+      {note && <p className="muted">{note}</p>}
       <ol className="levels">
         {items.map((s) => {
           const p = progress[s.id];

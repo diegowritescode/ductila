@@ -105,7 +105,11 @@ export default function Inspector({ node, edge, edgeFromKind, locked, t, onNode,
             onChange={(e) => { const { autoscale: _drop, ...rest } = n; void _drop; onNode(e.target.checked ? { ...rest, autoscale: { min: n.instances, max: Math.max(n.instances, n.instances * 3), targetUtilization: 0.7, provisionUs: 5_000_000 } } : rest); }} /><span>{t.autoscale}</span></label>
           {n.autoscale && (
             <>
-              <Num id="node-asmin" label={t.asMin} value={n.autoscale.min} min={1} disabled={locked} onChange={(v) => onNode({ ...n, autoscale: { ...n.autoscale, min: Math.max(1, Math.round(v)) } })} />
+              <Num id="node-asmin" label={t.asMin} value={n.autoscale.min} min={1} disabled={locked} onChange={(v) => {
+                // A service starts with at least its minimum, and the maximum is never below it.
+                const min = Math.max(1, Math.round(v));
+                onNode({ ...n, instances: Math.max(n.instances, min), autoscale: { ...n.autoscale, min, max: Math.max(n.autoscale.max, min) } });
+              }} />
               <Num id="node-asmax" label={t.asMax} value={n.autoscale.max} min={1} disabled={locked} onChange={(v) => onNode({ ...n, autoscale: { ...n.autoscale, max: Math.max(1, Math.round(v)) } })} />
               <Num id="node-astgt" label={t.asTarget} value={n.autoscale.targetUtilization} step={0.05} min={0.05} max={1} disabled={locked} onChange={(v) => onNode({ ...n, autoscale: { ...n.autoscale, targetUtilization: Math.min(1, Math.max(0.05, v)) } })} />
               <Num id="node-asprov" label={t.asProvision} value={n.autoscale.provisionUs / 1_000_000} disabled={locked} onChange={(v) => onNode({ ...n, autoscale: { ...n.autoscale, provisionUs: Math.max(0, Math.round(v * 1_000_000)) } })} />

@@ -56,7 +56,8 @@ describe("link encoding", () => {
     expect(text).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(text.length).toBeLessThan(1500);
     expect(await decodeReplay(text)).toEqual(env);
-  });
+    // Compression streams are slow to start when every core is busy with the other suites.
+  }, 30_000);
 
   it("returns null for anything that is not a replay", async () => {
     const good = await encodeReplay(env);

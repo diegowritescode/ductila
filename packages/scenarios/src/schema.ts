@@ -66,6 +66,11 @@ export const scenario = z.object({
   /** The one idea this scenario teaches, as a stable code. */
   concept: id,
   text: z.object({ en: text, es: text }),
+  /**
+   * For a scenario based on a real incident: the public account it draws on. The scenario is a
+   * simplified model of the mechanism described there; its numbers are illustrative, not the company's.
+   */
+  source: z.object({ title: z.string().min(1).max(200), publisher: z.string().min(1).max(80), url: z.url().startsWith("https://"), date: z.iso.date() }).optional(),
   /** Starting architecture, in the model format. Validated separately with loadModel. */
   model: z.unknown(),
   run: z.object({ seed: z.number().int(), endUs: us.min(1), faults: z.array(fault).default([]) }),

@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "id": "slack-2021",
+  "version": 1,
+  "kind": "incident",
+  "order": 3,
+  "concept": "slow-scale-up",
+  "source": {
+    "title": "Slack's Outage on January 4th 2021",
+    "publisher": "Slack Engineering",
+    "url": "https://slack.engineering/slacks-outage-on-january-4th-2021/",
+    "date": "2021-02-01"
+  },
+  "text": {
+    "en": {
+      "title": "The first Monday of the year",
+      "brief": "On 4 January 2021, the first working Monday after the holidays, traffic returned to Slack all at once. Its web tier had scaled down, and when Slack tried to add 1,200 servers the service that prepares new servers could not keep up. Here the web tier is at its holiday size, a new server takes fifteen seconds to be ready, and Monday arrives at second 10.",
+      "goal": "From second 10 to second 40, serve at least 95 % of requests. Your design must hold in 8 of 10 variations.",
+      "hints": [
+        "Autoscaling works here. Look at when the new servers arrive.",
+        "How many requests arrive during the fifteen seconds a server takes to be ready?",
+        "You know which day everyone comes back. The autoscaler does not."
+      ],
+      "lesson": "Autoscaling reacts after the load arrives, and new capacity takes time to be ready. For a surge you can see coming, raise the minimum before it arrives. Slack's write-up lists two actions in that direction: ask for capacity ahead of the next holiday return, and load test the service that prepares new servers.",
+      "names": {}
+    },
+    "es": {
+      "title": "El primer lunes del año",
+      "brief": "El 4 de enero de 2021, primer lunes laboral después de las fiestas, el tráfico volvió a Slack de golpe. Su capa web se había reducido, y cuando Slack intentó agregar 1.200 servidores, el servicio que prepara los servidores nuevos no dio abasto. Aquí la capa web tiene su tamaño de fiestas, un servidor nuevo tarda quince segundos en estar listo, y el lunes llega en el segundo 10.",
+      "goal": "Del segundo 10 al 40, atiende al menos el 95 % de las solicitudes. Tu diseño debe aguantar en 8 de 10 variaciones.",
+      "hints": [
+        "El autoescalado aquí funciona. Mira cuándo llegan los servidores nuevos.",
+        "¿Cuántas solicitudes llegan durante los quince segundos que tarda un servidor en estar listo?",
+        "Tú sabes qué día vuelve todo el mundo. El autoescalador no."
+      ],
+      "lesson": "El autoescalado reacciona después de que llega la carga, y la capacidad nueva tarda en estar lista. Para un pico que puedes ver venir, sube el mínimo antes de que llegue. El informe de Slack lista dos acciones en esa dirección: pedir capacidad antes del próximo regreso de fiestas, y hacer pruebas de carga al servicio que prepara los servidores nuevos.",
+      "names": {
+        "client": "Clientes",
+        "web": "Capa web"
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "slack-2021",
+    "name": "The first Monday of the year",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Clients",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 60
+          },
+          {
+            "fromUs": 10000000,
+            "rps": 400
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "web": {
+        "id": "web",
+        "name": "Web tier",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 10,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 100000,
+          "cv": 0.5
+        },
+        "autoscale": {
+          "min": 1,
+          "max": 8,
+          "targetUtilization": 0.7,
+          "provisionUs": 15000000
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "web",
+        "mode": "sync"
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000,
+    "faults": []
+  },
+  "objective": {
+    "minSuccessRatio": 0.95,
+    "fromUs": 10000000,
+    "toUs": 40000000
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "client"
+    ],
+    "maxNodes": 2,
+    "maxCapacity": {
+      "web": 80
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.web.autoscale",
+      "value": {
+        "min": 6,
+        "max": 8,
+        "targetUtilization": 0.7,
+        "provisionUs": 15000000
+      }
+    },
+    {
+      "op": "set",
+      "path": "nodes.web.instances",
+      "value": 6
+    }
+  ]
+}

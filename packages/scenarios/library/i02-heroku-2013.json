@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "id": "heroku-2013",
+  "version": 1,
+  "kind": "incident",
+  "order": 2,
+  "concept": "random-routing",
+  "source": {
+    "title": "Updated Network Routing for Improved Performance",
+    "publisher": "Heroku",
+    "url": "https://www.heroku.com/blog/routing_performance_update/",
+    "date": "2013-02-16"
+  },
+  "text": {
+    "en": {
+      "title": "The router rolls dice",
+      "brief": "In February 2013 Heroku explained why some customers saw slow requests that their own measurements could not explain. Its router sent each request to a dyno at random, and a Rails dyno served one request at a time. A request could wait behind another one while other dynos sat idle. Here six dynos have room to spare, and still one request in a hundred is very slow.",
+      "goal": "Serve at least 99 % of requests, with a p99 latency of 220 ms or less. Your design must hold in 8 of 10 variations. You cannot add dynos.",
+      "hints": [
+        "Watch two dynos at the same moment. One has a queue. What is the other doing?",
+        "The dynos are not short of capacity. The requests are in the wrong place.",
+        "Either the router learns which dyno is free, or each dyno learns to serve more than one request at a time."
+      ],
+      "lesson": "Random routing to servers that take one request at a time wastes capacity: work waits at a busy server while another is idle. Heroku kept random routing on its new stack and recommended concurrent web servers, so that a dyno serves several requests at once. Both routes fix it here. If your servers take one request at a time, the balancer must know which one is free.",
+      "names": {}
+    },
+    "es": {
+      "title": "El router tira los dados",
+      "brief": "En febrero de 2013 Heroku explicó por qué algunos clientes veían solicitudes lentas que sus propias mediciones no explicaban. Su router enviaba cada solicitud a un dyno al azar, y un dyno con Rails atendía una solicitud a la vez. Una solicitud podía esperar detrás de otra mientras otros dynos estaban libres. Aquí seis dynos tienen capacidad de sobra, y aun así una solicitud de cada cien es muy lenta.",
+      "goal": "Atiende al menos el 99 % de las solicitudes, con una latencia p99 de 220 ms o menos. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes agregar dynos.",
+      "hints": [
+        "Mira dos dynos en el mismo momento. Uno tiene cola. ¿Qué hace el otro?",
+        "A los dynos no les falta capacidad. Las solicitudes están en el lugar equivocado.",
+        "O el router aprende qué dyno está libre, o cada dyno aprende a atender más de una solicitud a la vez."
+      ],
+      "lesson": "Repartir al azar entre servidores que atienden una solicitud a la vez desperdicia capacidad: el trabajo espera en un servidor ocupado mientras otro está libre. Heroku mantuvo el reparto al azar en su plataforma nueva y recomendó servidores web concurrentes, para que un dyno atienda varias solicitudes a la vez. Aquí las dos rutas lo arreglan. Si tus servidores atienden una solicitud a la vez, el balanceador tiene que saber cuál está libre.",
+      "names": {
+        "client": "Clientes"
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "heroku-2013",
+    "name": "The router rolls dice",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Clients",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 72
+          }
+        ],
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      },
+      "router": {
+        "id": "router",
+        "name": "Router",
+        "kind": "loadBalancer",
+        "algorithm": "random"
+      },
+      "d1": {
+        "id": "d1",
+        "name": "Dyno 1",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 1,
+        "queueLimit": 30,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 50000,
+          "cv": 0.6
+        }
+      },
+      "d2": {
+        "id": "d2",
+        "name": "Dyno 2",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 1,
+        "queueLimit": 30,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 50000,
+          "cv": 0.6
+        }
+      },
+      "d3": {
+        "id": "d3",
+        "name": "Dyno 3",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 1,
+        "queueLimit": 30,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 50000,
+          "cv": 0.6
+        }
+      },
+      "d4": {
+        "id": "d4",
+        "name": "Dyno 4",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 1,
+        "queueLimit": 30,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 50000,
+          "cv": 0.6
+        }
+      },
+      "d5": {
+        "id": "d5",
+        "name": "Dyno 5",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 1,
+        "queueLimit": 30,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 50000,
+          "cv": 0.6
+        }
+      },
+      "d6": {
+        "id": "d6",
+        "name": "Dyno 6",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 1,
+        "queueLimit": 30,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 50000,
+          "cv": 0.6
+        }
+      }
+    },
+    "edges": {
+      "e0": {
+        "id": "e0",
+        "from": "client",
+        "to": "router",
+        "mode": "sync"
+      },
+      "e1": {
+        "id": "e1",
+        "from": "router",
+        "to": "d1",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      },
+      "e2": {
+        "id": "e2",
+        "from": "router",
+        "to": "d2",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "router",
+        "to": "d3",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      },
+      "e4": {
+        "id": "e4",
+        "from": "router",
+        "to": "d4",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      },
+      "e5": {
+        "id": "e5",
+        "from": "router",
+        "to": "d5",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      },
+      "e6": {
+        "id": "e6",
+        "from": "router",
+        "to": "d6",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 40,
+        "y": 375
+      },
+      "router": {
+        "x": 290,
+        "y": 375
+      },
+      "d1": {
+        "x": 560,
+        "y": 60
+      },
+      "d2": {
+        "x": 560,
+        "y": 186
+      },
+      "d3": {
+        "x": 560,
+        "y": 312
+      },
+      "d4": {
+        "x": 560,
+        "y": 438
+      },
+      "d5": {
+        "x": 560,
+        "y": 564
+      },
+      "d6": {
+        "x": 560,
+        "y": 690
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000,
+    "faults": []
+  },
+  "objective": {
+    "minSuccessRatio": 0.99,
+    "maxP99Us": 220000
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "client"
+    ],
+    "maxNodes": 8,
+    "maxCapacity": {
+      "d1": 3,
+      "d2": 3,
+      "d3": 3,
+      "d4": 3,
+      "d5": 3,
+      "d6": 3
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.router.algorithm",
+      "value": "leastConnections"
+    }
+  ]
+}

@@ -43,11 +43,13 @@ export default defineConfig({
     },
   }, {
     name: "firefox",
-    // Headless Firefox on a machine without a graphics card refuses WebGL unless told to draw it in software.
-    // The isometric view needs it.
+    // The isometric view needs WebGL. On Linux without a graphics card, headless Firefox does not give it, whatever
+    // the settings; Firefox with a window does, drawing in software. So on Linux it runs with a window, and CI
+    // gives it a virtual screen (xvfb-run).
     use: {
       ...devices["Desktop Firefox"],
       viewport: { width: 1440, height: 1000 },
+      headless: process.platform !== "linux",
       launchOptions: { firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disabled": false } },
     },
   }, {

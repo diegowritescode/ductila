@@ -110,6 +110,6 @@ test.describe("sandbox", () => {
   });
 
   test("every template opens and holds as given", async ({ page }) => {
-    for (const id of ["sandbox-three-tier", "sandbox-queue-worker", "sandbox-microservices"]) await openTemplate(page, id);
+    for (const id of ["sandbox-three-tier", "sandbox-queue-worker", "sandbox-microservices", "sandbox-two-zones"]) await openTemplate(page, id);
   });
 });

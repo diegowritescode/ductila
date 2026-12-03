@@ -20,9 +20,9 @@ describe("library", () => {
     }
   });
 
-  it("has the sixteen scenarios of the first release, and four sandbox templates", () => {
+  it("has the sixteen scenarios of the first release, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([10, 3, 3, 4]);
+    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([10, 3, 3, 5]);
   });
 
   it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {

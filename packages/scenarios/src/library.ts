@@ -19,6 +19,7 @@ import b01 from "../library/s01-monolith.json" with { type: "json" };
 import b02 from "../library/s02-three-tier.json" with { type: "json" };
 import b03 from "../library/s03-queue-worker.json" with { type: "json" };
 import b04 from "../library/s04-microservices.json" with { type: "json" };
+import b05 from "../library/s05-two-zones.json" with { type: "json" };
 
 /** Raw scenario documents: the levels in track order, then the incidents, then the interview challenges, then the sandbox templates. Load each with `loadScenario`. */
-export const LIBRARY: unknown[] = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, i01, i02, i03, c01, c02, c03, b01, b02, b03, b04];
+export const LIBRARY: unknown[] = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, i01, i02, i03, c01, c02, c03, b01, b02, b03, b04, b05];

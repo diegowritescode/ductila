@@ -20,6 +20,12 @@ export function Verdict({ result, error, t }: Pick<Props, "result" | "error" | "
   );
 }
 
+/** Every window the objective measures, in seconds. With no window at all, the whole run. */
+export function measuredWindows(o: Scenario["objective"], endUs: number): { from: number; to: number }[] {
+  return [...(o.minSuccessRatio !== undefined || !o.windows?.length ? [{ fromUs: o.fromUs, toUs: o.toUs }] : []), ...(o.windows ?? [])]
+    .map((w) => ({ from: (w.fromUs ?? 0) / 1_000_000, to: Math.min(w.toUs ?? endUs, endUs) / 1_000_000 }));
+}
+
 export function Chart({ result, scenario, tick, t }: Omit<Props, "error">) {
   const run = result?.run;
   if (!run) return null;
@@ -31,10 +37,7 @@ export function Chart({ result, scenario, tick, t }: Omit<Props, "error">) {
   const line = (key: "arrivals" | "ok") => run.windows.map((w, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(w[key]).toFixed(1)}`).join(" ");
   const secs = run.endUs / 1_000_000;
   const xs = (s: number) => L + (s / secs) * (W - L - R);
-  const o = scenario.objective;
-  // Every window the objective measures is shaded. With no window at all, the whole run is.
-  const measured = [...(o.minSuccessRatio !== undefined || !o.windows?.length ? [{ fromUs: o.fromUs, toUs: o.toUs }] : []), ...(o.windows ?? [])]
-    .map((w) => ({ from: (w.fromUs ?? 0) / 1_000_000, to: Math.min(w.toUs ?? run.endUs, run.endUs) / 1_000_000 }));
+  const measured = measuredWindows(scenario.objective, run.endUs);
   const cursor = xs((tick * run.sampleUs) / 1_000_000);
   const step = secs > 60 ? 20 : 10;
   return (

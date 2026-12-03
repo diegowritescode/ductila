@@ -155,3 +155,21 @@ a.account { color: var(--pri); font-weight: 600; }
   .levels a { grid-template-columns: 36px minmax(0, 1fr); } .levels .go { display: none; }
   .canvas { height: 360px; }
 }
+
+/* Comparison of two designs */
+.compare .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.compare table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.compare th, .compare td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--line); font-weight: 400; }
+.compare thead th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.compare tbody th { text-align: left; color: var(--muted); }
+.cmp-result { display: flex; flex-direction: column; gap: 8px; }
+.cmp-result.stale > :not(:first-child) { opacity: 0.5; }
+.cmp-verdict { margin: 0; font-size: 17px; }
+.cmp-verdict.bBetter strong { color: var(--ok); } .cmp-verdict.aBetter strong { color: var(--bad); } .cmp-verdict.noClearDifference strong { color: var(--muted); }
+.cmp-chart { border: 0; padding: 0; }
+.chart .served-a { fill: none; stroke: var(--copper); stroke-width: 2; }
+.cmp-seeds { display: flex; flex-direction: column; gap: 4px; }
+.cmp-seeds ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cmp-seeds li { border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; color: var(--muted); }
+.cmp-seeds li.ok { color: var(--ok); border-color: var(--ok); } .cmp-seeds li.bad { color: var(--bad); border-color: var(--bad); }
+.sw.served-a { background: var(--copper); }

@@ -1,0 +1,96 @@
+"use client";
+import { useState } from "react";
+import type { Scenario } from "@strukt/scenarios";
+import type { ModelDoc } from "@/lib/doc";
+import type { Messages } from "@/lib/i18n";
+import { COMPARE_SEEDS, useCompare } from "@/lib/useCompare";
+import { measuredWindows } from "./Results";
+
+interface Props { scenario: Scenario; start: ModelDoc; current: ModelDoc; t: Messages }
+
+const pct = (v: number) => `${(v * 100).toFixed(1)} %`;
+const ms = (us: number) => `${Math.round(us / 1000)} ms`;
+
+/**
+ * A against B on the same traffic. A is the level's starting design until the player pins another one;
+ * B is the design on the canvas. Both run on the same seeds, so the difference comes from the design.
+ */
+export default function Compare({ scenario, start, current, t }: Props) {
+  const [pinned, setPinned] = useState<ModelDoc | null>(null);
+  const [compared, setCompared] = useState<string | null>(null);
+  const { running, data, error, compare, clear } = useCompare(scenario);
+  const a = pinned ?? start;
+  const key = JSON.stringify([a, current]);
+  const nameA = pinned ? t.cmpPinned : t.cmpStart;
+  const go = () => { setCompared(key); compare(a, current); };
+  const stale = data !== null && compared !== key;
+  const c = data?.comparison;
+
+  return (
+    <section className="card compare" aria-label={t.cmpTitle}>
+      <h2>{t.cmpTitle}</h2>
+      <p className="muted">{t.cmpWhat(nameA)}</p>
+      <div className="row">
+        <button type="button" className="primary" disabled={running} onClick={go}>{running ? t.cmpRunning : t.cmpRun}</button>
+        <button type="button" onClick={() => { setPinned(structuredClone(current)); clear(); }}>{t.cmpPin}</button>
+        {pinned && <button type="button" onClick={() => { setPinned(null); clear(); }}>{t.cmpUnpin}</button>}
+      </div>
+      {error && <p className="bad">{t.cmpError(error.side === "a" ? nameA : error.side === "b" ? t.cmpCurrent : "", t.issues[error.code] ?? error.code)}</p>}
+      {c && data && (
+        <div className={stale ? "cmp-result stale" : "cmp-result"}>
+          {stale && <p className="muted">{t.cmpStale}</p>}
+          <p className={`cmp-verdict ${c.verdict}`}><strong>{c.verdict === "bBetter" ? t.cmpBBetter(t.cmpCurrent) : c.verdict === "aBetter" ? t.cmpABetter(nameA) : t.cmpNoDifference}</strong></p>
+          <p className="muted">{c.verdict === "noClearDifference" ? t.cmpWins(c.aWins, c.bWins, c.seeds.length) : t.cmpDecided(Math.max(c.aWins, c.bWins), c.seeds.length, t.cmpBy[c.decidedBy])}</p>
+          <table>
+            <thead><tr><th scope="col" /><th scope="col">A · {nameA}</th><th scope="col">B · {t.cmpCurrent}</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">{t.cmpPasses}</th><td>{c.a.passes} / {c.seeds.length}</td><td>{c.b.passes} / {c.seeds.length}</td></tr>
+              <tr><th scope="row">{t.cmpServed}</th><td>{pct(c.a.successRatio)}</td><td>{pct(c.b.successRatio)}</td></tr>
+              <tr><th scope="row">{t.cmpP99}</th><td>{c.a.p99Us > 0 ? ms(c.a.p99Us) : "–"}</td><td>{c.b.p99Us > 0 ? ms(c.b.p99Us) : "–"}</td></tr>
+            </tbody>
+          </table>
+          {(data.limits.a > 0 || data.limits.b > 0) && <p className="bad">{t.cmpLimits([data.limits.a > 0 ? "A" : "", data.limits.b > 0 ? "B" : ""].filter(Boolean).join(", "))}</p>}
+          <Overlay series={data.series} scenario={scenario} t={t} />
+          <PerSeed diffs={c.successRatioDiff} seeds={c.seeds} t={t} />
+          <p className="assumptions">{t.cmpNote(COMPARE_SEEDS, c.engineVersion)}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Overlay({ series, scenario, t }: { series: NonNullable<ReturnType<typeof useCompare>["data"]>["series"]; scenario: Scenario; t: Messages }) {
+  const W = 420, H = 150, L = 34, R = 6, T = 8, B = 20;
+  const n = series.arrivals.length;
+  const max = Math.max(1, ...series.arrivals, ...series.a, ...series.b);
+  const x = (i: number) => L + ((i + 0.5) / n) * (W - L - R);
+  const y = (v: number) => T + (1 - v / max) * (H - T - B);
+  const line = (vs: number[]) => vs.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const secs = series.endUs / 1_000_000;
+  const xs = (s: number) => L + (s / secs) * (W - L - R);
+  const step = secs > 60 ? 20 : 10;
+  return (
+    <figure className="chart cmp-chart">
+      <figcaption>{t.cmpChart}</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t.cmpChart}>
+        {measuredWindows(scenario.objective, series.endUs).map((w) => <rect key={`${w.from}-${w.to}`} className="window" x={xs(w.from)} y={T} width={Math.max(0, xs(w.to) - xs(w.from))} height={H - T - B} />)}
+        {[0, 0.5, 1].map((f) => <g key={f}><line className="grid" x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} /><text className="tick" x={L - 5} y={y(max * f) + 4} textAnchor="end">{Math.round(max * f)}</text></g>)}
+        {Array.from({ length: Math.floor(secs / step) + 1 }, (_, i) => i * step).map((s) => <text key={s} className="tick" x={xs(s)} y={H - 5} textAnchor="middle">{s} s</text>)}
+        <path className="arrivals" d={line(series.arrivals)} />
+        <path className="served-a" d={line(series.a)} />
+        <path className="served" d={line(series.b)} />
+      </svg>
+      <div className="legend"><span><i className="sw arrivals" />{t.arrivals}</span><span><i className="sw served-a" />A</span><span><i className="sw served" />B</span></div>
+    </figure>
+  );
+}
+
+/** One mark per seed: how many points of served requests B gains or loses against A on the same traffic. */
+function PerSeed({ diffs, seeds, t }: { diffs: number[]; seeds: number[]; t: Messages }) {
+  return (
+    <div className="cmp-seeds">
+      <span className="muted">{t.cmpPerSeed}</span>
+      <ul>{diffs.map((d, i) => <li key={seeds[i]} className={d > 0.005 ? "ok" : d < -0.005 ? "bad" : ""}>{d > 0 ? "+" : ""}{(d * 100).toFixed(1)}</li>)}</ul>
+    </div>
+  );
+}

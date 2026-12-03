@@ -21,15 +21,23 @@ export async function whoAmI(): Promise<Who | null> {
   if (!session) return null;
   const userId = session.user.id;
   const db = pool();
-  const found = await db.query<{ org_id: string }>("select m.org_id from org_member m join org o on o.id = m.org_id where m.user_id = $1 and o.personal limit 1", [userId]);
+  const FIND = "select m.org_id from org_member m join org o on o.id = m.org_id where m.user_id = $1 and o.personal limit 1";
+  const found = await db.query<{ org_id: string }>(FIND, [userId]);
   let orgId = found.rows[0]?.org_id;
   if (!orgId) {
-    orgId = "org_" + shortId(16);
     const client = await db.connect();
     try {
       await client.query("begin");
-      await client.query("insert into org (id, name, personal) values ($1, $2, true)", [orgId, session.user.email]);
-      await client.query("insert into org_member (org_id, user_id, role) values ($1, $2, 'owner')", [orgId, userId]);
+      // A user's first requests can arrive together. The lock makes them take turns, and the second look
+      // finds the organization the first one created.
+      await client.query("select pg_advisory_xact_lock(hashtext($1))", ["personal-org:" + userId]);
+      const again = await client.query<{ org_id: string }>(FIND, [userId]);
+      orgId = again.rows[0]?.org_id;
+      if (!orgId) {
+        orgId = "org_" + shortId(16);
+        await client.query("insert into org (id, name, personal) values ($1, $2, true)", [orgId, session.user.email]);
+        await client.query("insert into org_member (org_id, user_id, role) values ($1, $2, 'owner')", [orgId, userId]);
+      }
       await client.query("commit");
     } catch (e) {
       await client.query("rollback");

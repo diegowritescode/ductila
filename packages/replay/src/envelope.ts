@@ -38,7 +38,7 @@ export type ReplayStatus =
   | "verified"            // same engine, same scenario version, same fingerprint
   | "engineChanged"       // made with another engine version: shown, but not guaranteed identical
   | "scenarioChanged"     // the scenario was revised since
-  | "mismatch"            // same versions, different fingerprint: this should never happen
+  | "mismatch"            // same versions, but the fingerprint or the recorded verdict differs: tampered or a bug
   | "invalid";            // the design no longer loads or breaks the scenario's limits
 
 export interface Verification { status: ReplayStatus; result: CheckResult }
@@ -49,5 +49,7 @@ export function verifyReplay(env: Envelope, scenario: Scenario, start: Model, op
   if (!result.run) return { status: "invalid", result };
   if (env.scenarioVersion !== scenario.version) return { status: "scenarioChanged", result };
   if (env.engineVersion !== ENGINE_VERSION) return { status: "engineChanged", result };
-  return { status: result.run.fingerprint === env.fingerprint ? "verified" : "mismatch", result };
+  // The recorded verdict is checked too: a failing run must not travel labelled as a pass.
+  const same = result.run.fingerprint === env.fingerprint && result.pass === env.pass;
+  return { status: same ? "verified" : "mismatch", result };
 }

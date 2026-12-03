@@ -2,10 +2,11 @@ import { Outfit } from "next/font/google";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AccountNav from "@/components/AccountNav";
+import ConsentBanner from "@/components/ConsentBanner";
 import { BackendProvider } from "@/lib/backend";
 import { isLocale, LOCALES } from "@/lib/i18n";
 import { pages } from "@/lib/pages";
-import { backendEnabled, emailSignInEnabled, githubEnabled } from "@/lib/server/env";
+import { backendEnabled, emailSignInEnabled, githubEnabled, telemetryEnabled } from "@/lib/server/env";
 import { SessionProvider } from "@/lib/session";
 
 const outfit = Outfit({ subsets: ["latin"], weight: ["300", "400", "600"], display: "swap" });
@@ -22,7 +23,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <html lang={locale} className={outfit.className}>
       <body>
-        <BackendProvider value={{ enabled: github || email, github, email }}>
+        <BackendProvider value={{ enabled: github || email, github, email, telemetry: telemetryEnabled }}>
           <SessionProvider>
             <nav className="top">
               <Link href={`/${locale}`} className="brand">ductila</Link>
@@ -31,8 +32,9 @@ export default async function LocaleLayout({ children, params }: { children: Rea
                 <span className="langs">{LOCALES.map((l) => <Link key={l} href={`/${l}`} aria-current={l === locale ? "true" : undefined}>{l.toUpperCase()}</Link>)}</span>
               </span>
             </nav>
+            <ConsentBanner locale={locale} />
             {children}
-            <footer className="site-foot"><Link href={`/${locale}/model`}>{pages[locale].footer.model}</Link><span>{pages[locale].footer.note}</span></footer>
+            <footer className="site-foot"><Link href={`/${locale}/model`}>{pages[locale].footer.model}</Link><Link href={`/${locale}/privacy`}>{pages[locale].footer.privacy}</Link><span>{pages[locale].footer.note}</span></footer>
           </SessionProvider>
         </BackendProvider>
       </body>

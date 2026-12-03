@@ -8,11 +8,11 @@ export const dynamic = "force-dynamic";
 /** Every content page, in every language, each pointing at its translations. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
-  const paths = ["", "/model", ...allScenarios().map((s) => `/play/${s.id}`)];
+  const paths = ["", "/model", "/privacy", ...allScenarios().map((s) => `/play/${s.id}`)];
   return paths.flatMap((path) => LOCALES.map((locale) => ({
     url: `${base}/${locale}${path}`,
     changeFrequency: "weekly" as const,
-    priority: path === "" ? 1 : path === "/model" ? 0.6 : 0.8,
+    priority: path === "" ? 1 : path === "/model" ? 0.6 : path === "/privacy" ? 0.3 : 0.8,
     alternates: { languages: Object.fromEntries(LOCALES.map((l) => [l, `${base}/${l}${path}`])) },
   })));
 }

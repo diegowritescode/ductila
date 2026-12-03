@@ -51,7 +51,7 @@ test.describe("public pages", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("What the simulation models");
     // Every page links to it.
     await page.goto("/en/play/saturation");
-    await expect(page.locator(".site-foot a")).toHaveAttribute("href", "/en/model");
+    await expect(page.locator(".site-foot a").first()).toHaveAttribute("href", "/en/model");
   });
 
   test("the sitemap lists every content page in both languages", async ({ request }) => {

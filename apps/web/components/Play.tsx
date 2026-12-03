@@ -10,6 +10,7 @@ import { decodeReplay, encodeReplay, makeReplay } from "@strukt/replay";
 import { useSim } from "@/lib/useSim";
 import { useTimeline } from "@/lib/useTimeline";
 import { useBackend } from "@/lib/backend";
+import { track } from "@/lib/consent";
 import { useProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
 import Compare from "./Compare";
@@ -68,8 +69,10 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
   useEffect(() => {
     if (!pendingSave.current || running || !result) return;
     pendingSave.current = false;
+    // Solved for the first time in this browser. A sandbox has nothing to solve.
+    if (result.pass && !sandbox && !savedRef.current?.everPassed) track("scenarioCompleted", { scenarioId: scenario.id }, locale);
     save(scenario.id, scenario.version, submitted, result.pass);
-  }, [result, running, save, scenario.id, scenario.version, submitted]);
+  }, [result, running, save, scenario.id, scenario.version, submitted, sandbox, locale]);
   useEffect(() => {
     if (!first.current || !loaded || pending) return;
     first.current = false;
@@ -107,10 +110,11 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
     if (backend.enabled && email) {
       try {
         const res = await fetch("/api/replays", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(env) });
-        if (res.ok) { const { id } = (await res.json()) as { id: string }; setShare(`${window.location.origin}/${locale}/r/${id}`); return; }
+        if (res.ok) { const { id } = (await res.json()) as { id: string }; setShare(`${window.location.origin}/${locale}/r/${id}`); track("replayShared", { scenarioId: scenario.id, stored: true }, locale); return; }
       } catch { /* fall through to the long link */ }
     }
     setShare(`${window.location.origin}/${locale}/replay#${await encodeReplay(env)}`);
+    track("replayShared", { scenarioId: scenario.id, stored: false }, locale);
   };
   const copy = async () => {
     if (!share) return;
@@ -237,7 +241,7 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
               locked={selNode ? locked.includes(selNode.id) : false} traffic={sandbox} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
           </section>
           {sandbox && <Faults faults={faults} doc={doc} endUs={base.run.endUs} t={t} onChange={setFaults} />}
-          <Compare scenario={scenario} start={start} current={doc} t={t} />
+          <Compare scenario={scenario} start={start} current={doc} locale={locale} t={t} />
           <Findings doc={doc} t={t} onSelect={setSelected} />
           {text.hints.length > 0 && (
             <section className="card">

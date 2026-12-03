@@ -45,4 +45,16 @@ create table if not exists replay (
   envelope jsonb not null,
   created_at timestamptz not null default now()
 );
+-- Analytics events (ADR-016). Anonymous on purpose: no organization, no user, no address. Kept for a limited time.
+create table if not exists event (
+  id bigserial primary key,
+  name text not null,
+  version integer not null,
+  anon_id text not null,
+  locale text not null,
+  props jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists event_name_time on event(name, created_at);
+create index if not exists event_anon on event(anon_id, created_at);
 `;

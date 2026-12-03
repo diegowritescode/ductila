@@ -17,10 +17,14 @@ export const env = {
   githubSecret: process.env.GITHUB_CLIENT_SECRET ?? "",
   resendKey: process.env.RESEND_API_KEY ?? "",
   emailFrom: process.env.EMAIL_FROM ?? "",
+  /** Where a visitor writes about their data. Shown on the privacy page. */
+  privacyContact: process.env.PRIVACY_CONTACT ?? "",
 };
 
 /** Accounts, saved progress and short links need a database and a secret. Without them the app still runs. */
 export const backendEnabled = env.databaseUrl !== "" && env.authSecret !== "";
+/** Analytics events need only the database. They are stored only for visitors who consent (ADR-016). */
+export const telemetryEnabled = env.databaseUrl !== "";
 export const githubEnabled = env.githubId !== "" && env.githubSecret !== "";
 /** Whether an email provider is configured. */
 export const emailEnabled = env.resendKey !== "" && env.emailFrom !== "";

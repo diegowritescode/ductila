@@ -12,12 +12,14 @@
     "lint": "eslint packages apps/web",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "test:api": "vitest run --config apps/web/vitest.config.ts",
+    "test:e2e": "pnpm build:web && pnpm --filter @strukt/web exec playwright test",
     "golden:browsers": "node tools/golden/run.mjs",
     "dev": "pnpm --filter @strukt/web dev",
     "build:web": "pnpm --filter @strukt/web build"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",
+    "@playwright/test": "1.65.2",
     "@types/node": "^24",
     "esbuild": "^0.24.0",
     "eslint": "^9.15.0",

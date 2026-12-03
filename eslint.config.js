@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 const banned = ["exp", "expm1", "log", "log2", "log10", "log1p", "pow", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "cbrt", "hypot", "random"];
 
 export default tseslint.config(
-  { ignores: ["**/.next/**", "**/node_modules/**", "apps/web/next-env.d.ts"] },
+  { ignores: ["**/.next/**", "**/node_modules/**", "apps/web/next-env.d.ts", "apps/web/e2e/.*/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

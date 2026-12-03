@@ -1,0 +1,109 @@
+{
+ "experiment": "usl",
+ "engineVersion": "0.9.0",
+ "measured": {
+  "from": "2026-12-03",
+  "to": "2026-12-03"
+ },
+ "environment": {
+  "docker": "29.5.2 linux/arm64",
+  "postgres": "16.16 (Debian 16.16-1.pgdg13+1)"
+ },
+ "reps": 3,
+ "fit": {
+  "perSecondAlone": 3578.6,
+  "contention": 0.20867,
+  "coherency": 0.002169
+ },
+ "rows": [
+  {
+   "n": 1,
+   "fitted": true,
+   "real": [
+    2974.4,
+    2822,
+    2760.3
+   ],
+   "engine": 3508.8,
+   "law": 3578.6,
+   "errorPct": 24.3
+  },
+  {
+   "n": 2,
+   "fitted": false,
+   "real": [
+    6109.2,
+    5512.4,
+    5421.9
+   ],
+   "engine": 5888.5,
+   "law": 5900.4,
+   "errorPct": 6.8
+  },
+  {
+   "n": 4,
+   "fitted": true,
+   "real": [
+    11185.2,
+    11009.9,
+    10240.4
+   ],
+   "engine": 8680.1,
+   "law": 8664.7,
+   "errorPct": -21.2
+  },
+  {
+   "n": 8,
+   "fitted": false,
+   "real": [
+    14658.1,
+    13784.3,
+    13496
+   ],
+   "engine": 11111.2,
+   "law": 11087.2,
+   "errorPct": -19.4
+  },
+  {
+   "n": 16,
+   "fitted": true,
+   "real": [
+    13080,
+    12083.2,
+    9992.2
+   ],
+   "engine": 12341.5,
+   "law": 12311.8,
+   "errorPct": 2.1
+  },
+  {
+   "n": 32,
+   "fitted": false,
+   "real": [
+    12036.7,
+    10959.9,
+    11978.7
+   ],
+   "engine": 11933.9,
+   "law": 11903.3,
+   "errorPct": -0.4
+  },
+  {
+   "n": 64,
+   "fitted": true,
+   "real": [
+    10006.4,
+    9085,
+    10269.1
+   ],
+   "engine": 10055.5,
+   "law": 10005,
+   "errorPct": 0.5
+  }
+ ],
+ "peak": {
+  "real": 8,
+  "engine": 16
+ },
+ "agrees": false
+}

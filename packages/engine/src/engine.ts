@@ -19,7 +19,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.8.1";
+export const ENGINE_VERSION = "0.9.0";
 
 export interface Fault {
   /** Node id. A fault names a node or a group, not both. */
@@ -316,7 +316,11 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     if (f !== 1) x *= f;
     // Contention: the requests already in progress slow this one down. `busy` counts this request too.
     // On the replicas the reads in progress are spread over the copies.
-    if (node.contention > 0) x *= 1 + node.contention * (a.replica ? (rBusy[node.index]! - 1) / node.replicas : busy[node.index]! - 1);
+    if (node.contention > 0 || node.coherency > 0) {
+      // Universal Scalability Law: n requests in progress on a copy, this one included.
+      const n = a.replica ? 1 + (rBusy[node.index]! - 1) / node.replicas : busy[node.index]!;
+      x *= 1 + node.contention * (n - 1) + node.coherency * n * (n - 1);
+    }
     return Math.max(1, Math.round(x));
   };
 

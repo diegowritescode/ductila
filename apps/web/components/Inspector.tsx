@@ -149,6 +149,7 @@ export default function Inspector({ node, edge, edgeFromKind, locked, traffic, z
         </>
       )}
       {n.kind === "database" && <Num id="node-contention" label={t.contention} value={n.contention ?? 0} step={0.01} max={1} disabled={locked} onChange={(v) => onNode({ ...n, contention: Math.min(1, Math.max(0, v)) })} />}
+      {n.kind === "database" && <Num id="node-coherency" label={t.coherency} value={n.coherency ?? 0} step={0.001} max={1} disabled={locked} onChange={(v) => onNode({ ...n, coherency: Math.min(1, Math.max(0, v)) })} />}
       {n.kind === "loadBalancer" && (
         <label className="field wide" htmlFor="node-algo"><span>{t.algorithm}</span>
           <select id="node-algo" value={n.algorithm} disabled={locked} onChange={(e) => onNode({ ...n, algorithm: e.target.value })}>

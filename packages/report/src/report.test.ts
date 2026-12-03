@@ -197,6 +197,15 @@ describe("static findings", () => {
     expect(findings(m(0.1))).toEqual([{ code: "overloadAtPeak", severity: "risk", node: "db", values: { peakRps: 600, capacityRps: 526.3 } }]);
   });
 
+  it("says when a database has more connections than the number that serves the most", () => {
+    const db = (concurrency: number) => ({ kind: "database", instances: 1, concurrency, queueLimit: 0, service: { dist: "const", meanUs: 10 * MS }, contention: 0.05, coherency: 0.002 });
+    const m = (concurrency: number) => build({ c: source(100), db: db(concurrency) }, { e1: { from: "c", to: "db", mode: "sync" } });
+    // The peak is at sqrt(0.95 / 0.002) = 21 connections.
+    expect(codes(m(20))).not.toContain("connectionsPastPeak@db");
+    const f = findings(m(64)).find((x) => x.code === "connectionsPastPeak");
+    expect(f?.values).toEqual({ connections: 64, bestConnections: 21, capacityRps: 524, bestRps: 739.4 });
+  });
+
   it("counts read replicas: reads leave the primary, writes do not", () => {
     const db = (extra: Record<string, unknown>) => ({ kind: "database", instances: 1, concurrency: 10, queueLimit: 0, service: { dist: "const", meanUs: 10 * MS }, ...extra });
     const m = (extra: Record<string, unknown>) => build({ c: source(1500), db: db(extra) }, { e1: { from: "c", to: "db", mode: "sync" } });

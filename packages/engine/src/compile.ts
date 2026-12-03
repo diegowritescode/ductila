@@ -78,6 +78,8 @@ export interface CompiledNode {
   rateLimitRps: number;
   /** How much each request in progress slows the others (databases). 0 means none. */
   contention: number;
+  /** How much each pair of requests in progress slows a request down (databases). 0 means none. */
+  coherency: number;
   /** Servers of the replica pool of a database: reads go there, writes stay on the primary. 0 means no replicas. */
   replicaServers: number;
   /** Copies in the replica pool. */
@@ -149,7 +151,7 @@ export function compile(model: Model): Compiled {
     const c: CompiledNode = {
       id, index, kind: n.kind, isSource: n.kind === "source", route: ROUTE_ALL, lbAlgorithm: LB_ROUND_ROBIN,
       servers: Infinity, queueLimit: 0, dist: DIST_CONST, meanUs: 0, mu: 0, sigma: 0, errorRate: 0,
-      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, replicaServers: 0, replicas: 0, readRatio: 0, connectionLimit: 0, maxDeliveries: 1, poisonRatio: 0, pauseEveryUs: 0, pauseForUs: 0, perInstance: 1, group: -1, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
+      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, coherency: 0, replicaServers: 0, replicas: 0, readRatio: 0, connectionLimit: 0, maxDeliveries: 1, poisonRatio: 0, pauseEveryUs: 0, pauseForUs: 0, perInstance: 1, group: -1, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
     };
     if (n.group !== undefined) c.group = groupIndexOf.get(n.group) ?? -1;
     const setService = (service: { dist: "const" | "exp" | "lognormal"; meanUs: number; cv: number }): void => {
@@ -216,6 +218,7 @@ export function compile(model: Model): Compiled {
         setService(n.service);
         setCapacity(n);
         c.contention = n.contention;
+        c.coherency = n.coherency;
         c.replicas = n.readReplicas;
         c.replicaServers = n.readReplicas * c.servers;
         c.readRatio = n.readRatio;

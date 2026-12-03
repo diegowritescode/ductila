@@ -16,6 +16,15 @@ export interface LabText {
     title: string; intro: string; policy: string; back: string; yes: string; no: string; recovery: string; never: string; dbCalls: string; chart: string;
     policies: Record<string, string>; order: (real: string, engine: string) => string; amplification: (real: string, engine: string) => string;
   };
+  db: {
+    title: string; intro: string; setup: string[]; clients: string; throughput: string; law: string; error: string; role: string; fitted: string; check: string; chart: string;
+    fit: (alone: string, contention: string, coherency: string) => string;
+    peak: (real: number, engine: number) => string;
+    checks: (tolerance: number, worst: string, at: number) => string;
+    engineVsLaw: (worst: string) => string;
+    why: string; meaning: string;
+    version: (engine: string, from: string, to: string, reps: number, postgres: string) => string;
+  };
   limitsTitle: string; limits: string[];
   lessonTitle: string; lesson: string;
   dataTitle: string; data: string; dataLinks: Record<string, string>;
@@ -55,6 +64,25 @@ export const lab: Record<Locale, LabText> = {
       order: (r, e) => `Order, best first. Real: ${r}. Engine: ${e}.`,
       amplification: (r, e) => `With immediate retries the same client traffic becomes ${r} times more calls to the database than without retries in the real system, and ${e} times in the engine.`,
     },
+    db: {
+      title: "A real database under more and more clients",
+      intro: "In the engine, a database can lose throughput as more requests run together. The rule it uses is the Universal Scalability Law: with N requests in progress, each takes 1 + contention × (N − 1) + coherency × N × (N − 1) times its service time. This experiment asks whether a real database behaves like that.",
+      setup: [
+        "The real side is PostgreSQL in a container on two CPUs, with its data in memory. Nothing here is synthetic.",
+        "The load is pgbench, the benchmark that ships with PostgreSQL, with its standard transaction: three updates, one select and one insert. It runs on two other CPUs.",
+        "Each run has a fixed number of clients that send one transaction after another, without pause, for 15 seconds.",
+        "The three parameters of the law are fitted on four of the seven levels. The other three are not used for the fit: they check the curve.",
+        "The engine runs a database with those parameters and as many connections as clients, with more work than it can serve.",
+      ],
+      clients: "Clients", throughput: "Transactions per second", law: "Law", error: "Engine against real", role: "Used to", fitted: "fit", check: "check", chart: "Transactions per second against clients",
+      fit: (alone, contention, coherency) => `Fitted parameters: ${alone} transactions per second with one client, contention ${contention}, coherency ${coherency}.`,
+      peak: (r, e) => `Throughput is highest with ${r} clients in the real database and with ${e} in the engine.`,
+      checks: (tol, worst, at) => `On the levels that were not used for the fit, the engine is off by up to ${worst} (with ${at} clients). The limit set for this experiment before running it was ${tol} %.`,
+      engineVsLaw: (worst) => `The engine follows the law it was given: it differs from the formula by at most ${worst}. The gap is between the law and the database.`,
+      why: "The law gets the shape: throughput rises, peaks and then falls as clients are added, and with many clients it matches the measurements closely. It misses the bend. This database scaled almost in a straight line up to four clients and then turned sharply; the law is a smooth curve with three parameters and cannot turn that fast. A fit on all seven levels still misses the level of four clients by about 20 %.",
+      meaning: "What this means for a design in Ductila: contention and coherency show that a database stops scaling and can get worse with more connections, and roughly where. They do not tell you the throughput of your database at a given number of connections.",
+      version: (engine, from, to, reps, postgres) => `Engine ${engine} · PostgreSQL ${postgres} · real runs of ${from === to ? from : `${from} to ${to}`} · ${reps} real runs per level · ranges show the lowest and the highest value.`,
+    },
     limitsTitle: "Limits of this evidence",
     limits: [
       "One machine: the containers share its hardware and its local network.",
@@ -68,7 +96,7 @@ export const lab: Record<Locale, LabText> = {
     lesson: "In an earlier round of the retry storm, the real system seemed to recover by itself with backoff, and the engine said it would not. The per-second counters showed why: the bench closed a socket on every timeout and the machine ran out of TCP ports, so calls failed before reaching the database and its queue emptied. That is a real production failure, and the engine does not model it. With the bench corrected, both sides agreed. Without the counters the conclusion would have been that the engine was wrong.",
     dataTitle: "The data",
     data: "The summary behind every number on this page, as JSON:",
-    dataLinks: { saturation: "Saturation", "retry-storm": "Retry storm" },
+    dataLinks: { saturation: "Saturation", "retry-storm": "Retry storm", usl: "Database" },
     back: "Back to the levels", footer: "Lab",
   },
   es: {
@@ -103,6 +131,25 @@ export const lab: Record<Locale, LabText> = {
       order: (r, e) => `Orden, de mejor a peor. Real: ${r}. Motor: ${e}.`,
       amplification: (r, e) => `Con reintentos inmediatos, el mismo tráfico de clientes se vuelve ${r} veces más llamadas a la base de datos que sin reintentos en el sistema real, y ${e} veces en el motor.`,
     },
+    db: {
+      title: "Una base de datos real con cada vez más clientes",
+      intro: "En el motor, una base de datos puede perder rendimiento cuando más solicitudes corren a la vez. La regla que usa es la Ley Universal de Escalabilidad: con N solicitudes en curso, cada una tarda 1 + contención × (N − 1) + coherencia × N × (N − 1) veces su tiempo de servicio. Este experimento pregunta si una base de datos real se comporta así.",
+      setup: [
+        "El lado real es PostgreSQL en un contenedor con dos CPU y los datos en memoria. Aquí nada es sintético.",
+        "La carga es pgbench, el benchmark que viene con PostgreSQL, con su transacción estándar: tres updates, un select y un insert. Corre en otras dos CPU.",
+        "Cada corrida tiene un número fijo de clientes que envían una transacción tras otra, sin pausa, durante 15 segundos.",
+        "Los tres parámetros de la ley se ajustan con cuatro de los siete niveles. Los otros tres no se usan para el ajuste: comprueban la curva.",
+        "El motor corre una base de datos con esos parámetros y tantas conexiones como clientes, con más trabajo del que puede atender.",
+      ],
+      clients: "Clientes", throughput: "Transacciones por segundo", law: "Ley", error: "Motor frente a real", role: "Se usa para", fitted: "ajustar", check: "comprobar", chart: "Transacciones por segundo según clientes",
+      fit: (alone, contention, coherency) => `Parámetros ajustados: ${alone} transacciones por segundo con un cliente, contención ${contention}, coherencia ${coherency}.`,
+      peak: (r, e) => `El rendimiento es máximo con ${r} clientes en la base de datos real y con ${e} en el motor.`,
+      checks: (tol, worst, at) => `En los niveles que no se usaron para el ajuste, el motor se desvía hasta ${worst} (con ${at} clientes). El límite fijado para este experimento antes de correrlo era ${tol} %.`,
+      engineVsLaw: (worst) => `El motor sigue la ley que recibió: difiere de la fórmula en ${worst} como máximo. La diferencia está entre la ley y la base de datos.`,
+      why: "La ley acierta la forma: el rendimiento sube, llega a un máximo y luego baja al agregar clientes, y con muchos clientes coincide de cerca con lo medido. Falla en la curva del codo. Esta base de datos escaló casi en línea recta hasta cuatro clientes y luego giró de golpe; la ley es una curva suave de tres parámetros y no puede girar tan rápido. Un ajuste con los siete niveles todavía falla el nivel de cuatro clientes en cerca de 20 %.",
+      meaning: "Qué significa para un diseño en Ductila: contención y coherencia muestran que una base de datos deja de escalar y puede empeorar con más conexiones, y más o menos dónde. No te dicen el rendimiento de tu base de datos con un número dado de conexiones.",
+      version: (engine, from, to, reps, postgres) => `Motor ${engine} · PostgreSQL ${postgres} · corridas reales del ${from === to ? from : `${from} al ${to}`} · ${reps} corridas reales por nivel · los rangos muestran el valor más bajo y el más alto.`,
+    },
     limitsTitle: "Límites de esta evidencia",
     limits: [
       "Una sola máquina: los contenedores comparten su hardware y su red local.",
@@ -116,7 +163,7 @@ export const lab: Record<Locale, LabText> = {
     lesson: "En una ronda anterior de la tormenta de reintentos, el sistema real parecía recuperarse solo con backoff, y el motor decía que no. Los contadores por segundo mostraron la causa: el banco cerraba un socket en cada timeout y la máquina se quedó sin puertos TCP, así que las llamadas fallaban antes de llegar a la base de datos y su cola se vaciaba. Es una falla real de producción, y el motor no la modela. Con el banco corregido, los dos lados coincidieron. Sin los contadores, la conclusión habría sido que el motor estaba mal.",
     dataTitle: "Los datos",
     data: "El resumen que respalda cada número de esta página, en JSON:",
-    dataLinks: { saturation: "Saturación", "retry-storm": "Tormenta de reintentos" },
+    dataLinks: { saturation: "Saturación", "retry-storm": "Tormenta de reintentos", usl: "Base de datos" },
     back: "Volver a los niveles", footer: "Lab",
   },
 };

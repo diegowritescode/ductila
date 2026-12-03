@@ -80,7 +80,14 @@ export const node = z.discriminatedUnion("kind", [
      * Contention: how much each request in progress slows the others down. A request that starts with N in
      * progress takes 1 + contention x (N - 1) times its service time, so more concurrency gives less and less.
      */
-    contention: z.number().min(0).max(1).default(0) }),
+    contention: z.number().min(0).max(1).default(0),
+    /**
+     * Coherency: the cost of keeping requests in progress consistent with each other, which grows with every
+     * pair of them. With contention it gives the Universal Scalability Law: N requests in progress take
+     * 1 + contention x (N - 1) + coherency x N x (N - 1) times their service time each. Above zero, throughput
+     * has a peak: past it, more concurrency serves less.
+     */
+    coherency: z.number().min(0).max(1).default(0) }),
   z.object({ ...base, kind: z.literal("cache"), ...capacity, steadyHitRatio: z.number().min(0).max(1), warmupUs: us.default(0) }),
   z.object({ ...base, kind: z.literal("queue"), capacityMessages: positiveInt,
     /**

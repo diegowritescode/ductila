@@ -193,3 +193,20 @@ button.iso-label:focus-visible { outline: 2px solid var(--copper); outline-offse
 .findings .tag { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
 .findings li.risk .tag { color: var(--bad); }
 .findings li p { margin: 2px 0 0; font-size: 14px; }
+
+/* The embeddable player (ADR-017): fills its frame. */
+.embed-body { background: var(--surface); }
+.embed { height: 100vh; min-height: 300px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.embed-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.embed-head h1 { margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.embed-head .seg { margin: 0; flex: none; }
+.embed-head .seg button { padding: 2px 9px; font-size: 12.5px; }
+.embed .canvas { flex: 1; height: auto; min-height: 0; }
+.embed-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.embed-result { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.embed-result .badge { flex: none; font-size: 12.5px; }
+.embed-result .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.embed-by { flex: none; color: var(--pri); font-weight: 600; text-decoration: none; }
+.embed-by:hover { text-decoration: underline; }
+.embed-code summary { cursor: pointer; font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+.embed-code textarea { width: 100%; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: 12px ui-monospace, monospace; resize: vertical; }

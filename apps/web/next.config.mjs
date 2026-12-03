@@ -5,14 +5,19 @@ const nextConfig = {
   // Linting runs from the repo root (`pnpm lint`); the app gets its own rules in a later change.
   eslint: { ignoreDuringBuilds: true },
   async headers() {
-    const headers = [
+    const common = [
       { key: "X-Content-Type-Options", value: "nosniff" },
-      { key: "X-Frame-Options", value: "DENY" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     ];
     // Search engines stay out until the public launch. Set ALLOW_INDEXING=1 to let them in.
-    if (process.env.ALLOW_INDEXING !== "1") headers.push({ key: "X-Robots-Tag", value: "noindex, nofollow" });
-    return [{ source: "/:path*", headers }];
+    const robots = process.env.ALLOW_INDEXING !== "1" ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : [];
+    return [
+      // The app itself is never framed. The embeddable player (ADR-017) is the one page made to be.
+      { source: "/((?!embed(?:/|$)).*)", headers: [...common, ...robots, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }] },
+      // A player is never indexed: the page it opens is.
+      { source: "/embed/:path*", headers: [...common, { key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Content-Security-Policy", value: "frame-ancestors *" }] },
+      { source: "/player.js", headers: [{ key: "Cache-Control", value: "public, max-age=3600" }] },
+    ];
   },
   webpack: (config) => {
     // Core packages import their own files with explicit ".ts" extensions.

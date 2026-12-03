@@ -21,7 +21,7 @@
         "How many requests arrive during the fifteen seconds a server takes to be ready?",
         "You know which day everyone comes back. The autoscaler does not."
       ],
-      "lesson": "Autoscaling reacts after the load arrives, and new capacity takes time to be ready. For a surge you can see coming, raise the minimum before it arrives. Slack's write-up lists two actions in that direction: ask for capacity ahead of the next holiday return, and load test the service that prepares new servers.",
+      "lesson": "Autoscaling reacts after the load arrives, and new capacity takes time to be ready. For a surge you can see coming, raise the minimum before it arrives. Slack's write-up lists two actions in that direction: ask for capacity ahead of the next holiday return, and load test the service that prepares new servers. The real outage also involved a saturated network, which this model leaves out.",
       "names": {}
     },
     "es": {
@@ -33,7 +33,7 @@
         "¿Cuántas solicitudes llegan durante los quince segundos que tarda un servidor en estar listo?",
         "Tú sabes qué día vuelve todo el mundo. El autoescalador no."
       ],
-      "lesson": "El autoescalado reacciona después de que llega la carga, y la capacidad nueva tarda en estar lista. Para un pico que puedes ver venir, sube el mínimo antes de que llegue. El informe de Slack lista dos acciones en esa dirección: pedir capacidad antes del próximo regreso de fiestas, y hacer pruebas de carga al servicio que prepara los servidores nuevos.",
+      "lesson": "El autoescalado reacciona después de que llega la carga, y la capacidad nueva tarda en estar lista. Para un pico que puedes ver venir, sube el mínimo antes de que llegue. El informe de Slack lista dos acciones en esa dirección: pedir capacidad antes del próximo regreso de fiestas, y hacer pruebas de carga al servicio que prepara los servidores nuevos. La caída real también tuvo una red saturada, que este modelo deja fuera.",
       "names": {
         "client": "Clientes",
         "web": "Capa web"

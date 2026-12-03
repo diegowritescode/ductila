@@ -45,10 +45,15 @@ const round1 = (x: number): number => Math.round(x * 10) / 10;
 type Capacity = { instances: number; concurrency: number; queueLimit: number; service: { meanUs: number } };
 const hasCapacity = (n: Node): n is Node & Capacity => "instances" in n && "service" in n;
 
+/** Mean service time with every slot busy: in a database with contention, queries that run together slow each other down. */
+function fullMeanUs(n: Node & Capacity, instances = n.instances): number {
+  const contention = n.kind === "database" ? n.contention : 0;
+  return n.service.meanUs * (1 + contention * (instances * n.concurrency - 1));
+}
 /** Requests per second the node can serve with the given number of instances. Infinite for nodes with no limit. */
 function capacityRps(n: Node, instances?: number): number {
   if (!hasCapacity(n)) return Infinity;
-  return ((instances ?? n.instances) * n.concurrency * SEC) / n.service.meanUs;
+  return ((instances ?? n.instances) * n.concurrency * SEC) / fullMeanUs(n, instances);
 }
 const meanUs = (n: Node): number => ("service" in n ? n.service.meanUs : 0);
 
@@ -242,7 +247,7 @@ export function findings(model: Model): Finding[] {
     }
 
     if (hasCapacity(n) && n.queueLimit > 0) {
-      const drainUs = (n.queueLimit * n.service.meanUs) / (n.instances * n.concurrency);
+      const drainUs = (n.queueLimit * fullMeanUs(n)) / (n.instances * n.concurrency);
       const patience = g.inn.get(id)!.map((e) => policyOf(model, e)?.timeoutUs).filter((x): x is number => x !== undefined);
       const shortest = patience.length ? Math.min(...patience) : Infinity;
       if (drainUs > shortest) out.push({ code: "queueOutlastsTimeout", severity: "note", node: id, values: { queueWaitUs: Math.round(drainUs), timeoutUs: shortest, queueLimit: n.queueLimit } });

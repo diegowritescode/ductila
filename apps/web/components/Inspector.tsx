@@ -17,7 +17,7 @@ function Num({ id, label, value, step = 1, min = 0, max, disabled, onChange }: F
 const MS = 1000;
 const us = (ms: number) => Math.max(0, Math.round(ms * MS));
 
-function PolicyFields({ prefix, policy, disabled, t, set }: { prefix: string; policy: Json; disabled: boolean; t: Messages; set: (p: Json) => void }) {
+function PolicyFields({ prefix, policy, disabled, t, set, bulkhead }: { prefix: string; policy: Json; disabled: boolean; t: Messages; set: (p: Json) => void; bulkhead?: boolean }) {
   const p = policy;
   return (
     <>
@@ -33,6 +33,13 @@ function PolicyFields({ prefix, policy, disabled, t, set }: { prefix: string; po
           <Num id={`${prefix}-brf`} label={t.breakerFails} value={p.breaker.failureThreshold} min={1} disabled={disabled} onChange={(v) => set({ ...p, breaker: { ...p.breaker, failureThreshold: Math.max(1, Math.round(v)) } })} />
           <Num id={`${prefix}-bro`} label={t.breakerOpenMs} value={p.breaker.openUs / MS} min={1} disabled={disabled} onChange={(v) => set({ ...p, breaker: { ...p.breaker, openUs: Math.max(1, us(v)) } })} />
         </>
+      )}
+      {bulkhead && (
+        <Num id={`${prefix}-bulkhead`} label={t.maxConcurrent} value={p.maxConcurrent ?? 0} disabled={disabled} onChange={(v) => {
+          const { maxConcurrent: _drop, ...rest } = p; void _drop;
+          const limit = Math.max(0, Math.round(v));
+          set(limit > 0 ? { ...rest, maxConcurrent: limit } : rest);
+        }} />
       )}
     </>
   );
@@ -93,7 +100,7 @@ export default function Inspector({ node, edge, edgeFromKind, locked, traffic, t
             </select>
           </label>
         )}
-        {sync && !fromSource && !fromQueue && <PolicyFields prefix="edge" policy={edge.policy ?? { timeoutUs: 1000 * MS }} disabled={false} t={t} set={(p) => onEdge({ ...edge, policy: p })} />}
+        {sync && !fromSource && !fromQueue && <PolicyFields prefix="edge" bulkhead policy={edge.policy ?? { timeoutUs: 1000 * MS }} disabled={false} t={t} set={(p) => onEdge({ ...edge, policy: p })} />}
         {!fromQueue && !fromSource && <Num id="edge-share" label={t.callShare} value={edge.probability ?? 1} step={0.05} min={0.01} max={1} onChange={(v) => onEdge({ ...edge, probability: Math.min(1, Math.max(0.01, v)) })} />}
         <button type="button" className="danger" onClick={onRemove}>{t.remove}</button>
       </div>
@@ -116,6 +123,7 @@ export default function Inspector({ node, edge, edgeFromKind, locked, traffic, t
         </>
       )}
       {svc && <Num id="node-svc" label={t.serviceMs} value={svc.meanUs / MS} step={0.5} min={0.001} disabled={locked} onChange={(v) => onNode({ ...n, service: { ...svc, meanUs: Math.max(1, us(v)) } })} />}
+      {n.kind === "database" && <Num id="node-contention" label={t.contention} value={n.contention ?? 0} step={0.01} max={1} disabled={locked} onChange={(v) => onNode({ ...n, contention: Math.min(1, Math.max(0, v)) })} />}
       {n.kind === "loadBalancer" && (
         <label className="field wide" htmlFor="node-algo"><span>{t.algorithm}</span>
           <select id="node-algo" value={n.algorithm} disabled={locked} onChange={(e) => onNode({ ...n, algorithm: e.target.value })}>

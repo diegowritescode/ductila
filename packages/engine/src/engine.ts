@@ -19,7 +19,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.3.2";
+export const ENGINE_VERSION = "0.4.0";
 
 export interface Fault {
   /** Node id. */
@@ -62,6 +62,8 @@ export interface NodeTotals {
   retries: number;
   /** Calls this node did not send because a circuit breaker was open. */
   shortCircuited: number;
+  /** Calls this node did not send because a bulkhead was full. */
+  bulkheadRejected: number;
   /** Calls answered from the cache without going downstream. */
   cacheHits: number;
 }
@@ -130,6 +132,8 @@ interface Attempt {
   detached: boolean;
   /** This call is the single trial a half-open breaker let through. */
   trial: boolean;
+  /** This call holds one of its connection's bulkhead slots until the caller has its answer. */
+  held: boolean;
 }
 
 export function run(model: Compiled, opts: RunOptions): RunResult {
@@ -174,7 +178,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const rlLast = new Float64Array(nNodes);
   const pendingServers = new Float64Array(nNodes);
   for (let i = 0; i < nNodes; i++) rlTokens[i] = Math.max(1, nodes[i]!.rateLimitRps);
-  const totals: NodeTotals[] = nodes.map((n) => ({ id: n.id, received: 0, rejected: 0, completed: 0, orphaned: 0, callTimeouts: 0, retries: 0, shortCircuited: 0, cacheHits: 0 }));
+  const totals: NodeTotals[] = nodes.map((n) => ({ id: n.id, received: 0, rejected: 0, completed: 0, orphaned: 0, callTimeouts: 0, retries: 0, shortCircuited: 0, bulkheadRejected: 0, cacheHits: 0 }));
   const tickReceived = new Float64Array(nNodes);
   const tickRejected = new Float64Array(nNodes);
 
@@ -183,6 +187,13 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const brFails = new Int32Array(model.edgeCount);
   const brOpenUntil = new Float64Array(model.edgeCount);
   const brTrial = new Uint8Array(model.edgeCount);
+  const inFlight = new Int32Array(model.edgeCount);
+  /** The caller has its answer: its bulkhead slot is free again, even if the callee is still working. */
+  const release = (a: Attempt): void => {
+    if (!a.held) return;
+    a.held = false;
+    inFlight[a.edge!.index] = inFlight[a.edge!.index]! - 1;
+  };
 
   const heap = new EventHeap<Attempt>();
   let seq = 0;
@@ -259,6 +270,8 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     }
     const f = slow[node.index]!;
     if (f !== 1) x *= f;
+    // Contention: the requests already in progress slow this one down. `busy` counts this request too.
+    if (node.contention > 0) x *= 1 + node.contention * (busy[node.index]! - 1);
     return Math.max(1, Math.round(x));
   };
 
@@ -287,7 +300,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   };
 
   const newAttempt = (req: Req, node: number, parent: Attempt | null, edge: CompiledEdge | null, outIdx: number, attemptNo: number, detached: boolean): Attempt => ({
-    req, node, parent, edge, outIdx, attemptNo, nextEdge: 0, epoch: epoch[node]!, finished: false, replied: detached, detached, trial: false,
+    req, node, parent, edge, outIdx, attemptNo, nextEdge: 0, epoch: epoch[node]!, finished: false, replied: detached, detached, trial: false, held: false,
   });
 
   const countReject = (i: number): void => {
@@ -394,6 +407,14 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const issue = (req: Req, edge: CompiledEdge, outIdx: number, parent: Attempt, attemptNo: number): void => {
     const a = newAttempt(req, edge.to, parent, edge, outIdx, attemptNo, false);
     const pol = edge.policy;
+    // Bulkhead first: a call that is not sent says nothing to the breaker and uses no trial.
+    if (pol.maxConcurrent > 0 && inFlight[edge.index]! >= pol.maxConcurrent) {
+      totals[parent.node]!.bulkheadRejected++;
+      a.finished = true;
+      a.replied = true;
+      callerSawFailure(a);
+      return;
+    }
     if (pol.breakerThreshold > 0 && brOpenUntil[edge.index]! > 0) {
       // Open: fail fast. Half-open (the open period has passed): let one trial call through.
       if (now < brOpenUntil[edge.index]! || brTrial[edge.index]) {
@@ -405,6 +426,10 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       }
       brTrial[edge.index] = 1;
       a.trial = true;
+    }
+    if (pol.maxConcurrent > 0) {
+      a.held = true;
+      inFlight[edge.index] = inFlight[edge.index]! + 1;
     }
     push(now + pol.timeoutUs, EV_TIMEOUT, a);
     deliver(nodes[edge.to]!, a);
@@ -501,6 +526,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const reply = (a: Attempt, success: boolean): void => {
     if (a.replied) return; // the caller already timed out, or nobody is waiting
     a.replied = true;
+    release(a);
     noteBreaker(a, success);
     const parent = a.parent!;
     if (success) {
@@ -651,6 +677,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
         const a = ev.a!;
         if (a.replied) break;
         a.replied = true; // the caller stops waiting; the node keeps working
+        release(a);
         totals[a.parent!.node]!.callTimeouts++;
         noteBreaker(a, false);
         callerSawFailure(a);

@@ -31,6 +31,8 @@ export interface CompiledPolicy {
   /** 0 means no circuit breaker. */
   breakerThreshold: number;
   breakerOpenUs: number;
+  /** 0 means no bulkhead. */
+  maxConcurrent: number;
 }
 
 export interface CompiledEdge {
@@ -74,6 +76,8 @@ export interface CompiledNode {
   warmupUs: number;
   /** 0 means no rate limit. */
   rateLimitRps: number;
+  /** How much each request in progress slows the others (databases). 0 means none. */
+  contention: number;
   autoscale: CompiledAutoscale | null;
   /** Sync calls. For a queue: its consumers. */
   out: CompiledEdge[];
@@ -103,12 +107,12 @@ export class CompileError extends Error {
   }
 }
 
-const NO_POLICY: CompiledPolicy = { timeoutUs: 0, maxRetries: 0, backoffBaseUs: 0, jitter: false, budgetRatio: 0, breakerThreshold: 0, breakerOpenUs: 0 };
+const NO_POLICY: CompiledPolicy = { timeoutUs: 0, maxRetries: 0, backoffBaseUs: 0, jitter: false, budgetRatio: 0, breakerThreshold: 0, breakerOpenUs: 0, maxConcurrent: 0 };
 
 function policyOf(p: CallPolicy): CompiledPolicy {
   return {
     timeoutUs: p.timeoutUs, maxRetries: p.maxRetries, backoffBaseUs: p.backoffBaseUs, jitter: p.jitter, budgetRatio: p.budgetRatio,
-    breakerThreshold: p.breaker ? p.breaker.failureThreshold : 0, breakerOpenUs: p.breaker ? p.breaker.openUs : 0,
+    breakerThreshold: p.breaker ? p.breaker.failureThreshold : 0, breakerOpenUs: p.breaker ? p.breaker.openUs : 0, maxConcurrent: p.maxConcurrent ?? 0,
   };
 }
 
@@ -122,7 +126,7 @@ export function compile(model: Model): Compiled {
     const c: CompiledNode = {
       id, index, kind: n.kind, isSource: n.kind === "source", route: ROUTE_ALL, lbAlgorithm: LB_ROUND_ROBIN,
       servers: Infinity, queueLimit: 0, dist: DIST_CONST, meanUs: 0, mu: 0, sigma: 0, errorRate: 0,
-      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
+      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
     };
     const setService = (service: { dist: "const" | "exp" | "lognormal"; meanUs: number; cv: number }): void => {
       c.dist = service.dist === "const" ? DIST_CONST : service.dist === "exp" ? DIST_EXP : DIST_LOGNORMAL;
@@ -176,9 +180,13 @@ export function compile(model: Model): Compiled {
         }
         break;
       case "worker":
+        setService(n.service);
+        setCapacity(n);
+        break;
       case "database":
         setService(n.service);
         setCapacity(n);
+        c.contention = n.contention;
         break;
     }
     return c;

@@ -124,3 +124,9 @@ The north metric, comparisons run per week:
 select date_trunc('week', created_at) as week, count(*) as comparisons, count(distinct anon_id) as browsers
 from event where name = 'comparisonRun' group by 1 order by 1 desc;
 ```
+
+## Editor: keyboard and files
+
+- Undo and redo for every edit of the design (buttons, Ctrl/⌘ + Z, Ctrl/⌘ + Shift + Z). Quick edits of the same component are one step. Loading a saved design or a link starts a new history.
+- Ctrl/⌘ + Enter runs from anywhere. Delete removes the selection (never the client or a locked component), Space plays or pauses the timeline, Esc clears the selection. Keys typed in a field stay in the field.
+- "Export JSON" downloads the design in the model format, with the canvas positions. "Import JSON" loads such a file after validating it; a level's limits still apply when it runs.

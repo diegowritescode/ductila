@@ -7,7 +7,7 @@
  */
 import type { Model } from "@strukt/model";
 import type { RunOptions } from "./engine.ts";
-import { EVERYTHING_FAULTS, SEC, everythingModel, fanOutModel, retryStormModel, saturationModel } from "./testkit.ts";
+import { BULKHEAD_FAULTS, EVERYTHING_FAULTS, SEC, bulkheadModel, everythingModel, fanOutModel, retryStormModel, saturationModel } from "./testkit.ts";
 
 export interface GoldenCase { name: string; model: () => Model; opts: RunOptions; expected: string }
 
@@ -18,4 +18,5 @@ export const GOLDEN: GoldenCase[] = [
   { name: "retry storm budget", model: () => retryStormModel("budget"), opts: { seed: 2, endUs: 70 * SEC }, expected: "a4a1c2e85563d6bf" },
   { name: "fan out with errors", model: () => fanOutModel(0.1), opts: { seed: 4, endUs: 60 * SEC }, expected: "5095baeddf102b95" },
   { name: "every component and fault", model: () => everythingModel(), opts: { seed: 9, endUs: 80 * SEC, faults: EVERYTHING_FAULTS }, expected: "fb400d9554e8e710" },
+  { name: "bulkhead and database contention", model: () => bulkheadModel(), opts: { seed: 5, endUs: 70 * SEC, faults: BULKHEAD_FAULTS }, expected: "aeda2d1f8fdc6bb0" },
 ];

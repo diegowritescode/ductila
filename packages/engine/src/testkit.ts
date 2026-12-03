@@ -128,6 +128,24 @@ export function everythingModel(): Model {
   });
 }
 
+/** A service behind a bulkhead calls a database whose queries slow each other down. */
+export function bulkheadModel(): Model {
+  return mustLoad({
+    schemaVersion: 1, id: "bulkhead", name: "Bulkhead",
+    nodes: {
+      client: { id: "client", name: "Client", kind: "source", policy: { timeoutUs: 2 * SEC }, phases: [{ fromUs: 0, rps: 200 }, { fromUs: 20 * SEC, rps: 700 }, { fromUs: 40 * SEC, rps: 200 }] },
+      api: { id: "api", name: "API", kind: "service", instances: 2, concurrency: 50, queueLimit: 200, service: { dist: "lognormal", meanUs: 3 * MS, cv: 0.5 } },
+      db: { id: "db", name: "DB", kind: "database", instances: 1, concurrency: 20, queueLimit: 100, service: { dist: "lognormal", meanUs: 15 * MS, cv: 0.7 }, contention: 0.05 },
+    },
+    edges: {
+      e01: { id: "e01", from: "client", to: "api", mode: "sync" },
+      e02: { id: "e02", from: "api", to: "db", mode: "sync", policy: { timeoutUs: 400 * MS, maxRetries: 1, maxConcurrent: 30 } },
+    },
+  });
+}
+
+export const BULKHEAD_FAULTS = [{ node: "db", kind: "slow" as const, atUs: 50 * SEC, untilUs: 55 * SEC, factor: 6 }];
+
 export const EVERYTHING_FAULTS = [
   { node: "cache", kind: "down" as const, atUs: 40 * SEC, untilUs: 43 * SEC },
   { node: "db", kind: "slow" as const, atUs: 50 * SEC, untilUs: 55 * SEC, factor: 4 },

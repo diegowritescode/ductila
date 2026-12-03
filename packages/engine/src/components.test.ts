@@ -171,6 +171,82 @@ describe("circuit breaker", () => {
   });
 });
 
+describe("bulkhead", () => {
+  const model = (limit: number | undefined, payMs = 100, timeoutMs = 1000, apiQueue = 1000) => build(
+    { client: client(100), api: svc(20, 2, { queueLimit: apiQueue }), pay: svc(500, payMs) },
+    [["client", "api"], ["api", "pay", call(timeoutMs, limit === undefined ? {} : { maxConcurrent: limit })]],
+  );
+
+  it("never has more calls in flight than its limit", () => {
+    // 5 slots of 100 ms each carry at most 50 calls a second. Arrivals are random, so a slot is
+    // sometimes idle; about half the calls are not sent.
+    const r = simulate(model(5), { seed: 1, endUs: 30 * SEC });
+    expect(node(r, "pay").received).toBeLessThanOrEqual(50 * 30 + 5);
+    expect(node(r, "pay").received).toBeGreaterThan(40 * 30);
+    expect(node(r, "api").bulkheadRejected).toBeGreaterThan(35 * 30);
+    expect(node(r, "api").bulkheadRejected + node(r, "pay").received).toBe(node(r, "api").received);
+  });
+
+  it("frees the slot when the caller times out, even if the callee is still working", () => {
+    // The callee takes 500 ms, the caller waits 100 ms: a slot is free again after 100 ms.
+    const r = simulate(model(5, 500, 100), { seed: 1, endUs: 30 * SEC });
+    expect(node(r, "pay").received).toBeGreaterThan(40 * 30);
+    // Every call times out, except the few still waiting when the run ends.
+    expect(node(r, "api").callTimeouts).toBeGreaterThanOrEqual(node(r, "pay").received - 5);
+  });
+
+  it("keeps the caller free when its dependency is slow", () => {
+    const fault = [{ node: "pay", kind: "slow" as const, atUs: 10 * SEC, untilUs: 20 * SEC, factor: 50 }];
+    const run = (limit?: number) => simulate(model(limit, 10, 1000, 20), { seed: 1, endUs: 40 * SEC, faults: fault });
+    const plain = run();
+    const guarded = run(10);
+    // Without the limit every slot of the caller waits on the slow dependency and its queue overflows.
+    expect(node(plain, "api").rejected).toBeGreaterThan(100);
+    expect(node(guarded, "api").rejected).toBe(0);
+    expect(node(guarded, "api").bulkheadRejected).toBeGreaterThan(100);
+    // Outside the fault the limit is never reached.
+    expect(okIn(guarded, 0, 10)).toBe(arrIn(guarded, 0, 10));
+    expect(okIn(guarded, 22, 40) / arrIn(guarded, 22, 40)).toBeGreaterThan(0.99);
+  });
+
+  it("changes nothing when there is no limit", () => {
+    const a = simulate(model(undefined), { seed: 1, endUs: 20 * SEC });
+    const b = simulate(model(100_000), { seed: 1, endUs: 20 * SEC });
+    expect(b.ok).toBe(a.ok);
+    expect(b.latency).toEqual(a.latency);
+    expect(node(b, "api").bulkheadRejected).toBe(0);
+  });
+});
+
+describe("database contention", () => {
+  const model = (rps: number, contention?: number) => build(
+    { client: client(rps), api: svc(2000, 1), db: { ...db(10, 10), ...(contention === undefined ? {} : { contention }) } },
+    [["client", "api"], ["api", "db", call(1000)]],
+  );
+
+  it("costs nothing when one query runs at a time", () => {
+    const plain = simulate(model(5), { seed: 1, endUs: 30 * SEC });
+    const shared = simulate(model(5, 0.5), { seed: 1, endUs: 30 * SEC });
+    expect(shared.latency.p50Us).toBe(plain.latency.p50Us);
+  });
+
+  it("makes every query slower the more of them run together", () => {
+    // 10 connections of 10 ms carry 1000 queries a second. With 10 % contention a full database
+    // takes 19 ms per query, so it carries about 526.
+    const plain = simulate(model(800), { seed: 1, endUs: 30 * SEC });
+    const shared = simulate(model(800, 0.1), { seed: 1, endUs: 30 * SEC });
+    expect(plain.failed).toBe(0);
+    expect(shared.latency.p50Us).toBeGreaterThan(plain.latency.p50Us);
+    expect(shared.ok / shared.requests).toBeLessThan(0.75);
+    expect(node(shared, "db").completed / 30).toBeLessThan(560);
+    expect(node(shared, "db").completed / 30).toBeGreaterThan(480);
+  });
+
+  it("is the same run as before when it is zero", () => {
+    expect(simulate(model(800, 0), { seed: 1, endUs: 10 * SEC }).fingerprint).toBe(simulate(model(800), { seed: 1, endUs: 10 * SEC }).fingerprint);
+  });
+});
+
 describe("autoscaling", () => {
   const model = (autoscale: boolean) => build(
     { client: client(0, 2000, [{ fromUs: 0, rps: 100 }, { fromUs: 10 * SEC, rps: 600 }]),

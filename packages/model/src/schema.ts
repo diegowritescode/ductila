@@ -33,6 +33,11 @@ export const callPolicy = z.object({
   budgetRatio: z.number().min(0).max(1).default(0),
   /** Consecutive-failure circuit breaker. Absent means none. */
   breaker: z.object({ failureThreshold: positiveInt, openUs: us.min(1) }).optional(),
+  /**
+   * Bulkhead: the most calls the caller keeps in flight on this connection. A call over the limit fails at once,
+   * without being sent. Absent means no limit. A connection pool that does not wait behaves the same way.
+   */
+  maxConcurrent: positiveInt.optional(),
 });
 
 const base = { id, name: z.string().max(120), group: id.optional() };
@@ -55,7 +60,12 @@ export const node = z.discriminatedUnion("kind", [
   z.object({ ...base, kind: z.literal("gateway"), ...capacity, rateLimitRps: z.number().positive().optional() }),
   z.object({ ...base, kind: z.literal("service"), ...capacity, autoscale: z.object({ min: positiveInt, max: positiveInt, targetUtilization: z.number().gt(0).lte(1), provisionUs: us }).optional() }),
   z.object({ ...base, kind: z.literal("worker"), ...capacity }),
-  z.object({ ...base, kind: z.literal("database"), ...capacity, readReplicas: z.number().int().nonnegative().default(0), connectionLimit: positiveInt.optional() }),
+  z.object({ ...base, kind: z.literal("database"), ...capacity, readReplicas: z.number().int().nonnegative().default(0), connectionLimit: positiveInt.optional(),
+    /**
+     * Contention: how much each request in progress slows the others down. A request that starts with N in
+     * progress takes 1 + contention x (N - 1) times its service time, so more concurrency gives less and less.
+     */
+    contention: z.number().min(0).max(1).default(0) }),
   z.object({ ...base, kind: z.literal("cache"), ...capacity, steadyHitRatio: z.number().min(0).max(1), warmupUs: us.default(0) }),
   z.object({ ...base, kind: z.literal("queue"), capacityMessages: positiveInt }),
   z.object({ ...base, kind: z.literal("external"), service: serviceTime, errorRate: z.number().min(0).max(1).default(0) }),

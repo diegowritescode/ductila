@@ -189,6 +189,14 @@ describe("static findings", () => {
     expect(codes(tight)).toEqual(["littleHeadroom@api"]);
   });
 
+  it("counts the contention of a database: with every connection busy, each query is slower", () => {
+    const db = (contention: number) => ({ kind: "database", instances: 1, concurrency: 10, queueLimit: 0, service: { dist: "const", meanUs: 10 * MS }, contention });
+    const m = (contention: number) => build({ c: source(600), db: db(contention) }, { e1: { from: "c", to: "db", mode: "sync" } });
+    expect(findings(m(0))).toEqual([]);
+    // 10 connections of 10 ms carry 1000 a second; with 10 % contention a full database takes 19 ms per query.
+    expect(findings(m(0.1))).toEqual([{ code: "overloadAtPeak", severity: "risk", node: "db", values: { peakRps: 600, capacityRps: 526.3 } }]);
+  });
+
   it("follows the connections: a balancer splits by weight, a cache passes on only its misses, a call made half the time counts half", () => {
     const m = build(
       { c: source(1000), lb: { kind: "loadBalancer", algorithm: "leastConnections" }, a: service(10, 10), b: service(10, 10),

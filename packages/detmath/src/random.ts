@@ -19,6 +19,7 @@ export const Stream = {
   Routing: 6,
   Variation: 7,
   Read: 8,
+  Poison: 9,
 } as const;
 export type StreamId = (typeof Stream)[keyof typeof Stream];
 

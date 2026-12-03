@@ -327,6 +327,69 @@ describe("database connection limit", () => {
   });
 });
 
+describe("message redelivery", () => {
+  const model = (queue: Record<string, unknown> = {}, rps = 50) => build(
+    { client: client(rps), api: svc(500, 1), q: { kind: "queue", capacityMessages: 100_000, ...queue }, worker: { kind: "worker", instances: 1, concurrency: 10, queueLimit: 0, service: { dist: "const", meanUs: 100 * MS } } },
+    [["client", "api"], ["api", "q", { mode: "async" }], ["q", "worker", { mode: "async" }]],
+  );
+  const crash = [{ node: "worker", kind: "down" as const, atUs: 10 * SEC, untilUs: 12 * SEC }];
+
+  it("at most once: the messages a crashed worker was processing are lost", () => {
+    const r = simulate(model(), { seed: 1, endUs: 30 * SEC, faults: crash });
+    expect(node(r, "q").redelivered).toBe(0);
+    expect(node(r, "q").deadLettered).toBe(0);
+    // Every message is handed out once; the ones in progress at the crash never finish well.
+    expect(node(r, "worker").received).toBe(node(r, "q").completed);
+  });
+
+  it("with more than one delivery, the messages a crashed worker was processing are handed out again", () => {
+    const r = simulate(model({ maxDeliveries: 3 }), { seed: 1, endUs: 30 * SEC, faults: crash });
+    // The worker has 10 slots at about half use: a handful of messages were in progress.
+    const again = node(r, "q").redelivered;
+    expect(again).toBeGreaterThan(0);
+    expect(again).toBeLessThanOrEqual(10);
+    expect(node(r, "q").deadLettered).toBe(0);
+    expect(node(r, "worker").received).toBe(node(r, "q").received + again);
+  });
+
+  it("a poison message takes a worker for every delivery and ends in the dead letters", () => {
+    // Half the capacity is in use (50 of 100 a second). 20 % poison with 5 deliveries makes
+    // 50 x (0.8 + 0.2 x 5) = 90 a second of work: still fits.
+    const r = simulate(model({ maxDeliveries: 5, poisonRatio: 0.2 }), { seed: 1, endUs: 60 * SEC, sampleUs: SEC });
+    const q = node(r, "q");
+    expect(q.deadLettered / q.received).toBeGreaterThan(0.17);
+    expect(q.deadLettered / q.received).toBeLessThan(0.23);
+    expect(q.redelivered / q.deadLettered).toBeGreaterThan(3.9);
+    expect(q.redelivered / q.deadLettered).toBeLessThan(4.2);
+    const qi = r.nodes.findIndex((n) => n.id === "q");
+    expect(r.samples!.at(-1)![qi]!.queued).toBeLessThan(200);
+  });
+
+  it("enough poison with enough deliveries leaves no capacity for the good messages", () => {
+    // 50 x (0.6 + 0.4 x 5) = 130 a second of work for a worker that does 100: the backlog keeps growing.
+    const r = simulate(model({ maxDeliveries: 5, poisonRatio: 0.4 }), { seed: 1, endUs: 60 * SEC, sampleUs: SEC });
+    const qi = r.nodes.findIndex((n) => n.id === "q");
+    expect(r.samples!.at(-1)![qi]!.queued).toBeGreaterThan(500);
+    expect(r.samples!.at(-1)![qi]!.queued).toBeGreaterThan(r.samples![29]![qi]!.queued * 1.5);
+    // With one delivery the same poison costs nothing extra.
+    const once = simulate(model({ poisonRatio: 0.4 }), { seed: 1, endUs: 60 * SEC, sampleUs: SEC });
+    expect(once.samples!.at(-1)![qi]!.queued).toBeLessThan(50);
+    expect(node(once, "q").deadLettered).toBe(0);
+  });
+
+  it("a queue that goes down loses the messages waiting for another delivery too", () => {
+    const fault = [{ node: "q", kind: "down" as const, atUs: 20 * SEC, untilUs: 21 * SEC }];
+    const r = simulate(model({ maxDeliveries: 100, poisonRatio: 1 }, 20), { seed: 1, endUs: 40 * SEC, sampleUs: SEC, faults: fault });
+    const qi = r.nodes.findIndex((n) => n.id === "q");
+    expect(r.samples![19]![qi]!.queued).toBeGreaterThan(100);
+    expect(r.samples![20]![qi]!.queued).toBe(0);
+  });
+
+  it("changes nothing with one delivery and no poison", () => {
+    expect(simulate(model({ maxDeliveries: 1, poisonRatio: 0 }), { seed: 1, endUs: 20 * SEC, faults: crash }).fingerprint).toBe(simulate(model(), { seed: 1, endUs: 20 * SEC, faults: crash }).fingerprint);
+  });
+});
+
 describe("autoscaling", () => {
   const model = (autoscale: boolean) => build(
     { client: client(0, 2000, [{ fromUs: 0, rps: 100 }, { fromUs: 10 * SEC, rps: 600 }]),

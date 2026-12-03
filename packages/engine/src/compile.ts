@@ -85,6 +85,10 @@ export interface CompiledNode {
   readRatio: number;
   /** The most requests a database holds at once, served or waiting. 0 means no limit. */
   connectionLimit: number;
+  /** Queues: deliveries a message gets before it is given up. 1 means a failed message is lost. */
+  maxDeliveries: number;
+  /** Queues: share of messages that fail on every delivery. */
+  poisonRatio: number;
   autoscale: CompiledAutoscale | null;
   /** Sync calls. For a queue: its consumers. */
   out: CompiledEdge[];
@@ -133,7 +137,7 @@ export function compile(model: Model): Compiled {
     const c: CompiledNode = {
       id, index, kind: n.kind, isSource: n.kind === "source", route: ROUTE_ALL, lbAlgorithm: LB_ROUND_ROBIN,
       servers: Infinity, queueLimit: 0, dist: DIST_CONST, meanUs: 0, mu: 0, sigma: 0, errorRate: 0,
-      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, replicaServers: 0, replicas: 0, readRatio: 0, connectionLimit: 0, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
+      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, replicaServers: 0, replicas: 0, readRatio: 0, connectionLimit: 0, maxDeliveries: 1, poisonRatio: 0, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
     };
     const setService = (service: { dist: "const" | "exp" | "lognormal"; meanUs: number; cv: number }): void => {
       c.dist = service.dist === "const" ? DIST_CONST : service.dist === "exp" ? DIST_EXP : DIST_LOGNORMAL;
@@ -173,6 +177,8 @@ export function compile(model: Model): Compiled {
       case "queue":
         c.route = ROUTE_QUEUE;
         c.queueLimit = n.capacityMessages;
+        c.maxDeliveries = n.maxDeliveries;
+        c.poisonRatio = n.poisonRatio;
         break;
       case "gateway":
         setService(n.service);

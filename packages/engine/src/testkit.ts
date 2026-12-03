@@ -162,6 +162,31 @@ export function replicasModel(): Model {
 
 export const REPLICAS_FAULTS = [{ node: "db", kind: "down" as const, atUs: 50 * SEC, untilUs: 52 * SEC }];
 
+/** A queue that hands failed messages out again, with poison messages and a worker that crashes. */
+export function redeliveryModel(): Model {
+  return mustLoad({
+    schemaVersion: 1, id: "redelivery", name: "Redelivery",
+    nodes: {
+      client: { id: "client", name: "Client", kind: "source", policy: { timeoutUs: 2 * SEC }, phases: [{ fromUs: 0, rps: 60 }, { fromUs: 20 * SEC, rps: 150 }, { fromUs: 35 * SEC, rps: 60 }] },
+      api: { id: "api", name: "API", kind: "service", instances: 2, concurrency: 50, queueLimit: 200, service: { dist: "lognormal", meanUs: 3 * MS, cv: 0.5 } },
+      q: { id: "q", name: "Jobs", kind: "queue", capacityMessages: 2000, maxDeliveries: 4, poisonRatio: 0.1 },
+      worker: { id: "worker", name: "Worker", kind: "worker", instances: 2, concurrency: 5, queueLimit: 0, service: { dist: "exp", meanUs: 80 * MS } },
+      db: { id: "db", name: "DB", kind: "database", instances: 1, concurrency: 20, queueLimit: 50, service: { dist: "lognormal", meanUs: 10 * MS, cv: 0.7 } },
+    },
+    edges: {
+      e01: { id: "e01", from: "client", to: "api", mode: "sync" },
+      e02: { id: "e02", from: "api", to: "q", mode: "async" },
+      e03: { id: "e03", from: "q", to: "worker", mode: "async" },
+      e04: { id: "e04", from: "worker", to: "db", mode: "sync", policy: { timeoutUs: 300 * MS } },
+    },
+  });
+}
+
+export const REDELIVERY_FAULTS = [
+  { node: "worker", kind: "down" as const, atUs: 45 * SEC, untilUs: 48 * SEC },
+  { node: "db", kind: "down" as const, atUs: 55 * SEC, untilUs: 57 * SEC },
+];
+
 export const BULKHEAD_FAULTS = [{ node: "db", kind: "slow" as const, atUs: 50 * SEC, untilUs: 55 * SEC, factor: 6 }];
 
 export const EVERYTHING_FAULTS = [

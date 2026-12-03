@@ -76,7 +76,15 @@ export const node = z.discriminatedUnion("kind", [
      */
     contention: z.number().min(0).max(1).default(0) }),
   z.object({ ...base, kind: z.literal("cache"), ...capacity, steadyHitRatio: z.number().min(0).max(1), warmupUs: us.default(0) }),
-  z.object({ ...base, kind: z.literal("queue"), capacityMessages: positiveInt }),
+  z.object({ ...base, kind: z.literal("queue"), capacityMessages: positiveInt,
+    /**
+     * How many times a message is handed to a consumer before the queue gives up on it. 1 means at most once:
+     * a message whose consumer fails is lost. Above 1, a failed message goes back to the end of the queue,
+     * and after the last failure it goes to the dead letters.
+     */
+    maxDeliveries: positiveInt.max(100).default(1),
+    /** Share of messages no consumer can process: each delivery takes its service time and then fails. */
+    poisonRatio: z.number().min(0).max(1).default(0) }),
   z.object({ ...base, kind: z.literal("external"), service: serviceTime, errorRate: z.number().min(0).max(1).default(0) }),
 ]);
 

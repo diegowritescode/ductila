@@ -123,11 +123,18 @@ a.account { color: var(--pri); font-weight: 600; }
 .chart .arrivals { fill: none; stroke: var(--arrivals); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .chart .served { fill: none; stroke: var(--served); stroke-width: 2.4; }
 .chart .cursor { stroke: var(--copper); stroke-width: 1.5; }
+.chart .fault { fill: var(--bad); }
+.chart-faults { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+.node-totals h4 { margin: 14px 0 6px; }
+.node-totals dl { margin: 0; display: grid; gap: 2px; font-size: 13px; }
+.node-totals dl div { display: flex; justify-content: space-between; gap: 8px; }
+.node-totals dt { color: var(--muted); } .node-totals dd { margin: 0; font-variant-numeric: tabular-nums; }
+.iso-label em { font-style: normal; font-weight: 600; font-size: 10.5px; color: var(--muted); border: 1px solid var(--muted); border-radius: 4px; padding: 0 4px; margin-top: 2px; }
 .chart rect.window { fill: var(--soft); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); }
 .legend span { display: inline-flex; gap: 6px; align-items: center; }
 .sw { width: 16px; height: 3px; display: inline-block; }
-.sw.arrivals { background: var(--arrivals); } .sw.served { background: var(--served); } .sw.window { background: var(--soft); height: 10px; border: 1px solid var(--line); }
+.sw.arrivals { background: var(--arrivals); } .sw.served { background: var(--served); } .sw.window { background: var(--soft); height: 10px; border: 1px solid var(--line); } .sw.fault { background: var(--bad); height: 4px; border-radius: 0; }
 
 /* Components on the canvas */
 .comp { width: 190px; background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }

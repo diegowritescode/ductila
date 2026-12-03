@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
 import { decodeReplay, encodeReplay, type Envelope } from "@strukt/replay";
-import type { Scenario } from "@strukt/scenarios";
+import { withFaults, type Scenario } from "@strukt/scenarios";
 import { autoLayout, zoneLabel, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { useSim } from "@/lib/useSim";
@@ -119,7 +119,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
             <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => seek(Number(e.target.value))} />
             <span className="clock">{(tick / 10).toFixed(1)} s</span>
           </div>
-          <Chart result={result} scenario={scenario} tick={tick} t={t} />
+          <Chart result={result} scenario={withFaults(scenario, env.faults)} tick={tick} t={t} names={Object.fromEntries(Object.values(doc.nodes).map((n) => [String(n.id), String(n.name)]))} />
           <p className="assumptions">{t.assumptions(scenario.run.seed, result?.engineVersion ?? ENGINE_VERSION)}</p>
         </section>
         <aside className="side">

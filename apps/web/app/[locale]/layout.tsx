@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import AccountNav from "@/components/AccountNav";
 import { BackendProvider } from "@/lib/backend";
 import { isLocale, LOCALES } from "@/lib/i18n";
+import { pages } from "@/lib/pages";
 import { backendEnabled, emailSignInEnabled, githubEnabled } from "@/lib/server/env";
 import { SessionProvider } from "@/lib/session";
 
@@ -31,6 +32,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
               </span>
             </nav>
             {children}
+            <footer className="site-foot"><Link href={`/${locale}/model`}>{pages[locale].footer.model}</Link><span>{pages[locale].footer.note}</span></footer>
           </SessionProvider>
         </BackendProvider>
       </body>

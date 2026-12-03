@@ -210,3 +210,20 @@ button.iso-label:focus-visible { outline: 2px solid var(--copper); outline-offse
 .embed-by:hover { text-decoration: underline; }
 .embed-code summary { cursor: pointer; font-size: 13.5px; color: var(--muted); margin-top: 8px; }
 .embed-code textarea { width: 100%; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: 12px ui-monospace, monospace; resize: vertical; }
+
+/* Public pages: the home page's explanation, the statement of scope and the footer. */
+.how ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; counter-reset: step; }
+.how li { counter-increment: step; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.how li::before { content: counter(step); color: var(--copper); font-weight: 600; font-size: 13px; }
+.how li span { color: var(--muted); font-size: 14px; }
+.honest { display: flex; flex-direction: column; gap: 8px; border-left: 3px solid var(--copper); padding-left: 14px; }
+.honest p { max-width: 62ch; }
+.honest a, .prose a { color: var(--pri); font-weight: 600; text-decoration: none; }
+.honest a:hover, .site-foot a:hover { text-decoration: underline; }
+.prose section { display: flex; flex-direction: column; gap: 8px; }
+.prose ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.prose p { max-width: 70ch; }
+.prose .closing { border-left: 3px solid var(--copper); padding-left: 14px; }
+.site-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; padding: 18px 20px 28px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+.site-foot a { color: var(--muted); }
+@media (max-width: 760px) { .how ol { grid-template-columns: minmax(0, 1fr); } }

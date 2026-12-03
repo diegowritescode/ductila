@@ -2,7 +2,7 @@
 
 The web application (Next.js, App Router). First slice of H3.
 
-- `/es` and `/en`: the level list, then the real incidents: simplified models of failures that companies described in public, each with a link to its source.
+- `/es` and `/en`: the level list, then the real incidents (simplified models of failures that companies described in public, each with a link to its source), then the interview challenges (classic system design questions as designs that can be run).
 - `/es/play/<id>`: a level. The starting design runs at once, so the first thing shown is the failure.
   - Canvas (React Flow): components coloured by utilization, queue bars and call rates at the time cursor.
   - Editing: change a component's or a connection's properties, add components the level allows, connect by dragging between handles, remove.

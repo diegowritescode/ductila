@@ -19,7 +19,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.3.1";
+export const ENGINE_VERSION = "0.3.2";
 
 export interface Fault {
   /** Node id. */
@@ -586,7 +586,9 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       const warm = (now - coldSince[node.index]!) / node.warmupUs;
       if (warm < 1) ratio *= warm;
     }
-    return uniform(seed, Stream.Cache, visitKey(node, a.req), a.req.id) < ratio;
+    // One draw per request, not per visit: a retry asks for the same item, so it misses again
+    // unless the cache has warmed up in the meantime. Retrying must not turn a miss into a hit.
+    return uniform(seed, Stream.Cache, node.index * 65536, a.req.id) < ratio;
   };
 
   // --- main loop ------------------------------------------------------------------------------

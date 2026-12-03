@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 1,
+  "id": "url-shortener",
+  "version": 1,
+  "kind": "challenge",
+  "order": 1,
+  "concept": "read-heavy-design",
+  "text": {
+    "en": {
+      "title": "Design a URL shortener",
+      "brief": "The classic interview question. Visitors follow short links 400 times per second; a few people create new ones. Every redirect reads the database, which serves about 500 requests per second. At second 15 one link goes viral and redirects jump to 1,600 per second. Creating links stops working too.",
+      "goal": "From second 22 on, serve at least 99 % of all requests, with a p99 latency of 250 ms or less. Your design must hold in 8 of 10 variations. You cannot change the database or the traffic.",
+      "hints": [
+        "How often does a short link change after it is created?",
+        "Which requests have to reach the database, and which only happen to?",
+        "There is more than one place to put the answer: next to the database, or in front of the redirect service."
+      ],
+      "lesson": "A URL shortener is read almost all the time and written almost never, and a link does not change once it exists. So the answer to a redirect can be kept close to the visitor, and the database is left for the work only it can do: creating links. Putting reads behind a cache also protects the writes, because both shared one database.",
+      "names": {}
+    },
+    "es": {
+      "title": "Diseña un acortador de URLs",
+      "brief": "La pregunta clásica de entrevista. Los visitantes siguen enlaces cortos 400 veces por segundo; unas pocas personas crean enlaces nuevos. Cada redirección lee la base de datos, que atiende unas 500 solicitudes por segundo. En el segundo 15 un enlace se vuelve viral y las redirecciones saltan a 1.600 por segundo. Crear enlaces también deja de funcionar.",
+      "goal": "Desde el segundo 22, atiende al menos el 99 % de todas las solicitudes, con una latencia p99 de 250 ms o menos. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar la base de datos ni el tráfico.",
+      "hints": [
+        "¿Cada cuánto cambia un enlace corto después de creado?",
+        "¿Qué solicitudes tienen que llegar a la base de datos, y cuáles llegan solo porque sí?",
+        "Hay más de un lugar donde guardar la respuesta: junto a la base de datos o delante del servicio de redirección."
+      ],
+      "lesson": "Un acortador de URLs se lee casi todo el tiempo y se escribe casi nunca, y un enlace no cambia una vez existe. Por eso la respuesta a una redirección se puede guardar cerca del visitante, y la base de datos queda para lo único que solo ella puede hacer: crear enlaces. Poner las lecturas detrás de un caché también protege las escrituras, porque las dos compartían una sola base de datos.",
+      "names": {
+        "readers": "Visitantes",
+        "writers": "Creadores de enlaces",
+        "redirect": "Redirección",
+        "create": "Crear enlace",
+        "db": "Base de datos"
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "url-shortener",
+    "name": "URL shortener",
+    "nodes": {
+      "readers": {
+        "id": "readers",
+        "name": "Visitors",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 400
+          },
+          {
+            "fromUs": 15000000,
+            "rps": 1600
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000,
+          "maxRetries": 0
+        }
+      },
+      "writers": {
+        "id": "writers",
+        "name": "Link creators",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 30
+          }
+        ],
+        "policy": {
+          "timeoutUs": 2000000,
+          "maxRetries": 0
+        }
+      },
+      "redirect": {
+        "id": "redirect",
+        "name": "Redirect",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 200,
+        "queueLimit": 400,
+        "service": {
+          "dist": "const",
+          "meanUs": 2000,
+          "cv": 1
+        }
+      },
+      "create": {
+        "id": "create",
+        "name": "Create link",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 50,
+        "queueLimit": 100,
+        "service": {
+          "dist": "const",
+          "meanUs": 5000,
+          "cv": 1
+        }
+      },
+      "db": {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 40000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "readers",
+        "to": "redirect",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "writers",
+        "to": "create",
+        "mode": "sync"
+      },
+      "e3": {
+        "id": "e3",
+        "from": "redirect",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000,
+          "maxRetries": 2
+        }
+      },
+      "e4": {
+        "id": "e4",
+        "from": "create",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1000000,
+          "maxRetries": 0
+        }
+      }
+    },
+    "layout": {
+      "readers": {
+        "x": 0,
+        "y": 0
+      },
+      "writers": {
+        "x": 0,
+        "y": 220
+      },
+      "redirect": {
+        "x": 260,
+        "y": 0
+      },
+      "create": {
+        "x": 260,
+        "y": 220
+      },
+      "db": {
+        "x": 560,
+        "y": 110
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000,
+    "faults": []
+  },
+  "objective": {
+    "windows": [
+      {
+        "minSuccessRatio": 0.99,
+        "fromUs": 22000000
+      }
+    ],
+    "maxP99Us": 250000
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "db",
+      "readers",
+      "writers"
+    ],
+    "allowedKinds": [
+      "cache",
+      "cdn",
+      "queue"
+    ],
+    "maxNodes": 8,
+    "maxCapacity": {
+      "redirect": 200,
+      "create": 50
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.cache",
+      "value": {
+        "id": "cache",
+        "name": "Cache",
+        "kind": "cache",
+        "instances": 1,
+        "concurrency": 500,
+        "queueLimit": 500,
+        "service": {
+          "dist": "const",
+          "meanUs": 1000,
+          "cv": 1
+        },
+        "steadyHitRatio": 0.9,
+        "warmupUs": 5000000
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e3",
+      "value": {
+        "id": "e3",
+        "from": "redirect",
+        "to": "cache",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000,
+          "maxRetries": 2,
+          "backoffBaseUs": 100000,
+          "jitter": true,
+          "budgetRatio": 0.1
+        }
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e5",
+      "value": {
+        "id": "e5",
+        "from": "cache",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 400000,
+          "maxRetries": 1,
+          "backoffBaseUs": 100000,
+          "jitter": true,
+          "budgetRatio": 0.1
+        }
+      }
+    }
+  ]
+}

@@ -14,10 +14,19 @@ const get = (id: string) => loaded.find((l) => l.scenario.id === id)!;
 describe("library", () => {
   it("has unique ids and consecutive order", () => {
     expect(new Set(loaded.map((l) => l.scenario.id)).size).toBe(loaded.length);
-    for (const kind of ["level", "incident"] as const) {
+    for (const kind of ["level", "incident", "challenge"] as const) {
       const of = loaded.filter((l) => l.scenario.kind === kind);
       expect(of.map((l) => l.scenario.order), kind).toEqual(of.map((_, i) => i + 1));
     }
+  });
+
+  it("has the sixteen scenarios of the first release", () => {
+    const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
+    expect([count("level"), count("incident"), count("challenge")]).toEqual([10, 3, 3]);
+  });
+
+  it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {
+    for (const l of loaded.filter((x) => x.scenario.kind === "challenge")) expect(l.scenario.robustness?.minPasses, l.scenario.id).toBeGreaterThanOrEqual(8);
   });
 
   it("cites a public source for every incident, and for nothing else", () => {
@@ -214,6 +223,7 @@ describe("static findings agree with the library", () => {
     "saturation": "overloadAtPeak@api", "read-cache": "overloadAtPeak@db", "retry-storm": "retriesExceedCapacity@db", "async-queue": "syncCallToWorker@e2",
     "load-shedding": "overloadAtPeak@db", "scale-out": "overloadAtPeak@api", "endless-backlog": "backlogGrows@q", "sale-day": "retriesExceedCapacity@db",
     "square-2017": "retriesExceedCapacity@store", "heroku-2013": "randomRoutingToSmallServers@router", "slack-2021": "surgeBeforeScaleUp@web",
+    "url-shortener": "overloadAtPeak@db", "cold-cache": "retriesExceedCapacity@db", "ticket-sale": "overloadAtPeak@db",
   };
   for (const l of loaded) {
     const expected = cause[l.scenario.id];

@@ -5,4 +5,5 @@ export interface FrozenModule { ENGINE_VERSION: string; simulate: (model: unknow
 export const FROZEN: Record<string, () => Promise<FrozenModule>> = {
   "0.3.0": () => import("../versions/0.3.0.js"),
   "0.3.1": () => import("../versions/0.3.1.js"),
+  "0.3.2": () => import("../versions/0.3.2.js"),
 };

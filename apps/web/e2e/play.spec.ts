@@ -8,6 +8,8 @@ test.describe("playing without an account", () => {
     await expect(page.locator("ol.levels").nth(0).locator("li")).toHaveCount(10);
     await expect(page.locator("ol.levels").nth(1).locator("li")).toHaveCount(3);
     await expect(page.getByRole("heading", { name: /Incidentes reales/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Retos de entrevista/ })).toBeVisible();
+    await expect(page.locator("ol.levels").nth(2).locator("li")).toHaveCount(3);
     await page.goto("/en");
     await expect(page.getByRole("heading", { name: /Real incidents/ })).toBeVisible();
     expect(errors).toEqual([]);
@@ -110,6 +112,16 @@ test.describe("playing without an account", () => {
     await page.locator("#node-algo").selectOption("leastConnections");
     await run(page);
     await expect(page.locator(".verdict.pass")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("an interview challenge opens as a failing design with its own label", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openLevel(page, "ticket-sale");
+    await expect(page.locator(".play-head .eyebrow")).toHaveText("Reto 3");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Diseña una venta de entradas");
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await expect(page).toHaveTitle(/\(Reto 3\) · Ductila$/);
     expect(errors).toEqual([]);
   });
 

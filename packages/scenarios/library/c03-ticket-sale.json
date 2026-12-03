@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "id": "ticket-sale",
+  "version": 1,
+  "kind": "challenge",
+  "order": 3,
+  "concept": "admission-control",
+  "text": {
+    "en": {
+      "title": "Design a ticket sale",
+      "brief": "Tickets for a big concert go on sale at second 15. Traffic goes from 100 to 2,500 requests per second for twenty seconds, then settles at 300. Every purchase reads and writes the seat database, which serves about 500 per second. Every caller retries three times, right away. The site goes down when the sale opens and stays down after the crowd has left.",
+      "goal": "During the sale (seconds 15 to 35), serve at least 15 % of requests: the database can serve one in five at most. From second 45 on, serve at least 98 %. Your design must hold in 8 of 10 variations. You cannot change the seat database.",
+      "hints": [
+        "You cannot serve everyone. Who decides which requests get in, and where?",
+        "A request that waits five seconds in a queue and then times out has used the database for nothing.",
+        "Look at what the retries do once the sale is over."
+      ],
+      "lesson": "When demand is five times the capacity, the design question is not how to serve everyone but how to refuse well. Decide at the door how many requests get in, refuse the rest at once, and the ones admitted are served quickly. That is what a virtual waiting room does. Without it every request waits, none finishes in time, and the retries keep the system down after the peak.",
+      "names": {}
+    },
+    "es": {
+      "title": "Diseña una venta de entradas",
+      "brief": "Las entradas de un concierto grande salen a la venta en el segundo 15. El tráfico pasa de 100 a 2.500 solicitudes por segundo durante veinte segundos y después queda en 300. Cada compra lee y escribe la base de datos de asientos, que atiende unas 500 por segundo. Todo el que llama reintenta tres veces, de inmediato. El sitio se cae cuando abre la venta y sigue caído cuando la multitud ya se fue.",
+      "goal": "Durante la venta (segundos 15 a 35), atiende al menos el 15 % de las solicitudes: la base de datos puede atender una de cada cinco como máximo. Desde el segundo 45, atiende al menos el 98 %. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar la base de datos de asientos.",
+      "hints": [
+        "No puedes atender a todos. ¿Quién decide qué solicitudes entran, y dónde?",
+        "Una solicitud que espera cinco segundos en una cola y después expira usó la base de datos para nada.",
+        "Mira qué hacen los reintentos cuando la venta ya terminó."
+      ],
+      "lesson": "Cuando la demanda es cinco veces la capacidad, la pregunta de diseño no es cómo atender a todos sino cómo rechazar bien. Decide en la puerta cuántas solicitudes entran, rechaza el resto de inmediato, y las que entran se atienden rápido. Eso hace una sala de espera virtual. Sin ella todas las solicitudes esperan, ninguna termina a tiempo, y los reintentos mantienen caído el sistema después del pico.",
+      "names": {
+        "client": "Fans",
+        "api": "API de entradas",
+        "db": "Base de datos de asientos"
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "ticket-sale",
+    "name": "Ticket sale",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Fans",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 100
+          },
+          {
+            "fromUs": 15000000,
+            "rps": 2500
+          },
+          {
+            "fromUs": 35000000,
+            "rps": 300
+          }
+        ],
+        "policy": {
+          "timeoutUs": 2000000,
+          "maxRetries": 3
+        }
+      },
+      "api": {
+        "id": "api",
+        "name": "Ticket API",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 600,
+        "queueLimit": 1200,
+        "service": {
+          "dist": "const",
+          "meanUs": 3000,
+          "cv": 1
+        }
+      },
+      "db": {
+        "id": "db",
+        "name": "Seat database",
+        "kind": "database",
+        "instances": 1,
+        "concurrency": 30,
+        "queueLimit": 5000,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 60000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "api",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "api",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1000000,
+          "maxRetries": 3
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 0,
+        "y": 0
+      },
+      "api": {
+        "x": 260,
+        "y": 0
+      },
+      "db": {
+        "x": 520,
+        "y": 0
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 75000000,
+    "faults": []
+  },
+  "objective": {
+    "windows": [
+      {
+        "minSuccessRatio": 0.15,
+        "fromUs": 15000000,
+        "toUs": 35000000
+      },
+      {
+        "minSuccessRatio": 0.98,
+        "fromUs": 45000000
+      }
+    ]
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "db"
+    ],
+    "allowedKinds": [
+      "gateway",
+      "queue",
+      "cache"
+    ],
+    "maxNodes": 5,
+    "maxCapacity": {
+      "api": 600
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.gw",
+      "value": {
+        "id": "gw",
+        "name": "Waiting room",
+        "kind": "gateway",
+        "instances": 1,
+        "concurrency": 2000,
+        "queueLimit": 0,
+        "service": {
+          "dist": "const",
+          "meanUs": 1000,
+          "cv": 1
+        },
+        "rateLimitRps": 450
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e1",
+      "value": {
+        "id": "e1",
+        "from": "client",
+        "to": "gw",
+        "mode": "sync"
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e3",
+      "value": {
+        "id": "e3",
+        "from": "gw",
+        "to": "api",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 2000000,
+          "maxRetries": 0
+        }
+      }
+    },
+    {
+      "op": "set",
+      "path": "nodes.client.policy",
+      "value": {
+        "timeoutUs": 2000000,
+        "maxRetries": 2,
+        "backoffBaseUs": 100000,
+        "jitter": true,
+        "budgetRatio": 0.1
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e2.policy",
+      "value": {
+        "timeoutUs": 1000000,
+        "maxRetries": 1,
+        "backoffBaseUs": 100000,
+        "jitter": true,
+        "budgetRatio": 0.1
+      }
+    }
+  ]
+}

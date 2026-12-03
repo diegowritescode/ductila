@@ -8,8 +8,9 @@ export function allScenarios(): Scenario[] {
     const r = loadScenario(doc);
     if (r.ok) out.push(r.scenario);
   }
-  // Levels first, then incidents; each in its own order.
-  const rank = (s: Scenario) => (s.kind === "level" ? 0 : 1) * 1000 + s.order;
+  // Levels first, then incidents, then interview challenges; each in its own order.
+  const TRACKS = ["level", "incident", "challenge"];
+  const rank = (s: Scenario) => (TRACKS.indexOf(s.kind) + 1 || TRACKS.length + 1) * 1000 + s.order;
   return out.sort((a, b) => rank(a) - rank(b));
 }
 

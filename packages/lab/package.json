@@ -1,0 +1,14 @@
+{
+  "name": "@strukt/lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Strukt Lab: canonical experiments run on a real system and on the engine, with the data and the code to repeat them (R-03).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@strukt/engine": "workspace:*",
+    "@strukt/model": "workspace:*"
+  }
+}

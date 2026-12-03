@@ -8,7 +8,7 @@ export interface PagesText {
   home: {
     metaTitle: string; metaDescription: string;
     howTitle: string; how: { title: string; text: string }[];
-    honestTitle: string; honest: string; modelLink: string;
+    honestTitle: string; honest: string; modelLink: string; labLink: string;
   };
   model: { title: string; metaDescription: string; lede: string; sections: Section[]; closing: string; back: string };
   privacy: {
@@ -34,6 +34,7 @@ export const pages: Record<Locale, PagesText> = {
       honestTitle: "Made to compare, not to predict",
       honest: "The numbers are illustrative. A simulation shows how a design behaves and which of two designs is better under the same conditions. It does not tell you how many servers to buy.",
       modelLink: "What the simulation models, and what it leaves out",
+      labLink: "The engine against a real system: the Lab",
     },
     model: {
       title: "What the simulation models",
@@ -150,6 +151,7 @@ export const pages: Record<Locale, PagesText> = {
       honestTitle: "Sirve para comparar, no para predecir",
       honest: "Los valores son ilustrativos. Una simulación muestra cómo se comporta un diseño y cuál de dos diseños es mejor en las mismas condiciones. No te dice cuántos servidores comprar.",
       modelLink: "Qué modela la simulación y qué deja por fuera",
+      labLink: "El motor frente a un sistema real: el Lab",
     },
     model: {
       title: "Qué modela la simulación",

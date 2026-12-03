@@ -5,6 +5,7 @@ import AccountNav from "@/components/AccountNav";
 import ConsentBanner from "@/components/ConsentBanner";
 import { BackendProvider } from "@/lib/backend";
 import { isLocale, LOCALES } from "@/lib/i18n";
+import { lab } from "@/lib/lab";
 import { pages } from "@/lib/pages";
 import { backendEnabled, emailSignInEnabled, githubEnabled, telemetryEnabled } from "@/lib/server/env";
 import { SessionProvider } from "@/lib/session";
@@ -34,7 +35,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             </nav>
             <ConsentBanner locale={locale} />
             {children}
-            <footer className="site-foot"><Link href={`/${locale}/model`}>{pages[locale].footer.model}</Link><Link href={`/${locale}/privacy`}>{pages[locale].footer.privacy}</Link><span>{pages[locale].footer.note}</span></footer>
+            <footer className="site-foot"><Link href={`/${locale}/model`}>{pages[locale].footer.model}</Link><Link href={`/${locale}/lab`}>{lab[locale].footer}</Link><Link href={`/${locale}/privacy`}>{pages[locale].footer.privacy}</Link><span>{pages[locale].footer.note}</span></footer>
           </SessionProvider>
         </BackendProvider>
       </body>

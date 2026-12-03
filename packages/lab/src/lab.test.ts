@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { ENGINE_VERSION } from "@strukt/engine";
+import { loadModel } from "@strukt/model";
+import { knee, breaking, ranking, recoverySec, sameOrder, side, success, type Run, type Side } from "./analysis.ts";
+import { EXPERIMENTS, toModel } from "./experiments.ts";
+import { RESULTS } from "./index.ts";
+import { engineRuns } from "./summary.ts";
+
+const run = (ok: number[], arrivals = 100): Run => ({ windows: ok.map((o) => ({ arrivals, ok: o, failed: arrivals - o })), latencyMs: { p50: 1, p99: 2 }, dbReceived: 0 });
+/** 30 quiet seconds, then the seconds given, padded to 70. */
+const after = (tail: number[]) => run([...Array.from({ length: 30 }, () => 100), ...tail, ...Array.from({ length: 40 - tail.length }, () => tail[tail.length - 1]!)]);
+const s = (over: Partial<Side>): Side => ({ p50Ms: [10], p99Ms: [20], success: [1], tailSuccess: [1], recoverySec: [null], dbReceived: [0], ...over });
+
+describe("measuring a run", () => {
+  it("counts the share served, over the whole run or a part of it", () => {
+    expect(success(run([100, 50, 0, 50]))).toBe(0.5);
+    expect(success(run([100, 50, 0, 50]), 2)).toBe(0.25);
+  });
+
+  it("times the recovery from the end of the spike, and says when there is none", () => {
+    expect(recoverySec(after([100]))).toBe(0);
+    expect(recoverySec(after([0, 0, 0, 0, 96, 97, 98]))).toBe(4);
+    // Two good seconds are not a recovery.
+    expect(recoverySec(after([0, 99, 99, 0, 0]))).toBeNull();
+  });
+
+  it("finds where the latency curve bends and where requests start to fail", () => {
+    const rows = [100, 200, 300, 400].map((rps, i) => ({ rps, side: s({ p50Ms: [[40, 42, 61, 300][i]!], success: [[1, 1, 1, 0.4][i]!] }) }));
+    expect(knee(rows)).toBe(300);
+    expect(breaking(rows)).toBe(400);
+    expect(knee(rows.slice(0, 2))).toBeNull();
+  });
+});
+
+describe("ordering the alternatives", () => {
+  const back = (sec: number) => s({ recoverySec: [sec, sec + 1, sec], tailSuccess: [1, 1, 1] });
+  const never = s({ recoverySec: [null, null, null], tailSuccess: [0, 0, 0] });
+
+  it("puts the ones that come back first, by how fast, and ties the ones that do not", () => {
+    expect(ranking([{ id: "a", side: never }, { id: "b", side: back(12) }, { id: "c", side: back(6) }, { id: "d", side: never }])).toEqual([["c"], ["b"], ["a", "d"]]);
+  });
+
+  it("ties two alternatives whose recovery is within the spread between runs", () => {
+    expect(ranking([{ id: "a", side: back(6) }, { id: "b", side: back(8) }])).toEqual([["a", "b"]]);
+  });
+
+  it("does not count a run that reaches 95 % for a moment and ends badly", () => {
+    expect(ranking([{ id: "a", side: s({ recoverySec: [5, 5, 5], tailSuccess: [0.2, 0.3, 0.1] }) }])).toEqual([["a"]]);
+  });
+
+  it("calls two orders different only when a pair is ranked in opposite ways", () => {
+    expect(sameOrder([["a"], ["b"], ["c"]], [["a"], ["b"], ["c"]])).toBe(true);
+    expect(sameOrder([["a"], ["b"], ["c"]], [["a", "b"], ["c"]])).toBe(true);
+    expect(sameOrder([["a"], ["b"], ["c"]], [["b"], ["a"], ["c"]])).toBe(false);
+  });
+});
+
+describe("the experiments", () => {
+  it("describe systems the engine accepts", () => {
+    for (const e of EXPERIMENTS) for (const v of e.variants) expect(loadModel(toModel(v)).ok, `${e.id} ${v.id}`).toBe(true);
+  });
+});
+
+// The published results must be the ones of the engine in this repository. After an engine change:
+// node packages/lab/src/analyze.ts
+describe("the published results", () => {
+  for (const e of EXPERIMENTS) {
+    const published = RESULTS[e.id];
+
+    it(`${e.id}: are of this engine version, and the engine still gives them`, () => {
+      expect(published.engineVersion).toBe(ENGINE_VERSION);
+      const now = engineRuns(e);
+      for (const row of published.rows) expect(side(now[row.id]!), row.id).toEqual(row.engine);
+    });
+
+    it(`${e.id}: have a real side for every alternative, with every repetition`, () => {
+      expect(published.rows.map((r) => r.id)).toEqual(e.variants.map((v) => v.id));
+      for (const row of published.rows) expect(row.real.p50Ms.length, row.id).toBe(e.reps);
+    });
+  }
+});

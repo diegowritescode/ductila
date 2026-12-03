@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // The core packages ship TypeScript source; Next compiles them with the app.
-  transpilePackages: ["@strukt/detmath", "@strukt/model", "@strukt/engine", "@strukt/engine-archive", "@strukt/report", "@strukt/scenarios", "@strukt/replay"],
+  transpilePackages: ["@strukt/detmath", "@strukt/model", "@strukt/engine", "@strukt/engine-archive", "@strukt/report", "@strukt/scenarios", "@strukt/replay", "@strukt/lab"],
   // Linting runs from the repo root (`pnpm lint`); the app gets its own rules in a later change.
   eslint: { ignoreDuringBuilds: true },
   async headers() {

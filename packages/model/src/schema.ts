@@ -51,6 +51,12 @@ const capacity = {
   service: serviceTime,
 };
 
+/**
+ * Pauses: every instance stops at a regular interval, for a fixed time, as in a stop-the-world garbage
+ * collection. Work in progress on the instance waits for the pause to end. Instances do not pause together.
+ */
+const pause = z.object({ everyUs: us.min(1), forUs: us.min(1) }).refine((p) => p.forUs < p.everyUs, { message: "a pause must be shorter than the time between pauses" });
+
 const trafficPhase = z.object({ fromUs: us, rps: z.number().nonnegative() });
 
 export const node = z.discriminatedUnion("kind", [
@@ -58,8 +64,8 @@ export const node = z.discriminatedUnion("kind", [
   z.object({ ...base, kind: z.literal("cdn"), hitRatio: z.number().min(0).max(1), service: serviceTime }),
   z.object({ ...base, kind: z.literal("loadBalancer"), algorithm: z.enum(["roundRobin", "leastConnections", "random"]) }),
   z.object({ ...base, kind: z.literal("gateway"), ...capacity, rateLimitRps: z.number().positive().optional() }),
-  z.object({ ...base, kind: z.literal("service"), ...capacity, autoscale: z.object({ min: positiveInt, max: positiveInt, targetUtilization: z.number().gt(0).lte(1), provisionUs: us }).optional() }),
-  z.object({ ...base, kind: z.literal("worker"), ...capacity }),
+  z.object({ ...base, kind: z.literal("service"), ...capacity, autoscale: z.object({ min: positiveInt, max: positiveInt, targetUtilization: z.number().gt(0).lte(1), provisionUs: us }).optional(), pause: pause.optional() }),
+  z.object({ ...base, kind: z.literal("worker"), ...capacity, pause: pause.optional() }),
   z.object({ ...base, kind: z.literal("database"), ...capacity, 
     /**
      * Read replicas: copies with the same capacity as the primary. With at least one, reads go to the replicas

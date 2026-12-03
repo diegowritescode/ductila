@@ -220,6 +220,16 @@ describe("static findings", () => {
     expect(f?.values).toEqual({ arrivesRps: 130, consumedRps: 100 });
   });
 
+  it("counts pauses: less capacity, and a pause longer than the caller waits", () => {
+    const m = (pause?: { everyUs: number; forUs: number }) => build({ c: source(900), api: { ...service(10, 10), ...(pause ? { pause } : {}) } }, { e1: { from: "c", to: "api", mode: "sync" } });
+    expect(codes(m())).toEqual(["littleHeadroom@api"]);
+    // Paused a fifth of the time, 1000 a second become 800.
+    expect(findings(m({ everyUs: 500 * MS, forUs: 100 * MS }))[0]).toEqual({ code: "overloadAtPeak", severity: "risk", node: "api", values: { peakRps: 900, capacityRps: 800 } });
+    const long = findings(m({ everyUs: 60 * SEC, forUs: 3 * SEC })).find((f) => f.code === "pauseOutlastsTimeout");
+    expect(long?.node).toBe("api");
+    expect(long?.values.pauseUs).toBe(3 * SEC);
+  });
+
   it("follows the connections: a balancer splits by weight, a cache passes on only its misses, a call made half the time counts half", () => {
     const m = build(
       { c: source(1000), lb: { kind: "loadBalancer", algorithm: "leastConnections" }, a: service(10, 10), b: service(10, 10),

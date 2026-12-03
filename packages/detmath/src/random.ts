@@ -20,6 +20,7 @@ export const Stream = {
   Variation: 7,
   Read: 8,
   Poison: 9,
+  Pause: 10,
 } as const;
 export type StreamId = (typeof Stream)[keyof typeof Stream];
 

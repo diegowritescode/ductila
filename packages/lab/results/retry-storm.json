@@ -1,6 +1,6 @@
 {
  "experiment": "retry-storm",
- "engineVersion": "0.6.0",
+ "engineVersion": "0.7.0",
  "measured": {
   "from": "2026-12-03",
   "to": "2026-12-03"

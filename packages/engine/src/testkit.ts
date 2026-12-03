@@ -187,6 +187,25 @@ export const REDELIVERY_FAULTS = [
   { node: "db", kind: "down" as const, atUs: 55 * SEC, untilUs: 57 * SEC },
 ];
 
+/** Services and a worker whose instances pause, as in a stop-the-world garbage collection. */
+export function pausesModel(): Model {
+  return mustLoad({
+    schemaVersion: 1, id: "pauses", name: "Pauses",
+    nodes: {
+      client: { id: "client", name: "Client", kind: "source", policy: { timeoutUs: 400 * MS, maxRetries: 1, backoffBaseUs: 50 * MS, jitter: true }, phases: [{ fromUs: 0, rps: 300 }, { fromUs: 20 * SEC, rps: 700 }, { fromUs: 40 * SEC, rps: 300 }] },
+      api: { id: "api", name: "API", kind: "service", instances: 3, concurrency: 20, queueLimit: 200, service: { dist: "lognormal", meanUs: 20 * MS, cv: 0.6 }, pause: { everyUs: 3 * SEC, forUs: 250 * MS },
+        autoscale: { min: 3, max: 6, targetUtilization: 0.7, provisionUs: 5 * SEC } },
+      q: { id: "q", name: "Jobs", kind: "queue", capacityMessages: 5000 },
+      worker: { id: "worker", name: "Worker", kind: "worker", instances: 2, concurrency: 4, queueLimit: 0, service: { dist: "exp", meanUs: 15 * MS }, pause: { everyUs: 10 * SEC, forUs: 1500 * MS } },
+    },
+    edges: {
+      e01: { id: "e01", from: "client", to: "api", mode: "sync" },
+      e02: { id: "e02", from: "api", to: "q", mode: "async" },
+      e03: { id: "e03", from: "q", to: "worker", mode: "async" },
+    },
+  });
+}
+
 export const BULKHEAD_FAULTS = [{ node: "db", kind: "slow" as const, atUs: 50 * SEC, untilUs: 55 * SEC, factor: 6 }];
 
 export const EVERYTHING_FAULTS = [

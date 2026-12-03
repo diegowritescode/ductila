@@ -89,6 +89,11 @@ export interface CompiledNode {
   maxDeliveries: number;
   /** Queues: share of messages that fail on every delivery. */
   poisonRatio: number;
+  /** Time between the pauses of an instance. 0 means no pauses. */
+  pauseEveryUs: number;
+  pauseForUs: number;
+  /** Requests one instance serves at a time: tells how many instances the servers make. */
+  perInstance: number;
   autoscale: CompiledAutoscale | null;
   /** Sync calls. For a queue: its consumers. */
   out: CompiledEdge[];
@@ -137,7 +142,7 @@ export function compile(model: Model): Compiled {
     const c: CompiledNode = {
       id, index, kind: n.kind, isSource: n.kind === "source", route: ROUTE_ALL, lbAlgorithm: LB_ROUND_ROBIN,
       servers: Infinity, queueLimit: 0, dist: DIST_CONST, meanUs: 0, mu: 0, sigma: 0, errorRate: 0,
-      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, replicaServers: 0, replicas: 0, readRatio: 0, connectionLimit: 0, maxDeliveries: 1, poisonRatio: 0, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
+      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, replicaServers: 0, replicas: 0, readRatio: 0, connectionLimit: 0, maxDeliveries: 1, poisonRatio: 0, pauseEveryUs: 0, pauseForUs: 0, perInstance: 1, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
     };
     const setService = (service: { dist: "const" | "exp" | "lognormal"; meanUs: number; cv: number }): void => {
       c.dist = service.dist === "const" ? DIST_CONST : service.dist === "exp" ? DIST_EXP : DIST_LOGNORMAL;
@@ -150,6 +155,7 @@ export function compile(model: Model): Compiled {
     };
     const setCapacity = (x: { instances: number; concurrency: number; queueLimit: number }): void => {
       c.servers = x.instances * x.concurrency;
+      c.perInstance = x.concurrency;
       c.queueLimit = x.queueLimit;
     };
     switch (n.kind) {
@@ -188,11 +194,13 @@ export function compile(model: Model): Compiled {
       case "service":
         setService(n.service);
         setCapacity(n);
+        if (n.pause) { c.pauseEveryUs = n.pause.everyUs; c.pauseForUs = n.pause.forUs; }
         if (n.autoscale) {
           c.autoscale = { concurrency: n.concurrency, minServers: n.autoscale.min * n.concurrency, maxServers: n.autoscale.max * n.concurrency, target: n.autoscale.targetUtilization, provisionUs: n.autoscale.provisionUs };
         }
         break;
       case "worker":
+        if (n.pause) { c.pauseEveryUs = n.pause.everyUs; c.pauseForUs = n.pause.forUs; }
         setService(n.service);
         setCapacity(n);
         break;

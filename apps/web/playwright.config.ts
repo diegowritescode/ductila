@@ -43,7 +43,13 @@ export default defineConfig({
     },
   }, {
     name: "firefox",
-    use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 1000 } },
+    // Headless Firefox on a machine without a graphics card refuses WebGL unless told to draw it in software.
+    // The isometric view needs it.
+    use: {
+      ...devices["Desktop Firefox"],
+      viewport: { width: 1440, height: 1000 },
+      launchOptions: { firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disabled": false } },
+    },
   }, {
     name: "webkit",
     use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 1000 } },

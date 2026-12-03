@@ -390,6 +390,63 @@ describe("message redelivery", () => {
   });
 });
 
+describe("pauses", () => {
+  const pause = (everyMs: number, forMs: number) => ({ pause: { everyUs: everyMs * MS, forUs: forMs * MS } });
+  const model = (rps: number, extra: Record<string, unknown> = {}, instances = 1, timeoutMs = 2000) => build(
+    { client: client(rps, timeoutMs), api: { ...svc(10, 10), instances, ...extra } },
+    [["client", "api"]],
+  );
+  const run = (rps: number, extra?: Record<string, unknown>, instances?: number, timeoutMs?: number) => simulate(model(rps, extra, instances, timeoutMs), { seed: 1, endUs: 60 * SEC });
+
+  it("leave the median alone and show in the tail", () => {
+    // 100 ms of pause every second: about one request in nine is caught by a pause.
+    const plain = run(100);
+    const paused = run(100, pause(1000, 100));
+    expect(plain.latency.p99Us).toBe(10 * MS);
+    expect(paused.latency.p50Us).toBe(10 * MS);
+    expect(paused.latency.p99Us).toBeGreaterThan(80 * MS);
+    expect(paused.latency.p99Us).toBeLessThanOrEqual(110 * MS);
+    expect(paused.failed).toBe(0);
+  });
+
+  it("take capacity: an instance paused a fifth of the time does a fifth less", () => {
+    // One instance does 1000 a second, 800 with the pauses. 900 fits only without them.
+    expect(run(900).failed).toBe(0);
+    const paused = run(900, pause(500, 100));
+    expect(node(paused, "api").completed / 60).toBeGreaterThan(760);
+    expect(node(paused, "api").completed / 60).toBeLessThan(815);
+    expect(paused.ok / paused.requests).toBeLessThan(0.9);
+  });
+
+  it("longer than the caller waits, every pause is a burst of timeouts", () => {
+    const r = run(100, pause(5000, 600), 1, 300);
+    // Requests caught by the 600 ms pause wait more than 300 ms: about 0.3 s of traffic in every 5 s.
+    expect(r.failed / r.requests).toBeGreaterThan(0.04);
+    expect(r.failed / r.requests).toBeLessThan(0.14);
+    expect(run(100, pause(5000, 200), 1, 300).failed).toBe(0);
+  });
+
+  it("instances do not pause together: the same share of requests is caught, spread over time", () => {
+    // 2 s of traffic at 100 a second have a pause every 4 s with one instance, and one every 0.5 s with eight.
+    const one = run(100, pause(4000, 400), 1, 300);
+    const eight = run(100, pause(4000, 400), 8, 300);
+    const lossy = (r: RunResult) => r.windows.slice(0, 59).filter((w) => w.arrivals - w.ok >= 3).length;
+    expect(lossy(one)).toBeLessThan(25);
+    expect(lossy(eight)).toBeGreaterThan(lossy(one) * 1.5);
+    // The share of time an instance is paused is the same, so the share of requests lost is about the same.
+    expect(eight.failed / one.failed).toBeGreaterThan(0.7);
+    expect(eight.failed / one.failed).toBeLessThan(1.3);
+  });
+
+  it("rejects a pause that is not shorter than its interval", () => {
+    expect(() => model(100, pause(100, 100))).toThrow();
+  });
+
+  it("changes nothing when there are none", () => {
+    expect(run(500).fingerprint).toBe(simulate(model(500), { seed: 1, endUs: 60 * SEC }).fingerprint);
+  });
+});
+
 describe("autoscaling", () => {
   const model = (autoscale: boolean) => build(
     { client: client(0, 2000, [{ fromUs: 0, rps: 100 }, { fromUs: 10 * SEC, rps: 600 }]),

@@ -19,7 +19,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.6.0";
+export const ENGINE_VERSION = "0.7.0";
 
 export interface Fault {
   /** Node id. */
@@ -459,11 +459,37 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     }
   };
 
+  /**
+   * Time the pauses of its instance add to work of `workUs` that starts now. The request lands on one
+   * instance, drawn per visit. Each instance pauses on its own clock: same interval, its own offset.
+   * Work only advances between pauses, so the answer is exact and needs no extra events.
+   */
+  const pausedUs = (node: CompiledNode, a: Attempt, workUs: number): number => {
+    const every = node.pauseEveryUs;
+    const stop = node.pauseForUs;
+    const instances = Math.max(1, Math.round(cap[node.index]! / node.perInstance));
+    const k = Math.min(instances - 1, Math.floor(uniform(seed, Stream.Pause, visitKey(node, a.req), a.req.id) * instances));
+    const offset = Math.floor(uniform(seed, Stream.Pause, node.index * 65536 + Math.min(k, MAX_ORDINAL), -1) * every);
+    // Position inside the instance's cycle: it is paused for the first `stop` of every cycle.
+    let pos = (now - offset) % every;
+    if (pos < 0) pos += every;
+    let added = 0;
+    if (pos < stop) {
+      added = stop - pos;
+      pos = stop;
+    }
+    const first = every - pos;
+    if (workUs > first) added += Math.ceil((workUs - first) / (every - stop)) * stop;
+    return added;
+  };
+
   const start = (node: CompiledNode, a: Attempt): void => {
     if (a.replica) rBusy[node.index] = rBusy[node.index]! + 1;
     else busy[node.index] = busy[node.index]! + 1;
     a.epoch = epoch[node.index]!;
-    push(now + serviceUs(node, a), EV_SERVICE_DONE, a);
+    let work = serviceUs(node, a);
+    if (node.pauseEveryUs > 0 && work > 0) work += pausedUs(node, a, work);
+    push(now + work, EV_SERVICE_DONE, a);
   };
 
   /** Sends a sync call across an edge, unless its circuit breaker is open. */

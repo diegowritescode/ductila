@@ -17,6 +17,7 @@ export type FindingCode =
   | "timeoutShorterThanWork"    // the caller waits less than the call normally takes
   | "callerGivesUpFirst"        // the callee can keep working after its caller has left
   | "queueOutlastsTimeout"      // a request at the back of a full queue waits longer than its caller does
+  | "pauseOutlastsTimeout"      // an instance pauses for longer than its caller waits
   | "syncCallToWorker"          // a caller holds a slot while background work finishes
   | "backlogGrows"              // a queue receives more than its consumers can take, at normal load
   | "surgeBeforeScaleUp"        // the peak needs servers that autoscaling has not started yet
@@ -53,7 +54,9 @@ function fullMeanUs(n: Node & Capacity, instances = n.instances): number {
 /** Requests per second the node can serve with the given number of instances. Infinite for nodes with no limit. */
 function capacityRps(n: Node, instances?: number): number {
   if (!hasCapacity(n)) return Infinity;
-  const one = ((instances ?? n.instances) * n.concurrency * SEC) / fullMeanUs(n, instances);
+  // An instance that pauses works only the rest of the time.
+  const working = (n.kind === "service" || n.kind === "worker") && n.pause ? 1 - n.pause.forUs / n.pause.everyUs : 1;
+  const one = (((instances ?? n.instances) * n.concurrency * SEC) / fullMeanUs(n, instances)) * working;
   if (n.kind !== "database" || n.readReplicas === 0) return one;
   // Writes stay on the primary and reads go to the replicas: the side that fills first sets the limit.
   const writes = n.readRatio < 1 ? one / (1 - n.readRatio) : Infinity;
@@ -262,6 +265,12 @@ export function findings(model: Model): Finding[] {
       const patience = g.inn.get(id)!.map((e) => policyOf(model, e)?.timeoutUs).filter((x): x is number => x !== undefined);
       const shortest = patience.length ? Math.min(...patience) : Infinity;
       if (drainUs > shortest) out.push({ code: "queueOutlastsTimeout", severity: "note", node: id, values: { queueWaitUs: Math.round(drainUs), timeoutUs: shortest, queueLimit: n.queueLimit } });
+    }
+
+    if ((n.kind === "service" || n.kind === "worker") && n.pause) {
+      const patience = g.inn.get(id)!.filter((e) => waits(model, e)).map((e) => policyOf(model, e)?.timeoutUs).filter((x): x is number => x !== undefined);
+      const shortest = patience.length ? Math.min(...patience) : Infinity;
+      if (n.pause.forUs > shortest) out.push({ code: "pauseOutlastsTimeout", severity: "note", node: id, values: { pauseUs: n.pause.forUs, timeoutUs: shortest, everyUs: n.pause.everyUs } });
     }
   }
 

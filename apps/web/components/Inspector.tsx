@@ -142,6 +142,22 @@ export default function Inspector({ node, edge, edgeFromKind, locked, traffic, t
           </select>
         </label>
       )}
+      {(n.kind === "service" || n.kind === "worker") && (
+        <>
+          <label className="field check" htmlFor="node-pause"><input id="node-pause" type="checkbox" checked={!!n.pause} disabled={locked}
+            onChange={(e) => { const { pause: _drop, ...rest } = n; void _drop; onNode(e.target.checked ? { ...rest, pause: { everyUs: 10_000 * MS, forUs: 200 * MS } } : rest); }} /><span>{t.pause}</span></label>
+          {n.pause && (
+            <>
+              <Num id="node-pause-every" label={t.pauseEveryS} value={n.pause.everyUs / 1_000_000} step={0.5} min={0.001} disabled={locked} onChange={(v) => {
+                // A pause is always shorter than the time between pauses.
+                const everyUs = Math.max(2, Math.round(v * 1_000_000));
+                onNode({ ...n, pause: { everyUs, forUs: Math.min(n.pause.forUs, everyUs - 1) } });
+              }} />
+              <Num id="node-pause-for" label={t.pauseForMs} value={n.pause.forUs / MS} min={0.001} disabled={locked} onChange={(v) => onNode({ ...n, pause: { ...n.pause, forUs: Math.min(n.pause.everyUs - 1, Math.max(1, us(v))) } })} />
+            </>
+          )}
+        </>
+      )}
       {n.kind === "service" && (
         <>
           <label className="field check" htmlFor="node-as"><input id="node-as" type="checkbox" checked={!!n.autoscale} disabled={locked}

@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   if (!scenario) return {};
   const t = messages[locale];
   const text = scenario.text[locale];
-  const kind = scenario.kind === "incident" ? t.incident : t.level;
+  const kind = t.trackLabel(scenario.kind);
   return pageMetadata({ locale, path: `/play/${id}`, title: `${text.title} (${kind} ${scenario.order})`, description: `${text.brief} ${text.goal}`.slice(0, 300) });
 }
 

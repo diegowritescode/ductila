@@ -17,5 +17,5 @@ export const GOLDEN: GoldenCase[] = [
   { name: "retry storm backoff", model: () => retryStormModel("backoff"), opts: { seed: 3, endUs: 70 * SEC }, expected: "2f15579086c6dfd7" },
   { name: "retry storm budget", model: () => retryStormModel("budget"), opts: { seed: 2, endUs: 70 * SEC }, expected: "a4a1c2e85563d6bf" },
   { name: "fan out with errors", model: () => fanOutModel(0.1), opts: { seed: 4, endUs: 60 * SEC }, expected: "5095baeddf102b95" },
-  { name: "every component and fault", model: () => everythingModel(), opts: { seed: 9, endUs: 80 * SEC, faults: EVERYTHING_FAULTS }, expected: "0db2b8c9587c89a1" },
+  { name: "every component and fault", model: () => everythingModel(), opts: { seed: 9, endUs: 80 * SEC, faults: EVERYTHING_FAULTS }, expected: "fb400d9554e8e710" },
 ];

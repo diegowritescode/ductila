@@ -154,7 +154,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
     <main className="play">
       <header className="play-head">
         <Link href={`/${locale}`} className="back">← {t.back}</Link>
-        <div><p className="eyebrow">{scenario.kind === "incident" ? t.incident : t.level} {scenario.order}</p><h1>{text.title}</h1></div>
+        <div><p className="eyebrow">{t.trackLabel(scenario.kind)} {scenario.order}</p><h1>{text.title}</h1></div>
         <div className="actions">
           <button type="button" onClick={reset}>{t.reset}</button>
           <button type="button" className="primary" disabled={running} onClick={() => submit(doc)}>{running ? t.running : t.run}</button>

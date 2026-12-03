@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "id": "cold-cache",
+  "version": 1,
+  "kind": "challenge",
+  "order": 2,
+  "concept": "cold-cache-recovery",
+  "text": {
+    "en": {
+      "title": "Design a news feed that survives a cache restart",
+      "brief": "A news feed serves 800 readers per second. A cache answers 85 % of them; the database behind it serves about 165 requests per second, enough for the rest. At second 40 the cache restarts: three seconds down, and it comes back empty. It takes twenty seconds to fill again. Every caller retries three times, right away. The cache fills, and the feed still does not recover.",
+      "goal": "While the cache fills (seconds 43 to 65), serve at least 40 % of requests. From second 70 on, serve at least 98 %. Your design must hold in 8 of 10 variations. You cannot change the cache or the database.",
+      "hints": [
+        "After the cache is full again, look at the database's queue. Who is waiting for those answers?",
+        "The database cannot serve 800 requests per second. What should happen to the ones it cannot serve?",
+        "A caller that stops asking for a while gives the database time to empty its queue."
+      ],
+      "lesson": "A system that only works with a warm cache has a hidden failure: when the cache comes back empty, all the traffic lands on a database sized for a fraction of it. The queue fills with requests whose callers gave up long ago, and the database keeps working on them after the cache is warm again. Fail fast in front of the database with a short timeout and a circuit breaker, and limit retries, so the overload can end.",
+      "names": {}
+    },
+    "es": {
+      "title": "Diseña un feed que sobreviva al reinicio del caché",
+      "brief": "Un feed de noticias atiende a 800 lectores por segundo. Un caché responde al 85 % de ellos; la base de datos que está detrás atiende unas 165 solicitudes por segundo, suficiente para el resto. En el segundo 40 el caché se reinicia: tres segundos caído, y vuelve vacío. Tarda veinte segundos en llenarse otra vez. Todo el que llama reintenta tres veces, de inmediato. El caché se llena, y el feed sigue sin recuperarse.",
+      "goal": "Mientras el caché se llena (segundos 43 a 65), atiende al menos el 40 % de las solicitudes. Desde el segundo 70, atiende al menos el 98 %. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar el caché ni la base de datos.",
+      "hints": [
+        "Cuando el caché ya está lleno otra vez, mira la cola de la base de datos. ¿Quién está esperando esas respuestas?",
+        "La base de datos no puede atender 800 solicitudes por segundo. ¿Qué debe pasar con las que no puede atender?",
+        "Quien deja de preguntar por un rato le da tiempo a la base de datos para vaciar su cola."
+      ],
+      "lesson": "Un sistema que solo funciona con el caché caliente tiene una falla escondida: cuando el caché vuelve vacío, todo el tráfico cae sobre una base de datos dimensionada para una fracción. La cola se llena de solicitudes cuyos autores se rindieron hace rato, y la base de datos sigue trabajando en ellas cuando el caché ya está caliente. Falla rápido delante de la base de datos con un timeout corto y un circuit breaker, y limita los reintentos, para que la sobrecarga pueda terminar.",
+      "names": {
+        "client": "Lectores",
+        "api": "API del feed",
+        "cache": "Caché del feed",
+        "db": "Base de datos"
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "cold-cache",
+    "name": "News feed",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Readers",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 100
+          },
+          {
+            "fromUs": 20000000,
+            "rps": 800
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000,
+          "maxRetries": 3
+        }
+      },
+      "api": {
+        "id": "api",
+        "name": "Feed API",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 600,
+        "queueLimit": 1200,
+        "service": {
+          "dist": "const",
+          "meanUs": 2000,
+          "cv": 1
+        }
+      },
+      "cache": {
+        "id": "cache",
+        "name": "Feed cache",
+        "kind": "cache",
+        "instances": 1,
+        "concurrency": 800,
+        "queueLimit": 1600,
+        "service": {
+          "dist": "const",
+          "meanUs": 1000,
+          "cv": 1
+        },
+        "steadyHitRatio": 0.85,
+        "warmupUs": 20000000
+      },
+      "db": {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "instances": 1,
+        "concurrency": 10,
+        "queueLimit": 2000,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 60000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "api",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "api",
+        "to": "cache",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 800000,
+          "maxRetries": 3
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "cache",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 600000,
+          "maxRetries": 3
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 0,
+        "y": 0
+      },
+      "api": {
+        "x": 240,
+        "y": 0
+      },
+      "cache": {
+        "x": 480,
+        "y": 0
+      },
+      "db": {
+        "x": 720,
+        "y": 0
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 100000000,
+    "faults": [
+      {
+        "node": "cache",
+        "kind": "down",
+        "atUs": 40000000,
+        "untilUs": 43000000
+      }
+    ]
+  },
+  "objective": {
+    "windows": [
+      {
+        "minSuccessRatio": 0.4,
+        "fromUs": 43000000,
+        "toUs": 65000000
+      },
+      {
+        "minSuccessRatio": 0.98,
+        "fromUs": 70000000
+      }
+    ]
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "db",
+      "cache"
+    ],
+    "allowedKinds": [
+      "gateway",
+      "service",
+      "queue"
+    ],
+    "maxNodes": 6,
+    "maxCapacity": {
+      "api": 600
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.client.policy",
+      "value": {
+        "timeoutUs": 1000000,
+        "maxRetries": 2,
+        "backoffBaseUs": 100000,
+        "jitter": true,
+        "budgetRatio": 0.1
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e2.policy",
+      "value": {
+        "timeoutUs": 800000,
+        "maxRetries": 1,
+        "backoffBaseUs": 100000,
+        "jitter": true,
+        "budgetRatio": 0.1
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e3.policy",
+      "value": {
+        "timeoutUs": 300000,
+        "maxRetries": 0,
+        "breaker": {
+          "failureThreshold": 5,
+          "openUs": 1000000
+        }
+      }
+    }
+  ]
+}

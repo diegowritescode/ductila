@@ -102,6 +102,28 @@ describe("autoscaling", () => {
   });
 });
 
+describe("caches", () => {
+  // A cache that never warms up in the run, in front of a service. Callers retry three times, at once.
+  const cached = (maxRetries: number) => mustLoad({
+    schemaVersion: 1, id: "c", name: "c",
+    nodes: {
+      client: { id: "client", name: "Client", kind: "source", phases: [{ fromUs: 0, rps: 200 }], policy: { timeoutUs: 1 * SEC, maxRetries } },
+      cache: { id: "cache", name: "Cache", kind: "cache", instances: 1, concurrency: 500, queueLimit: 500, service: { dist: "const", meanUs: 1 * MS }, steadyHitRatio: 0.5 },
+      origin: { id: "origin", name: "Origin", kind: "external", service: { dist: "const", meanUs: 5 * MS }, errorRate: 1 },
+    },
+    edges: { e1: { id: "e1", from: "client", to: "cache", mode: "sync" }, e2: { id: "e2", from: "cache", to: "origin", mode: "sync", policy: { timeoutUs: 500 * MS } } },
+  });
+
+  it("a retry asks for the same item: it does not turn a miss into a hit", () => {
+    const once = simulate(cached(0), { seed: 5, endUs: 20 * SEC });
+    const retried = simulate(cached(3), { seed: 5, endUs: 20 * SEC });
+    // The origin always fails, so only hits succeed: half the requests, however often the rest retry.
+    expect(once.ok / once.requests).toBeGreaterThan(0.45);
+    expect(once.ok / once.requests).toBeLessThan(0.55);
+    expect(retried.ok).toBe(once.ok);
+  });
+});
+
 describe("golden fingerprints", () => {
   for (const g of GOLDEN) it(g.name, () => expect(simulate(g.model(), g.opts).fingerprint).toBe(g.expected));
 });

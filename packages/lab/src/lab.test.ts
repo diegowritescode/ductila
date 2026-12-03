@@ -3,7 +3,8 @@ import { ENGINE_VERSION } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { knee, breaking, ranking, recoverySec, sameOrder, side, success, type Run, type Side } from "./analysis.ts";
 import { EXPERIMENTS, toModel } from "./experiments.ts";
-import { RESULTS } from "./index.ts";
+import { RESULTS, USL_RESULT } from "./index.ts";
+import { USL_FIT_LEVELS, USL_LEVELS, USL_REPS, engineThroughput, fitUsl, summarizeUsl, uslThroughput } from "./usl.ts";
 import { engineRuns } from "./summary.ts";
 
 const run = (ok: number[], arrivals = 100): Run => ({ windows: ok.map((o) => ({ arrivals, ok: o, failed: arrivals - o })), latencyMs: { p50: 1, p99: 2 }, dbReceived: 0 });
@@ -78,4 +79,39 @@ describe("the published results", () => {
       for (const row of published.rows) expect(row.real.p50Ms.length, row.id).toBe(e.reps);
     });
   }
+});
+
+describe("the database experiment", () => {
+  it("recovers the parameters of a curve that follows the law", () => {
+    const truth = { perSecondAlone: 1000, contention: 0.05, coherency: 0.001 };
+    const fit = fitUsl([1, 4, 16, 64].map((n) => ({ n, perSecond: uslThroughput(truth, n) })));
+    expect(fit.perSecondAlone).toBeCloseTo(1000, 3);
+    expect(fit.contention).toBeCloseTo(0.05, 6);
+    expect(fit.coherency).toBeCloseTo(0.001, 7);
+  });
+
+  it("never fits a negative contention or coherency", () => {
+    // Throughput that grows faster than the number of clients.
+    const fit = fitUsl([{ n: 1, perSecond: 100 }, { n: 2, perSecond: 230 }, { n: 4, perSecond: 500 }, { n: 8, perSecond: 1100 }]);
+    expect(fit.contention).toBe(0);
+    expect(fit.coherency).toBe(0);
+  });
+
+  it("says the engine agrees when the real side follows the law, and that it does not when one level is far off", () => {
+    const truth = { perSecondAlone: 1000, contention: 0.05, coherency: 0.001 };
+    const meta = { measured: { from: "2026-01-01", to: "2026-01-01" }, environment: { docker: "", postgres: "" } };
+    const real = Object.fromEntries(USL_LEVELS.map((n) => [n, [uslThroughput(truth, n)]]));
+    expect(summarizeUsl(real, meta, "x").agrees).toBe(true);
+    const off = USL_LEVELS.find((n) => !USL_FIT_LEVELS.includes(n))!;
+    expect(summarizeUsl({ ...real, [off]: [uslThroughput(truth, off) * 1.4] }, meta, "x").agrees).toBe(false);
+  });
+
+  it("the published result is of this engine version, and the engine still gives it", () => {
+    expect(USL_RESULT.engineVersion).toBe(ENGINE_VERSION);
+    expect(USL_RESULT.rows.map((r) => r.n)).toEqual(USL_LEVELS);
+    for (const row of USL_RESULT.rows) {
+      expect(row.real.length, `clients ${row.n}`).toBe(USL_REPS);
+      expect(engineThroughput(USL_RESULT.fit, row.n), `clients ${row.n}`).toBe(row.engine);
+    }
+  });
 });

@@ -1,0 +1,18 @@
+# The database experiment of Strukt Lab: a real PostgreSQL on two CPUs, and pgbench on two others.
+# The data lives in memory and goes away with the containers. Nothing is published outside the machine.
+name: lab-usl
+services:
+  pg:
+    image: postgres:16
+    environment: { POSTGRES_PASSWORD: lab, POSTGRES_DB: lab }
+    command: ["postgres", "-c", "max_connections=300", "-c", "shared_buffers=256MB"]
+    cpuset: "2,3"
+    tmpfs: ["/var/lib/postgresql/data"]
+    shm_size: 512m
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres", "-d", "lab"], interval: 1s, timeout: 3s, retries: 60 }
+  pgbench:
+    image: postgres:16
+    environment: { PGPASSWORD: lab, PGHOST: pg, PGUSER: postgres, PGDATABASE: lab }
+    command: ["sleep", "infinity"]
+    cpuset: "0,1"
+    depends_on: { pg: { condition: service_healthy } }

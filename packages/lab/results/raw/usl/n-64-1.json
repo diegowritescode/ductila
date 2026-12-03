@@ -1,0 +1,1 @@
+{"experiment":"usl","clients":64,"rep":1,"started":"2026-12-03T20:49:12.969Z","environment":{"docker":"29.5.2 linux/arm64","postgres":"16.16 (Debian 16.16-1.pgdg13+1)"},"scale":10,"seconds":15,"tps":10006.402016,"latencyMs":6.396,"failed":0}

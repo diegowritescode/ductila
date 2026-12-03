@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RESULTS, median, type Row, type Summary } from "@strukt/lab";
+import { RESULTS, USL_RESULT, USL_TOLERANCE_PCT, median, type Row, type Summary, type UslRow } from "@strukt/lab";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { lab, type LabText } from "@/lib/lab";
 import { pageMetadata } from "@/lib/site";
@@ -70,12 +70,37 @@ function Spike({ id, series, t }: { id: string; series: Summary["series"][string
   );
 }
 
-/** The engine against a real system: two canonical experiments, with both results (R-03). */
+/** Throughput against clients, real and engine, on a doubling axis. */
+function Scaling({ rows, t }: { rows: UslRow[]; t: LabText }) {
+  const W = 640, H = 220, L = 58, R = 10, T = 10, B = 28;
+  const max = Math.max(...rows.flatMap((r) => [...r.real, r.engine]));
+  const x = (i: number) => L + (i / (rows.length - 1)) * (W - L - R);
+  const y = (v: number) => T + (1 - v / max) * (H - T - B);
+  const line = (of: (r: UslRow) => number) => rows.map((r, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(of(r)).toFixed(1)}`).join(" ");
+  return (
+    <figure className="chart lab-chart">
+      <figcaption>{t.db.chart}</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t.db.chart}>
+        {[0, 0.5, 1].map((f) => <g key={f}><line className="grid" x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} /><text className="tick" x={L - 6} y={y(max * f) + 4} textAnchor="end">{Math.round((max * f) / 100) * 100}</text></g>)}
+        {rows.map((r, i) => <text key={r.n} className="tick" x={x(i)} y={H - 8} textAnchor="middle">{r.n}</text>)}
+        <path className="served-a" d={line((r) => median(r.real))} />
+        <path className="served" d={line((r) => r.engine)} />
+        {rows.map((r, i) => <g key={r.n}><circle className="dot-a" cx={x(i)} cy={y(median(r.real))} r={3} /><circle className="dot" cx={x(i)} cy={y(r.engine)} r={3} /></g>)}
+      </svg>
+      <div className="legend"><span><i className="sw served-a" />{t.real}</span><span><i className="sw served" />{t.engine}</span></div>
+    </figure>
+  );
+}
+
+/** The engine against a real system: the canonical experiments, with both results (R-03). */
 export default async function LabPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = lab[locale];
-  const sat = RESULTS.saturation, storm = RESULTS["retry-storm"];
+  const sat = RESULTS.saturation, storm = RESULTS["retry-storm"], usl = USL_RESULT;
+  const one = (x: number) => `${x > 0 ? "+" : ""}${num(locale, x, 1)} %`;
+  const worstCheck = usl.rows.filter((r) => !r.fitted).reduce((a, b) => (Math.abs(b.errorPct) > Math.abs(a.errorPct) ? b : a));
+  const worstVsLaw = Math.max(...usl.rows.map((r) => Math.abs((r.engine - r.law) / r.law) * 100));
   const pct = (xs: number[]) => range(locale, xs, "%", 1, 100);
   const recovery = (xs: (number | null)[]) => (xs.every((x) => x === null) ? t.retry.never : range(locale, xs.filter((x): x is number => x !== null), "s") + (xs.some((x) => x === null) ? ` / ${t.retry.never}` : ""));
   const order = (tiers: string[][]) => tiers.map((tier) => tier.map((id) => t.retry.policies[id] ?? id).join(" = ")).join(" › ");
@@ -115,6 +140,27 @@ export default async function LabPage({ params }: { params: Promise<{ locale: st
         <div className="lab-grid">{storm.rows.map((r) => <Spike key={r.id} id={r.id} series={storm.series[r.id]!} t={t} />)}</div>
         <div className="legend"><span><i className="sw arrivals" />{locale === "es" ? "Llegan" : "Arriving"}</span><span><i className="sw served-a" />{t.real}</span><span><i className="sw served" />{t.engine}</span></div>
         <p className="assumptions">{t.version(storm.engineVersion, storm.measured.from, storm.measured.to, storm.reps, storm.seeds.length)}</p>
+      </section>
+
+      <section id="database">
+        <h2>{t.db.title}</h2>
+        <p>{t.db.intro}</p>
+        <ul>{t.db.setup.map((s) => <li key={s}>{s}</li>)}</ul>
+        <Agreement ok={usl.agrees} t={t} />
+        <ul>
+          <li>{t.db.fit(num(locale, usl.fit.perSecondAlone), num(locale, usl.fit.contention, 3), num(locale, usl.fit.coherency, 4))}</li>
+          <li>{t.db.peak(usl.peak.real, usl.peak.engine)}</li>
+          <li>{t.db.checks(USL_TOLERANCE_PCT, one(worstCheck.errorPct), worstCheck.n)}</li>
+          <li>{t.db.engineVsLaw(`${num(locale, worstVsLaw, 1)} %`)}</li>
+        </ul>
+        <Scaling rows={usl.rows} t={t} />
+        <div className="table-wrap"><table>
+          <thead><tr><th scope="col">{t.db.clients}</th><th scope="col">{t.db.throughput} · {t.real}</th><th scope="col">{t.engine}</th><th scope="col">{t.db.law}</th><th scope="col">{t.db.error}</th><th scope="col">{t.db.role}</th></tr></thead>
+          <tbody>{usl.rows.map((r) => <tr key={r.n}><th scope="row">{r.n}</th><td>{range(locale, r.real, "")}</td><td>{num(locale, r.engine)}</td><td>{num(locale, r.law)}</td><td>{one(r.errorPct)}</td><td>{r.fitted ? t.db.fitted : t.db.check}</td></tr>)}</tbody>
+        </table></div>
+        {!usl.agrees && <p>{t.db.why}</p>}
+        <p>{t.db.meaning}</p>
+        <p className="assumptions">{t.db.version(usl.engineVersion, usl.measured.from, usl.measured.to, usl.reps, usl.environment.postgres)}</p>
       </section>
 
       <section><h2>{t.lessonTitle}</h2><p>{t.lesson}</p></section>

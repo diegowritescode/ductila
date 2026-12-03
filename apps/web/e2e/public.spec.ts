@@ -59,8 +59,11 @@ test.describe("public pages", () => {
     const errors = watchErrors(page);
     await page.goto("/es/lab");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lab: el motor frente a un sistema real");
-    await expect(page.locator(".lab-verdict")).toHaveCount(2);
+    await expect(page.locator(".lab-verdict")).toHaveCount(3);
     await expect(page.locator(".lab-verdict.verified")).toHaveCount(2);
+    // The database experiment does not agree within its limit, and the page says so.
+    await expect(page.locator("#database .lab-verdict.mismatch")).toHaveText("El motor no coincide con el sistema real");
+    await expect(page.locator("#database tbody tr")).toHaveCount(7);
     await expect(page.locator("#saturation tbody tr")).toHaveCount(8);
     await expect(page.locator("#retry-storm tbody tr")).toHaveCount(4);
     await expect(page.locator("#retry-storm tbody tr").nth(1)).toContainText("nunca");

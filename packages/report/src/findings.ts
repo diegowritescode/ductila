@@ -18,6 +18,7 @@ export type FindingCode =
   | "callerGivesUpFirst"        // the callee can keep working after its caller has left
   | "queueOutlastsTimeout"      // a request at the back of a full queue waits longer than its caller does
   | "pauseOutlastsTimeout"      // an instance pauses for longer than its caller waits
+  | "connectionsPastPeak"       // a database with more connections than the number that serves the most
   | "syncCallToWorker"          // a caller holds a slot while background work finishes
   | "backlogGrows"              // a queue receives more than its consumers can take, at normal load
   | "surgeBeforeScaleUp"        // the peak needs servers that autoscaling has not started yet
@@ -48,8 +49,9 @@ const hasCapacity = (n: Node): n is Node & Capacity => "instances" in n && "serv
 
 /** Mean service time with every slot busy: in a database with contention, queries that run together slow each other down. */
 function fullMeanUs(n: Node & Capacity, instances = n.instances): number {
-  const contention = n.kind === "database" ? n.contention : 0;
-  return n.service.meanUs * (1 + contention * (instances * n.concurrency - 1));
+  if (n.kind !== "database") return n.service.meanUs;
+  const busy = instances * n.concurrency;
+  return n.service.meanUs * (1 + n.contention * (busy - 1) + n.coherency * busy * (busy - 1));
 }
 /** Requests per second the node can serve with the given number of instances. Infinite for nodes with no limit. */
 function capacityRps(n: Node, instances?: number): number {
@@ -265,6 +267,14 @@ export function findings(model: Model): Finding[] {
       const patience = g.inn.get(id)!.map((e) => policyOf(model, e)?.timeoutUs).filter((x): x is number => x !== undefined);
       const shortest = patience.length ? Math.min(...patience) : Infinity;
       if (drainUs > shortest) out.push({ code: "queueOutlastsTimeout", severity: "note", node: id, values: { queueWaitUs: Math.round(drainUs), timeoutUs: shortest, queueLimit: n.queueLimit } });
+    }
+
+    if (n.kind === "database" && n.coherency > 0) {
+      // Universal Scalability Law: throughput is highest at sqrt((1 - contention) / coherency) requests in progress.
+      const best = Math.max(1, Math.floor(Math.sqrt((1 - n.contention) / n.coherency)));
+      const now = n.instances * n.concurrency;
+      const at = (k: number) => (k * SEC) / (n.service.meanUs * (1 + n.contention * (k - 1) + n.coherency * k * (k - 1)));
+      if (now > best && at(now) < 0.9 * at(best)) out.push({ code: "connectionsPastPeak", severity: "note", node: id, values: { connections: now, bestConnections: best, capacityRps: round1(at(now)), bestRps: round1(at(best)) } });
     }
 
     if ((n.kind === "service" || n.kind === "worker") && n.pause) {

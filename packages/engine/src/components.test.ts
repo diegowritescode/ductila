@@ -242,6 +242,23 @@ describe("database contention", () => {
     expect(node(shared, "db").completed / 30).toBeGreaterThan(480);
   });
 
+  it("with coherency, throughput has a peak: past it, more connections serve less", () => {
+    // Universal Scalability Law with 10 ms, contention 0.05 and coherency 0.002: the peak is near
+    // sqrt((1 - 0.05) / 0.002) = 22 connections.
+    const served = (connections: number) => {
+      const m = build(
+        { client: client(5000, 5000), db: { ...db(connections, 10, 100), contention: 0.05, coherency: 0.002 } },
+        [["client", "db"]],
+      );
+      return node(simulate(m, { seed: 1, endUs: 20 * SEC }), "db").completed / 20;
+    };
+    const usl = (n: number) => (100 * n) / (1 + 0.05 * (n - 1) + 0.002 * n * (n - 1));
+    for (const n of [1, 8, 22, 64]) expect(served(n) / usl(n)).toBeGreaterThan(0.97);
+    for (const n of [1, 8, 22, 64]) expect(served(n) / usl(n)).toBeLessThan(1.03);
+    expect(served(22)).toBeGreaterThan(served(8));
+    expect(served(22)).toBeGreaterThan(served(64) * 1.3);
+  });
+
   it("is the same run as before when it is zero", () => {
     expect(simulate(model(800, 0), { seed: 1, endUs: 10 * SEC }).fingerprint).toBe(simulate(model(800), { seed: 1, endUs: 10 * SEC }).fingerprint);
   });

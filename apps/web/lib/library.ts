@@ -8,7 +8,9 @@ export function allScenarios(): Scenario[] {
     const r = loadScenario(doc);
     if (r.ok) out.push(r.scenario);
   }
-  return out.sort((a, b) => a.order - b.order);
+  // Levels first, then incidents; each in its own order.
+  const rank = (s: Scenario) => (s.kind === "level" ? 0 : 1) * 1000 + s.order;
+  return out.sort((a, b) => rank(a) - rank(b));
 }
 
 /** A scenario and its starting model, by id. */

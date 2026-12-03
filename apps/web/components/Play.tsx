@@ -142,7 +142,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
     <main className="play">
       <header className="play-head">
         <Link href={`/${locale}`} className="back">← {t.back}</Link>
-        <div><p className="eyebrow">{t.level} {scenario.order}</p><h1>{text.title}</h1></div>
+        <div><p className="eyebrow">{scenario.kind === "incident" ? t.incident : t.level} {scenario.order}</p><h1>{text.title}</h1></div>
         <div className="actions">
           <button type="button" onClick={reset}>{t.reset}</button>
           <button type="button" className="primary" disabled={running} onClick={() => submit(doc)}>{running ? t.running : t.run}</button>
@@ -185,6 +185,13 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
             <h2>{t.goal}</h2>
             <p>{text.goal}</p>
           </section>
+          {scenario.source && (
+            <section className="card source">
+              <h2>{t.sourceTitle}</h2>
+              <p><a href={scenario.source.url} target="_blank" rel="noopener noreferrer">{scenario.source.title}</a><br /><span className="muted">{scenario.source.publisher} · {scenario.source.date}</span></p>
+              <p className="muted">{t.sourceNote}</p>
+            </section>
+          )}
           <Verdict result={result} error={error} t={t} />
           {result?.run && (
             <section className="card">

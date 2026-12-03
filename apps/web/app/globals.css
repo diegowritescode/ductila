@@ -173,3 +173,4 @@ a.account { color: var(--pri); font-weight: 600; }
 .cmp-seeds li { border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; color: var(--muted); }
 .cmp-seeds li.ok { color: var(--ok); border-color: var(--ok); } .cmp-seeds li.bad { color: var(--bad); border-color: var(--bad); }
 .sw.served-a { background: var(--copper); }
+.card.source a { color: var(--pri); font-weight: 600; }

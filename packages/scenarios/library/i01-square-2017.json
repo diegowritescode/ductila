@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "id": "square-2017",
+  "version": 1,
+  "kind": "incident",
+  "order": 1,
+  "concept": "retry-amplification",
+  "source": {
+    "title": "Incident Summary: 2017-03-16",
+    "publisher": "Square Engineering",
+    "url": "https://developer.squareup.com/blog/incident-summary-2017-03-16/",
+    "date": "2017-03-17"
+  },
+  "text": {
+    "en": {
+      "title": "Five hundred retries",
+      "brief": "On 16 March 2017 Square's login service could not reach its Redis store for almost two hours, and payments stopped. Square found that one code path retried a Redis transaction up to 500 times, with no wait between attempts. Here the store slows down for five seconds and the retries (ten at most in this model) do the rest.",
+      "goal": "After the slow five seconds, the store must recover: from second 30, serve at least 95 % of logins. Your design must hold in 8 of 10 variations. You cannot change the store or the clients.",
+      "hints": [
+        "Look at the store after its slow seconds end. Who is still calling it?",
+        "Each login can call the store eleven times. What does that do to a store that is already full?",
+        "Fewer attempts, a wait between them, and a budget for retries."
+      ],
+      "lesson": "Square's fix was a deploy that let them reduce the retries, and the store recovered at once. A retry with no wait and a high limit turns a short slowdown into an outage that feeds itself. Square then went looking for the same pattern in the rest of its code.",
+      "names": {}
+    },
+    "es": {
+      "title": "Quinientos reintentos",
+      "brief": "El 16 de marzo de 2017 el servicio de inicio de sesión de Square no pudo usar su almacén Redis durante casi dos horas, y los pagos se detuvieron. Square encontró que una ruta del código reintentaba una transacción de Redis hasta 500 veces, sin esperar entre intentos. Aquí el almacén se pone lento cinco segundos y los reintentos (diez como máximo en este modelo) hacen el resto.",
+      "goal": "Después de los cinco segundos lentos, el almacén debe recuperarse: desde el segundo 30, atiende al menos el 95 % de los inicios de sesión. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar el almacén ni los clientes.",
+      "hints": [
+        "Mira el almacén cuando terminan sus segundos lentos. ¿Quién lo sigue llamando?",
+        "Cada inicio de sesión puede llamar al almacén once veces. ¿Qué le hace eso a un almacén que ya está lleno?",
+        "Menos intentos, una espera entre ellos y un presupuesto de reintentos."
+      ],
+      "lesson": "El arreglo de Square fue un despliegue que les permitió reducir los reintentos, y el almacén se recuperó de inmediato. Un reintento sin espera y con un límite alto convierte una lentitud corta en una caída que se alimenta sola. Después Square buscó el mismo patrón en el resto de su código.",
+      "names": {
+        "client": "Clientes",
+        "auth": "Inicio de sesión",
+        "store": "Almacén de sesiones"
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "square-2017",
+    "name": "Five hundred retries",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Clients",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 180
+          }
+        ],
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      },
+      "auth": {
+        "id": "auth",
+        "name": "Login service",
+        "kind": "service",
+        "instances": 4,
+        "concurrency": 200,
+        "queueLimit": 2000,
+        "service": {
+          "dist": "const",
+          "meanUs": 2000,
+          "cv": 1
+        }
+      },
+      "store": {
+        "id": "store",
+        "name": "Session store",
+        "kind": "database",
+        "instances": 1,
+        "concurrency": 8,
+        "queueLimit": 400,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 20000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "auth",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "auth",
+        "to": "store",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 150000,
+          "maxRetries": 10
+        }
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000,
+    "faults": [
+      {
+        "node": "store",
+        "kind": "slow",
+        "atUs": 10000000,
+        "untilUs": 15000000,
+        "factor": 4
+      }
+    ]
+  },
+  "objective": {
+    "minSuccessRatio": 0.95,
+    "fromUs": 30000000,
+    "toUs": 60000000
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "store",
+      "client"
+    ],
+    "maxNodes": 3,
+    "maxCapacity": {
+      "auth": 800
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "edges.e2.policy",
+      "value": {
+        "timeoutUs": 150000,
+        "maxRetries": 2,
+        "backoffBaseUs": 100000,
+        "jitter": true,
+        "budgetRatio": 0.1
+      }
+    }
+  ]
+}

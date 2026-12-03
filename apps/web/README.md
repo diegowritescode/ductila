@@ -22,6 +22,15 @@ pnpm build:web    # production build
 
 - `/es/replay#<data>`: a shared run. The link carries the design in its fragment; opening it runs the same simulation and shows whether the fingerprint matches the one recorded. "Open this design in the editor" loads it into the level.
 
+## Public pages and search engines
+
+- Every content page (home, each level and incident, `/model`) has its own title and description in both languages, a canonical address, links to its translation (`hreflang`) and link-preview data. `lib/site.ts` builds them.
+- `/es/model`: the public statement of scope. What the simulation represents well, what it simplifies and what it leaves out. Its text is in `lib/pages.ts`; keep it true when the engine changes.
+- `/sitemap.xml` lists the content pages. `/robots.txt` closes everything until `ALLOW_INDEXING=1`; after that it opens the content and keeps accounts, the API, players and replays out.
+- `ALLOW_INDEXING=1` is the launch switch. Without it every page answers `X-Robots-Tag: noindex` and carries a `noindex` tag.
+- Sign-in and replay pages are never indexed: a replay is a visitor's own run. A stored replay still gets a link preview that names its level and says whether it held.
+- `/` goes to the language the browser asks for, Spanish by default.
+
 ## Embeddable player (ADR-017)
 
 A shared run can be shown inside any page:

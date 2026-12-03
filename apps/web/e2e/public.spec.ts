@@ -1,0 +1,97 @@
+import { expect, test } from "@playwright/test";
+
+/* What search engines and link previews get: titles, descriptions, translations, the sitemap and the launch switch. */
+const BASE = "http://localhost:4311";
+// Next may send a page's metadata after the first bytes, so the tags are looked for in the whole document.
+const head = async (page: import("@playwright/test").Page, selector: string, attribute = "content") => page.locator(selector).first().getAttribute(attribute, { timeout: 10_000 });
+
+test.describe("public pages", () => {
+  test("the home page describes itself and points at its translation", async ({ page }) => {
+    await page.goto("/es");
+    await expect(page).toHaveTitle("Ductila: diseña una arquitectura de software y mírala bajo carga");
+    expect(await head(page, 'meta[name="description"]')).toContain("Dibuja una arquitectura");
+    expect(await head(page, 'link[rel="canonical"]', "href")).toBe(`${BASE}/es`);
+    expect(await head(page, 'link[rel="alternate"][hreflang="en"]', "href")).toBe(`${BASE}/en`);
+    expect(await head(page, 'link[rel="alternate"][hreflang="x-default"]', "href")).toBe(`${BASE}/es`);
+    expect(await head(page, 'meta[property="og:title"]')).toContain("Ductila");
+    expect(await head(page, 'meta[property="og:image"]')).toContain("/opengraph-image");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    // The explanation is in the page itself, not only behind a level.
+    await expect(page.getByRole("heading", { name: "Cómo funciona" })).toBeVisible();
+    await expect(page.locator(".how li")).toHaveCount(3);
+    const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+    expect(data).toMatchObject({ "@type": "WebApplication", name: "Ductila", inLanguage: "es" });
+
+    await page.goto("/en");
+    await expect(page).toHaveTitle("Ductila: design a software architecture and watch it under load");
+    expect(await head(page, 'link[rel="canonical"]', "href")).toBe(`${BASE}/en`);
+  });
+
+  test("a level has its own title and description, readable without running anything", async ({ page, request }) => {
+    await page.goto("/es/play/retry-storm");
+    await expect(page).toHaveTitle(/\(Nivel 3\) · Ductila$/);
+    expect((await head(page, 'meta[name="description"]'))!.length).toBeGreaterThan(60);
+    expect(await head(page, 'link[rel="canonical"]', "href")).toBe(`${BASE}/es/play/retry-storm`);
+    expect(await head(page, 'link[rel="alternate"][hreflang="en"]', "href")).toBe(`${BASE}/en/play/retry-storm`);
+    // The level's text is in the HTML the server sends.
+    const html = await (await request.get("/en/play/retry-storm")).text();
+    expect(html).toContain("<h1");
+    expect(html).toMatch(/Goal/);
+    expect((await request.get("/es/play/no-such-level")).status()).toBe(404);
+  });
+
+  test("the scope page says what the simulation models and what it leaves out", async ({ page }) => {
+    await page.goto("/es");
+    await page.getByRole("link", { name: "Qué modela la simulación y qué deja por fuera" }).click();
+    await expect(page).toHaveURL(/\/es\/model$/);
+    await expect(page).toHaveTitle("Qué modela la simulación · Ductila");
+    for (const title of ["Cómo funciona una corrida", "Qué representa bien", "Qué simplifica", "Qué deja por fuera"]) await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.locator("main")).toContainText("Erlang C");
+    await page.goto("/en/model");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("What the simulation models");
+    // Every page links to it.
+    await page.goto("/en/play/saturation");
+    await expect(page.locator(".site-foot a")).toHaveAttribute("href", "/en/model");
+  });
+
+  test("the sitemap lists every content page in both languages", async ({ request }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    for (const path of ["/es", "/en", "/es/model", "/en/model", "/es/play/saturation", "/en/play/saturation", "/es/play/square-2017"]) expect(xml, path).toContain(`<loc>${BASE}${path}</loc>`);
+    expect(xml).toContain('hreflang="en"');
+    // Pages that are not content stay out.
+    for (const path of ["/login", "/replay", "/r/", "/embed", "/api"]) expect(xml, path).not.toContain(path);
+  });
+
+  test("search engines stay out until the launch switch is on", async ({ page, request }) => {
+    // The test server runs without ALLOW_INDEXING, like production before the launch.
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).toMatch(/Disallow: \/\s*$/m);
+    expect(robots).not.toContain("Sitemap:");
+    expect((await request.get("/es")).headers()["x-robots-tag"]).toContain("noindex");
+    await page.goto("/es");
+    expect(await head(page, 'meta[name="robots"]')).toContain("noindex");
+  });
+
+  test("sign-in and replays are never offered to search engines", async ({ page }) => {
+    for (const path of ["/es/login", "/es/replay"]) {
+      await page.goto(path);
+      expect(await head(page, 'meta[name="robots"]'), path).toContain("noindex");
+    }
+  });
+
+  test("the first visit goes to the language the browser asks for", async ({ browser }) => {
+    for (const [locale, path] of [["en-US", "/en"], ["es-CO", "/es"], ["fr-FR", "/es"]] as const) {
+      const context = await browser.newContext({ locale });
+      const page = await context.newPage();
+      await page.goto("/");
+      await expect(page, locale).toHaveURL(new RegExp(`${path}$`));
+      await context.close();
+    }
+  });
+
+  test("the link preview picture is served", async ({ request }) => {
+    const res = await request.get("/opengraph-image");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("image/png");
+  });
+});

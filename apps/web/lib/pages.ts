@@ -1,0 +1,163 @@
+/* Long-form text of the public pages. Interface text is in i18n.ts. */
+import type { Locale } from "./i18n";
+
+interface Section { title: string; intro?: string; items: string[] }
+
+export interface PagesText {
+  home: {
+    metaTitle: string; metaDescription: string;
+    howTitle: string; how: { title: string; text: string }[];
+    honestTitle: string; honest: string; modelLink: string;
+  };
+  model: { title: string; metaDescription: string; lede: string; sections: Section[]; closing: string; back: string };
+  footer: { model: string; note: string };
+}
+
+export const pages: Record<Locale, PagesText> = {
+  en: {
+    home: {
+      metaTitle: "Ductila: design a software architecture and watch it under load",
+      metaDescription: "Draw an architecture, run it under traffic and failures, and see where it breaks. Levels and real incidents on retries, queues, caches and autoscaling. In your browser, free.",
+      howTitle: "How it works",
+      how: [
+        { title: "You get an architecture that fails", text: "A service that saturates, a retry storm, a cache that comes back empty. The first thing you see is the failure, as it happens." },
+        { title: "You change the design", text: "Add a queue, a cache or a circuit breaker. Set timeouts, retries and capacity. Every level limits what you can spend." },
+        { title: "You run it and compare", text: "The same traffic, second by second, against your design. Compare two designs on the same random numbers and see which one holds, and why." },
+      ],
+      honestTitle: "Made to compare, not to predict",
+      honest: "The numbers are illustrative. A simulation shows how a design behaves and which of two designs is better under the same conditions. It does not tell you how many servers to buy.",
+      modelLink: "What the simulation models, and what it leaves out",
+    },
+    model: {
+      title: "What the simulation models",
+      metaDescription: "What Ductila's simulation represents well, what it simplifies and what it leaves out: queues, timeouts, retries, circuit breakers, caches, autoscaling and failures.",
+      lede: "Ductila runs your design as a discrete-event simulation: every request is followed through every component, one event at a time. This page says what that represents well, what it simplifies and what it leaves out.",
+      sections: [
+        {
+          title: "How a run works",
+          items: [
+            "Requests arrive at random at the rate each traffic phase states. Each component takes a random time to serve one, drawn from the distribution you set (constant, exponential or log-normal).",
+            "A run is deterministic. The same design, level and seed give exactly the same result on any computer and any browser. A shared replay carries a fingerprint, so whoever opens it can check they see the same run.",
+            "Comparisons use the same random numbers for both designs: the same requests arrive at the same instants. The difference you see comes from the design, not from luck.",
+            "A design is also run on variations of the traffic and of the service times. The result reads \"holds in 9 of 10 variations\", not a single yes or no.",
+          ],
+        },
+        {
+          title: "What it represents well",
+          intro: "These mechanisms are modelled directly. The queueing behaviour is checked against the Erlang C formula: mean waiting time within 10 % at 80 % and 90 % load.",
+          items: [
+            "Saturation and queues: what happens as load approaches capacity, bounded queues and rejections.",
+            "Timeouts and orphaned work: a caller that gives up while the server keeps working on the request.",
+            "Retries with backoff, jitter and a retry budget, and the retry storms that appear without them.",
+            "Circuit breakers that open on errors and close again.",
+            "Load balancing: round robin, least connections and weighted random.",
+            "Autoscaling by utilization, with the time a new instance takes to be ready.",
+            "Caches and CDNs as a hit ratio, including a cache that comes back empty and has to warm up.",
+            "Asynchronous work: queues, workers and backlog.",
+            "Rate limits at a gateway, and an external dependency with an error rate.",
+            "Failures you inject: a component that goes down and loses its work in flight, or one that becomes slow.",
+          ],
+        },
+        {
+          title: "What it simplifies",
+          items: [
+            "Service times come from a distribution you choose, not from measurements of your system.",
+            "Traffic is a sequence of phases, each with a constant rate. There are no daily patterns or individual users.",
+            "A cache is a hit ratio. Keys, sizes and eviction are not modelled.",
+            "A database is a component with a concurrency limit and a service time. Queries, locks and indexes are not modelled.",
+            "An autoscaler follows one signal, utilization, with one delay.",
+            "The real incidents are simplified models of the mechanism their source describes. Their numbers are illustrative, not the company's figures.",
+          ],
+        },
+        {
+          title: "What it leaves out",
+          items: [
+            "The network: latency between components, bandwidth and packet loss.",
+            "Database read replicas and connection limits.",
+            "Message redelivery and ordering in queues.",
+            "Data: consistency, replication lag and correctness.",
+            "Memory, garbage collection and CPU contention inside a process.",
+            "Regions, availability zones and geography.",
+            "Cost.",
+          ],
+        },
+      ],
+      closing: "For these reasons a result here is an argument about a design, not a capacity plan. Use it to understand a mechanism and to compare alternatives. Measure your real system before you size it.",
+      back: "Back to the levels",
+    },
+    footer: { model: "What the simulation models", note: "Values are illustrative: use them to compare, not to predict." },
+  },
+  es: {
+    home: {
+      metaTitle: "Ductila: diseña una arquitectura de software y mírala bajo carga",
+      metaDescription: "Dibuja una arquitectura, córrela con tráfico y fallas, y mira dónde se rompe. Niveles e incidentes reales sobre reintentos, colas, cachés y autoescalado. En tu navegador, gratis.",
+      howTitle: "Cómo funciona",
+      how: [
+        { title: "Recibes una arquitectura que falla", text: "Un servicio que se satura, una tormenta de reintentos, un caché que vuelve vacío. Lo primero que ves es la falla, mientras ocurre." },
+        { title: "Cambias el diseño", text: "Agrega una cola, un caché o un circuit breaker. Ajusta timeouts, reintentos y capacidad. Cada nivel limita lo que puedes gastar." },
+        { title: "Lo corres y comparas", text: "El mismo tráfico, segundo a segundo, contra tu diseño. Compara dos diseños con los mismos números aleatorios y mira cuál aguanta, y por qué." },
+      ],
+      honestTitle: "Sirve para comparar, no para predecir",
+      honest: "Los valores son ilustrativos. Una simulación muestra cómo se comporta un diseño y cuál de dos diseños es mejor en las mismas condiciones. No te dice cuántos servidores comprar.",
+      modelLink: "Qué modela la simulación y qué deja por fuera",
+    },
+    model: {
+      title: "Qué modela la simulación",
+      metaDescription: "Qué representa bien la simulación de Ductila, qué simplifica y qué deja por fuera: colas, timeouts, reintentos, circuit breakers, cachés, autoescalado y fallas.",
+      lede: "Ductila corre tu diseño como una simulación de eventos discretos: sigue cada solicitud por cada componente, un evento a la vez. Esta página dice qué representa bien, qué simplifica y qué deja por fuera.",
+      sections: [
+        {
+          title: "Cómo funciona una corrida",
+          items: [
+            "Las solicitudes llegan al azar, a la tasa que indica cada fase de tráfico. Cada componente tarda un tiempo aleatorio en atender una, tomado de la distribución que elijas (constante, exponencial o log-normal).",
+            "Una corrida es determinista. El mismo diseño, nivel y semilla dan exactamente el mismo resultado en cualquier computador y navegador. Un replay compartido lleva una huella, así quien lo abre puede comprobar que ve la misma corrida.",
+            "Las comparaciones usan los mismos números aleatorios para los dos diseños: las mismas solicitudes llegan en los mismos instantes. La diferencia que ves viene del diseño, no de la suerte.",
+            "Un diseño también se corre con variaciones del tráfico y de los tiempos de servicio. El resultado dice \"aguanta en 9 de 10 variaciones\", no un solo sí o no.",
+          ],
+        },
+        {
+          title: "Qué representa bien",
+          intro: "Estos mecanismos se modelan directamente. El comportamiento de las colas se comprueba contra la fórmula de Erlang C: el tiempo medio de espera queda dentro del 10 % con 80 % y 90 % de carga.",
+          items: [
+            "Saturación y colas: qué pasa cuando la carga se acerca a la capacidad, colas con límite y rechazos.",
+            "Timeouts y trabajo huérfano: quien llama se rinde mientras el servidor sigue trabajando en la solicitud.",
+            "Reintentos con backoff, jitter y presupuesto de reintentos, y las tormentas de reintentos que aparecen sin ellos.",
+            "Circuit breakers que se abren con los errores y se vuelven a cerrar.",
+            "Balanceo de carga: round robin, menos conexiones y aleatorio ponderado.",
+            "Autoescalado por utilización, con el tiempo que tarda una instancia nueva en estar lista.",
+            "Cachés y CDN como una tasa de aciertos, incluido un caché que vuelve vacío y tiene que calentarse.",
+            "Trabajo asíncrono: colas, workers y trabajo acumulado.",
+            "Límites de tasa en un gateway y una dependencia externa con tasa de error.",
+            "Fallas que tú inyectas: un componente que se cae y pierde el trabajo en curso, o uno que se vuelve lento.",
+          ],
+        },
+        {
+          title: "Qué simplifica",
+          items: [
+            "Los tiempos de servicio salen de una distribución que eliges, no de mediciones de tu sistema.",
+            "El tráfico es una secuencia de fases, cada una con tasa constante. No hay patrones diarios ni usuarios individuales.",
+            "Un caché es una tasa de aciertos. No se modelan claves, tamaños ni expulsión.",
+            "Una base de datos es un componente con límite de concurrencia y tiempo de servicio. No se modelan consultas, bloqueos ni índices.",
+            "Un autoescalador sigue una sola señal, la utilización, con una sola demora.",
+            "Los incidentes reales son modelos simplificados del mecanismo que describe su fuente. Sus números son ilustrativos, no las cifras de la empresa.",
+          ],
+        },
+        {
+          title: "Qué deja por fuera",
+          items: [
+            "La red: latencia entre componentes, ancho de banda y pérdida de paquetes.",
+            "Réplicas de lectura y límites de conexiones de la base de datos.",
+            "Reentrega y orden de mensajes en las colas.",
+            "Los datos: consistencia, retraso de replicación y corrección.",
+            "Memoria, recolección de basura y contención de CPU dentro de un proceso.",
+            "Regiones, zonas de disponibilidad y geografía.",
+            "El costo.",
+          ],
+        },
+      ],
+      closing: "Por eso un resultado aquí es un argumento sobre un diseño, no un plan de capacidad. Úsalo para entender un mecanismo y comparar alternativas. Mide tu sistema real antes de dimensionarlo.",
+      back: "Volver a los niveles",
+    },
+    footer: { model: "Qué modela la simulación", note: "Los valores son ilustrativos: sirven para comparar, no para predecir." },
+  },
+};

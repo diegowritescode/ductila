@@ -1,12 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Scenario } from "@strukt/scenarios";
 import type { ModelDoc } from "@/lib/doc";
 import type { Messages } from "@/lib/i18n";
+import { track } from "@/lib/consent";
 import { COMPARE_SEEDS, useCompare } from "@/lib/useCompare";
 import { measuredWindows } from "./Results";
 
-interface Props { scenario: Scenario; start: ModelDoc; current: ModelDoc; t: Messages }
+interface Props { scenario: Scenario; start: ModelDoc; current: ModelDoc; locale: string; t: Messages }
 
 const pct = (v: number) => `${(v * 100).toFixed(1)} %`;
 const ms = (us: number) => `${Math.round(us / 1000)} ms`;
@@ -15,7 +16,7 @@ const ms = (us: number) => `${Math.round(us / 1000)} ms`;
  * A against B on the same traffic. A is the level's starting design until the player pins another one;
  * B is the design on the canvas. Both run on the same seeds, so the difference comes from the design.
  */
-export default function Compare({ scenario, start, current, t }: Props) {
+export default function Compare({ scenario, start, current, locale, t }: Props) {
   const [pinned, setPinned] = useState<ModelDoc | null>(null);
   const [compared, setCompared] = useState<string | null>(null);
   const { running, data, error, compare, clear } = useCompare(scenario);
@@ -25,6 +26,13 @@ export default function Compare({ scenario, start, current, t }: Props) {
   const go = () => { setCompared(key); compare(a, current); };
   const stale = data !== null && compared !== key;
   const c = data?.comparison;
+  // The north metric (ADR-016): one event per comparison that finished. Sent only with consent.
+  const counted = useRef<unknown>(null);
+  useEffect(() => {
+    if (!data || counted.current === data) return;
+    counted.current = data;
+    track("comparisonRun", { scenarioId: scenario.id, verdict: data.comparison.verdict }, locale);
+  }, [data, scenario.id, locale]);
 
   return (
     <section className="card compare" aria-label={t.cmpTitle}>

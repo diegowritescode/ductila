@@ -107,3 +107,20 @@ In production, accounts appear only when the database is set and at least one wa
 Search engines are kept out with an `X-Robots-Tag: noindex` header until `ALLOW_INDEXING=1` is set at the public launch.
 
 Not here yet: payments, team organizations, and deleting an account from the interface.
+
+## Usage measurement (ADR-016)
+
+Analytics is first-party and off until the visitor says yes. There is no third-party script and no analytics cookie.
+
+- The schema is `lib/telemetry.ts`: three events (`comparisonRun`, `scenarioCompleted`, `replayShared`), each with a declared purpose. An event carries its name, the scenario id and a random id created in the browser at consent. Nothing else is stored: no design, email, account, IP address or user agent.
+- Consent lives in the browser (`lib/consent.ts`). The banner asks once, with both answers equally visible. A browser that sends Global Privacy Control is not asked and is treated as a no, in the page and again on the server (`Sec-GPC`).
+- `POST /api/events` stores one event; `DELETE /api/events` deletes everything stored under one random id (the "say no and delete my events" button on `/privacy`).
+- Events are deleted after 365 days (`RETENTION_DAYS`).
+- The privacy page (`/es/privacy`, `/en/privacy`) lists the events from the schema itself. Set `PRIVACY_CONTACT` to show a contact address there.
+
+The north metric, comparisons run per week:
+
+```sql
+select date_trunc('week', created_at) as week, count(*) as comparisons, count(distinct anon_id) as browsers
+from event where name = 'comparisonRun' group by 1 order by 1 desc;
+```

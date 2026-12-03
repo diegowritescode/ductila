@@ -1,5 +1,6 @@
 /* Long-form text of the public pages. Interface text is in i18n.ts. */
 import type { Locale } from "./i18n";
+import type { EventName } from "./telemetry";
 
 interface Section { title: string; intro?: string; items: string[] }
 
@@ -10,7 +11,13 @@ export interface PagesText {
     honestTitle: string; honest: string; modelLink: string;
   };
   model: { title: string; metaDescription: string; lede: string; sections: Section[]; closing: string; back: string };
-  footer: { model: string; note: string };
+  privacy: {
+    title: string; metaDescription: string; lede: string; sections: Section[];
+    analyticsTitle: string; analyticsIntro: (months: number) => string;
+    events: Record<EventName, { name: string; purpose: string }>;
+    rightsTitle: string; rights: string; contact: string;
+  };
+  footer: { model: string; privacy: string; note: string };
 }
 
 export const pages: Record<Locale, PagesText> = {
@@ -85,7 +92,50 @@ export const pages: Record<Locale, PagesText> = {
       closing: "For these reasons a result here is an argument about a design, not a capacity plan. Use it to understand a mechanism and to compare alternatives. Measure your real system before you size it.",
       back: "Back to the levels",
     },
-    footer: { model: "What the simulation models", note: "Values are illustrative: use them to compare, not to predict." },
+    privacy: {
+      title: "Privacy",
+      metaDescription: "What data Ductila keeps, why, for how long, and how to say no to usage measurement.",
+      lede: "Ductila works without an account and without being measured. This page says what is kept in each case.",
+      sections: [
+        {
+          title: "Without an account",
+          items: [
+            "Your progress and your designs are saved in this browser (local storage). They do not leave it.",
+            "A link you share contains the design inside the link itself. It is not stored on the server.",
+            "The hosting provider keeps technical request logs, as any web server does.",
+          ],
+        },
+        {
+          title: "With an account",
+          items: [
+            "Your email address, to sign you in. With GitHub sign-in, also your GitHub name and avatar address.",
+            "Your progress and the designs you run, so they follow you to another device.",
+            "The replays you store to get a short link. Anyone with the link can open them.",
+            "A session cookie, needed to keep you signed in. It is not used for anything else.",
+            "Your designs and replays are used to give you the service and for nothing else.",
+          ],
+        },
+        {
+          title: "Who processes the data",
+          items: [
+            "Vercel hosts the site and Neon hosts the database, both in the United States.",
+            "GitHub, only if you choose to sign in with it.",
+            "No advertising or third-party analytics service receives anything.",
+          ],
+        },
+      ],
+      analyticsTitle: "Usage measurement, only if you say yes",
+      analyticsIntro: (months) => `If you accept, the site records the events below, with the scenario they happened in and a random identifier created in your browser. It records no design, no email, no account, no IP address and no browser description. Events are deleted after ${months} months. If you say no, nothing is sent and no identifier is created.`,
+      events: {
+        comparisonRun: { name: "A comparison was run", purpose: "It is the main number we watch: whether the product is used to compare designs." },
+        scenarioCompleted: { name: "A scenario was solved", purpose: "To see which scenarios are too hard or unclear." },
+        replayShared: { name: "A run was shared", purpose: "To see whether sharing is how people find the product." },
+      },
+      rightsTitle: "Your rights",
+      rights: "You can ask to see, correct or delete your personal data, and withdraw your consent at any time. The button above deletes the usage events recorded from this browser.",
+      contact: "Write to:",
+    },
+    footer: { model: "What the simulation models", privacy: "Privacy", note: "Values are illustrative: use them to compare, not to predict." },
   },
   es: {
     home: {
@@ -158,6 +208,49 @@ export const pages: Record<Locale, PagesText> = {
       closing: "Por eso un resultado aquí es un argumento sobre un diseño, no un plan de capacidad. Úsalo para entender un mecanismo y comparar alternativas. Mide tu sistema real antes de dimensionarlo.",
       back: "Volver a los niveles",
     },
-    footer: { model: "Qué modela la simulación", note: "Los valores son ilustrativos: sirven para comparar, no para predecir." },
+    privacy: {
+      title: "Privacidad",
+      metaDescription: "Qué datos guarda Ductila, para qué, por cuánto tiempo, y cómo decir que no a la medición de uso.",
+      lede: "Ductila funciona sin cuenta y sin que te midan. Esta página dice qué se guarda en cada caso.",
+      sections: [
+        {
+          title: "Sin cuenta",
+          items: [
+            "Tu progreso y tus diseños se guardan en este navegador (almacenamiento local). No salen de él.",
+            "Un link que compartes lleva el diseño dentro del propio link. No se guarda en el servidor.",
+            "El proveedor de alojamiento guarda registros técnicos de las solicitudes, como cualquier servidor web.",
+          ],
+        },
+        {
+          title: "Con cuenta",
+          items: [
+            "Tu correo, para que puedas entrar. Si entras con GitHub, también tu nombre de GitHub y la dirección de tu avatar.",
+            "Tu progreso y los diseños que corres, para que te sigan a otro dispositivo.",
+            "Los replays que guardas para tener un link corto. Cualquiera que tenga el link puede abrirlos.",
+            "Una cookie de sesión, necesaria para mantenerte dentro. No se usa para nada más.",
+            "Tus diseños y replays se usan para prestarte el servicio y para nada más.",
+          ],
+        },
+        {
+          title: "Quién trata los datos",
+          items: [
+            "Vercel aloja el sitio y Neon aloja la base de datos, ambos en Estados Unidos.",
+            "GitHub, solo si eliges entrar con GitHub.",
+            "Ningún servicio de publicidad ni de analítica de terceros recibe nada.",
+          ],
+        },
+      ],
+      analyticsTitle: "Medición de uso, solo si dices que sí",
+      analyticsIntro: (months) => `Si aceptas, el sitio registra los eventos de abajo, con el escenario en que ocurrieron y un identificador aleatorio creado en tu navegador. No registra diseños, correo, cuenta, dirección IP ni descripción del navegador. Los eventos se borran a los ${months} meses. Si dices que no, no se envía nada y no se crea ningún identificador.`,
+      events: {
+        comparisonRun: { name: "Se corrió una comparación", purpose: "Es el número principal que miramos: si el producto se usa para comparar diseños." },
+        scenarioCompleted: { name: "Se resolvió un escenario", purpose: "Para ver qué escenarios son demasiado difíciles o poco claros." },
+        replayShared: { name: "Se compartió una corrida", purpose: "Para ver si compartir es la forma en que la gente encuentra el producto." },
+      },
+      rightsTitle: "Tus derechos",
+      rights: "Puedes pedir conocer, corregir o borrar tus datos personales, y retirar tu consentimiento cuando quieras. El botón de arriba borra los eventos de uso registrados desde este navegador.",
+      contact: "Escribe a:",
+    },
+    footer: { model: "Qué modela la simulación", privacy: "Privacidad", note: "Los valores son ilustrativos: sirven para comparar, no para predecir." },
   },
 };

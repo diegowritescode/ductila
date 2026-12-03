@@ -11,7 +11,7 @@ test.describe("playing without an account", () => {
     await expect(page.getByRole("heading", { name: /Retos de entrevista/ })).toBeVisible();
     await expect(page.locator("ol.levels").nth(2).locator("li")).toHaveCount(3);
     await expect(page.getByRole("heading", { name: "Sandbox" })).toBeVisible();
-    await expect(page.locator("ol.levels").nth(3).locator("li")).toHaveCount(4);
+    await expect(page.locator("ol.levels").nth(3).locator("li")).toHaveCount(5);
     await page.goto("/en");
     await expect(page.getByRole("heading", { name: /Real incidents/ })).toBeVisible();
     expect(errors).toEqual([]);

@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "id": "sandbox-two-zones",
+  "version": 1,
+  "kind": "sandbox",
+  "order": 5,
+  "concept": "two-zones",
+  "text": {
+    "en": {
+      "title": "Two zones",
+      "brief": "The same service in two zones behind a load balancer. Each zone has its own web server and could carry all the traffic alone. The database lives in zone A only.",
+      "goal": "Nothing to solve: change anything. As a reference, the design holds when it serves 99 % of requests with a p99 under 500 ms.",
+      "hints": [
+        "Lose all of zone B. Does anyone notice?",
+        "Cut zone B off from the rest instead. The load balancer keeps sending it calls: how long does each one wait? Try a shorter timeout or a circuit breaker on that connection.",
+        "Lose zone A. What would the database need for the design to survive that?"
+      ]
+    },
+    "es": {
+      "title": "Dos zonas",
+      "brief": "El mismo servicio en dos zonas detrás de un balanceador. Cada zona tiene su servidor web y podría llevar todo el tráfico sola. La base de datos vive solo en la zona A.",
+      "goal": "No hay nada que resolver: cambia lo que quieras. Como referencia, el diseño aguanta cuando atiende el 99 % de las solicitudes con un p99 menor a 500 ms.",
+      "hints": [
+        "Pierde toda la zona B. ¿Alguien lo nota?",
+        "En vez de eso, aísla la zona B del resto. El balanceador le sigue enviando llamadas: ¿cuánto espera cada una? Prueba un timeout más corto o un circuit breaker en esa conexión.",
+        "Pierde la zona A. ¿Qué necesitaría la base de datos para que el diseño sobreviva?"
+      ],
+      "names": {
+        "client": "Usuarios",
+        "lb": "Balanceador",
+        "weba": "Web A",
+        "webb": "Web B",
+        "db": "Base de datos"
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "sandbox-two-zones",
+    "name": "Two zones",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "kind": "source",
+        "name": "Users",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 300
+          },
+          {
+            "fromUs": 20000000,
+            "rps": 500
+          },
+          {
+            "fromUs": 40000000,
+            "rps": 300
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "lb": {
+        "id": "lb",
+        "kind": "loadBalancer",
+        "name": "Load balancer",
+        "algorithm": "leastConnections"
+      },
+      "weba": {
+        "id": "weba",
+        "kind": "service",
+        "name": "Web A",
+        "group": "zone-a",
+        "instances": 2,
+        "concurrency": 40,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 5000,
+          "cv": 0.5
+        }
+      },
+      "webb": {
+        "id": "webb",
+        "kind": "service",
+        "name": "Web B",
+        "group": "zone-b",
+        "instances": 2,
+        "concurrency": 40,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 5000,
+          "cv": 0.5
+        }
+      },
+      "db": {
+        "id": "db",
+        "kind": "database",
+        "name": "Database",
+        "instances": 1,
+        "concurrency": 40,
+        "queueLimit": 300,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 20000,
+          "cv": 0.5
+        },
+        "group": "zone-a"
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "lb",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "lb",
+        "to": "weba",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 800000
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "lb",
+        "to": "webb",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 800000
+        }
+      },
+      "e4": {
+        "id": "e4",
+        "from": "weba",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      },
+      "e5": {
+        "id": "e5",
+        "from": "webb",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 0,
+        "y": 85
+      },
+      "lb": {
+        "x": 260,
+        "y": 85
+      },
+      "weba": {
+        "x": 520,
+        "y": 0
+      },
+      "webb": {
+        "x": 520,
+        "y": 170
+      },
+      "db": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    "groups": {
+      "zone-a": {
+        "id": "zone-a",
+        "name": "A",
+        "kind": "zone"
+      },
+      "zone-b": {
+        "id": "zone-b",
+        "name": "B",
+        "kind": "zone"
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.99,
+    "maxP99Us": 500000
+  },
+  "constraints": {
+    "maxNodes": 24
+  }
+}

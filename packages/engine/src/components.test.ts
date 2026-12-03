@@ -492,6 +492,19 @@ describe("zones", () => {
     expect(node(lost, "lb").callTimeouts).toBe(0);
   });
 
+  it("least connections does not pour traffic into a zone it cannot reach", () => {
+    const m = build(
+      { client: client(200), lb: { kind: "loadBalancer", algorithm: "leastConnections" }, a: svc(50, 5, { group: "za" }), b: svc(50, 5, { group: "zb" }) },
+      [["client", "lb"], ["lb", "a", call(200)], ["lb", "b", call(200)]], ["za", "zb"],
+    );
+    const r = simulate(m, { seed: 1, endUs: 30 * SEC, faults: [{ group: "zb", kind: "partition", ...during }] });
+    // The calls it is waiting for count as load on the unreachable side, so only a few are lost at a time.
+    expect(okIn(r, 11, 19) / arrIn(r, 11, 19)).toBeGreaterThan(0.9);
+    expect(okIn(r, 11, 19) / arrIn(r, 11, 19)).toBeLessThan(1);
+    expect(node(r, "lb").callTimeouts).toBeGreaterThan(10);
+    expect(node(r, "lb").callTimeouts).toBeLessThan(200);
+  });
+
   it("calls inside an isolated zone still work", () => {
     const m = build(
       { client: { ...client(100), group: "za" }, a: svc(50, 5, { group: "za" }), dba: { ...db(50, 5), group: "za" } },

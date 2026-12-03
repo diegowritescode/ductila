@@ -19,7 +19,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.8.0";
+export const ENGINE_VERSION = "0.8.1";
 
 export interface Fault {
   /** Node id. A fault names a node or a group, not both. */
@@ -148,6 +148,8 @@ interface Attempt {
   replica: boolean;
   /** The queue that handed this message to its consumer, or -1. `attemptNo` is then the delivery number, from 0. */
   queue: number;
+  /** Lost at the border of an isolated group: the caller still counts it as in flight until its timeout. */
+  lost: boolean;
 }
 
 export function run(model: Compiled, opts: RunOptions): RunResult {
@@ -228,6 +230,8 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const brOpenUntil = new Float64Array(model.edgeCount);
   const brTrial = new Uint8Array(model.edgeCount);
   const inFlight = new Int32Array(model.edgeCount);
+  /** Calls lost in a partition that their caller is still waiting for, by edge. */
+  const lostPending = new Int32Array(model.edgeCount);
   /** The caller has its answer: its bulkhead slot is free again, even if the callee is still working. */
   const release = (a: Attempt): void => {
     if (!a.held) return;
@@ -341,7 +345,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   };
 
   const newAttempt = (req: Req, node: number, parent: Attempt | null, edge: CompiledEdge | null, outIdx: number, attemptNo: number, detached: boolean): Attempt => ({
-    req, node, parent, edge, outIdx, attemptNo, nextEdge: 0, epoch: epoch[node]!, finished: false, replied: detached, detached, trial: false, held: false, replica: false, queue: -1,
+    req, node, parent, edge, outIdx, attemptNo, nextEdge: 0, epoch: epoch[node]!, finished: false, replied: detached, detached, trial: false, held: false, replica: false, queue: -1, lost: false,
   });
 
   const countReject = (i: number): void => {
@@ -549,6 +553,8 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     push(now + pol.timeoutUs, EV_TIMEOUT, a);
     if (cut(parent.node, edge.to)) {
       a.finished = true; // lost on the way: the caller finds out when its timeout fires
+      a.lost = true;
+      lostPending[edge.index] = lostPending[edge.index]! + 1;
       return;
     }
     deliver(nodes[edge.to]!, a);
@@ -568,7 +574,8 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       let bestLoad = Infinity;
       for (let k = 0; k < out.length; k++) {
         const t = out[k]!.to;
-        const load = down[t] ? Infinity : busy[t]! + rBusy[t]! + queuedAt(t);
+        // A balancer cannot see inside a target it cannot reach: the calls it is still waiting for count as load there.
+        const load = down[t] ? Infinity : busy[t]! + rBusy[t]! + queuedAt(t) + lostPending[out[k]!.index]!;
         if (load < bestLoad) {
           bestLoad = load;
           best = k;
@@ -808,6 +815,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       case EV_TIMEOUT: {
         const a = ev.a!;
         if (a.replied) break;
+        if (a.lost) lostPending[a.edge!.index] = lostPending[a.edge!.index]! - 1;
         a.replied = true; // the caller stops waiting; the node keeps working
         release(a);
         totals[a.parent!.node]!.callTimeouts++;

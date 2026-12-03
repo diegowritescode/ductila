@@ -37,4 +37,6 @@ export async function signIn(email: string): Promise<string> {
   return cookie;
 }
 
+// Test code reads fields of JSON answers freely; each test asserts the shape it expects.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const body = async (res: Response) => (await res.json()) as Record<string, any>;

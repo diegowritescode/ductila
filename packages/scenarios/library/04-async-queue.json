@@ -24,7 +24,11 @@
         "¿El cliente necesita que el correo salga antes de ver 'pedido confirmado'?",
         "Algo tiene que guardar los correos mientras el servicio se pone al día."
       ],
-      "lesson": "Cuando quien llama no necesita el resultado de inmediato, entrega el trabajo a una cola y responde. La cola absorbe el pico y el consumidor la vacía a su ritmo. El costo es la demora: mira cuánto tarda en vaciarse el atraso."
+      "lesson": "Cuando quien llama no necesita el resultado de inmediato, entrega el trabajo a una cola y responde. La cola absorbe el pico y el consumidor la vacía a su ritmo. El costo es la demora: mira cuánto tarda en vaciarse el atraso.",
+      "names": {
+        "client": "Cliente",
+        "mailer": "Correos"
+      }
     }
   },
   "model": {

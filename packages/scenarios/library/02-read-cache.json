@@ -24,7 +24,11 @@
         "¿Y si la mayoría de las lecturas no llegara a la base de datos?",
         "Una cache arranca vacía. Dale tiempo para calentarse."
       ],
-      "lesson": "Una cache delante de una dependencia lenta le quita casi toda la carga, siempre que las lecturas se repitan. También arranca fría: hasta que se llena, la dependencia recibe todo el tráfico. Recuérdalo cuando una cache se reinicie."
+      "lesson": "Una cache delante de una dependencia lenta le quita casi toda la carga, siempre que las lecturas se repitan. También arranca fría: hasta que se llena, la dependencia recibe todo el tráfico. Recuérdalo cuando una cache se reinicie.",
+      "names": {
+        "client": "Cliente",
+        "db": "Base de datos"
+      }
     }
   },
   "model": {

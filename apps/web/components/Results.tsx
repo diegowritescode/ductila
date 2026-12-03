@@ -13,7 +13,7 @@ export function Verdict({ result, error, t }: Pick<Props, "result" | "error" | "
       <strong>{result.pass ? t.passed : t.failed}</strong>
       <ul>
         {problems.map((p) => <li key={p}>{p}</li>)}
-        {result.evaluation?.checks.map((c) => <li key={c.code + (c.node ?? "")} className={c.pass ? "ok" : "bad"}>{c.code === "successRatio" ? t.check_successRatio(c.value, c.limit) : c.code === "p99" ? t.check_p99(c.value, c.limit) : t.check_rejectedAt(c.node ?? "", c.value, c.limit)}</li>)}
+        {result.evaluation?.checks.map((c, i) => <li key={c.code + (c.node ?? "") + i} className={c.pass ? "ok" : "bad"}>{c.code === "successRatio" ? (c.fromUs !== undefined && c.toUs !== undefined ? t.check_successRatioIn(c.value, c.limit, c.fromUs / 1e6, c.toUs / 1e6) : t.check_successRatio(c.value, c.limit)) : c.code === "p99" ? t.check_p99(c.value, c.limit) : t.check_rejectedAt(c.node ?? "", c.value, c.limit)}</li>)}
         {result.robustness && <li className={result.robustness.passes >= result.robustness.required ? "ok" : "bad"}>{t.robustness(result.robustness.passes, result.robustness.total, result.robustness.required)}</li>}
       </ul>
     </div>
@@ -32,14 +32,16 @@ export function Chart({ result, scenario, tick, t }: Omit<Props, "error">) {
   const secs = run.endUs / 1_000_000;
   const xs = (s: number) => L + (s / secs) * (W - L - R);
   const o = scenario.objective;
-  const from = (o.fromUs ?? 0) / 1_000_000, to = (o.toUs ?? run.endUs) / 1_000_000;
+  // Every window the objective measures is shaded. With no window at all, the whole run is.
+  const measured = [...(o.minSuccessRatio !== undefined || !o.windows?.length ? [{ fromUs: o.fromUs, toUs: o.toUs }] : []), ...(o.windows ?? [])]
+    .map((w) => ({ from: (w.fromUs ?? 0) / 1_000_000, to: Math.min(w.toUs ?? run.endUs, run.endUs) / 1_000_000 }));
   const cursor = xs((tick * run.sampleUs) / 1_000_000);
   const step = secs > 60 ? 20 : 10;
   return (
     <figure className="chart">
       <figcaption>{t.chartTitle}</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t.chartTitle}>
-        <rect className="window" x={xs(from)} y={T} width={Math.max(0, xs(to) - xs(from))} height={H - T - B} />
+        {measured.map((w) => <rect key={`${w.from}-${w.to}`} className="window" x={xs(w.from)} y={T} width={Math.max(0, xs(w.to) - xs(w.from))} height={H - T - B} />)}
         {[0, 0.5, 1].map((f) => <g key={f}><line className="grid" x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} /><text className="tick" x={L - 6} y={y(max * f) + 4} textAnchor="end">{Math.round(max * f)}</text></g>)}
         {Array.from({ length: Math.floor(secs / step) + 1 }, (_, i) => i * step).map((s) => <text key={s} className="tick" x={xs(s)} y={H - 6} textAnchor="middle">{s} s</text>)}
         <path className="arrivals" d={line("arrivals")} />

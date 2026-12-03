@@ -24,7 +24,10 @@
         "La capacidad es la concurrencia dividida entre el tiempo de servicio.",
         "Cerca del 100 % de uso las colas crecen sin límite. Deja margen."
       ],
-      "lesson": "Un servicio que recibe más de lo que puede atender forma una cola que nunca se vacía. Por encima de un 80 % de uso, la espera sube de golpe: planear capacidad es dejar margen, no mirar promedios."
+      "lesson": "Un servicio que recibe más de lo que puede atender forma una cola que nunca se vacía. Por encima de un 80 % de uso, la espera sube de golpe: planear capacidad es dejar margen, no mirar promedios.",
+      "names": {
+        "client": "Cliente"
+      }
     }
   },
   "model": {

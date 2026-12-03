@@ -10,15 +10,26 @@ export interface Objective {
   /** Window for the success ratio, by request arrival second. Default: the whole run. */
   fromUs?: number | undefined;
   toUs?: number | undefined;
+  /**
+   * More success-ratio checks, each over its own window. For example: some loss is accepted
+   * during a spike, but after it the system must serve nearly everything again.
+   */
+  windows?: readonly SuccessWindow[] | undefined;
   /** Maximum p99 latency of successful requests over the whole run. */
   maxP99Us?: number | undefined;
   /** Upper limit of rejected calls or dropped messages per node id, over the whole run. */
   maxRejectedAt?: Record<string, number> | undefined;
 }
 
+export interface SuccessWindow { minSuccessRatio: number; fromUs?: number | undefined; toUs?: number | undefined }
+
 export type CheckCode = "successRatio" | "p99" | "rejectedAt";
 
-export interface Check { code: CheckCode; pass: boolean; value: number; limit: number; node?: string }
+export interface Check {
+  code: CheckCode; pass: boolean; value: number; limit: number; node?: string;
+  /** For a success ratio measured over part of the run: the window. Absent when it covers the whole run. */
+  fromUs?: number; toUs?: number;
+}
 
 export interface Evaluation { pass: boolean; checks: Check[] }
 
@@ -37,10 +48,13 @@ export function successRatio(r: RunResult, fromUs = 0, toUs = r.endUs): number {
 
 export function evaluate(r: RunResult, objective: Objective): Evaluation {
   const checks: Check[] = [];
-  if (objective.minSuccessRatio !== undefined) {
-    const value = successRatio(r, objective.fromUs, objective.toUs);
-    checks.push({ code: "successRatio", pass: value >= objective.minSuccessRatio, value, limit: objective.minSuccessRatio });
-  }
+  const ratio = (w: SuccessWindow) => {
+    const value = successRatio(r, w.fromUs, w.toUs);
+    const partial = (w.fromUs ?? 0) > 0 || (w.toUs ?? r.endUs) < r.endUs;
+    checks.push({ code: "successRatio", pass: value >= w.minSuccessRatio, value, limit: w.minSuccessRatio, ...(partial ? { fromUs: w.fromUs ?? 0, toUs: Math.min(w.toUs ?? r.endUs, r.endUs) } : {}) });
+  };
+  if (objective.minSuccessRatio !== undefined) ratio({ minSuccessRatio: objective.minSuccessRatio, fromUs: objective.fromUs, toUs: objective.toUs });
+  for (const w of objective.windows ?? []) ratio(w);
   if (objective.maxP99Us !== undefined) {
     const value = r.latency.p99Us;
     checks.push({ code: "p99", pass: r.ok > 0 && value <= objective.maxP99Us, value, limit: objective.maxP99Us });

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { applyNodeChanges, Background, Controls, Handle, MarkerType, Position, ReactFlow, useReactFlow, useUpdateNodeInternals, type Connection, type Edge, type Node, type NodeChange, type NodeProps } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { NodeSample } from "@strukt/engine";
@@ -44,7 +44,8 @@ function Remeasure({ ids, hasStats }: { ids: string[]; hasStats: boolean }) {
   const flow = useReactFlow();
   const key = ids.join("|");
   useEffect(() => {
-    const raf = requestAnimationFrame(() => update(ids));
+    // Ids never contain "|", so the joined key carries the same list and changes only when the list does.
+    const raf = requestAnimationFrame(() => update(key === "" ? [] : key.split("|")));
     return () => cancelAnimationFrame(raf);
   }, [key, hasStats, update]);
   // Keep every component in view when one is added or removed.
@@ -70,6 +71,9 @@ interface Props {
 export default function Canvas({ doc, positions, samples, locked, selected, t, onMove, onSelect, onConnect }: Props) {
   // React Flow owns position and measured size; the model owns everything else.
   const [nodes, setNodes] = useState<Node<CompData>[]>([]);
+  // `positions` only seeds new nodes; later moves live in React Flow's state. A ref keeps it out of the effect's dependencies.
+  const seed = useRef(positions);
+  useEffect(() => { seed.current = positions; }, [positions]);
   useEffect(() => {
     setNodes((prev) => {
       const known = new Map(prev.map((n) => [n.id, n]));
@@ -77,11 +81,10 @@ export default function Canvas({ doc, positions, samples, locked, selected, t, o
         const old = known.get(n.id);
         const data: CompData = { node: n, sample: samples?.[n.id] ?? null, locked: locked.includes(n.id), t };
         const isSelected = selected?.type === "node" && selected.id === n.id;
-        return old ? { ...old, data, selected: isSelected } : { id: n.id, type: "comp", position: positions[n.id] ?? { x: 0, y: 0 }, sourcePosition: Position.Right, targetPosition: Position.Left, data, selected: isSelected };
+        return old ? { ...old, data, selected: isSelected } : { id: n.id, type: "comp", position: seed.current[n.id] ?? { x: 0, y: 0 }, sourcePosition: Position.Right, targetPosition: Position.Left, data, selected: isSelected };
       });
     });
-    // `positions` only seeds new nodes; later moves live in React Flow's state.
-      }, [doc, samples, locked, selected, t]);
+  }, [doc, samples, locked, selected, t]);
 
   const edges = useMemo<Edge[]>(() => Object.values(doc.edges).map((e) => {
     const flowing = samples ? (samples[e.to]?.received ?? 0) > 0 : false;

@@ -24,7 +24,11 @@
         "Una cola esconde el problema; no lo resuelve.",
         "Compara lo que llega por segundo con lo que el worker termina por segundo."
       ],
-      "lesson": "Una cola absorbe un pico, no un exceso permanente. Si en promedio los consumidores son más lentos que los productores, el atraso crece hasta llenar la cola, y entonces se pierden mensajes. El arreglo está del lado que consume."
+      "lesson": "Una cola absorbe un pico, no un exceso permanente. Si en promedio los consumidores son más lentos que los productores, el atraso crece hasta llenar la cola, y entonces se pierden mensajes. El arreglo está del lado que consume.",
+      "names": {
+        "client": "Cliente",
+        "q": "Pedidos"
+      }
     }
   },
   "model": {

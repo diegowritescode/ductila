@@ -23,6 +23,8 @@ const text = z.object({
   hints: z.array(z.string().min(1).max(300)).max(5).default([]),
   /** Shown after solving: the idea to take away. */
   lesson: z.string().min(1).max(600),
+  /** Names of the starting components in this language, by node id. Absent: the name in the model. */
+  names: z.record(id, z.string().min(1).max(60)).default({}),
 });
 
 const fault = z.object({ node: id, kind: z.enum(["down", "slow"]), atUs: us, untilUs: us, factor: z.number().positive().optional() });
@@ -31,6 +33,8 @@ const objective = z.object({
   minSuccessRatio: z.number().min(0).max(1).optional(),
   fromUs: us.optional(),
   toUs: us.optional(),
+  /** More success-ratio checks, each over its own window. */
+  windows: z.array(z.object({ minSuccessRatio: z.number().min(0).max(1), fromUs: us.optional(), toUs: us.optional() })).max(4).optional(),
   maxP99Us: us.optional(),
   maxRejectedAt: z.record(id, z.number().int().nonnegative()).optional(),
 });

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { LIBRARY, applyPatches, checkSubmission, loadScenario, solutionDocument, verifyScenario } from "./index.ts";
+import { LIBRARY, applyPatches, checkSubmission, loadScenario, localizedModel, solutionDocument, verifyScenario } from "./index.ts";
 
 const loaded = LIBRARY.map((doc) => {
   const r = loadScenario(doc);
   if (!r.ok) throw new Error(r.detail);
   return r;
 });
+
+const get = (id: string) => loaded.find((l) => l.scenario.id === id)!;
 
 describe("library", () => {
   it("has unique ids and consecutive order", () => {
@@ -86,7 +88,6 @@ describe("checkSubmission", () => {
 });
 
 describe("levels 6 to 10", () => {
-  const get = (id: string) => loaded.find((l) => l.scenario.id === id)!;
 
   it("slow dependency: a short timeout without a breaker is a valid alternative", () => {
     const l = get("slow-dependency");
@@ -121,6 +122,35 @@ describe("levels 6 to 10", () => {
       { op: "set", path: "edges.e4", value: { id: "e4", from: "q", to: "mailer", mode: "async" } },
     ]);
     expect(checkSubmission(l.scenario, l.model, onlyQueue).pass).toBe(false);
+  });
+});
+
+describe("names in the player's language", () => {
+  it("names every starting component in Spanish, for ids that exist", () => {
+    for (const l of loaded) {
+      const ids = Object.keys((l.scenario.model as { nodes: object }).nodes);
+      for (const id of Object.keys(l.scenario.text.es.names)) expect(ids, `${l.scenario.id}: ${id}`).toContain(id);
+      for (const id of Object.keys(l.scenario.text.en.names)) expect(ids, `${l.scenario.id}: ${id}`).toContain(id);
+    }
+    const doc = localizedModel(get("sale-day").scenario, "es") as { nodes: Record<string, { name: string }> };
+    expect(doc.nodes.db!.name).toBe("Base de datos");
+    expect(doc.nodes.api!.name).toBe("API");
+  });
+
+  it("does not change the result, and a renamed locked node is not a violation", () => {
+    for (const l of loaded) {
+      const en = checkSubmission(l.scenario, l.model, l.scenario.model);
+      const es = checkSubmission(l.scenario, l.model, localizedModel(l.scenario, "es"));
+      expect(es.violations, l.scenario.id).toEqual([]);
+      expect(es.run?.fingerprint, l.scenario.id).toBe(en.run?.fingerprint);
+    }
+  });
+
+  it("still refuses any other change to a locked node", () => {
+    const l = get("sale-day");
+    const doc = localizedModel(l.scenario, "es") as { nodes: Record<string, { concurrency: number }> };
+    doc.nodes.db!.concurrency = 200;
+    expect(checkSubmission(l.scenario, l.model, doc).violations).toEqual([{ code: "lockedNodeChanged", node: "db" }]);
   });
 });
 

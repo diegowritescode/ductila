@@ -24,7 +24,10 @@
         "No puedes empezar más grande, pero el servicio puede crecer mientras corre.",
         "Las instancias nuevas tardan en llegar. ¿Qué pasa durante ese tiempo?"
       ],
-      "lesson": "El autoescalado agrega capacidad cuando sube la carga, pero solo después de notarlo y de que arranquen las instancias nuevas. Ese retraso es una ventana de sobrecarga que tienes que sobrevivir de otra forma: margen, colas o descarte."
+      "lesson": "El autoescalado agrega capacidad cuando sube la carga, pero solo después de notarlo y de que arranquen las instancias nuevas. Ese retraso es una ventana de sobrecarga que tienes que sobrevivir de otra forma: margen, colas o descarte.",
+      "names": {
+        "client": "Cliente"
+      }
     }
   },
   "model": {

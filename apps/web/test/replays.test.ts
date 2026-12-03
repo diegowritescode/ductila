@@ -55,6 +55,19 @@ describe("storing a replay", () => {
     expect(row.rows[0].envelope).toEqual(envelope);
   });
 
+  it("stores a replay made with an older engine, verified on that engine", async () => {
+    // Recorded with engine 0.3.0. On later engines this design gives another fingerprint (ADR-008).
+    const scaleOut = findScenario("scale-out")!;
+    const old = solutionDocument(scaleOut.scenario) as { nodes: { api: { instances: number } } };
+    old.nodes.api.instances = 1;
+    const made = { format: 1, engineVersion: "0.3.0", scenarioId: "scale-out", scenarioVersion: 1, model: old, fingerprint: "8f0f923053408f46", pass: true };
+    expect((await share(made)).status).toBe(200);
+    // A version that was never published cannot be verified, so it is not stored.
+    const res = await share({ ...made, engineVersion: "0.0.1" });
+    expect(res.status).toBe(422);
+    expect((await body(res)).status).toBe("engineChanged");
+  });
+
   it("stops at 60 replays per user per hour", async () => {
     const who = await pool().query("select m.org_id, m.user_id from org_member m join \"user\" u on u.id = m.user_id where u.email = 'ana-replays@example.com'");
     const { org_id, user_id } = who.rows[0];

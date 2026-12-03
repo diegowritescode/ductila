@@ -87,6 +87,21 @@ describe("determinism", () => {
   });
 });
 
+describe("autoscaling", () => {
+  const scaled = (instances: number, min: number, max: number) => {
+    const doc = structuredClone(saturationModel(900)) as unknown as { nodes: Record<string, Record<string, unknown>> };
+    const id = Object.keys(doc.nodes).find((k) => doc.nodes[k]!.kind === "service")!;
+    Object.assign(doc.nodes[id]!, { instances, concurrency: 1, autoscale: { min, max, targetUtilization: 0.7, provisionUs: 5 * SEC } });
+    return simulate(mustLoad(doc), { seed: 1, endUs: 30 * SEC }).fingerprint;
+  };
+
+  it("a service starts inside the autoscaler's bounds, whatever instance count the design states", () => {
+    expect(scaled(2, 8, 12)).toBe(scaled(8, 8, 12));
+    expect(scaled(20, 8, 12)).toBe(scaled(12, 8, 12));
+    expect(scaled(8, 8, 12)).not.toBe(scaled(12, 8, 12));
+  });
+});
+
 describe("golden fingerprints", () => {
   for (const g of GOLDEN) it(g.name, () => expect(simulate(g.model(), g.opts).fingerprint).toBe(g.expected));
 });

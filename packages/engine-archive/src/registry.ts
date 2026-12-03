@@ -4,4 +4,5 @@ export interface FrozenModule { ENGINE_VERSION: string; simulate: (model: unknow
 /** Every frozen engine version. Each one loads only when a replay asks for it. */
 export const FROZEN: Record<string, () => Promise<FrozenModule>> = {
   "0.3.0": () => import("../versions/0.3.0.js"),
+  "0.3.1": () => import("../versions/0.3.1.js"),
 };

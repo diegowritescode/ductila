@@ -19,7 +19,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.3.0";
+export const ENGINE_VERSION = "0.3.1";
 
 export interface Fault {
   /** Node id. */
@@ -154,7 +154,11 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
 
   // Per-node state, as parallel arrays indexed by node.
   const cap = new Float64Array(nNodes);
-  for (let i = 0; i < nNodes; i++) cap[i] = nodes[i]!.servers;
+  for (let i = 0; i < nNodes; i++) {
+    const as = nodes[i]!.autoscale;
+    // An autoscaled service starts inside its own bounds, whatever instance count the design states.
+    cap[i] = as ? Math.max(as.minServers, Math.min(nodes[i]!.servers, as.maxServers)) : nodes[i]!.servers;
+  }
   const busy = new Float64Array(nNodes);
   const queues: Attempt[][] = nodes.map(() => []);
   const qHead = new Int32Array(nNodes);

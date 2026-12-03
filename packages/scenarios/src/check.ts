@@ -39,8 +39,11 @@ export function loadScenario(input: unknown): ScenarioLoad {
   return { ok: true, scenario: parsed.data, model: m.model };
 }
 
+/** The capacity a component starts with. An autoscaled service starts with at least its minimum. */
 function capacityOf(n: Model["nodes"][string]): number {
-  return "instances" in n ? n.instances * n.concurrency : 0;
+  if (!("instances" in n)) return 0;
+  const instances = n.kind === "service" && n.autoscale ? Math.max(n.instances, n.autoscale.min) : n.instances;
+  return instances * n.concurrency;
 }
 
 /** The scenario limits a design breaks: changed locked components, kinds not allowed, too many components, too much capacity. */

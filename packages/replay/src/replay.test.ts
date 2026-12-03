@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LIBRARY, checkSubmission, loadScenario, solutionDocument } from "@strukt/scenarios";
-import { decodeReplay, encodeReplay, makeReplay, verifyReplay, MAX_ENCODED_CHARS, type Envelope } from "./index.ts";
+import { ENGINE_VERSION } from "@strukt/engine";
+import { decodeReplay, encodeReplay, makeReplay, reproduceReplay, verifyReplay, MAX_ENCODED_CHARS, type Envelope } from "./index.ts";
 
 const loaded = loadScenario(LIBRARY[2]);
 if (!loaded.ok) throw new Error(loaded.detail);
@@ -70,5 +71,51 @@ describe("link encoding", () => {
     const bomb = await encodeReplay({ ...env, model: "x".repeat(2_000_000) });
     expect(bomb.length).toBeLessThan(MAX_ENCODED_CHARS);
     expect(await decodeReplay(bomb)).toBeNull();
+  });
+});
+
+/*
+ * ADR-008: a replay made with engine N shows the same run when the current engine is N+1.
+ * The envelope below was recorded with engine 0.3.0. Version 0.3.1 changed how an autoscaled
+ * service starts, so this design gives another fingerprint on the current engine.
+ */
+describe("a replay made with an older engine", () => {
+  const scaleOut = loadScenario(LIBRARY.find((s) => (s as { id: string }).id === "scale-out"));
+  if (!scaleOut.ok) throw new Error(scaleOut.detail);
+  const design = solutionDocument(scaleOut.scenario) as { nodes: { api: { instances: number } } };
+  design.nodes.api.instances = 1; // below the autoscaler's minimum of 2
+  const recorded: Envelope = { format: 1, engineVersion: "0.3.0", scenarioId: "scale-out", scenarioVersion: 1, model: design, fingerprint: "8f0f923053408f46", pass: true };
+
+  it("differs on the current engine, so only the archive can reproduce it", () => {
+    const now = checkSubmission(scaleOut.scenario, scaleOut.model, design);
+    expect(now.engineVersion).toBe(ENGINE_VERSION);
+    expect(now.run!.fingerprint).not.toBe(recorded.fingerprint);
+    // Without the archive the replay is shown on the current engine and says so.
+    expect(verifyReplay(recorded, scaleOut.scenario, scaleOut.model).status).toBe("engineChanged");
+  });
+
+  it("is reproduced identically on the engine that made it", async () => {
+    const v = await reproduceReplay(recorded, scaleOut.scenario, scaleOut.model);
+    expect(v.status).toBe("verified");
+    expect(v.result.engineVersion).toBe("0.3.0");
+    expect(v.result.run!.fingerprint).toBe(recorded.fingerprint);
+  });
+
+  it("is still checked: an edited design or verdict does not pass as verified", async () => {
+    const edited = structuredClone(recorded) as Envelope & { model: { nodes: { api: { instances: number } } } };
+    edited.model.nodes.api.instances = 2;
+    expect((await reproduceReplay(edited, scaleOut.scenario, scaleOut.model)).status).toBe("mismatch");
+    expect((await reproduceReplay({ ...recorded, pass: false }, scaleOut.scenario, scaleOut.model)).status).toBe("mismatch");
+  });
+
+  it("runs on the current engine when its version was never archived", async () => {
+    const v = await reproduceReplay({ ...recorded, engineVersion: "0.0.1" }, scaleOut.scenario, scaleOut.model);
+    expect(v.status).toBe("engineChanged");
+    expect(v.result.engineVersion).toBe(ENGINE_VERSION);
+  });
+
+  it("ignores an engine that is not the one the envelope names", () => {
+    const wrong = { version: "9.9.9", simulate: () => { throw new Error("must not run"); } };
+    expect(verifyReplay(env, scenario, model, { engine: wrong }).status).toBe("verified");
   });
 });

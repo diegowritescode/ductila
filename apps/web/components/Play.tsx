@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
-import { localizedModel, type Scenario } from "@strukt/scenarios";
+import { localizedModel, withFaults, type Scenario, type ScenarioFault } from "@strukt/scenarios";
 import { autoLayout, freshId, NODE_KINDS, template, type Json, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { decodeReplay, encodeReplay, makeReplay } from "@strukt/replay";
@@ -13,6 +13,7 @@ import { useBackend } from "@/lib/backend";
 import { useProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
 import Compare from "./Compare";
+import Faults from "./Faults";
 import Findings from "./Findings";
 import Inspector from "./Inspector";
 import { Chart, Verdict } from "./Results";
@@ -30,11 +31,17 @@ function embedSnippet(link: string, locale: string): string {
   return `<script src="${url.origin}/player.js" async></script>\n<ductila-player ${what} lang="${locale}"></ductila-player>`;
 }
 
-export default function Play({ scenario, locale }: { scenario: Scenario; locale: Locale }) {
+export default function Play({ scenario: base, locale }: { scenario: Scenario; locale: Locale }) {
   const t = messages[locale];
-  const text = scenario.text[locale];
+  const text = base.text[locale];
+  // A sandbox template runs with the faults the player injects. Any other scenario keeps its own.
+  const sandbox = base.kind === "sandbox";
+  const [faults, setFaults] = useState<ScenarioFault[]>([]);
+  const scenario = useMemo(() => (sandbox ? withFaults(base, faults) : base), [base, sandbox, faults]);
+  // The scenario as it was for the run on screen: a shared link must carry those faults, not later edits.
+  const [ran, setRan] = useState<Scenario>(base);
   // The starting design, with its components named in the page language.
-  const start = useMemo(() => localizedModel(scenario, locale) as ModelDoc, [scenario, locale]);
+  const start = useMemo(() => localizedModel(base, locale) as ModelDoc, [base, locale]);
   const [doc, setDoc] = useState<ModelDoc>(() => structuredClone(start));
   const [positions, setPositions] = useState(() => ({ ...autoLayout(start), ...(start.layout ?? {}) }));
   const [selected, setSelected] = useState<Selection>(null);
@@ -56,7 +63,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
   const savedRef = useRef(progress[scenario.id]);
   savedRef.current = progress[scenario.id];
   const pendingSave = useRef(false);
-  const submit = (d: ModelDoc) => { setSubmitted(d); setShare(null); pendingSave.current = true; run(d); };
+  const submit = (d: ModelDoc) => { setSubmitted(d); setRan(scenario); setShare(null); pendingSave.current = true; run(d); };
   // Save once the result of a run the player asked for arrives.
   useEffect(() => {
     if (!pendingSave.current || running || !result) return;
@@ -78,16 +85,22 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
     }
     void decodeReplay(m[1]!).then((env) => {
       const d = env && env.scenarioId === scenario.id && env.model && typeof env.model === "object" ? (env.model as ModelDoc) : null;
-      if (d && d.nodes && d.edges) { setDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); run(d); }
+      if (d && d.nodes && d.edges) {
+        // A sandbox link brings its faults along: run with them now, before the state catches up.
+        const shared = withFaults(base, env?.faults);
+        if (sandbox) { setFaults(shared.run.faults); setRan(shared); }
+        setDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); run(d, shared);
+      }
       else run(start);
     });
-  }, [run, start, scenario.id, scenario.version, loaded, pending]);
+    // `base`, not `scenario`: this runs once, and the player's later faults must not start it again.
+  }, [run, start, base, sandbox, scenario.id, scenario.version, loaded, pending]);
 
   const [share, setShare] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const makeLink = async () => {
     if (!result) return;
-    const env = makeReplay(scenario, submitted, result);
+    const env = makeReplay(ran, submitted, result);
     if (!env) return;
     setCopied(false);
     // Signed in: store it and get a short link. Otherwise, or if that fails, the design travels inside the link.
@@ -130,6 +143,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
       const edges = Object.fromEntries(Object.entries(d.edges).filter(([, e]) => e.from !== selected.id && e.to !== selected.id));
       return { ...d, nodes, edges };
     });
+    if (selected.type === "node") setFaults((fs) => fs.filter((f) => f.node !== selected.id));
     setSelected(null);
   };
   const addNode = (kind: string) => {
@@ -148,7 +162,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
     setEdge(edge);
     setSelected({ type: "edge", id });
   };
-  const reset = () => { setDoc(structuredClone(start)); setPositions({ ...autoLayout(start), ...(start.layout ?? {}) }); setSelected(null); setLayoutKey((k) => k + 1); };
+  const reset = () => { setFaults([]); setDoc(structuredClone(start)); setPositions({ ...autoLayout(start), ...(start.layout ?? {}) }); setSelected(null); setLayoutKey((k) => k + 1); };
 
   return (
     <main className="play">
@@ -192,7 +206,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
         <aside className="side">
           <section className="card brief">
             <p>{text.brief}</p>
-            <h2>{t.goal}</h2>
+            <h2>{sandbox ? t.sandboxFree : t.goal}</h2>
             <p>{text.goal}</p>
           </section>
           {scenario.source && (
@@ -216,19 +230,20 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
               <p className="muted">{t.shareNote}</p>
             </section>
           )}
-          {result?.pass && <section className="card lesson"><h2>{t.lesson}</h2><p>{text.lesson}</p></section>}
+          {result?.pass && text.lesson && <section className="card lesson"><h2>{t.lesson}</h2><p>{text.lesson}</p></section>}
           <section className="card">
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}
-              locked={selNode ? locked.includes(selNode.id) : false} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
+              locked={selNode ? locked.includes(selNode.id) : false} traffic={sandbox} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
           </section>
+          {sandbox && <Faults faults={faults} doc={doc} endUs={base.run.endUs} t={t} onChange={setFaults} />}
           <Compare scenario={scenario} start={start} current={doc} t={t} />
           <Findings doc={doc} t={t} onSelect={setSelected} />
           {text.hints.length > 0 && (
             <section className="card">
-              <h2>{t.hints}</h2>
-              <ol className="hints">{text.hints.slice(0, hints).map((h) => <li key={h}>{h}</li>)}</ol>
-              {hints < text.hints.length && <button type="button" onClick={() => setHints((h) => h + 1)}>{t.showHint}</button>}
+              <h2>{sandbox ? t.ideas : t.hints}</h2>
+              <ol className="hints">{text.hints.slice(0, sandbox ? text.hints.length : hints).map((h) => <li key={h}>{h}</li>)}</ol>
+              {!sandbox && hints < text.hints.length && <button type="button" onClick={() => setHints((h) => h + 1)}>{t.showHint}</button>}
             </section>
           )}
         </aside>

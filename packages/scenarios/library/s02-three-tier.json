@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "id": "sandbox-three-tier",
+  "version": 1,
+  "kind": "sandbox",
+  "order": 2,
+  "concept": "three-tier",
+  "text": {
+    "en": {
+      "title": "Three tiers",
+      "brief": "A load balancer in front of two web servers, and behind them a cache in front of the database. The cache answers eight of every ten reads once it is warm.",
+      "goal": "Nothing to solve: change anything. As a reference, the design holds when it serves 99 % of requests with a p99 under 500 ms.",
+      "hints": [
+        "Take one web server down. Does the other one carry the load alone?",
+        "Restart the cache in the middle of the peak and watch the database.",
+        "Make one web server ten times slower and try each way the load balancer picks a server."
+      ]
+    },
+    "es": {
+      "title": "Tres capas",
+      "brief": "Un balanceador frente a dos servidores web, y detrás una cache frente a la base de datos. La cache responde ocho de cada diez lecturas cuando ya está llena.",
+      "goal": "No hay nada que resolver: cambia lo que quieras. Como referencia, el diseño aguanta cuando atiende el 99 % de las solicitudes con un p99 menor a 500 ms.",
+      "hints": [
+        "Tumba un servidor web. ¿El otro aguanta la carga solo?",
+        "Reinicia la cache en pleno pico y mira la base de datos.",
+        "Haz un servidor web diez veces más lento y prueba cada forma en que el balanceador elige servidor."
+      ],
+      "names": {
+        "client": "Usuarios",
+        "lb": "Balanceador",
+        "web1": "Web 1",
+        "web2": "Web 2",
+        "cache": "Cache",
+        "db": "Base de datos"
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "sandbox-three-tier",
+    "name": "Three tiers",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "kind": "source",
+        "name": "Users",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 300
+          },
+          {
+            "fromUs": 20000000,
+            "rps": 600
+          },
+          {
+            "fromUs": 40000000,
+            "rps": 300
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "lb": {
+        "id": "lb",
+        "kind": "loadBalancer",
+        "name": "Load balancer",
+        "algorithm": "leastConnections"
+      },
+      "web1": {
+        "id": "web1",
+        "kind": "service",
+        "name": "Web 1",
+        "instances": 1,
+        "concurrency": 40,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 5000,
+          "cv": 0.5
+        }
+      },
+      "web2": {
+        "id": "web2",
+        "kind": "service",
+        "name": "Web 2",
+        "instances": 1,
+        "concurrency": 40,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 5000,
+          "cv": 0.5
+        }
+      },
+      "cache": {
+        "id": "cache",
+        "kind": "cache",
+        "name": "Cache",
+        "instances": 1,
+        "concurrency": 500,
+        "queueLimit": 500,
+        "service": {
+          "dist": "const",
+          "meanUs": 1000,
+          "cv": 1
+        },
+        "steadyHitRatio": 0.8,
+        "warmupUs": 5000000
+      },
+      "db": {
+        "id": "db",
+        "kind": "database",
+        "name": "Database",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 300,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 20000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "lb",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "lb",
+        "to": "web1",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 800000
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "lb",
+        "to": "web2",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 800000
+        }
+      },
+      "e4": {
+        "id": "e4",
+        "from": "web1",
+        "to": "cache",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 600000
+        }
+      },
+      "e5": {
+        "id": "e5",
+        "from": "web2",
+        "to": "cache",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 600000
+        }
+      },
+      "e6": {
+        "id": "e6",
+        "from": "cache",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 0,
+        "y": 85.0
+      },
+      "lb": {
+        "x": 260,
+        "y": 85.0
+      },
+      "web1": {
+        "x": 520,
+        "y": 0
+      },
+      "web2": {
+        "x": 520,
+        "y": 170
+      },
+      "cache": {
+        "x": 780,
+        "y": 85.0
+      },
+      "db": {
+        "x": 1040,
+        "y": 85.0
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.99,
+    "maxP99Us": 500000
+  },
+  "constraints": {
+    "maxNodes": 24
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "id": "sandbox-monolith",
+  "version": 1,
+  "kind": "sandbox",
+  "order": 1,
+  "concept": "monolith",
+  "text": {
+    "en": {
+      "title": "Monolith",
+      "brief": "One application and one database. Every request does its work in the application and then makes one query. Traffic doubles for twenty seconds in the middle of the run.",
+      "goal": "Nothing to solve: change anything. As a reference, the design holds when it serves 99 % of requests with a p99 under 500 ms.",
+      "hints": [
+        "Raise the traffic until something gives. See which one gives first: the application or the database.",
+        "Take the database down for five seconds and watch how long the recovery takes.",
+        "Give the client three retries and repeat the outage."
+      ]
+    },
+    "es": {
+      "title": "Monolito",
+      "brief": "Una aplicación y una base de datos. Cada solicitud hace su trabajo en la aplicación y luego una consulta. El tráfico se duplica veinte segundos a mitad de la corrida.",
+      "goal": "No hay nada que resolver: cambia lo que quieras. Como referencia, el diseño aguanta cuando atiende el 99 % de las solicitudes con un p99 menor a 500 ms.",
+      "hints": [
+        "Sube el tráfico hasta que algo ceda. Mira cuál cede primero: la aplicación o la base de datos.",
+        "Tumba la base de datos cinco segundos y mira cuánto tarda la recuperación.",
+        "Dale tres reintentos al cliente y repite la caída."
+      ],
+      "names": {
+        "client": "Usuarios",
+        "app": "Aplicación",
+        "db": "Base de datos"
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "sandbox-monolith",
+    "name": "Monolith",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "kind": "source",
+        "name": "Users",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 200
+          },
+          {
+            "fromUs": 20000000,
+            "rps": 400
+          },
+          {
+            "fromUs": 40000000,
+            "rps": 200
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "app": {
+        "id": "app",
+        "kind": "service",
+        "name": "Application",
+        "instances": 1,
+        "concurrency": 40,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 8000,
+          "cv": 0.5
+        }
+      },
+      "db": {
+        "id": "db",
+        "kind": "database",
+        "name": "Database",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 300,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 15000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "app",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "app",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 0,
+        "y": 0
+      },
+      "app": {
+        "x": 260,
+        "y": 0
+      },
+      "db": {
+        "x": 520,
+        "y": 0
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.99,
+    "maxP99Us": 500000
+  },
+  "constraints": {
+    "maxNodes": 24
+  }
+}

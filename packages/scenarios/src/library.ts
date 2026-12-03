@@ -15,6 +15,10 @@ import c03 from "../library/c03-ticket-sale.json" with { type: "json" };
 import i01 from "../library/i01-square-2017.json" with { type: "json" };
 import i02 from "../library/i02-heroku-2013.json" with { type: "json" };
 import i03 from "../library/i03-slack-2021.json" with { type: "json" };
+import b01 from "../library/s01-monolith.json" with { type: "json" };
+import b02 from "../library/s02-three-tier.json" with { type: "json" };
+import b03 from "../library/s03-queue-worker.json" with { type: "json" };
+import b04 from "../library/s04-microservices.json" with { type: "json" };
 
-/** Raw scenario documents: the levels in track order, then the incidents, then the interview challenges. Load each with `loadScenario`. */
-export const LIBRARY: unknown[] = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, i01, i02, i03, c01, c02, c03];
+/** Raw scenario documents: the levels in track order, then the incidents, then the interview challenges, then the sandbox templates. Load each with `loadScenario`. */
+export const LIBRARY: unknown[] = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, i01, i02, i03, c01, c02, c03, b01, b02, b03, b04];

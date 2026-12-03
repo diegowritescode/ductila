@@ -31,6 +31,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <LevelList locale={locale} title={t.levels} items={items("level")} />
       <LevelList locale={locale} title={t.incidents} note={t.incidentsNote} items={items("incident")} />
       <LevelList locale={locale} title={t.challenges} note={t.challengesNote} items={items("challenge")} />
+      <LevelList locale={locale} title={t.sandbox} note={t.sandboxNote} items={items("sandbox")} free />
       <section className="how">
         <h2>{text.howTitle}</h2>
         <ol>{text.how.map((step) => <li key={step.title}><strong>{step.title}</strong><span>{step.text}</span></li>)}</ol>

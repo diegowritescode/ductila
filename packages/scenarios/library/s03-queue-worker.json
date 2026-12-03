@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "id": "sandbox-queue-worker",
+  "version": 1,
+  "kind": "sandbox",
+  "order": 3,
+  "concept": "queue-worker",
+  "text": {
+    "en": {
+      "title": "Queue and workers",
+      "brief": "The API saves each order and replies. The slow part, sending the confirmation through an outside provider, goes to a queue that workers drain at their own pace.",
+      "goal": "Nothing to solve: change anything. As a reference, the design holds when it serves 99 % of requests with a p99 under 500 ms.",
+      "hints": [
+        "Make the email provider ten times slower. The clients should not notice; the queue should.",
+        "Now connect the API straight to the workers, waiting for the reply, and repeat.",
+        "Raise the traffic until the backlog never drains. How many workers does it take?"
+      ]
+    },
+    "es": {
+      "title": "Cola y workers",
+      "brief": "La API guarda cada pedido y responde. La parte lenta, enviar la confirmación por un proveedor externo, va a una cola que los workers vacían a su ritmo.",
+      "goal": "No hay nada que resolver: cambia lo que quieras. Como referencia, el diseño aguanta cuando atiende el 99 % de las solicitudes con un p99 menor a 500 ms.",
+      "hints": [
+        "Haz el proveedor de correo diez veces más lento. Los clientes no deberían notarlo; la cola sí.",
+        "Ahora conecta la API directo a los workers, esperando la respuesta, y repite.",
+        "Sube el tráfico hasta que la cola nunca se vacíe. ¿Cuántos workers hacen falta?"
+      ],
+      "names": {
+        "client": "Clientes",
+        "api": "API de pedidos",
+        "db": "Base de datos",
+        "q": "Confirmaciones",
+        "worker": "Workers",
+        "mail": "Proveedor de correo"
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "sandbox-queue-worker",
+    "name": "Queue and workers",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "kind": "source",
+        "name": "Customers",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 100
+          },
+          {
+            "fromUs": 20000000,
+            "rps": 250
+          },
+          {
+            "fromUs": 40000000,
+            "rps": 100
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "api": {
+        "id": "api",
+        "kind": "service",
+        "name": "Orders API",
+        "instances": 1,
+        "concurrency": 60,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 4000,
+          "cv": 0.5
+        }
+      },
+      "db": {
+        "id": "db",
+        "kind": "database",
+        "name": "Database",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 300,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 12000,
+          "cv": 0.5
+        }
+      },
+      "q": {
+        "id": "q",
+        "kind": "queue",
+        "name": "Confirmations",
+        "capacityMessages": 10000
+      },
+      "worker": {
+        "id": "worker",
+        "kind": "worker",
+        "name": "Workers",
+        "instances": 2,
+        "concurrency": 10,
+        "queueLimit": 100,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 5000,
+          "cv": 0.5
+        }
+      },
+      "mail": {
+        "id": "mail",
+        "kind": "external",
+        "name": "Email provider",
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 80000,
+          "cv": 0.5
+        },
+        "errorRate": 0
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "api",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "api",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "api",
+        "to": "q",
+        "mode": "async"
+      },
+      "e4": {
+        "id": "e4",
+        "from": "q",
+        "to": "worker",
+        "mode": "async"
+      },
+      "e5": {
+        "id": "e5",
+        "from": "worker",
+        "to": "mail",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 0,
+        "y": 0
+      },
+      "api": {
+        "x": 260,
+        "y": 0
+      },
+      "db": {
+        "x": 520,
+        "y": 0
+      },
+      "q": {
+        "x": 520,
+        "y": 170
+      },
+      "worker": {
+        "x": 780,
+        "y": 170
+      },
+      "mail": {
+        "x": 1040,
+        "y": 170
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.99,
+    "maxP99Us": 500000
+  },
+  "constraints": {
+    "maxNodes": 24
+  }
+}

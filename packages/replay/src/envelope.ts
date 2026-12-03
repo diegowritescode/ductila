@@ -6,7 +6,7 @@
 import * as z from "zod";
 import { ENGINE_VERSION, type Engine } from "@strukt/engine";
 import { engineFor } from "@strukt/engine-archive";
-import { checkSubmission, type CheckResult, type Scenario } from "@strukt/scenarios";
+import { checkSubmission, faultSchema, SANDBOX_MAX_FAULTS, withFaults, type CheckResult, type Scenario } from "@strukt/scenarios";
 import type { Model } from "@strukt/model";
 
 export const REPLAY_FORMAT = 1;
@@ -22,6 +22,8 @@ export const envelope = z.object({
   fingerprint: z.string().regex(/^[0-9a-f]{16}$/),
   /** Whether that run met the scenario's objective. */
   pass: z.boolean(),
+  /** Sandbox only: the faults the player injected. Any other scenario runs its own and ignores these. */
+  faults: z.array(faultSchema).max(SANDBOX_MAX_FAULTS).optional(),
 });
 
 export type Envelope = z.infer<typeof envelope>;
@@ -32,6 +34,7 @@ export function makeReplay(scenario: Scenario, submission: unknown, result: Chec
   return {
     format: REPLAY_FORMAT, engineVersion: result.engineVersion, scenarioId: scenario.id, scenarioVersion: scenario.version,
     model: submission, fingerprint: result.run.fingerprint, pass: result.pass,
+    ...(scenario.kind === "sandbox" ? { faults: scenario.run.faults } : {}),
   };
 }
 
@@ -56,7 +59,7 @@ export interface VerifyOptions {
  */
 export function verifyReplay(env: Envelope, scenario: Scenario, start: Model, opts: VerifyOptions = {}): Verification {
   const engine = opts.engine?.version === env.engineVersion ? opts.engine : undefined;
-  const result = checkSubmission(scenario, start, env.model, { ...(opts.sampleUs ? { sampleUs: opts.sampleUs } : {}), ...(engine ? { engine } : {}) });
+  const result = checkSubmission(withFaults(scenario, env.faults), start, env.model, { ...(opts.sampleUs ? { sampleUs: opts.sampleUs } : {}), ...(engine ? { engine } : {}) });
   if (!result.run) return { status: "invalid", result };
   if (env.scenarioVersion !== scenario.version) return { status: "scenarioChanged", result };
   if (env.engineVersion !== result.engineVersion) return { status: "engineChanged", result };

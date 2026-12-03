@@ -1,9 +1,11 @@
 "use client";
 import { useMemo, useState } from "react";
 import { loadModel } from "@strukt/model";
-import { findings, type Finding } from "@strukt/report";
+import { findings, structure, type Finding } from "@strukt/report";
 import type { ModelDoc } from "@/lib/doc";
 import type { Messages } from "@/lib/i18n";
+
+const STRUCTURE = new Set<string>(["singlePointOfFailure", "longSyncChain"]);
 
 interface Props { doc: ModelDoc; t: Messages; onSelect: (s: { type: "node" | "edge"; id: string }) => void }
 
@@ -16,7 +18,8 @@ export default function Findings({ doc, t, onSelect }: Props) {
   const list = useMemo<Finding[] | null>(() => {
     if (!open) return null;
     const m = loadModel(doc);
-    return m.ok ? findings(m.model) : null;
+    // Warnings about load first, then what the shape of the design says.
+    return m.ok ? [...findings(m.model), ...structure(m.model)] : null;
   }, [doc, open]);
 
   const nodeName = (id: string) => String(doc.nodes[id]?.name ?? id);
@@ -37,9 +40,9 @@ export default function Findings({ doc, t, onSelect }: Props) {
       ) : list === null ? <p className="muted">{t.fInvalid}</p> : list.length === 0 ? <p className="muted">{t.fNone}</p> : (
         <ul>
           {list.map((f) => (
-            <li key={`${f.code}|${f.node ?? f.edge}`} className={f.severity}>
+            <li key={`${f.code}|${f.node ?? f.edge}`} className={STRUCTURE.has(f.code) ? "structure" : f.severity}>
               <button type="button" onClick={() => onSelect(f.node ? { type: "node", id: f.node } : { type: "edge", id: f.edge! })}>
-                <span className="tag">{f.severity === "risk" ? t.fRisk : t.fNote}</span>
+                <span className="tag">{STRUCTURE.has(f.code) ? t.fStructure : f.severity === "risk" ? t.fRisk : t.fNote}</span>
                 <strong>{where(f)}</strong>
               </button>
               <p>{t.findings[f.code](f.values)}</p>

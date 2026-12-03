@@ -157,6 +157,18 @@ test.describe("playing without an account", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the design review also says what the shape of the design implies, apart from the warnings", async ({ page }) => {
+    await page.goto("/es/play/sandbox-microservices");
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    const card = page.locator(".findings");
+    await card.getByRole("button", { name: "Mostrar lo que dice el diseño" }).click();
+    // Every request goes through the gateway; the catalog database is four waits away.
+    await expect(card.locator("li.structure", { hasText: "Gateway" })).toContainText("Todas las solicitudes esperan a este componente");
+    await expect(card.locator("li.structure", { hasText: "BD del catálogo" })).toContainText("espera a 4 componentes seguidos");
+    await expect(card.locator("li.structure .tag").first()).toHaveText("Estructura");
+    await expect(card.locator("li.structure")).toHaveCount(2);
+  });
+
   test.describe("editing in the isometric view", () => {
     const iso = async (page: import("@playwright/test").Page) => {
       await openLevel(page, "saturation");

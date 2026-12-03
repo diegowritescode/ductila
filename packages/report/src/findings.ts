@@ -21,7 +21,9 @@ export type FindingCode =
   | "backlogGrows"              // a queue receives more than its consumers can take, at normal load
   | "surgeBeforeScaleUp"        // the peak needs servers that autoscaling has not started yet
   | "coldCacheOverload"         // with an empty cache, what is behind it cannot take the load
-  | "randomRoutingToSmallServers"; // random routing to servers that take one or two requests at a time
+  | "randomRoutingToSmallServers" // random routing to servers that take one or two requests at a time
+  | "singlePointOfFailure"      // every request waits for this one component, and nothing takes its place
+  | "longSyncChain";            // a request waits through four or more components in a row
 
 export type FindingSeverity = "risk" | "note";
 
@@ -36,6 +38,8 @@ export interface Finding {
 }
 
 const SEC = 1_000_000;
+/** A request that waits through this many components in a row is a long chain. */
+const LONG_CHAIN = 4;
 const round1 = (x: number): number => Math.round(x * 10) / 10;
 
 type Capacity = { instances: number; concurrency: number; queueLimit: number; service: { meanUs: number } };
@@ -102,7 +106,7 @@ function attempts(p: CallPolicy | null): number {
  * `rate` gives each source's rate. With `amplify`, every waiting connection multiplies by its worst-case attempts.
  * With `coldCaches`, a cache passes everything on, as it does when it is empty.
  */
-function flows(model: Model, g: Graph, rate: (source: Node & { kind: "source" }) => number, opts: { amplify?: boolean; coldCaches?: boolean } = {}): Map<string, number> {
+function flows(model: Model, g: Graph, rate: (source: Node & { kind: "source" }) => number, opts: { amplify?: boolean; coldCaches?: boolean; waitingOnly?: boolean } = {}): Map<string, number> {
   const at = new Map<string, number>(g.ids.map((id) => [id, 0]));
   for (const id of g.order) {
     const n = model.nodes[id]!;
@@ -121,6 +125,7 @@ function flows(model: Model, g: Graph, rate: (source: Node & { kind: "source" })
       return total > 0 ? size(e) / total : 0;
     };
     for (const e of edges) {
+      if (opts.waitingOnly && !waits(model, e)) continue;
       const factor = opts.amplify ? attempts(policyOf(model, e)) : 1;
       at.set(e.to, at.get(e.to)! + through * share(e) * factor);
     }
@@ -131,6 +136,32 @@ function flows(model: Model, g: Graph, rate: (source: Node & { kind: "source" })
 const peakOf = (s: { phases: { rps: number }[] }): number => s.phases.reduce((m, p) => Math.max(m, p.rps), 0);
 /** The rate the system has to sustain: the one of the last phase. */
 const baseOf = (s: { phases: { fromUs: number; rps: number }[] }): number => [...s.phases].sort((a, b) => a.fromUs - b.fromUs).at(-1)?.rps ?? 0;
+
+/**
+ * What the shape of the design says, whatever the load: where every request depends on one component,
+ * and where a request waits through a long row of them. Almost every small design has some of these,
+ * so they are kept apart from the warnings about load: they are things to know, not things that are wrong.
+ */
+export function structure(model: Model): Finding[] {
+  const g = graphOf(model);
+  const out: Finding[] = [];
+  // The share of all requests that wait for each node, and how many components a request has waited through to get there.
+  const waited = flows(model, g, baseOf, { waitingOnly: true });
+  const total = g.ids.reduce((s, id) => { const n = model.nodes[id]!; return n.kind === "source" ? s + baseOf(n) : s; }, 0);
+  const depth = new Map<string, number>();
+  for (const id of g.order) {
+    const d = depth.get(id) ?? 0;
+    for (const e of g.out.get(id)!) if (waits(model, e)) depth.set(e.to, Math.max(depth.get(e.to) ?? 0, d + 1));
+  }
+  for (const id of g.ids) {
+    const n = model.nodes[id]!;
+    // In this model a fault takes the whole component, whatever its instances: redundancy is a second component behind a balancer.
+    if (n.kind !== "source" && total > 0 && waited.get(id)! >= 0.999 * total) out.push({ code: "singlePointOfFailure", severity: "note", node: id, values: {} });
+    const hops = depth.get(id) ?? 0;
+    if (hops >= LONG_CHAIN && !g.out.get(id)!.some((e) => waits(model, e))) out.push({ code: "longSyncChain", severity: "note", node: id, values: { hops } });
+  }
+  return out;
+}
 
 export function findings(model: Model): Finding[] {
   const g = graphOf(model);

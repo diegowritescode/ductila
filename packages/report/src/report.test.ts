@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel, type Model } from "@strukt/model";
 import { MS, SEC, retryStormModel, saturationModel } from "@strukt/engine/testkit";
-import { compare, evaluate, findings, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, type Objective } from "./index.ts";
+import { compare, evaluate, findings, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, type Objective } from "./index.ts";
 
 /** After the spike ends, at least 95 % of requests must succeed. */
 const recovers: Objective = { minSuccessRatio: 0.95, fromUs: 50 * SEC, toUs: 70 * SEC };
@@ -138,6 +138,45 @@ describe("static findings", () => {
   const source = (rps: number | number[], policy: object = { timeoutUs: 1 * S }) => ({ kind: "source", phases: (Array.isArray(rps) ? rps : [rps]).map((r, i) => ({ fromUs: i * 10 * S, rps: r })), policy });
   const service = (concurrency: number, meanMs: number, more: object = {}) => ({ kind: "service", instances: 1, concurrency, queueLimit: 0, service: { dist: "const", meanUs: meanMs * MSu }, ...more });
   const codes = (m: Model) => findings(m).map((f) => `${f.code}@${f.node ?? f.edge}`);
+
+  describe("the shape of the design", () => {
+    const shape = (m: Model) => structure(m).map((f) => `${f.code}@${f.node}${f.code === "longSyncChain" ? `:${f.values.hops}` : ""}`);
+    const sync = (from: string, to: string, more: object = {}) => ({ from, to, mode: "sync", ...(from === "c" ? {} : { policy: { timeoutUs: 1 * S } }), ...more });
+
+    it("names every component that all requests wait for", () => {
+      const m = build({ c: source(100), api: service(10, 10), db: service(10, 10) }, { e1: sync("c", "api"), e2: sync("api", "db") });
+      expect(shape(m)).toEqual(["singlePointOfFailure@api", "singlePointOfFailure@db"]);
+    });
+
+    it("does not name two servers behind a balancer, but names the balancer", () => {
+      const m = build({ c: source(100), lb: { kind: "loadBalancer", algorithm: "roundRobin" }, a: service(10, 10), b: service(10, 10) }, { e1: sync("c", "lb"), e2: sync("lb", "a"), e3: sync("lb", "b") });
+      expect(shape(m)).toEqual(["singlePointOfFailure@lb"]);
+    });
+
+    it("does not name what only some requests call, or what nobody waits for", () => {
+      const m = build(
+        { c: source(100), api: service(10, 10), pay: service(10, 10), q: { kind: "queue", capacityMessages: 100 }, w: { kind: "worker", instances: 1, concurrency: 10, queueLimit: 10, service: { dist: "const", meanUs: 10 * MSu } } },
+        { e1: sync("c", "api"), e2: sync("api", "pay", { probability: 0.2 }), e3: { from: "api", to: "q", mode: "async" }, e4: { from: "q", to: "w", mode: "async" } },
+      );
+      expect(shape(m)).toEqual(["singlePointOfFailure@api"]);
+    });
+
+    it("flags a request that waits through four components in a row, at the end of the row", () => {
+      const row = (n: number) => build(
+        Object.fromEntries([["c", source(100)], ...Array.from({ length: n }, (_, i) => [`s${i + 1}`, service(50, 5)])]),
+        Object.fromEntries(Array.from({ length: n }, (_, i) => [`e${i + 1}`, sync(i === 0 ? "c" : `s${i}`, `s${i + 1}`)])),
+      );
+      expect(shape(row(3)).filter((x) => x.startsWith("long"))).toEqual([]);
+      expect(shape(row(4)).filter((x) => x.startsWith("long"))).toEqual(["longSyncChain@s4:4"]);
+      expect(shape(row(6)).filter((x) => x.startsWith("long"))).toEqual(["longSyncChain@s6:6"]);
+    });
+
+    it("is kept apart from the warnings about load", () => {
+      const m = build({ c: source(100), api: service(10, 10) }, { e1: sync("c", "api") });
+      expect(findings(m)).toEqual([]);
+      expect(shape(m)).toEqual(["singlePointOfFailure@api"]);
+    });
+  });
 
   it("says nothing about a design with room to spare", () => {
     expect(findings(build({ c: source(100), api: service(10, 10) }, { e1: { from: "c", to: "api", mode: "sync" } }))).toEqual([]);

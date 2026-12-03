@@ -47,7 +47,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:api
   e2e:
-    # The built app in a real browser, with accounts on: play, compare, share, sign in.
+    # The built app in Chromium, Firefox and WebKit, with accounts on: play, compare, share, sign in.
+    # One job per browser, each with its own database, so they run side by side.
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -67,12 +72,13 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      # A virtual screen: Firefox runs with a window here (see playwright.config.ts).
+      - run: xvfb-run -a pnpm test:e2e --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.browser }}
           path: |
             apps/web/e2e/.report
             apps/web/e2e/.results

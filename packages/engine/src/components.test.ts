@@ -5,14 +5,14 @@ import { MS, SEC, mustLoad } from "./testkit.ts";
 type Doc = { nodes: Record<string, Record<string, unknown>>; edges: Record<string, Record<string, unknown>> };
 
 /** Builds a model from short node and edge lists. Edge ids follow list order. */
-function build(nodes: Record<string, Record<string, unknown>>, edges: [string, string, Record<string, unknown>?][]) {
+function build(nodes: Record<string, Record<string, unknown>>, edges: [string, string, Record<string, unknown>?][], groups: string[] = []) {
   const doc: Doc = { nodes: {}, edges: {} };
   for (const [id, n] of Object.entries(nodes)) doc.nodes[id] = { id, name: id, ...n };
   edges.forEach(([from, to, extra], i) => {
     const id = `e${String(i).padStart(2, "0")}`;
     doc.edges[id] = { id, from, to, mode: "sync", ...extra };
   });
-  return mustLoad({ schemaVersion: 1, id: "t", name: "t", ...doc });
+  return mustLoad({ schemaVersion: 1, id: "t", name: "t", ...doc, groups: Object.fromEntries(groups.map((g) => [g, { id: g, name: g, kind: "zone" }])) });
 }
 
 const client = (rps: number, timeoutMs = 2000, phases?: { fromUs: number; rps: number }[]) => ({ kind: "source", phases: phases ?? [{ fromUs: 0, rps }], policy: { timeoutUs: timeoutMs * MS } });
@@ -444,6 +444,80 @@ describe("pauses", () => {
 
   it("changes nothing when there are none", () => {
     expect(run(500).fingerprint).toBe(simulate(model(500), { seed: 1, endUs: 60 * SEC }).fingerprint);
+  });
+});
+
+describe("zones", () => {
+  // Two zones behind a balancer, each with its own service and database. The client and the balancer are in neither.
+  const model = (timeoutMs = 200, queue = false) => build(
+    {
+      client: client(200), lb: { kind: "loadBalancer", algorithm: "roundRobin" },
+      a: svc(50, 5, { group: "za" }), dba: { ...db(50, 5), group: "za" },
+      b: svc(50, 5, { group: "zb" }), dbb: { ...db(50, 5), group: "zb" },
+      ...(queue ? { q: { kind: "queue", capacityMessages: 100_000 }, w: { kind: "worker", instances: 1, concurrency: 50, queueLimit: 0, service: { dist: "const", meanUs: 5 * MS }, group: "zb" } } : {}),
+    },
+    [["client", "lb"], ["lb", "a", call(timeoutMs)], ["lb", "b", call(timeoutMs)], ["a", "dba", call(100)], ["b", "dbb", call(100)],
+      ...(queue ? [["a", "q", { mode: "async" }], ["q", "w", { mode: "async" }]] as [string, string, Record<string, unknown>][] : [])],
+    ["za", "zb"],
+  );
+  const during = { atUs: 10 * SEC, untilUs: 20 * SEC };
+
+  it("losing a zone takes down every component in it, and only those", () => {
+    const r = simulate(model(), { seed: 1, endUs: 30 * SEC, faults: [{ group: "za", kind: "down", ...during }] });
+    // Round robin keeps sending half the calls to the lost zone.
+    expect(okIn(r, 11, 19) / arrIn(r, 11, 19)).toBeGreaterThan(0.45);
+    expect(okIn(r, 11, 19) / arrIn(r, 11, 19)).toBeLessThan(0.55);
+    expect(node(r, "a").rejected).toBeGreaterThan(900);
+    expect(node(r, "b").rejected).toBe(0);
+    expect(node(r, "dbb").rejected).toBe(0);
+    expect(okIn(r, 21, 29) / arrIn(r, 21, 29)).toBeGreaterThan(0.99);
+  });
+
+  it("is the same as the fault on each of its components", () => {
+    const zone = simulate(model(), { seed: 1, endUs: 30 * SEC, faults: [{ group: "za", kind: "slow", factor: 5, ...during }] });
+    const each = simulate(model(), { seed: 1, endUs: 30 * SEC, faults: [{ node: "a", kind: "slow", factor: 5, ...during }, { node: "dba", kind: "slow", factor: 5, ...during }] });
+    expect(zone.fingerprint).toBe(each.fingerprint);
+  });
+
+  it("a partition loses the calls that cross the border: the caller waits for its timeout", () => {
+    const r = simulate(model(), { seed: 1, endUs: 30 * SEC, faults: [{ group: "za", kind: "partition", ...during }] });
+    expect(okIn(r, 11, 19) / arrIn(r, 11, 19)).toBeGreaterThan(0.45);
+    expect(okIn(r, 11, 19) / arrIn(r, 11, 19)).toBeLessThan(0.55);
+    // Nothing reaches the zone, nothing in it is down, and the balancer only learns by waiting.
+    expect(node(r, "a").rejected).toBe(0);
+    expect(node(r, "lb").callTimeouts).toBeGreaterThan(900);
+    expect(node(r, "a").received).toBeLessThan(node(r, "b").received - 900);
+    // A down zone answers at once; a partitioned one makes every caller wait its whole timeout.
+    const lost = simulate(model(), { seed: 1, endUs: 30 * SEC, faults: [{ group: "za", kind: "down", ...during }] });
+    expect(node(lost, "lb").callTimeouts).toBe(0);
+  });
+
+  it("calls inside an isolated zone still work", () => {
+    const m = build(
+      { client: { ...client(100), group: "za" }, a: svc(50, 5, { group: "za" }), dba: { ...db(50, 5), group: "za" } },
+      [["client", "a"], ["a", "dba", call(100)]], ["za"],
+    );
+    const r = simulate(m, { seed: 1, endUs: 30 * SEC, faults: [{ group: "za", kind: "partition", ...during }] });
+    expect(r.failed).toBe(0);
+  });
+
+  it("messages wait in the queue while its consumer is out of reach, and are delivered afterwards", () => {
+    const r = simulate(model(200, true), { seed: 1, endUs: 30 * SEC, sampleUs: SEC, faults: [{ group: "zb", kind: "partition", ...during }] });
+    const qi = r.nodes.findIndex((n) => n.id === "q");
+    expect(r.samples![18]![qi]!.queued).toBeGreaterThan(700);
+    expect(r.samples![24]![qi]!.queued).toBeLessThan(20);
+    expect(node(r, "w").received).toBe(node(r, "q").received);
+  });
+
+  it("rejects a fault on an unknown group, and a partition of a single component", () => {
+    expect(() => simulate(model(), { seed: 1, endUs: SEC, faults: [{ group: "ghost", kind: "down", atUs: 0, untilUs: 1 }] })).toThrow();
+    expect(() => simulate(model(), { seed: 1, endUs: SEC, faults: [{ node: "a", kind: "partition", atUs: 0, untilUs: 1 }] })).toThrow();
+  });
+
+  it("groups alone change nothing", () => {
+    const plain = build({ client: client(200), a: svc(50, 5) }, [["client", "a"]]);
+    const zoned = build({ client: client(200), a: svc(50, 5, { group: "za" }) }, [["client", "a"]], ["za"]);
+    expect(simulate(zoned, { seed: 1, endUs: 10 * SEC }).fingerprint).toBe(simulate(plain, { seed: 1, endUs: 10 * SEC }).fingerprint);
   });
 });
 

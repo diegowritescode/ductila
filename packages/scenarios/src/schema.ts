@@ -27,7 +27,13 @@ const text = z.object({
   names: z.record(id, z.string().min(1).max(60)).default({}),
 });
 
-export const fault = z.object({ node: id, kind: z.enum(["down", "slow"]), atUs: us, untilUs: us, factor: z.number().positive().optional() });
+/**
+ * A fault hits one component (`node`) or every component of a group (`group`), as when a zone is lost.
+ * A partition is only for groups: nothing gets in or out of the group while it lasts.
+ */
+export const fault = z.object({ node: id.optional(), group: id.optional(), kind: z.enum(["down", "slow", "partition"]), atUs: us, untilUs: us, factor: z.number().positive().optional() })
+  .refine((f) => (f.node === undefined) !== (f.group === undefined), { message: "a fault names a node or a group, not both" })
+  .refine((f) => f.kind !== "partition" || f.group !== undefined, { message: "a partition needs a group" });
 
 const objective = z.object({
   minSuccessRatio: z.number().min(0).max(1).optional(),

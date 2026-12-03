@@ -94,6 +94,8 @@ export interface CompiledNode {
   pauseForUs: number;
   /** Requests one instance serves at a time: tells how many instances the servers make. */
   perInstance: number;
+  /** Position of the node's group in the id-sorted group list, or -1. */
+  group: number;
   autoscale: CompiledAutoscale | null;
   /** Sync calls. For a queue: its consumers. */
   out: CompiledEdge[];
@@ -109,6 +111,8 @@ export interface Compiled {
   sources: number[];
   edgeCount: number;
   indexOf: Map<string, number>;
+  /** Position of each group, by id. */
+  groupIndexOf: Map<string, number>;
 }
 
 export type CompileErrorCode = "missingPolicy" | "balancerNeedsTarget" | "queueNeedsConsumer" | "asyncFromQueue";
@@ -137,13 +141,17 @@ export function compile(model: Model): Compiled {
   const indexOf = new Map<string, number>();
   ids.forEach((id, i) => indexOf.set(id, i));
 
+  const groupIndexOf = new Map<string, number>();
+  Object.keys(model.groups).sort().forEach((id, i) => groupIndexOf.set(id, i));
+
   const nodes: CompiledNode[] = ids.map((id, index) => {
     const n = model.nodes[id]!;
     const c: CompiledNode = {
       id, index, kind: n.kind, isSource: n.kind === "source", route: ROUTE_ALL, lbAlgorithm: LB_ROUND_ROBIN,
       servers: Infinity, queueLimit: 0, dist: DIST_CONST, meanUs: 0, mu: 0, sigma: 0, errorRate: 0,
-      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, replicaServers: 0, replicas: 0, readRatio: 0, connectionLimit: 0, maxDeliveries: 1, poisonRatio: 0, pauseEveryUs: 0, pauseForUs: 0, perInstance: 1, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
+      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, replicaServers: 0, replicas: 0, readRatio: 0, connectionLimit: 0, maxDeliveries: 1, poisonRatio: 0, pauseEveryUs: 0, pauseForUs: 0, perInstance: 1, group: -1, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
     };
+    if (n.group !== undefined) c.group = groupIndexOf.get(n.group) ?? -1;
     const setService = (service: { dist: "const" | "exp" | "lognormal"; meanUs: number; cv: number }): void => {
       c.dist = service.dist === "const" ? DIST_CONST : service.dist === "exp" ? DIST_EXP : DIST_LOGNORMAL;
       c.meanUs = service.meanUs;
@@ -243,5 +251,5 @@ export function compile(model: Model): Compiled {
     if (n.route === ROUTE_QUEUE && n.out.length === 0) throw new CompileError("queueNeedsConsumer", `nodes.${n.id}`);
   }
 
-  return { nodes, sources: nodes.filter((n) => n.isSource).map((n) => n.index), edgeCount: edgeIds.length, indexOf };
+  return { nodes, sources: nodes.filter((n) => n.isSource).map((n) => n.index), edgeCount: edgeIds.length, indexOf, groupIndexOf };
 }

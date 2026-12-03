@@ -206,6 +206,41 @@ export function pausesModel(): Model {
   });
 }
 
+/** Two zones behind a balancer, with a shared queue: one zone is cut off, then the other is lost. */
+export function zonesModel(): Model {
+  const call = (timeoutMs: number, extra: Record<string, unknown> = {}) => ({ timeoutUs: timeoutMs * MS, ...extra });
+  const api = (id: string, group: string) => ({ id, name: id, kind: "service", group, instances: 2, concurrency: 25, queueLimit: 200, service: { dist: "lognormal", meanUs: 6 * MS, cv: 0.5 } });
+  const db = (id: string, group: string) => ({ id, name: id, kind: "database", group, instances: 1, concurrency: 30, queueLimit: 100, service: { dist: "lognormal", meanUs: 8 * MS, cv: 0.7 } });
+  return mustLoad({
+    schemaVersion: 1, id: "zones", name: "Zones",
+    groups: { za: { id: "za", name: "A", kind: "zone" }, zb: { id: "zb", name: "B", kind: "zone" } },
+    nodes: {
+      client: { id: "client", name: "Client", kind: "source", policy: call(1500, { maxRetries: 1, backoffBaseUs: 50 * MS, jitter: true, budgetRatio: 0.2 }), phases: [{ fromUs: 0, rps: 400 }] },
+      lb: { id: "lb", name: "LB", kind: "loadBalancer", algorithm: "leastConnections" },
+      apia: api("apia", "za"), dba: db("dba", "za"),
+      apib: api("apib", "zb"), dbb: db("dbb", "zb"),
+      q: { id: "q", name: "Events", kind: "queue", capacityMessages: 20_000, maxDeliveries: 3 },
+      worker: { id: "worker", name: "Worker", kind: "worker", group: "zb", instances: 1, concurrency: 10, queueLimit: 0, service: { dist: "exp", meanUs: 15 * MS } },
+    },
+    edges: {
+      e01: { id: "e01", from: "client", to: "lb", mode: "sync" },
+      e02: { id: "e02", from: "lb", to: "apia", mode: "sync", policy: call(300, { breaker: { failureThreshold: 5, openUs: 2 * SEC } }) },
+      e03: { id: "e03", from: "lb", to: "apib", mode: "sync", policy: call(300, { breaker: { failureThreshold: 5, openUs: 2 * SEC } }) },
+      e04: { id: "e04", from: "apia", to: "dba", mode: "sync", policy: call(150) },
+      e05: { id: "e05", from: "apib", to: "dbb", mode: "sync", policy: call(150) },
+      e06: { id: "e06", from: "apia", to: "q", mode: "async" },
+      e07: { id: "e07", from: "apib", to: "q", mode: "async" },
+      e08: { id: "e08", from: "q", to: "worker", mode: "async" },
+    },
+  });
+}
+
+export const ZONES_FAULTS = [
+  { group: "zb", kind: "partition" as const, atUs: 15 * SEC, untilUs: 25 * SEC },
+  { group: "za", kind: "down" as const, atUs: 40 * SEC, untilUs: 46 * SEC },
+  { group: "zb", kind: "slow" as const, atUs: 55 * SEC, untilUs: 60 * SEC, factor: 3 },
+];
+
 export const BULKHEAD_FAULTS = [{ node: "db", kind: "slow" as const, atUs: 50 * SEC, untilUs: 55 * SEC, factor: 6 }];
 
 export const EVERYTHING_FAULTS = [

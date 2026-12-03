@@ -279,6 +279,38 @@ describe("sandbox templates", () => {
     expect(checkSubmission(gone, model, scenario.model).run!.fingerprint).toBe(checkSubmission(scenario, model, scenario.model).run!.fingerprint);
   });
 
+  it("breaks or cuts off a whole zone, and ignores a zone the design does not have", () => {
+    const { scenario, model } = get("sandbox-three-tier");
+    const zoned = structuredClone(scenario.model) as { nodes: Record<string, Record<string, unknown>>; groups?: Record<string, unknown> };
+    zoned.nodes.web1!.group = "zone-a";
+    zoned.groups = { "zone-a": { id: "zone-a", name: "A", kind: "zone" } };
+    const at = { atUs: 10_000_000, untilUs: 40_000_000 };
+    const calm = checkSubmission(scenario, model, zoned);
+    expect(calm.pass).toBe(true);
+    const cut = checkSubmission(withFaults(scenario, [{ group: "zone-a", kind: "partition", ...at }]), model, zoned);
+    const lost = checkSubmission(withFaults(scenario, [{ group: "zone-a", kind: "down", ...at }]), model, zoned);
+    expect(cut.run!.fingerprint).not.toBe(calm.run!.fingerprint);
+    expect(lost.run!.fingerprint).not.toBe(cut.run!.fingerprint);
+    // The same fault on the design without the zone has nothing to break.
+    const none = checkSubmission(withFaults(scenario, [{ group: "zone-a", kind: "down", ...at }]), model, scenario.model);
+    expect(none.run!.fingerprint).toBe(checkSubmission(scenario, model, scenario.model).run!.fingerprint);
+  });
+
+  it("refuses a fault with no target, with two, or a partition of one component", () => {
+    const { scenario } = get("sandbox-monolith");
+    const withFault = (f: Record<string, unknown>) => loadScenario({ ...structuredClone(scenario), run: { ...scenario.run, faults: [{ atUs: 0, untilUs: 1, ...f }] } }).ok;
+    expect(withFault({ node: "db", kind: "down" })).toBe(true);
+    expect(withFault({ kind: "down" })).toBe(false);
+    expect(withFault({ node: "db", group: "zone-a", kind: "down" })).toBe(false);
+    expect(withFault({ node: "db", kind: "partition" })).toBe(false);
+    // A sandbox takes a fault on something its template does not have: the player may have added it.
+    expect(withFault({ group: "ghost", kind: "down" })).toBe(true);
+    const level = get("slow-dependency").scenario;
+    const inLevel = (f: Record<string, unknown>) => loadScenario({ ...structuredClone(level), run: { ...level.run, faults: [{ atUs: 0, untilUs: 1, ...f }] } }).ok;
+    expect(inLevel({ group: "ghost", kind: "down" })).toBe(false);
+    expect(inLevel({ node: "ghost", kind: "down" })).toBe(false);
+  });
+
   it("keeps at most four faults", () => {
     const { scenario } = get("sandbox-monolith");
     const many = Array.from({ length: 9 }, (_, i) => ({ node: "db", kind: "slow" as const, atUs: i * 1_000_000, untilUs: (i + 1) * 1_000_000, factor: 2 }));

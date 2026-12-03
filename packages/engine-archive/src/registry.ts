@@ -10,4 +10,5 @@ export const FROZEN: Record<string, () => Promise<FrozenModule>> = {
   "0.5.0": () => import("../versions/0.5.0.js"),
   "0.6.0": () => import("../versions/0.6.0.js"),
   "0.7.0": () => import("../versions/0.7.0.js"),
+  "0.8.0": () => import("../versions/0.8.0.js"),
 };

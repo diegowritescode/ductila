@@ -1,6 +1,6 @@
 "use client";
 import type { Messages } from "@/lib/i18n";
-import type { Json } from "@/lib/doc";
+import { ZONES, zoneId, zoneLabel, type Json } from "@/lib/doc";
 
 interface FieldProps { id: string; label: string; value: number; step?: number; min?: number; max?: number; disabled?: boolean; onChange: (v: number) => void }
 
@@ -52,6 +52,8 @@ interface Props {
   locked: boolean;
   /** Sandbox: the client's traffic can be edited too. In a level the traffic is the problem. */
   traffic?: boolean;
+  /** Sandbox: a component can be placed in a zone, so that a fault can hit the whole zone. */
+  zones?: boolean;
   t: Messages;
   onNode: (n: Json) => void;
   onEdge: (e: Json) => void;
@@ -80,7 +82,7 @@ function Traffic({ node, t, onNode }: { node: Json; t: Messages; onNode: (n: Jso
   );
 }
 
-export default function Inspector({ node, edge, edgeFromKind, locked, traffic, t, onNode, onEdge, onRemove }: Props) {
+export default function Inspector({ node, edge, edgeFromKind, locked, traffic, zones, t, onNode, onEdge, onRemove }: Props) {
   if (!node && !edge) return <p className="muted">{t.selectHint}</p>;
 
   if (edge) {
@@ -115,6 +117,18 @@ export default function Inspector({ node, edge, edgeFromKind, locked, traffic, t
       <h3>{t.kinds[n.kind as keyof Messages["kinds"]] ?? n.kind}: {n.name}</h3>
       {locked && <p className="muted">{t.locked}</p>}
       <label className="field" htmlFor="node-name"><span>{t.name}</span><input id="node-name" type="text" value={n.name} maxLength={60} disabled={locked} onChange={(e) => onNode({ ...n, name: e.target.value })} /></label>
+      {zones && n.kind !== "source" && (
+        <label className="field wide" htmlFor="node-zone"><span>{t.zone}</span>
+          <select id="node-zone" value={n.group ?? ""} disabled={locked} onChange={(e) => {
+            const { group: _drop, ...rest } = n; void _drop;
+            onNode(e.target.value ? { ...rest, group: e.target.value } : rest);
+          }}>
+            <option value="">{t.noZone}</option>
+            {ZONES.map((z) => <option key={z} value={zoneId(z)}>{t.zone} {z.toUpperCase()}</option>)}
+            {typeof n.group === "string" && !ZONES.some((z) => zoneId(z) === n.group) && <option value={n.group}>{t.zone} {zoneLabel(n.group)}</option>}
+          </select>
+        </label>
+      )}
       {hasCapacity && (
         <>
           <Num id="node-inst" label={t.instances} value={n.instances} min={1} disabled={locked} onChange={(v) => onNode({ ...n, instances: Math.max(1, Math.round(v)) })} />

@@ -1,6 +1,7 @@
 "use client";
 import type { CheckResult, Scenario } from "@strukt/scenarios";
 import type { Messages } from "@/lib/i18n";
+import { zoneLabel } from "@/lib/doc";
 
 interface Props { result: CheckResult | null; error: string | null; scenario: Scenario; tick: number; t: Messages }
 
@@ -26,7 +27,23 @@ export function measuredWindows(o: Scenario["objective"], endUs: number): { from
     .map((w) => ({ from: (w.fromUs ?? 0) / 1_000_000, to: Math.min(w.toUs ?? endUs, endUs) / 1_000_000 }));
 }
 
-export function Chart({ result, scenario, tick, t }: Omit<Props, "error">) {
+/** What happened at one component over the whole run. Only the counts that are not zero are listed. */
+export function NodeTotals({ result, id, t }: { result: CheckResult | null; id: string; t: Messages }) {
+  const node = result?.run?.nodes.find((n) => n.id === id);
+  if (!node) return null;
+  const keys = ["received", "completed", "rejected", "orphaned", "callTimeouts", "retries", "shortCircuited", "bulkheadRejected", "cacheHits", "redelivered", "deadLettered"] as const;
+  const rows = keys.filter((k) => (node[k] ?? 0) > 0);
+  if (rows.length === 0) return null;
+  return (
+    <div className="node-totals">
+      <h4>{t.totalsTitle}</h4>
+      <dl>{rows.map((k) => <div key={k}><dt>{t.totals[k]}</dt><dd id={`total-${k}`}>{node[k].toLocaleString(t.numberLocale)}</dd></div>)}</dl>
+    </div>
+  );
+}
+
+/** `names`: what to call each component in the notes on the faults; the scenario's own names by default. */
+export function Chart({ result, scenario, tick, t, names }: Omit<Props, "error"> & { names?: Record<string, string> }) {
   const run = result?.run;
   if (!run) return null;
   const W = 640, H = 170, L = 40, R = 8, T = 8, B = 22;
@@ -40,6 +57,8 @@ export function Chart({ result, scenario, tick, t }: Omit<Props, "error">) {
   const measured = measuredWindows(scenario.objective, run.endUs);
   const cursor = xs((tick * run.sampleUs) / 1_000_000);
   const step = secs > 60 ? 20 : 10;
+  const faults = scenario.run.faults.filter((f) => f.atUs < run.endUs);
+  const target = (f: (typeof faults)[number]): string => (f.group !== undefined ? t.zoneWhole(zoneLabel(f.group)) : names?.[f.node!] ?? String((scenario.model as { nodes?: Record<string, { name?: string }> }).nodes?.[f.node!]?.name ?? f.node));
   return (
     <figure className="chart">
       <figcaption>{t.chartTitle}</figcaption>
@@ -47,11 +66,17 @@ export function Chart({ result, scenario, tick, t }: Omit<Props, "error">) {
         {measured.map((w) => <rect key={`${w.from}-${w.to}`} className="window" x={xs(w.from)} y={T} width={Math.max(0, xs(w.to) - xs(w.from))} height={H - T - B} />)}
         {[0, 0.5, 1].map((f) => <g key={f}><line className="grid" x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} /><text className="tick" x={L - 6} y={y(max * f) + 4} textAnchor="end">{Math.round(max * f)}</text></g>)}
         {Array.from({ length: Math.floor(secs / step) + 1 }, (_, i) => i * step).map((s) => <text key={s} className="tick" x={xs(s)} y={H - 6} textAnchor="middle">{s} s</text>)}
+        {faults.map((f, k) => (
+          <rect key={k} className="fault" x={xs(f.atUs / 1e6)} y={T + 1 + k * 5} width={Math.max(2, xs(Math.min(f.untilUs, run.endUs) / 1e6) - xs(f.atUs / 1e6))} height={3}>
+            <title>{t.faultLine(target(f), f.kind, f.atUs / 1e6, f.untilUs / 1e6, f.factor ?? 1)}</title>
+          </rect>
+        ))}
         <path className="arrivals" d={line("arrivals")} />
         <path className="served" d={line("ok")} />
         <line className="cursor" x1={cursor} x2={cursor} y1={T} y2={H - B} />
       </svg>
-      <div className="legend"><span><i className="sw arrivals" />{t.arrivals}</span><span><i className="sw served" />{t.served}</span><span><i className="sw window" />{t.objectiveWindow}</span></div>
+      <div className="legend"><span><i className="sw arrivals" />{t.arrivals}</span><span><i className="sw served" />{t.served}</span><span><i className="sw window" />{t.objectiveWindow}</span>{faults.length > 0 && <span><i className="sw fault" />{t.faultMark}</span>}</div>
+      {faults.length > 0 && <ul className="chart-faults">{faults.map((f, k) => <li key={k}>{t.faultLine(target(f), f.kind, f.atUs / 1e6, f.untilUs / 1e6, f.factor ?? 1)}</li>)}</ul>}
     </figure>
   );
 }

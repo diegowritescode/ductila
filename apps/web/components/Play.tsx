@@ -19,7 +19,7 @@ import Compare from "./Compare";
 import Faults from "./Faults";
 import Findings from "./Findings";
 import Inspector from "./Inspector";
-import { Chart, Verdict } from "./Results";
+import { Chart, NodeTotals, Verdict } from "./Results";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
 const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
@@ -258,7 +258,7 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
             <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => seek(Number(e.target.value))} />
             <span className="clock">{(tick / 10).toFixed(1)} s</span>
           </div>
-          <Chart result={result} scenario={scenario} tick={tick} t={t} />
+          <Chart result={result} scenario={ran} tick={tick} t={t} names={Object.fromEntries(Object.values(doc.nodes).map((n) => [String(n.id), String(n.name)]))} />
           <p className="assumptions">{t.assumptions(scenario.run.seed, ENGINE_VERSION)}</p>
         </section>
 
@@ -294,6 +294,7 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}
               locked={selNode ? locked.includes(selNode.id) : false} traffic={sandbox} zones={sandbox} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
+            {selNode && <NodeTotals result={result} id={String(selNode.id)} t={t} />}
             <div className="row file-row">
               <button type="button" onClick={exportJson}>{t.exportJson}</button>
               <label className="button" htmlFor="import-json">{t.importJson}</label>

@@ -12,7 +12,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { RunResult } from "@strukt/engine";
 import type { Messages } from "@/lib/i18n";
-import type { ModelDoc } from "@/lib/doc";
+import { zoneLabel, type ModelDoc } from "@/lib/doc";
 
 type Selection = { type: "node" | "edge"; id: string } | null;
 
@@ -50,7 +50,7 @@ function stress(run: RunResult, i: number, tick: number, span: number, limit: nu
   return n ? hot / n : 0;
 }
 
-interface Built { id: string; name: string; group: THREE.Group; body: THREE.Mesh; halo: THREE.Mesh; fill: THREE.Mesh | null; fillMax: number; cracks: THREE.LineSegments | null; top: number; limit: number; label: HTMLElement }
+interface Built { id: string; name: string; zone: string; group: THREE.Group; body: THREE.Mesh; halo: THREE.Mesh; fill: THREE.Mesh | null; fillMax: number; cracks: THREE.LineSegments | null; top: number; limit: number; label: HTMLElement }
 interface Beam { id: string; from: string; to: string; mesh: THREE.Mesh }
 interface World { built: Built[]; pos: Map<string, THREE.Vector3>; beams: Beam[]; flow: THREE.InstancedMesh; idsKey: string; kinds: Map<string, string> }
 interface Palette { steel: THREE.Color; ok: THREE.Color; warm: THREE.Color; bad: THREE.Color; ground: THREE.Color; ink: THREE.Color; flow: THREE.Color; beam: THREE.Color; pick: THREE.Color }
@@ -237,11 +237,11 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
           b.label.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
           const stats = !s ? "" : finite ? `${tt.util} ${Math.round(util * 100)} %${b.limit > 0 ? ` · ${tt.queue} ${Math.round(s.queued)}` : ""}` : b.limit > 0 ? `${tt.queue} ${Math.round(s.queued)}` : `${Math.round(s.received * 10)} ${tt.calls}`;
           const state = `${tilt > 0.5 ? "down" : recent > 0.5 ? "hot" : ""}${chosen ? " selected" : ""}`;
-          if (b.label.dataset.text !== b.name + stats + state) {
-            b.label.dataset.text = b.name + stats + state;
+          if (b.label.dataset.text !== b.name + b.zone + stats + state) {
+            b.label.dataset.text = b.name + b.zone + stats + state;
             b.label.className = `iso-label ${state}`;
             if (b.label instanceof HTMLButtonElement) b.label.setAttribute("aria-pressed", chosen ? "true" : "false");
-            b.label.replaceChildren(Object.assign(document.createElement("strong"), { textContent: b.name }), Object.assign(document.createElement("span"), { textContent: stats }));
+            b.label.replaceChildren(Object.assign(document.createElement("strong"), { textContent: b.name }), Object.assign(document.createElement("span"), { textContent: stats }), ...(b.zone ? [Object.assign(document.createElement("em"), { textContent: b.zone, title: `${tt.zone} ${b.zone}` })] : []));
           }
         }
 
@@ -368,7 +368,14 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
       label.className = "iso-label";
       labelHost.appendChild(label);
       const limit = kind === "queue" ? Number(n.capacityMessages) : Number(n.queueLimit ?? 0);
-      built.push({ id, name, group: g, body, halo, fill, fillMax: h - 0.1, cracks, top: h, limit, label });
+      // A component in a zone stands on a plate with the zone's outline; the letter goes on its label.
+      const zone = typeof n.group === "string" ? zoneLabel(n.group) : "";
+      if (zone) {
+        const plate = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w + 1, 0.04, d + 1)), new THREE.LineBasicMaterial({ color: pal.ink }));
+        plate.position.y = 0.03;
+        g.add(plate);
+      }
+      built.push({ id, name, zone, group: g, body, halo, fill, fillMax: h - 0.1, cracks, top: h, limit, label });
     }
 
     // Beams between components and the calls travelling along them.

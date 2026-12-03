@@ -44,6 +44,12 @@ test.describe("sandbox", () => {
     await page.locator("#fault-0-to").fill("40");
     await run(page);
     await expect(page.locator(".verdict.fail")).toBeVisible();
+    // The chart marks when the fault was in force and says what it was.
+    await expect(page.locator(".chart rect.fault")).toHaveCount(1);
+    await expect(page.locator(".chart-faults li")).toHaveText("Base de datos se cae del segundo 10 al 40.");
+    // The selected component shows what happened to it in the run.
+    await select(page, "Base de datos");
+    await expect(page.locator("#total-rejected")).not.toHaveText("0");
 
     await page.getByRole("button", { name: "Crear link" }).click();
     const link = await page.locator("#share-link").inputValue();
@@ -84,6 +90,10 @@ test.describe("sandbox", () => {
     await other.goto(link);
     await expect(other.locator(".badge.verified")).toBeVisible();
     await expect(other.locator(".card.faults li")).toHaveText("Toda la zona A queda aislada del resto del segundo 10 al 40.");
+    await expect(other.locator(".chart rect.fault")).toHaveCount(1);
+    // The isometric view shows the zone on the component's label.
+    await page.getByRole("button", { name: "Isométrica" }).click();
+    await expect(page.locator(".iso-label em")).toHaveText("A");
     expect(errors).toEqual([]);
   });
 

@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const t = messages[locale];
   const text = scenario.text[locale];
   const kind = t.trackLabel(scenario.kind);
-  return pageMetadata({ locale, path: `/play/${id}`, title: `${text.title} (${kind} ${scenario.order})`, description: `${text.brief} ${text.goal}`.slice(0, 300) });
+  return pageMetadata({ locale, path: `/play/${id}`, title: `${text.title} (${kind} ${scenario.order})`, description: `${text.brief} ${text.goal}`.slice(0, 300), ownImage: true });
 }
 
 export default async function PlayPage({ params }: { params: Promise<{ locale: string; id: string }> }) {

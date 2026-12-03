@@ -24,7 +24,13 @@
         "Alternar es justo solo cuando los dos servidores son igual de rápidos.",
         "¿Qué servidor tiene menos solicitudes en curso ahora mismo?"
       ],
-      "lesson": "Round robin supone que todos los servidores están igual de sanos. Mandar cada solicitud al que tiene menos solicitudes en curso aleja el tráfico del lento de forma automática, sin necesidad de un chequeo de salud."
+      "lesson": "Round robin supone que todos los servidores están igual de sanos. Mandar cada solicitud al que tiene menos solicitudes en curso aleja el tráfico del lento de forma automática, sin necesidad de un chequeo de salud.",
+      "names": {
+        "client": "Cliente",
+        "lb": "Balanceador",
+        "a": "Servidor A",
+        "b": "Servidor B"
+      }
     }
   },
   "model": {

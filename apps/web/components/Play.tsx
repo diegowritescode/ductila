@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
-import type { Scenario } from "@strukt/scenarios";
+import { localizedModel, type Scenario } from "@strukt/scenarios";
 import { autoLayout, freshId, NODE_KINDS, template, type Json, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { decodeReplay, encodeReplay, makeReplay } from "@strukt/replay";
@@ -23,7 +23,8 @@ type Selection = { type: "node" | "edge"; id: string } | null;
 export default function Play({ scenario, locale }: { scenario: Scenario; locale: Locale }) {
   const t = messages[locale];
   const text = scenario.text[locale];
-  const start = scenario.model as ModelDoc;
+  // The starting design, with its components named in the page language.
+  const start = useMemo(() => localizedModel(scenario, locale) as ModelDoc, [scenario, locale]);
   const [doc, setDoc] = useState<ModelDoc>(() => structuredClone(start));
   const [positions, setPositions] = useState(() => ({ ...autoLayout(start), ...(start.layout ?? {}) }));
   const [selected, setSelected] = useState<Selection>(null);
@@ -90,7 +91,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
     try { await navigator.clipboard.writeText(share); setCopied(true); } catch { (document.getElementById("share-link") as HTMLInputElement | null)?.select(); }
   };
 
-  const samples = result?.run?.samples ?? [];
+  const samples = useMemo(() => result?.run?.samples ?? [], [result]);
   const { tick, playing, lastTick, toggle, seek } = useTimeline(result, samples.length);
 
   const sampleById = useMemo(() => {

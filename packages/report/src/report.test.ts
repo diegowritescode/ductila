@@ -17,6 +17,17 @@ describe("objective", () => {
     expect(e.checks[0]).toMatchObject({ code: "successRatio", pass: false, limit: 0.95 });
   });
 
+  it("checks several windows, and says which window each check covers", () => {
+    const r = simulate(retryStormModel("naive"), { seed: 1, endUs: 70 * SEC });
+    const e = evaluate(r, { windows: [{ minSuccessRatio: 0.99, toUs: 15 * SEC }, { minSuccessRatio: 0.95, fromUs: 50 * SEC }] });
+    expect(e.pass).toBe(false);
+    expect(e.checks).toHaveLength(2);
+    expect(e.checks[0]).toMatchObject({ code: "successRatio", pass: true, fromUs: 0, toUs: 15 * SEC });
+    expect(e.checks[1]).toMatchObject({ code: "successRatio", pass: false, fromUs: 50 * SEC, toUs: 70 * SEC });
+    // A check over the whole run carries no window.
+    expect(evaluate(r, { minSuccessRatio: 0.5 }).checks[0]).not.toHaveProperty("fromUs");
+  });
+
   it("checks p99", () => {
     const r = simulate(saturationModel(500), { seed: 1, endUs: 30 * SEC });
     expect(evaluate(r, { maxP99Us: 200 * MS }).pass).toBe(true);

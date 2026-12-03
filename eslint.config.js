@@ -1,10 +1,12 @@
 import js from "@eslint/js";
+import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 // ADR-002: the deterministic core may not call implementation-defined math.
 const banned = ["exp", "expm1", "log", "log2", "log10", "log1p", "pow", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "cbrt", "hypot", "random"];
 
 export default tseslint.config(
+  { ignores: ["**/.next/**", "**/node_modules/**", "apps/web/next-env.d.ts"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -17,5 +19,16 @@ export default tseslint.config(
         { selector: "AssignmentExpression[operator='**=']", message: "ADR-002: **= is not allowed in the deterministic core." },
       ],
     },
+  },
+  {
+    // The web app: the rules of hooks, and effects that list what they depend on.
+    files: ["apps/web/**/*.{ts,tsx}"],
+    plugins: { "react-hooks": reactHooks },
+    rules: { "react-hooks/rules-of-hooks": "error", "react-hooks/exhaustive-deps": "error" },
+  },
+  {
+    // Node scripts and configuration files.
+    files: ["**/*.mjs"],
+    languageOptions: { globals: { process: "readonly", console: "readonly" } },
   },
 );

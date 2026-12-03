@@ -26,7 +26,12 @@
         "Una llamada que va a fallar de todos modos debería fallar rápido.",
         "Después de varias fallas seguidas, deja de llamar por un rato."
       ],
-      "lesson": "Una dependencia lenta es peor que una caída: quien llama espera, retiene sus recursos y deja sin atención a trabajo que no tenía nada que ver. Los timeouts cortos limitan la espera, y un circuit breaker deja de enviar llamadas que van a fallar, así el resto del sistema sigue funcionando."
+      "lesson": "Una dependencia lenta es peor que una caída: quien llama espera, retiene sus recursos y deja sin atención a trabajo que no tenía nada que ver. Los timeouts cortos limitan la espera, y un circuit breaker deja de enviar llamadas que van a fallar, así el resto del sistema sigue funcionando.",
+      "names": {
+        "client": "Cliente",
+        "db": "Base de datos",
+        "pay": "Pagos"
+      }
     }
   },
   "model": {

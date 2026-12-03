@@ -26,7 +26,11 @@
         "Esperar entre reintentos los retrasa. No reduce cuántos son.",
         "Limita los reintentos a una fracción del tráfico normal."
       ],
-      "lesson": "Los reintentos multiplican la carga justo cuando una dependencia está más débil, y el trabajo para quienes ya dejaron de esperar la mantiene ocupada. El backoff solo aplaza los reintentos. Un presupuesto de reintentos les pone tope, y así el sistema puede vaciarse y recuperarse."
+      "lesson": "Los reintentos multiplican la carga justo cuando una dependencia está más débil, y el trabajo para quienes ya dejaron de esperar la mantiene ocupada. El backoff solo aplaza los reintentos. Un presupuesto de reintentos les pone tope, y así el sistema puede vaciarse y recuperarse.",
+      "names": {
+        "client": "Cliente",
+        "db": "Base de datos"
+      }
     }
   },
   "model": {

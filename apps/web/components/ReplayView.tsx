@@ -36,7 +36,7 @@ export default function ReplayView({ scenarios, locale, stored }: { scenarios: S
   const env = state && typeof state === "object" ? state.env : null;
   useEffect(() => { if (env && scenario) runReplay(env); }, [env, scenario, runReplay]);
 
-  const samples = result?.run?.samples ?? [];
+  const samples = useMemo(() => result?.run?.samples ?? [], [result]);
   const { tick, playing, lastTick, toggle, seek } = useTimeline(result, samples.length);
   const doc = env && env.model && typeof env.model === "object" ? (env.model as ModelDoc) : null;
   const positions = useMemo(() => (doc?.nodes && doc.edges ? { ...autoLayout(doc), ...(doc.layout ?? {}) } : {}), [doc]);

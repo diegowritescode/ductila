@@ -6,7 +6,7 @@ import { simulate, ENGINE_VERSION, type RunResult } from "@strukt/engine";
 import { loadModel, type Issue, type Model } from "@strukt/model";
 import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
 import { applyPatches } from "./patch.ts";
-import { scenario as scenarioSchema, type Scenario } from "./schema.ts";
+import { scenario as scenarioSchema, type Locale, type Scenario } from "./schema.ts";
 
 export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit";
 
@@ -49,7 +49,8 @@ function violationsOf(s: Scenario, start: Model, submitted: Model): Violation[] 
   for (const id of c.locked) {
     const now = submitted.nodes[id];
     if (!now) out.push({ code: "lockedNodeRemoved", node: id });
-    else if (JSON.stringify(now) !== JSON.stringify(start.nodes[id])) out.push({ code: "lockedNodeChanged", node: id });
+    // The name is a label, shown in the player's language: it may differ. Everything else must match.
+    else if (JSON.stringify({ ...now, name: "" }) !== JSON.stringify({ ...start.nodes[id], name: "" })) out.push({ code: "lockedNodeChanged", node: id });
   }
   const ids = Object.keys(submitted.nodes).sort();
   if (c.maxNodes !== undefined && ids.length > c.maxNodes) out.push({ code: "tooManyNodes", limit: c.maxNodes, value: ids.length });
@@ -82,6 +83,17 @@ export function checkSubmission(s: Scenario, start: Model, submission: unknown, 
     pass = sens.passes >= s.robustness.minPasses;
   }
   return { ...base, evaluation, robustness, pass, run };
+}
+
+/** The starting architecture with its components named in the given language. Names never change a result. */
+export function localizedModel(s: Scenario, locale: Locale): unknown {
+  const names = s.text[locale].names;
+  const doc = structuredClone(s.model) as { nodes?: Record<string, { name?: unknown }> };
+  for (const [id, name] of Object.entries(names)) {
+    const node = doc.nodes?.[id];
+    if (node) node.name = name;
+  }
+  return doc;
 }
 
 /** The reference solution as a model document. */

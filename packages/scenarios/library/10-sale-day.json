@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sale-day",
-  "version": 1,
+  "version": 2,
   "kind": "level",
   "order": 10,
   "concept": "resilience-review",
@@ -9,7 +9,7 @@
     "en": {
       "title": "Sale day",
       "brief": "A flash sale triples traffic for fifteen seconds. Every order reads the database, then waits for the mailer. In the middle of the sale the database slows down for three seconds. Every caller retries three times, right away. After the sale the shop stays down.",
-      "goal": "Over the whole run, serve at least 62 % of orders. Your design must hold in 8 of 10 variations. You cannot change the database or the mailer.",
+      "goal": "During the sale (seconds 15 to 30), serve at least 30 % of orders. After it, from second 40, serve at least 97 %. Your design must hold in 8 of 10 variations. You cannot change the database or the mailer.",
       "hints": [
         "Two different things break here. Find the slowest one first.",
         "Does the customer have to wait for the email?",
@@ -20,13 +20,18 @@
     "es": {
       "title": "Día de ofertas",
       "brief": "Una oferta relámpago triplica el tráfico durante quince segundos. Cada pedido lee la base de datos y después espera al servicio de correos. En plena oferta la base de datos se pone lenta durante tres segundos. Todo el que llama reintenta tres veces, de inmediato. Después de la oferta la tienda sigue caída.",
-      "goal": "En toda la corrida, atiende al menos el 62 % de los pedidos. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar la base de datos ni el servicio de correos.",
+      "goal": "Durante la oferta (segundos 15 a 30), atiende al menos el 30 % de los pedidos. Después, desde el segundo 40, atiende al menos el 97 %. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar la base de datos ni el servicio de correos.",
       "hints": [
         "Aquí se rompen dos cosas distintas. Busca primero la más lenta.",
         "¿El cliente tiene que esperar al correo?",
         "Después mira qué le hacen los reintentos a la base de datos tras sus tres segundos lentos."
       ],
-      "lesson": "Los incidentes reales casi nunca tienen una sola causa. Aquí una llamada síncrona a un worker lento volvió fatal el pico, y los reintentos sin límite mantuvieron caído el sistema después. Saca del camino de la solicitud el trabajo que puede esperar, y ponle tope a los reintentos para que una sobrecarga pueda terminar."
+      "lesson": "Los incidentes reales casi nunca tienen una sola causa. Aquí una llamada síncrona a un worker lento volvió fatal el pico, y los reintentos sin límite mantuvieron caído el sistema después. Saca del camino de la solicitud el trabajo que puede esperar, y ponle tope a los reintentos para que una sobrecarga pueda terminar.",
+      "names": {
+        "client": "Cliente",
+        "db": "Base de datos",
+        "mailer": "Correos"
+      }
     }
   },
   "model": {
@@ -140,7 +145,17 @@
     ]
   },
   "objective": {
-    "minSuccessRatio": 0.62
+    "windows": [
+      {
+        "minSuccessRatio": 0.3,
+        "fromUs": 15000000,
+        "toUs": 30000000
+      },
+      {
+        "minSuccessRatio": 0.97,
+        "fromUs": 40000000
+      }
+    ]
   },
   "robustness": {
     "variations": 10,

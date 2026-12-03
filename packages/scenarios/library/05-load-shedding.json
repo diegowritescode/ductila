@@ -26,7 +26,11 @@
         "Rechazar temprano cuesta menos que fallar tarde.",
         "¿Qué podría rechazar solicitudes antes de que lleguen a la base de datos?"
       ],
-      "lesson": "Bajo sobrecarga, aceptar todo significa no terminar nada a tiempo. Descartar el exceso en la entrada mantiene al sistema trabajando a su capacidad para las solicitudes que sí acepta. Un 'no' rápido es mejor que un timeout lento."
+      "lesson": "Bajo sobrecarga, aceptar todo significa no terminar nada a tiempo. Descartar el exceso en la entrada mantiene al sistema trabajando a su capacidad para las solicitudes que sí acepta. Un 'no' rápido es mejor que un timeout lento.",
+      "names": {
+        "client": "Cliente",
+        "db": "Base de datos"
+      }
     }
   },
   "model": {

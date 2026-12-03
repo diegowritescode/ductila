@@ -7,7 +7,9 @@ import { localizedModel, withFaults, type Scenario, type ScenarioFault } from "@
 import { autoLayout, freshId, NODE_KINDS, template, type Json, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { decodeReplay, encodeReplay, makeReplay } from "@strukt/replay";
+import { loadModel } from "@strukt/model";
 import { useSim } from "@/lib/useSim";
+import { useUndoable } from "@/lib/useUndoable";
 import { useTimeline } from "@/lib/useTimeline";
 import { useBackend } from "@/lib/backend";
 import { track } from "@/lib/consent";
@@ -43,7 +45,8 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
   const [ran, setRan] = useState<Scenario>(base);
   // The starting design, with its components named in the page language.
   const start = useMemo(() => localizedModel(base, locale) as ModelDoc, [base, locale]);
-  const [doc, setDoc] = useState<ModelDoc>(() => structuredClone(start));
+  // Edits can be undone. Loading a design (a saved one, or one from a link) starts a new history.
+  const { value: doc, set: setDoc, replace: loadDoc, undo, redo, canUndo, canRedo } = useUndoable<ModelDoc>(() => structuredClone(start));
   const [positions, setPositions] = useState(() => ({ ...autoLayout(start), ...(start.layout ?? {}) }));
   const [selected, setSelected] = useState<Selection>(null);
   const [hints, setHints] = useState(0);
@@ -82,7 +85,7 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
       const saved = savedRef.current;
       if (saved && saved.scenarioVersion === scenario.version && saved.design?.nodes && saved.design.edges) {
         const d = saved.design;
-        setDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); run(d);
+        loadDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); run(d);
       } else run(start);
       return;
     }
@@ -92,12 +95,12 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
         // A sandbox link brings its faults along: run with them now, before the state catches up.
         const shared = withFaults(base, env?.faults);
         if (sandbox) { setFaults(shared.run.faults); setRan(shared); }
-        setDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); run(d, shared);
+        loadDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); run(d, shared);
       }
       else run(start);
     });
     // `base`, not `scenario`: this runs once, and the player's later faults must not start it again.
-  }, [run, start, base, sandbox, scenario.id, scenario.version, loaded, pending]);
+  }, [run, loadDoc, start, base, sandbox, scenario.id, scenario.version, loaded, pending]);
 
   const [share, setShare] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -137,8 +140,8 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
   const selNode = selected?.type === "node" ? doc.nodes[selected.id] ?? null : null;
   const selEdge = selected?.type === "edge" ? doc.edges[selected.id] ?? null : null;
 
-  const setNode = (n: Json) => setDoc((d) => ({ ...d, nodes: { ...d.nodes, [n.id]: n } }));
-  const setEdge = (e: Json) => setDoc((d) => ({ ...d, edges: { ...d.edges, [e.id]: e } }));
+  const setNode = (n: Json) => setDoc((d) => ({ ...d, nodes: { ...d.nodes, [n.id]: n } }), `node:${n.id}`);
+  const setEdge = (e: Json) => setDoc((d) => ({ ...d, edges: { ...d.edges, [e.id]: e } }), `edge:${e.id}`);
   const remove = () => {
     if (!selected) return;
     setDoc((d) => {
@@ -166,7 +169,52 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
     setEdge(edge);
     setSelected({ type: "edge", id });
   };
+  // A design leaves and enters as a file in the model format, with the positions on the canvas.
+  const [importError, setImportError] = useState<string | null>(null);
+  const exportJson = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...doc, layout: positions }, null, 2) + "\n"], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `${base.id}.json`; a.click();
+    URL.revokeObjectURL(url);
+  };
+  const importJson = async (file: File) => {
+    setImportError(null);
+    if (file.size > 256 * 1024) return setImportError(t.importTooBig);
+    let parsed: unknown;
+    try { parsed = JSON.parse(await file.text()); } catch { return setImportError(t.importNotJson); }
+    const m = loadModel(parsed);
+    if (!m.ok) return setImportError(`${t.importInvalid} ${t.issues[m.issues[0]?.code ?? ""] ?? m.issues[0]?.code ?? ""}${m.issues[0]?.path ? ` (${m.issues[0].path})` : ""}`);
+    const d = parsed as ModelDoc;
+    // An edit like any other: undo brings the previous design back. The level's limits still apply when it runs.
+    setDoc(d); setPositions((p) => ({ ...p, ...autoLayout(d), ...(d.layout ?? {}) })); setSelected(null); setLayoutKey((k) => k + 1);
+    setFaults((fs) => fs.filter((f) => f.node in d.nodes));
+  };
+
+  // Keyboard: run from anywhere; the rest only when the keys are not going into a field.
+  const keys = useRef({ submit: () => {}, remove: () => {}, undo, redo, toggle: () => {}, clear: () => {} });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      const k = keys.current;
+      if (mod && e.key === "Enter") { e.preventDefault(); k.submit(); return; }
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      if (mod && !e.altKey && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) k.redo(); else k.undo(); return; }
+      if (mod && !e.altKey && e.key.toLowerCase() === "y") { e.preventDefault(); k.redo(); return; }
+      if (mod || e.altKey) return;
+      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); k.remove(); }
+      else if (e.key === "Escape") k.clear();
+      else if (e.key === " " && el?.tagName !== "BUTTON" && el?.tagName !== "A" && el?.tagName !== "SUMMARY") { e.preventDefault(); k.toggle(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const reset = () => { setFaults([]); setDoc(structuredClone(start)); setPositions({ ...autoLayout(start), ...(start.layout ?? {}) }); setSelected(null); setLayoutKey((k) => k + 1); };
+
+  // The client and locked components stay: the key does what the inspector's button would.
+  const removable = selected !== null && (selected.type === "edge" || (doc.nodes[selected.id]?.kind !== "source" && !locked.includes(selected.id)));
+  keys.current = { submit: () => { if (!running) submit(doc); }, remove: () => { if (removable) remove(); }, undo, redo, toggle, clear: () => { setSelected(null); setLinking(false); } };
 
   return (
     <main className="play">
@@ -174,6 +222,8 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
         <Link href={`/${locale}`} className="back">← {t.back}</Link>
         <div><p className="eyebrow">{t.trackLabel(scenario.kind)} {scenario.order}</p><h1>{text.title}</h1></div>
         <div className="actions">
+          <button type="button" id="undo" disabled={!canUndo} onClick={undo} title={t.undoKey}>{t.undo}</button>
+          <button type="button" id="redo" disabled={!canRedo} onClick={redo} title={t.redoKey}>{t.redo}</button>
           <button type="button" onClick={reset}>{t.reset}</button>
           <button type="button" className="primary" disabled={running} onClick={() => submit(doc)}>{running ? t.running : t.run}</button>
         </div>
@@ -239,6 +289,13 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}
               locked={selNode ? locked.includes(selNode.id) : false} traffic={sandbox} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
+            <div className="row file-row">
+              <button type="button" onClick={exportJson}>{t.exportJson}</button>
+              <label className="button" htmlFor="import-json">{t.importJson}</label>
+              <input id="import-json" className="visually-hidden" type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importJson(f); }} />
+            </div>
+            {importError && <p className="bad" role="alert">{importError}</p>}
+            <details className="shortcuts"><summary>{t.shortcuts}</summary><dl>{t.shortcutList.map(([key, what]) => <div key={key}><dt><kbd>{key}</kbd></dt><dd>{what}</dd></div>)}</dl></details>
           </section>
           {sandbox && <Faults faults={faults} doc={doc} endUs={base.run.endUs} t={t} onChange={setFaults} />}
           <Compare scenario={scenario} start={start} current={doc} locale={locale} t={t} />

@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /*
- * End-to-end tests of the built app, in a real browser, with accounts on.
+ * End-to-end tests of the built app, in Chromium, Firefox and WebKit, with accounts on.
+ * One browser only: `pnpm --filter @strukt/web exec playwright test --project=firefox` after a build.
  * They need TEST_DATABASE_URL (a Postgres database for tests) and a production build: run `pnpm test:e2e` from the repo root.
  */
 const PORT = 4311;
@@ -40,6 +41,12 @@ export default defineConfig({
       // Chromium refuses a public page that reaches into the local network; that rule is about this test setup, not about the player.
       launchOptions: { args: ["--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights"] },
     },
+  }, {
+    name: "firefox",
+    use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 1000 } },
+  }, {
+    name: "webkit",
+    use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 1000 } },
   }],
   webServer: {
     // Creates the tables, then serves the production build. Output goes to a file so a test can read the sign-in link.

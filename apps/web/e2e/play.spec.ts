@@ -106,6 +106,27 @@ test.describe("playing without an account", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the design review is asked for, names the cause, and follows the design as it changes", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openLevel(page, "square-2017");
+    const card = page.locator(".findings");
+    // Nothing is given away until the player asks.
+    await expect(card.locator("li")).toHaveCount(0);
+    await card.getByRole("button", { name: "Mostrar lo que dice el diseño" }).click();
+    await expect(card.locator("li.risk")).toHaveCount(2);
+    await expect(card).toContainText("Reintenta hasta 10 veces sin esperar entre intentos.");
+    await expect(card).toContainText("los reintentos pueden convertir eso en 1980/s");
+
+    // A finding leads to the thing it is about.
+    await card.locator("li", { hasText: "sin esperar" }).getByRole("button").click();
+    await expect(page.locator("#edge-retries")).toHaveValue("10");
+    await page.locator("#edge-retries").fill("0");
+    await expect(card.locator("li.risk")).toHaveCount(0);
+    await run(page);
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test.describe("editing in the isometric view", () => {
     const iso = async (page: import("@playwright/test").Page) => {
       await openLevel(page, "saturation");

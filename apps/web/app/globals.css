@@ -182,3 +182,14 @@ a.account { color: var(--pri); font-weight: 600; }
 button.iso-label { pointer-events: auto; cursor: pointer; font-family: inherit; color: inherit; }
 button.iso-label:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .iso-label.selected { border-color: var(--copper); box-shadow: 0 0 0 1px var(--copper); }
+
+/* Static findings */
+.findings ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.findings li { border-left: 3px solid var(--line); padding-left: 10px; }
+.findings li.risk { border-color: var(--bad); } .findings li.note { border-color: var(--warm); }
+.findings li button { all: unset; cursor: pointer; display: inline-flex; gap: 8px; align-items: baseline; }
+.findings li button:hover strong, .findings li button:focus-visible strong { text-decoration: underline; }
+.findings li button:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.findings .tag { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+.findings li.risk .tag { color: var(--bad); }
+.findings li p { margin: 2px 0 0; font-size: 14px; }

@@ -74,6 +74,8 @@ export const pages: Record<Locale, PagesText> = {
             "Traffic is a sequence of phases, each with a constant rate. There are no daily patterns or individual users.",
             "A cache is a hit ratio. Keys, sizes and eviction are not modelled.",
             "A database is a component with a concurrency limit, a service time and, if you set it, contention: each query gets slower by a fixed share for every other query running. Queries, locks and indexes are not modelled.",
+            "Read replicas are copies with the capacity of the primary. A share of requests you choose are reads and go to the replicas; the rest stay on the primary. Replication lag, the cost of applying writes on a replica and a replica failing on its own are not modelled.",
+            "A connection limit on a database is a limit on the requests it holds at once, served or waiting. One over the limit is rejected at once.",
             "An autoscaler follows one signal, utilization, with one delay.",
             "The real incidents are simplified models of the mechanism their source describes. Their numbers are illustrative, not the company's figures.",
           ],
@@ -82,7 +84,6 @@ export const pages: Record<Locale, PagesText> = {
           title: "What it leaves out",
           items: [
             "The network: latency between components, bandwidth and packet loss.",
-            "Database read replicas, and a connection limit on the database itself. A bulkhead limits the connections of one caller.",
             "Message redelivery and ordering in queues.",
             "Data: consistency, replication lag and correctness.",
             "Memory, garbage collection and CPU contention inside a process.",
@@ -192,6 +193,8 @@ export const pages: Record<Locale, PagesText> = {
             "El tráfico es una secuencia de fases, cada una con tasa constante. No hay patrones diarios ni usuarios individuales.",
             "Un caché es una tasa de aciertos. No se modelan claves, tamaños ni expulsión.",
             "Una base de datos es un componente con límite de concurrencia, tiempo de servicio y, si la configuras, contención: cada consulta se vuelve más lenta en una proporción fija por cada otra consulta en curso. No se modelan consultas, bloqueos ni índices.",
+            "Las réplicas de lectura son copias con la capacidad de la primaria. Una proporción de solicitudes que tú eliges son lecturas y van a las réplicas; el resto se queda en la primaria. No se modelan el retraso de replicación, el costo de aplicar escrituras en una réplica ni la falla de una réplica sola.",
+            "El límite de conexiones de una base de datos es un límite a las solicitudes que tiene a la vez, atendidas o en espera. Una por encima del límite se rechaza de inmediato.",
             "Un autoescalador sigue una sola señal, la utilización, con una sola demora.",
             "Los incidentes reales son modelos simplificados del mecanismo que describe su fuente. Sus números son ilustrativos, no las cifras de la empresa.",
           ],
@@ -200,7 +203,6 @@ export const pages: Record<Locale, PagesText> = {
           title: "Qué deja por fuera",
           items: [
             "La red: latencia entre componentes, ancho de banda y pérdida de paquetes.",
-            "Réplicas de lectura, y un límite de conexiones en la base de datos misma. Un bulkhead limita las conexiones de quien la llama.",
             "Reentrega y orden de mensajes en las colas.",
             "Los datos: consistencia, retraso de replicación y corrección.",
             "Memoria, recolección de basura y contención de CPU dentro de un proceso.",

@@ -197,6 +197,18 @@ describe("static findings", () => {
     expect(findings(m(0.1))).toEqual([{ code: "overloadAtPeak", severity: "risk", node: "db", values: { peakRps: 600, capacityRps: 526.3 } }]);
   });
 
+  it("counts read replicas: reads leave the primary, writes do not", () => {
+    const db = (extra: Record<string, unknown>) => ({ kind: "database", instances: 1, concurrency: 10, queueLimit: 0, service: { dist: "const", meanUs: 10 * MS }, ...extra });
+    const m = (extra: Record<string, unknown>) => build({ c: source(1500), db: db(extra) }, { e1: { from: "c", to: "db", mode: "sync" } });
+    expect(findings(m({}))[0]!.values).toEqual({ peakRps: 1500, capacityRps: 1000 });
+    // One replica carries 1000 reads a second, and reads are 80 %: 1250 in total.
+    expect(findings(m({ readReplicas: 1 }))[0]!.values).toEqual({ peakRps: 1500, capacityRps: 1250 });
+    expect(findings(m({ readReplicas: 2 }))).toEqual([]);
+    // With half the requests writing, the primary is the limit: 2000 in total, whatever the replicas.
+    expect(findings(m({ readReplicas: 8, readRatio: 0.5 }))).toEqual([]);
+    expect(findings(m({ readReplicas: 8, readRatio: 0.2 }))[0]!.values).toEqual({ peakRps: 1500, capacityRps: 1250 });
+  });
+
   it("follows the connections: a balancer splits by weight, a cache passes on only its misses, a call made half the time counts half", () => {
     const m = build(
       { c: source(1000), lb: { kind: "loadBalancer", algorithm: "leastConnections" }, a: service(10, 10), b: service(10, 10),

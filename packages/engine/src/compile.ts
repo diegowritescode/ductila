@@ -78,6 +78,13 @@ export interface CompiledNode {
   rateLimitRps: number;
   /** How much each request in progress slows the others (databases). 0 means none. */
   contention: number;
+  /** Servers of the replica pool of a database: reads go there, writes stay on the primary. 0 means no replicas. */
+  replicaServers: number;
+  /** Copies in the replica pool. */
+  replicas: number;
+  readRatio: number;
+  /** The most requests a database holds at once, served or waiting. 0 means no limit. */
+  connectionLimit: number;
   autoscale: CompiledAutoscale | null;
   /** Sync calls. For a queue: its consumers. */
   out: CompiledEdge[];
@@ -126,7 +133,7 @@ export function compile(model: Model): Compiled {
     const c: CompiledNode = {
       id, index, kind: n.kind, isSource: n.kind === "source", route: ROUTE_ALL, lbAlgorithm: LB_ROUND_ROBIN,
       servers: Infinity, queueLimit: 0, dist: DIST_CONST, meanUs: 0, mu: 0, sigma: 0, errorRate: 0,
-      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
+      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, replicaServers: 0, replicas: 0, readRatio: 0, connectionLimit: 0, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
     };
     const setService = (service: { dist: "const" | "exp" | "lognormal"; meanUs: number; cv: number }): void => {
       c.dist = service.dist === "const" ? DIST_CONST : service.dist === "exp" ? DIST_EXP : DIST_LOGNORMAL;
@@ -187,6 +194,10 @@ export function compile(model: Model): Compiled {
         setService(n.service);
         setCapacity(n);
         c.contention = n.contention;
+        c.replicas = n.readReplicas;
+        c.replicaServers = n.readReplicas * c.servers;
+        c.readRatio = n.readRatio;
+        c.connectionLimit = n.connectionLimit ?? 0;
         break;
     }
     return c;

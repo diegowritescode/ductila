@@ -247,6 +247,86 @@ describe("database contention", () => {
   });
 });
 
+describe("read replicas", () => {
+  const model = (rps: number, extra: Record<string, unknown> = {}) => build(
+    { client: client(rps), api: svc(5000, 1), db: { ...db(10, 10, 50), ...extra } },
+    [["client", "api"], ["api", "db", call(1000)]],
+  );
+  const run = (rps: number, extra?: Record<string, unknown>) => simulate(model(rps, extra), { seed: 1, endUs: 30 * SEC });
+
+  it("take the reads, so the primary only has to carry the writes", () => {
+    // One copy carries 1000 a second. 1500 is too much for it alone; with one replica the primary
+    // gets 20 % (300) and the replica 80 % (1200), which is still too much for one replica.
+    expect(run(1500).ok / run(1500).requests).toBeLessThan(0.75);
+    const one = run(1500, { readReplicas: 1 });
+    expect(one.ok / one.requests).toBeGreaterThan(0.8);
+    expect(one.ok / one.requests).toBeLessThan(0.95);
+    const two = run(1500, { readReplicas: 2 });
+    expect(two.failed).toBe(0);
+  });
+
+  it("do not help with writes", () => {
+    // Every request is a write: 1500 on a primary that carries 1000, however many replicas there are.
+    const r = run(1500, { readReplicas: 4, readRatio: 0 });
+    expect(r.ok / r.requests).toBeLessThan(0.75);
+    expect(run(1500, { readReplicas: 4, readRatio: 0 }).ok).toBe(run(1500, { readRatio: 0 }).ok);
+  });
+
+  it("split requests by the read ratio", () => {
+    // 90 % reads: the primary gets 150 and never queues, two replicas get 1350 of their 2000.
+    const r = run(1500, { readReplicas: 2, readRatio: 0.9 });
+    expect(r.failed).toBe(0);
+    // 50 % reads: the primary gets 750, which fits; with 10 % it gets 1350, which does not.
+    expect(run(1500, { readReplicas: 2, readRatio: 0.5 }).failed).toBe(0);
+    expect(run(1500, { readReplicas: 2, readRatio: 0.1 }).failed).toBeGreaterThan(1000);
+  });
+
+  it("go down with the database", () => {
+    const fault = [{ node: "db", kind: "down" as const, atUs: 10 * SEC, untilUs: 15 * SEC }];
+    const r = simulate(model(500, { readReplicas: 2 }), { seed: 1, endUs: 30 * SEC, faults: fault });
+    expect(okIn(r, 11, 15)).toBe(0);
+    expect(okIn(r, 16, 30) / arrIn(r, 16, 30)).toBeGreaterThan(0.99);
+    expect(node(r, "db").rejected).toBeLessThan(arrIn(r, 10, 15) + 100);
+  });
+
+  it("change nothing when there are none", () => {
+    expect(run(800, { readRatio: 0.3 }).fingerprint).toBe(run(800).fingerprint);
+  });
+});
+
+describe("database connection limit", () => {
+  const model = (limit?: number) => build(
+    { client: client(1500), api: svc(5000, 1), db: { ...db(10, 10, 500), ...(limit === undefined ? {} : { connectionLimit: limit }) } },
+    [["client", "api"], ["api", "db", call(300)]],
+  );
+
+  it("rejects at once instead of letting requests wait for longer than their caller does", () => {
+    // 10 served and 500 waiting is a 500 ms line for callers that wait 300 ms: most work is done for nobody.
+    const plain = simulate(model(), { seed: 1, endUs: 30 * SEC });
+    // 30 connections: 10 served and 20 waiting, at most 20 ms in line.
+    const limited = simulate(model(30), { seed: 1, endUs: 30 * SEC });
+    expect(node(plain, "db").orphaned).toBeGreaterThan(10_000);
+    expect(node(limited, "db").orphaned).toBe(0);
+    expect(node(limited, "db").rejected).toBeGreaterThan(10_000);
+    expect(limited.ok).toBeGreaterThan(plain.ok * 2);
+  });
+
+  it("counts the requests on the replicas too", () => {
+    const m = build(
+      { client: client(1500), api: svc(5000, 1), db: { ...db(10, 10, 500), readReplicas: 2, connectionLimit: 12 } },
+      [["client", "api"], ["api", "db", call(300)]],
+    );
+    const r = simulate(m, { seed: 1, endUs: 30 * SEC, sampleUs: 100 * MS });
+    const dbIndex = r.nodes.findIndex((n) => n.id === "db");
+    for (const row of r.samples!) expect(row[dbIndex]!.busy + row[dbIndex]!.queued).toBeLessThanOrEqual(12);
+    expect(node(r, "db").rejected).toBeGreaterThan(1000);
+  });
+
+  it("changes nothing when it is never reached", () => {
+    expect(simulate(model(100_000), { seed: 1, endUs: 10 * SEC }).fingerprint).toBe(simulate(model(), { seed: 1, endUs: 10 * SEC }).fingerprint);
+  });
+});
+
 describe("autoscaling", () => {
   const model = (autoscale: boolean) => build(
     { client: client(0, 2000, [{ fromUs: 0, rps: 100 }, { fromUs: 10 * SEC, rps: 600 }]),

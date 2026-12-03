@@ -19,7 +19,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.4.0";
+export const ENGINE_VERSION = "0.5.0";
 
 export interface Fault {
   /** Node id. */
@@ -134,6 +134,8 @@ interface Attempt {
   trial: boolean;
   /** This call holds one of its connection's bulkhead slots until the caller has its answer. */
   held: boolean;
+  /** A read served by the replica pool of a database. */
+  replica: boolean;
 }
 
 export function run(model: Compiled, opts: RunOptions): RunResult {
@@ -166,6 +168,10 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const busy = new Float64Array(nNodes);
   const queues: Attempt[][] = nodes.map(() => []);
   const qHead = new Int32Array(nNodes);
+  // The replica pool of a database: its own servers and its own waiting line.
+  const rBusy = new Float64Array(nNodes);
+  const rQueues: Attempt[][] = nodes.map(() => []);
+  const rHead = new Int32Array(nNodes);
   const messages: Req[][] = nodes.map(() => []); // queue nodes only
   const mHead = new Int32Array(nNodes);
   const epoch = new Int32Array(nNodes);
@@ -211,13 +217,13 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   let ok = 0;
   let failed = 0;
 
-  const queuedAt = (i: number): number => (nodes[i]!.route === ROUTE_QUEUE ? messages[i]!.length - mHead[i]! : queues[i]!.length - qHead[i]!);
+  const queuedAt = (i: number): number => (nodes[i]!.route === ROUTE_QUEUE ? messages[i]!.length - mHead[i]! : queues[i]!.length - qHead[i]! + rQueues[i]!.length - rHead[i]!);
 
   const samples: NodeSample[][] = [];
   let nextSample = sampleUs > 0 ? sampleUs : Infinity;
   const takeSample = (): void => {
     const row: NodeSample[] = [];
-    for (let i = 0; i < nNodes; i++) row.push({ busy: busy[i]!, queued: queuedAt(i), servers: cap[i]!, received: tickReceived[i]!, rejected: tickRejected[i]! });
+    for (let i = 0; i < nNodes; i++) row.push({ busy: busy[i]! + rBusy[i]!, queued: queuedAt(i), servers: cap[i]! + nodes[i]!.replicaServers, received: tickReceived[i]!, rejected: tickRejected[i]! });
     samples.push(row);
     tickReceived.fill(0);
     tickRejected.fill(0);
@@ -271,7 +277,8 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     const f = slow[node.index]!;
     if (f !== 1) x *= f;
     // Contention: the requests already in progress slow this one down. `busy` counts this request too.
-    if (node.contention > 0) x *= 1 + node.contention * (busy[node.index]! - 1);
+    // On the replicas the reads in progress are spread over the copies.
+    if (node.contention > 0) x *= 1 + node.contention * (a.replica ? (rBusy[node.index]! - 1) / node.replicas : busy[node.index]! - 1);
     return Math.max(1, Math.round(x));
   };
 
@@ -300,7 +307,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   };
 
   const newAttempt = (req: Req, node: number, parent: Attempt | null, edge: CompiledEdge | null, outIdx: number, attemptNo: number, detached: boolean): Attempt => ({
-    req, node, parent, edge, outIdx, attemptNo, nextEdge: 0, epoch: epoch[node]!, finished: false, replied: detached, detached, trial: false, held: false,
+    req, node, parent, edge, outIdx, attemptNo, nextEdge: 0, epoch: epoch[node]!, finished: false, replied: detached, detached, trial: false, held: false, replica: false,
   });
 
   const countReject = (i: number): void => {
@@ -349,6 +356,17 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       queues[i] = queues[i]!.slice(qHead[i]!);
       qHead[i] = 0;
     }
+    if (node.replicaServers > 0) {
+      while (rBusy[i]! < node.replicaServers && rHead[i]! < rQueues[i]!.length) {
+        const next = rQueues[i]![rHead[i]!]!;
+        rHead[i] = rHead[i]! + 1;
+        start(node, next);
+      }
+      if (rHead[i]! > 1024 && rHead[i]! * 2 > rQueues[i]!.length) {
+        rQueues[i] = rQueues[i]!.slice(rHead[i]!);
+        rHead[i] = 0;
+      }
+    }
     for (const f of node.feeders) dispatchQueue(f);
   };
 
@@ -388,6 +406,24 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       dispatchQueue(i);
       return;
     }
+    if (node.connectionLimit > 0 && busy[i]! + rBusy[i]! + queuedAt(i) >= node.connectionLimit) {
+      countReject(i); // no connection left
+      a.finished = true;
+      reply(a, false);
+      return;
+    }
+    // One draw per request, not per visit: a retry is the same query, so it is a read again.
+    if (node.replicaServers > 0 && uniform(seed, Stream.Read, node.index * 65536, a.req.id) < node.readRatio) {
+      a.replica = true;
+      if (rBusy[i]! < node.replicaServers) start(node, a);
+      else if (rQueues[i]!.length - rHead[i]! < node.queueLimit * node.replicas) rQueues[i]!.push(a);
+      else {
+        countReject(i);
+        a.finished = true;
+        reply(a, false);
+      }
+      return;
+    }
     if (busy[i]! < cap[i]!) start(node, a);
     else if (queues[i]!.length - qHead[i]! < node.queueLimit) queues[i]!.push(a);
     else {
@@ -398,7 +434,8 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   };
 
   const start = (node: CompiledNode, a: Attempt): void => {
-    busy[node.index] = busy[node.index]! + 1;
+    if (a.replica) rBusy[node.index] = rBusy[node.index]! + 1;
+    else busy[node.index] = busy[node.index]! + 1;
     a.epoch = epoch[node.index]!;
     push(now + serviceUs(node, a), EV_SERVICE_DONE, a);
   };
@@ -449,7 +486,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       let bestLoad = Infinity;
       for (let k = 0; k < out.length; k++) {
         const t = out[k]!.to;
-        const load = down[t] ? Infinity : busy[t]! + queuedAt(t);
+        const load = down[t] ? Infinity : busy[t]! + rBusy[t]! + queuedAt(t);
         if (load < bestLoad) {
           bestLoad = load;
           best = k;
@@ -517,7 +554,8 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     totals[i]!.completed++;
     if (a.replied && !a.detached) totals[i]!.orphaned++;
     if (!stale) {
-      busy[i] = busy[i]! - 1;
+      if (a.replica) rBusy[i] = rBusy[i]! - 1;
+      else busy[i] = busy[i]! - 1;
       drain(node);
     }
     reply(a, success);
@@ -582,9 +620,12 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     busy[i] = 0;
     pendingServers[i] = 0;
     const q = queues[i]!;
-    const waiting = q.slice(qHead[i]!);
+    const waiting = q.slice(qHead[i]!).concat(rQueues[i]!.slice(rHead[i]!));
     queues[i] = [];
     qHead[i] = 0;
+    rBusy[i] = 0;
+    rQueues[i] = [];
+    rHead[i] = 0;
     if (node.route === ROUTE_QUEUE) {
       totals[i]!.rejected += messages[i]!.length - mHead[i]!; // buffered messages are lost
       messages[i] = [];

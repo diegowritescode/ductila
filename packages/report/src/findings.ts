@@ -53,7 +53,12 @@ function fullMeanUs(n: Node & Capacity, instances = n.instances): number {
 /** Requests per second the node can serve with the given number of instances. Infinite for nodes with no limit. */
 function capacityRps(n: Node, instances?: number): number {
   if (!hasCapacity(n)) return Infinity;
-  return ((instances ?? n.instances) * n.concurrency * SEC) / fullMeanUs(n, instances);
+  const one = ((instances ?? n.instances) * n.concurrency * SEC) / fullMeanUs(n, instances);
+  if (n.kind !== "database" || n.readReplicas === 0) return one;
+  // Writes stay on the primary and reads go to the replicas: the side that fills first sets the limit.
+  const writes = n.readRatio < 1 ? one / (1 - n.readRatio) : Infinity;
+  const reads = n.readRatio > 0 ? (one * n.readReplicas) / n.readRatio : Infinity;
+  return Math.min(writes, reads);
 }
 const meanUs = (n: Node): number => ("service" in n ? n.service.meanUs : 0);
 
@@ -247,7 +252,9 @@ export function findings(model: Model): Finding[] {
     }
 
     if (hasCapacity(n) && n.queueLimit > 0) {
-      const drainUs = (n.queueLimit * fullMeanUs(n)) / (n.instances * n.concurrency);
+      // A connection limit below the waiting line is what really bounds the wait.
+      const line = n.kind === "database" && n.connectionLimit !== undefined && n.readReplicas === 0 ? Math.min(n.queueLimit, Math.max(0, n.connectionLimit - n.instances * n.concurrency)) : n.queueLimit;
+      const drainUs = (line * fullMeanUs(n)) / (n.instances * n.concurrency);
       const patience = g.inn.get(id)!.map((e) => policyOf(model, e)?.timeoutUs).filter((x): x is number => x !== undefined);
       const shortest = patience.length ? Math.min(...patience) : Infinity;
       if (drainUs > shortest) out.push({ code: "queueOutlastsTimeout", severity: "note", node: id, values: { queueWaitUs: Math.round(drainUs), timeoutUs: shortest, queueLimit: n.queueLimit } });

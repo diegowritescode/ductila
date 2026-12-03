@@ -60,7 +60,16 @@ export const node = z.discriminatedUnion("kind", [
   z.object({ ...base, kind: z.literal("gateway"), ...capacity, rateLimitRps: z.number().positive().optional() }),
   z.object({ ...base, kind: z.literal("service"), ...capacity, autoscale: z.object({ min: positiveInt, max: positiveInt, targetUtilization: z.number().gt(0).lte(1), provisionUs: us }).optional() }),
   z.object({ ...base, kind: z.literal("worker"), ...capacity }),
-  z.object({ ...base, kind: z.literal("database"), ...capacity, readReplicas: z.number().int().nonnegative().default(0), connectionLimit: positiveInt.optional(),
+  z.object({ ...base, kind: z.literal("database"), ...capacity, 
+    /**
+     * Read replicas: copies with the same capacity as the primary. With at least one, reads go to the replicas
+     * and writes to the primary. Replication lag is not modelled.
+     */
+    readReplicas: z.number().int().nonnegative().max(64).default(0),
+    /** Share of requests that are reads. Only matters with read replicas. */
+    readRatio: z.number().min(0).max(1).default(0.8),
+    /** The most requests the database holds at once, served or waiting, on all its copies. One over the limit is rejected. Absent means no limit. */
+    connectionLimit: positiveInt.optional(),
     /**
      * Contention: how much each request in progress slows the others down. A request that starts with N in
      * progress takes 1 + contention x (N - 1) times its service time, so more concurrency gives less and less.

@@ -123,6 +123,17 @@ export default function Inspector({ node, edge, edgeFromKind, locked, traffic, t
         </>
       )}
       {svc && <Num id="node-svc" label={t.serviceMs} value={svc.meanUs / MS} step={0.5} min={0.001} disabled={locked} onChange={(v) => onNode({ ...n, service: { ...svc, meanUs: Math.max(1, us(v)) } })} />}
+      {n.kind === "database" && (
+        <>
+          <Num id="node-replicas" label={t.readReplicas} value={n.readReplicas ?? 0} max={64} disabled={locked} onChange={(v) => onNode({ ...n, readReplicas: Math.min(64, Math.max(0, Math.round(v))) })} />
+          {(n.readReplicas ?? 0) > 0 && <Num id="node-readratio" label={t.readRatio} value={n.readRatio ?? 0.8} step={0.05} max={1} disabled={locked} onChange={(v) => onNode({ ...n, readRatio: Math.min(1, Math.max(0, v)) })} />}
+          <Num id="node-connlimit" label={t.connectionLimit} value={n.connectionLimit ?? 0} disabled={locked} onChange={(v) => {
+            const { connectionLimit: _drop, ...rest } = n; void _drop;
+            const limit = Math.max(0, Math.round(v));
+            onNode(limit > 0 ? { ...rest, connectionLimit: limit } : rest);
+          }} />
+        </>
+      )}
       {n.kind === "database" && <Num id="node-contention" label={t.contention} value={n.contention ?? 0} step={0.01} max={1} disabled={locked} onChange={(v) => onNode({ ...n, contention: Math.min(1, Math.max(0, v)) })} />}
       {n.kind === "loadBalancer" && (
         <label className="field wide" htmlFor="node-algo"><span>{t.algorithm}</span>

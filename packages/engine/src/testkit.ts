@@ -144,6 +144,24 @@ export function bulkheadModel(): Model {
   });
 }
 
+/** A database with read replicas, contention and a connection limit, pushed past what its primary carries. */
+export function replicasModel(): Model {
+  return mustLoad({
+    schemaVersion: 1, id: "replicas", name: "Replicas",
+    nodes: {
+      client: { id: "client", name: "Client", kind: "source", policy: { timeoutUs: 2 * SEC, maxRetries: 1 }, phases: [{ fromUs: 0, rps: 400 }, { fromUs: 20 * SEC, rps: 1600 }, { fromUs: 40 * SEC, rps: 400 }] },
+      api: { id: "api", name: "API", kind: "service", instances: 4, concurrency: 100, queueLimit: 400, service: { dist: "lognormal", meanUs: 2 * MS, cv: 0.5 } },
+      db: { id: "db", name: "DB", kind: "database", instances: 1, concurrency: 10, queueLimit: 60, service: { dist: "lognormal", meanUs: 12 * MS, cv: 0.7 }, contention: 0.03, readReplicas: 2, readRatio: 0.75, connectionLimit: 90 },
+    },
+    edges: {
+      e01: { id: "e01", from: "client", to: "api", mode: "sync" },
+      e02: { id: "e02", from: "api", to: "db", mode: "sync", policy: { timeoutUs: 500 * MS } },
+    },
+  });
+}
+
+export const REPLICAS_FAULTS = [{ node: "db", kind: "down" as const, atUs: 50 * SEC, untilUs: 52 * SEC }];
+
 export const BULKHEAD_FAULTS = [{ node: "db", kind: "slow" as const, atUs: 50 * SEC, untilUs: 55 * SEC, factor: 6 }];
 
 export const EVERYTHING_FAULTS = [

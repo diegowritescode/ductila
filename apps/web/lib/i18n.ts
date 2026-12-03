@@ -3,6 +3,11 @@ export const LOCALES = ["en", "es"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const isLocale = (x: string): x is Locale => (LOCALES as readonly string[]).includes(x);
 
+/** The numbers behind a static finding. Every value a formatter reads is present for its code. */
+type V = Record<string, number>;
+const rps = (x: number | undefined) => `${Math.round(x ?? 0)}/s`;
+const dur = (us: number | undefined) => ((us ?? 0) >= 1_000_000 ? `${Math.round((us ?? 0) / 100_000) / 10} s` : `${Math.round((us ?? 0) / 1000)} ms`);
+
 const en = {
   tagline: "Design systems that bend without breaking.",
   intro: "Each level gives you an architecture that fails under load. Change it, run it, and compare.",
@@ -56,6 +61,25 @@ const en = {
   cmpError: (who: string, why: string) => `Cannot compare${who ? `: ${who} has a problem` : ""}. ${why}`,
   cmpStale: "The designs changed since this comparison. Compare again to update it.",
   cmpNote: (n: number, engine: string) => `${n} seeds, the same for both designs · engine ${engine} · use this to compare designs, not to predict production.`,
+  fTitle: "Design review", fShow: "Show what the design says",
+  fWhat: "Warnings found by reading the design, without running it. In a level they can give away part of the answer.",
+  fRisk: "Risk", fNote: "Note", fNone: "No warnings. That does not mean it holds: run it.", fInvalid: "The design has to be valid before it can be reviewed.",
+  fCaveat: "These are warnings, not verdicts. A design with none can still fail, for example when a component slows down during the run. The simulation decides.",
+  findings: {
+    overloadAtPeak: (v: V) => `At the peak about ${rps(v.peakRps)} arrive, and it can serve ${rps(v.capacityRps)}.`,
+    littleHeadroom: (v: V) => `The peak (${rps(v.peakRps)}) uses more than 80 % of what it can serve (${rps(v.capacityRps)}). A small surprise is enough to fill it.`,
+    retriesExceedCapacity: (v: V) => `On a normal moment it gets ${rps(v.normalRps)}. If calls start to fail, the retries can turn that into ${rps(v.withRetriesRps)}, more than the ${rps(v.capacityRps)} it can serve. An overload here can keep itself going.`,
+    retryWithoutBackoff: (v: V) => `Retries up to ${v.maxRetries} ${v.maxRetries === 1 ? "time" : "times"} with no wait between attempts.`,
+    retryWithoutBudget: (v: V) => `Retries up to ${v.maxRetries} ${v.maxRetries === 1 ? "time" : "times"} with a wait, but nothing limits how much of the traffic can be retries.`,
+    timeoutShorterThanWork: (v: V) => `The caller waits ${dur(v.timeoutUs)}, and this call normally takes ${dur(v.typicalUs)}. Most calls will time out.`,
+    callerGivesUpFirst: (v: V) => `The caller waits ${dur(v.timeoutUs)}, but the component it calls can stay busy with that call for ${dur(v.calleeBusyUs)}. It can go on working for a caller that has already left.`,
+    queueOutlastsTimeout: (v: V) => `With its queue full (${v.queueLimit}), the last request waits about ${dur(v.queueWaitUs)}, and its caller waits only ${dur(v.timeoutUs)}. Work at the back of the queue is done for nobody.`,
+    syncCallToWorker: (v: V) => `The caller waits for background work that takes ${dur(v.workUs)}, and holds one of its own slots meanwhile.`,
+    backlogGrows: (v: V) => `On a normal moment ${rps(v.arrivesRps)} arrive and its consumers take ${rps(v.consumedRps)}. The backlog grows without end.`,
+    surgeBeforeScaleUp: (v: V) => `It starts able to serve ${rps(v.startRps)} and the peak is ${rps(v.peakRps)}. The servers that are missing take ${dur(v.provisionUs)} to be ready after the load arrives.`,
+    coldCacheOverload: (v: V) => `With the cache warm it gets ${rps(v.warmRps)}, but with the cache empty it gets ${rps(v.coldRps)} and can serve ${rps(v.capacityRps)}. The first ${dur(v.warmupUs)} after a start or a restart are at risk.`,
+    randomRoutingToSmallServers: (v: V) => `Sends each call to one of ${v.targets} servers at random, and each serves one or two calls at a time. A call can wait behind another while other servers are free.`,
+  },
   assumptions: (seed: number, engine: string) => `Assumptions: seed ${seed} · engine ${engine} · values are illustrative: use them to compare, not to predict.`,
   kinds: { source: "Client", cdn: "CDN", loadBalancer: "Load balancer", gateway: "Gateway", service: "Service", worker: "Worker", database: "Database", cache: "Cache", queue: "Queue", external: "External" },
   issues: {
@@ -119,6 +143,25 @@ const es: typeof en = {
   cmpError: (who, why) => `No se puede comparar${who ? `: ${who} tiene un problema` : ""}. ${why}`,
   cmpStale: "Los diseños cambiaron desde esta comparación. Compara de nuevo para actualizarla.",
   cmpNote: (n, engine) => `${n} semillas, las mismas para los dos diseños · motor ${engine} · sirve para comparar diseños, no para predecir producción.`,
+  fTitle: "Revisión del diseño", fShow: "Mostrar lo que dice el diseño",
+  fWhat: "Avisos que salen de leer el diseño, sin correrlo. En un nivel pueden revelar parte de la respuesta.",
+  fRisk: "Riesgo", fNote: "Nota", fNone: "Ningún aviso. Eso no significa que aguante: córrelo.", fInvalid: "El diseño tiene que ser válido para poder revisarlo.",
+  fCaveat: "Son avisos, no veredictos. Un diseño sin avisos puede fallar igual, por ejemplo cuando un componente se pone lento durante la corrida. La simulación decide.",
+  findings: {
+    overloadAtPeak: (v) => `En el pico llegan unas ${rps(v.peakRps)}, y puede atender ${rps(v.capacityRps)}.`,
+    littleHeadroom: (v) => `El pico (${rps(v.peakRps)}) usa más del 80 % de lo que puede atender (${rps(v.capacityRps)}). Una sorpresa pequeña basta para llenarlo.`,
+    retriesExceedCapacity: (v) => `En un momento normal recibe ${rps(v.normalRps)}. Si las llamadas empiezan a fallar, los reintentos pueden convertir eso en ${rps(v.withRetriesRps)}, más de las ${rps(v.capacityRps)} que puede atender. Una sobrecarga aquí puede mantenerse sola.`,
+    retryWithoutBackoff: (v) => `Reintenta hasta ${v.maxRetries} ${v.maxRetries === 1 ? "vez" : "veces"} sin esperar entre intentos.`,
+    retryWithoutBudget: (v) => `Reintenta hasta ${v.maxRetries} ${v.maxRetries === 1 ? "vez" : "veces"} con espera, pero nada limita qué parte del tráfico pueden ser reintentos.`,
+    timeoutShorterThanWork: (v) => `Quien llama espera ${dur(v.timeoutUs)}, y esta llamada normalmente tarda ${dur(v.typicalUs)}. La mayoría de las llamadas va a vencer.`,
+    callerGivesUpFirst: (v) => `Quien llama espera ${dur(v.timeoutUs)}, pero el componente llamado puede seguir ocupado con esa llamada durante ${dur(v.calleeBusyUs)}. Puede seguir trabajando para alguien que ya se fue.`,
+    queueOutlastsTimeout: (v) => `Con la cola llena (${v.queueLimit}), la última solicitud espera unos ${dur(v.queueWaitUs)}, y quien la llama solo espera ${dur(v.timeoutUs)}. El trabajo del fondo de la cola se hace para nadie.`,
+    syncCallToWorker: (v) => `Quien llama espera un trabajo de fondo que tarda ${dur(v.workUs)}, y mientras tanto ocupa uno de sus propios cupos.`,
+    backlogGrows: (v) => `En un momento normal llegan ${rps(v.arrivesRps)} y sus consumidores toman ${rps(v.consumedRps)}. La cola crece sin fin.`,
+    surgeBeforeScaleUp: (v) => `Arranca pudiendo atender ${rps(v.startRps)} y el pico es de ${rps(v.peakRps)}. Los servidores que faltan tardan ${dur(v.provisionUs)} en estar listos después de que llega la carga.`,
+    coldCacheOverload: (v) => `Con la caché llena recibe ${rps(v.warmRps)}, pero con la caché vacía recibe ${rps(v.coldRps)} y puede atender ${rps(v.capacityRps)}. Los primeros ${dur(v.warmupUs)} tras un arranque o reinicio están en riesgo.`,
+    randomRoutingToSmallServers: (v) => `Envía cada llamada a uno de ${v.targets} servidores al azar, y cada uno atiende una o dos llamadas a la vez. Una llamada puede esperar detrás de otra mientras otros servidores están libres.`,
+  },
   assumptions: (seed, engine) => `Supuestos: semilla ${seed} · motor ${engine} · los valores son ilustrativos: sirven para comparar, no para predecir.`,
   kinds: { source: "Cliente", cdn: "CDN", loadBalancer: "Balanceador", gateway: "Gateway", service: "Servicio", worker: "Worker", database: "Base de datos", cache: "Cache", queue: "Cola", external: "Externo" },
   issues: {

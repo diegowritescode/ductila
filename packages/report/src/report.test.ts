@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
+import { loadModel, type Model } from "@strukt/model";
 import { MS, SEC, retryStormModel, saturationModel } from "@strukt/engine/testkit";
-import { compare, evaluate, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, type Objective } from "./index.ts";
+import { compare, evaluate, findings, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, type Objective } from "./index.ts";
 
 /** After the spike ends, at least 95 % of requests must succeed. */
 const recovers: Objective = { minSuccessRatio: 0.95, fromUs: 50 * SEC, toUs: 70 * SEC };
@@ -123,5 +124,79 @@ describe("sensitivity", () => {
     expect(src.kind === "source" && src.phases[1]!.rps).toBeCloseTo(660, 6);
     const db = s.nodes["db"]!;
     expect(db.kind === "database" && db.service.meanUs).toBe(45 * MS);
+  });
+});
+
+describe("static findings", () => {
+  const MSu = 1000, S = 1_000_000;
+  const build = (nodes: Record<string, object>, edges: Record<string, object>): Model => {
+    const withIds = (o: Record<string, object>) => Object.fromEntries(Object.entries(o).map(([id, v]) => [id, { id, name: id, ...v }]));
+    const r = loadModel({ schemaVersion: 1, id: "m", name: "m", nodes: withIds(nodes), edges: withIds(edges) });
+    if (!r.ok) throw new Error(JSON.stringify(r.issues));
+    return r.model;
+  };
+  const source = (rps: number | number[], policy: object = { timeoutUs: 1 * S }) => ({ kind: "source", phases: (Array.isArray(rps) ? rps : [rps]).map((r, i) => ({ fromUs: i * 10 * S, rps: r })), policy });
+  const service = (concurrency: number, meanMs: number, more: object = {}) => ({ kind: "service", instances: 1, concurrency, queueLimit: 0, service: { dist: "const", meanUs: meanMs * MSu }, ...more });
+  const codes = (m: Model) => findings(m).map((f) => `${f.code}@${f.node ?? f.edge}`);
+
+  it("says nothing about a design with room to spare", () => {
+    expect(findings(build({ c: source(100), api: service(10, 10) }, { e1: { from: "c", to: "api", mode: "sync" } }))).toEqual([]);
+  });
+
+  it("compares the peak with capacity, and gives the numbers", () => {
+    const over = build({ c: source([100, 1200, 100]), api: service(10, 10) }, { e1: { from: "c", to: "api", mode: "sync" } });
+    expect(findings(over)).toEqual([{ code: "overloadAtPeak", severity: "risk", node: "api", values: { peakRps: 1200, capacityRps: 1000 } }]);
+    const tight = build({ c: source(900), api: service(10, 10) }, { e1: { from: "c", to: "api", mode: "sync" } });
+    expect(codes(tight)).toEqual(["littleHeadroom@api"]);
+  });
+
+  it("follows the connections: a balancer splits by weight, a cache passes on only its misses, a call made half the time counts half", () => {
+    const m = build(
+      { c: source(1000), lb: { kind: "loadBalancer", algorithm: "leastConnections" }, a: service(10, 10), b: service(10, 10),
+        cache: { kind: "cache", instances: 1, concurrency: 1000, queueLimit: 0, service: { dist: "const", meanUs: 1000 }, steadyHitRatio: 0.9 }, db: service(1, 20), audit: service(1, 5) },
+      { e1: { from: "c", to: "lb", mode: "sync" }, e2: { from: "lb", to: "a", mode: "sync", weight: 3, policy: { timeoutUs: S } }, e3: { from: "lb", to: "b", mode: "sync", weight: 1, policy: { timeoutUs: S } },
+        e4: { from: "a", to: "cache", mode: "sync", policy: { timeoutUs: S } }, e5: { from: "cache", to: "db", mode: "sync", policy: { timeoutUs: S } },
+        e6: { from: "b", to: "audit", mode: "sync", probability: 0.5, policy: { timeoutUs: S } } });
+    const by = Object.fromEntries(findings(m).filter((f) => f.node).map((f) => [`${f.code}@${f.node}`, f.values]));
+    // a gets 750 of 1000; the cache passes on 75; db serves 50.
+    expect(by["overloadAtPeak@db"]).toEqual({ peakRps: 75, capacityRps: 50 });
+    // b gets 250 and calls audit half the time: 125 of its 200.
+    expect(by["overloadAtPeak@audit"]).toBeUndefined();
+    expect(by["littleHeadroom@a"]).toBeUndefined();
+  });
+
+  it("flags retries that can keep an overload going, and stops when a budget caps them", () => {
+    // The client waits long enough for every retry below, so only the retry rules can fire.
+    const m = (policy: object) => build({ c: source(200, { timeoutUs: 5 * S }), api: service(100, 10), db: service(10, 25) }, { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "db", mode: "sync", policy: { timeoutUs: 500 * MSu, ...policy } } });
+    // db serves 400. With 3 retries, 200 calls can become 800.
+    expect(codes(m({ maxRetries: 3 }))).toEqual(["retriesExceedCapacity@db", "retryWithoutBackoff@e2"]);
+    expect(findings(m({ maxRetries: 3 }))[0]!.values).toEqual({ normalRps: 200, withRetriesRps: 800, capacityRps: 400 });
+    expect(codes(m({ maxRetries: 3, backoffBaseUs: 100 * MSu }))).toEqual(["retriesExceedCapacity@db", "retryWithoutBudget@e2"]);
+    expect(codes(m({ maxRetries: 3, backoffBaseUs: 100 * MSu, budgetRatio: 0.1 }))).toEqual([]);
+    // One retry keeps the worst case at capacity: no storm can feed itself.
+    expect(codes(m({ maxRetries: 1, backoffBaseUs: 100 * MSu, budgetRatio: 0.1 }))).toEqual([]);
+  });
+
+  it("compares timeouts with the work behind them", () => {
+    const m = (clientMs: number, dbMs: number) => build({ c: source(10, { timeoutUs: clientMs * MSu }), api: service(100, 10), db: service(100, 100) },
+      { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "db", mode: "sync", policy: { timeoutUs: dbMs * MSu, maxRetries: 1, backoffBaseUs: 10 * MSu, budgetRatio: 0.1 } } });
+    // The call to api normally takes 110 ms; a 100 ms caller rarely gets an answer.
+    expect(findings(m(100, 500)).find((f) => f.code === "timeoutShorterThanWork")).toMatchObject({ edge: "e1", values: { timeoutUs: 100_000, typicalUs: 110_000 } });
+    // api can stay busy 10 + 2 x 500 + 10 = 1020 ms; a 600 ms caller has left by then.
+    expect(findings(m(600, 500)).find((f) => f.code === "callerGivesUpFirst")).toMatchObject({ edge: "e1", values: { timeoutUs: 600_000, calleeBusyUs: 1_020_000 } });
+    expect(codes(m(2000, 500))).toEqual([]);
+  });
+
+  it("treats a queue as a buffer: a peak behind it is fine, a sustained excess is not", () => {
+    const m = (rps: number[]) => build({ c: source(rps), api: service(1000, 1), q: { kind: "queue", capacityMessages: 100000 }, w: { kind: "worker", instances: 1, concurrency: 10, queueLimit: 0, service: { dist: "const", meanUs: 100 * MSu } } },
+      { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "q", mode: "async" }, e3: { from: "q", to: "w", mode: "async" } });
+    expect(codes(m([50, 300, 50]))).toEqual([]);
+    expect(findings(m([50, 300, 150]))).toEqual([{ code: "backlogGrows", severity: "risk", node: "q", values: { arrivesRps: 150, consumedRps: 100 } }]);
+  });
+
+  it("is deterministic and ignores key order", () => {
+    const a = build({ c: source(200), api: service(100, 10), db: service(10, 25) }, { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "db", mode: "sync", policy: { timeoutUs: 500 * MSu, maxRetries: 3 } } });
+    const b = build({ db: service(10, 25), api: service(100, 10), c: source(200) }, { e2: { from: "api", to: "db", mode: "sync", policy: { timeoutUs: 500 * MSu, maxRetries: 3 } }, e1: { from: "c", to: "api", mode: "sync" } });
+    expect(findings(a)).toEqual(findings(b));
   });
 });

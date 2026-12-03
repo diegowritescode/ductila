@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { loadModel } from "@strukt/model";
+import { findings } from "@strukt/report";
 import { LIBRARY, applyPatches, checkSubmission, loadScenario, localizedModel, solutionDocument, verifyScenario } from "./index.ts";
 
 const loaded = LIBRARY.map((doc) => {
@@ -193,6 +195,37 @@ describe("incidents", () => {
     // More servers at the start, with the same minimum: the autoscaler removes them during the quiet period.
     expect(as({}, 6).pass).toBe(false);
     expect(as({ min: 4 }, 4).pass).toBe(true);
+  });
+});
+
+describe("static findings agree with the library", () => {
+  const of = (doc: unknown) => { const m = loadModel(doc); if (!m.ok) throw new Error("model"); return findings(m.model).map((f) => `${f.code}@${f.node ?? f.edge}`); };
+  // The cause each scenario is about, as a finding on its starting design. The reference solution must clear it.
+  const cause: Record<string, string> = {
+    "saturation": "overloadAtPeak@api", "read-cache": "overloadAtPeak@db", "retry-storm": "retriesExceedCapacity@db", "async-queue": "syncCallToWorker@e2",
+    "load-shedding": "overloadAtPeak@db", "scale-out": "overloadAtPeak@api", "endless-backlog": "backlogGrows@q", "sale-day": "retriesExceedCapacity@db",
+    "square-2017": "retriesExceedCapacity@store", "heroku-2013": "randomRoutingToSmallServers@router", "slack-2021": "surgeBeforeScaleUp@web",
+  };
+  for (const l of loaded) {
+    const expected = cause[l.scenario.id];
+    if (!expected) continue;
+    it(`${l.scenario.id}: the start shows ${expected}, the solution does not`, () => {
+      expect(of(l.scenario.model)).toContain(expected);
+      expect(of(solutionDocument(l.scenario))).not.toContain(expected);
+    });
+  }
+
+  it("says nothing about the cause of a scenario that needs a fault to show it", () => {
+    // These two break only when a component slows down during the run. Reading the design cannot see that.
+    expect(Object.keys(cause)).not.toContain("slow-dependency");
+    expect(of(get("uneven-backends").scenario.model)).toEqual([]);
+  });
+
+  it("no reference solution is left with a risk about retries or routing", () => {
+    for (const l of loaded) {
+      const left = of(solutionDocument(l.scenario)).filter((c) => /^(retriesExceedCapacity|retryWithoutBackoff|randomRouting|backlogGrows)/.test(c));
+      expect(left, l.scenario.id).toEqual([]);
+    }
   });
 });
 

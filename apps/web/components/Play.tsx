@@ -13,6 +13,7 @@ import { useBackend } from "@/lib/backend";
 import { useProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
 import Compare from "./Compare";
+import Findings from "./Findings";
 import Inspector from "./Inspector";
 import { Chart, Verdict } from "./Results";
 
@@ -213,6 +214,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
               locked={selNode ? locked.includes(selNode.id) : false} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
           </section>
           <Compare scenario={scenario} start={start} current={doc} t={t} />
+          <Findings doc={doc} t={t} onSelect={setSelected} />
           {text.hints.length > 0 && (
             <section className="card">
               <h2>{t.hints}</h2>

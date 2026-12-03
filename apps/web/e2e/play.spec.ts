@@ -136,6 +136,23 @@ test.describe("playing without an account", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a browser without WebGL is told to use the 2D view", async ({ page }) => {
+    // The 3D library reports the missing WebGL in the console itself.
+    const errors = watchErrors(page, [/WebGL/]);
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+        return kind.startsWith("webgl") ? null : (real as (...a: unknown[]) => unknown).call(this, kind, ...rest);
+      } as typeof real;
+    });
+    await openLevel(page, "saturation");
+    await page.getByRole("button", { name: "Isométrica" }).click();
+    await expect(page.locator(".iso-fallback")).toHaveText("Este navegador no puede dibujar la vista isométrica. Usa la vista 2D.");
+    await page.getByRole("button", { name: "2D" }).click();
+    await expect(page.locator(".comp-name", { hasText: "API" })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test("the design review is asked for, names the cause, and follows the design as it changes", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "square-2017");

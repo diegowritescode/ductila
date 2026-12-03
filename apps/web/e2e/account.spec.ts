@@ -20,6 +20,11 @@ test.describe("playing with an account", () => {
     const visitor = await visitorContext.newPage();
     await visitor.goto(link);
     await expect(visitor.locator(".badge.verified")).toBeVisible();
+    // The link preview of a stored run has its own picture, which says whether the design held.
+    expect(await visitor.locator('meta[property="og:image"]').first().getAttribute("content")).toBe(`${link}/opengraph-image`);
+    const picture = await visitor.request.get(`${link}/opengraph-image`);
+    expect(picture.status()).toBe(200);
+    expect(picture.headers()["content-type"]).toContain("image/png");
     // The stored run in the embeddable player: its attribution opens the short link.
     const id = link.split("/").pop()!;
     await visitor.goto(`/embed/es/r/${id}`);
@@ -55,5 +60,6 @@ test.describe("playing with an account", () => {
     expect(put.status()).toBe(401);
     const missing = await page.goto("/es/r/doesNotExist1");
     expect(missing?.status()).toBe(404);
+    expect((await request.get("/es/r/doesNotExist1/opengraph-image")).status()).toBe(404);
   });
 });

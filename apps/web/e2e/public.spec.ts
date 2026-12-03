@@ -41,6 +41,18 @@ test.describe("public pages", () => {
     expect((await request.get("/es/play/no-such-level")).status()).toBe(404);
   });
 
+  test("a level has its own link preview picture", async ({ page, request }) => {
+    await page.goto("/es/play/retry-storm");
+    expect(await head(page, 'meta[property="og:image"]')).toBe(`${BASE}/es/play/retry-storm/opengraph-image`);
+    expect(await head(page, 'meta[name="twitter:image"]')).toBe(`${BASE}/es/play/retry-storm/opengraph-image`);
+    for (const locale of ["es", "en"]) {
+      const res = await request.get(`/${locale}/play/retry-storm/opengraph-image`);
+      expect(res.status(), locale).toBe(200);
+      expect(res.headers()["content-type"]).toContain("image/png");
+    }
+    expect((await request.get("/es/play/no-such-level/opengraph-image")).status()).toBe(404);
+  });
+
   test("the scope page says what the simulation models and what it leaves out", async ({ page }) => {
     await page.goto("/es");
     await page.getByRole("link", { name: "Qué modela la simulación y qué deja por fuera" }).click();

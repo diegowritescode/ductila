@@ -43,13 +43,37 @@ interface Props {
   edge: Json | null;
   edgeFromKind: string | null;
   locked: boolean;
+  /** Sandbox: the client's traffic can be edited too. In a level the traffic is the problem. */
+  traffic?: boolean;
   t: Messages;
   onNode: (n: Json) => void;
   onEdge: (e: Json) => void;
   onRemove: () => void;
 }
 
-export default function Inspector({ node, edge, edgeFromKind, locked, t, onNode, onEdge, onRemove }: Props) {
+const MAX_PHASES = 6;
+const MAX_RPS = 5000;
+
+/** How much traffic the client sends, and when it changes. */
+function Traffic({ node, t, onNode }: { node: Json; t: Messages; onNode: (n: Json) => void }) {
+  const phases = node.phases as { fromUs: number; rps: number }[];
+  const set = (i: number, p: { fromUs: number; rps: number }) => onNode({ ...node, phases: phases.map((old, k) => (k === i ? p : old)) });
+  return (
+    <>
+      <h4>{t.trafficTitle}</h4>
+      {phases.map((p, i) => (
+        <div className="phase" key={i}>
+          <Num id={`phase-${i}-from`} label={t.phaseFrom} value={p.fromUs / 1_000_000} disabled={i === 0} onChange={(v) => set(i, { ...p, fromUs: Math.max(0, Math.round(v * 1_000_000)) })} />
+          <Num id={`phase-${i}-rps`} label={t.phaseRps} value={p.rps} max={MAX_RPS} onChange={(v) => set(i, { ...p, rps: Math.min(MAX_RPS, Math.max(0, v)) })} />
+          {i > 0 && <button type="button" className="danger" aria-label={t.removePhase} title={t.removePhase} onClick={() => onNode({ ...node, phases: phases.filter((_, k) => k !== i) })}>×</button>}
+        </div>
+      ))}
+      {phases.length < MAX_PHASES && <button type="button" onClick={() => { const last = phases[phases.length - 1]!; onNode({ ...node, phases: [...phases, { fromUs: last.fromUs + 10_000_000, rps: last.rps }] }); }}>{t.addPhase}</button>}
+    </>
+  );
+}
+
+export default function Inspector({ node, edge, edgeFromKind, locked, traffic, t, onNode, onEdge, onRemove }: Props) {
   if (!node && !edge) return <p className="muted">{t.selectHint}</p>;
 
   if (edge) {
@@ -126,6 +150,7 @@ export default function Inspector({ node, edge, edgeFromKind, locked, t, onNode,
         </>
       )}
       {n.kind === "queue" && <Num id="node-cap" label={t.capacityMessages} value={n.capacityMessages} min={1} disabled={locked} onChange={(v) => onNode({ ...n, capacityMessages: Math.max(1, Math.round(v)) })} />}
+      {n.kind === "source" && traffic && !locked && <Traffic node={n} t={t} onNode={onNode} />}
       {n.kind === "source" && (<><h4>{t.clientPolicy}</h4><PolicyFields prefix="client" policy={n.policy} disabled={locked} t={t} set={(p) => onNode({ ...n, policy: p })} /></>)}
       {n.kind !== "source" && !locked && <button type="button" className="danger" onClick={onRemove}>{t.remove}</button>}
     </div>

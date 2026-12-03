@@ -21,13 +21,13 @@ const text = z.object({
   /** What the player has to achieve. */
   goal: z.string().min(1).max(300),
   hints: z.array(z.string().min(1).max(300)).max(5).default([]),
-  /** Shown after solving: the idea to take away. */
-  lesson: z.string().min(1).max(600),
+  /** Shown after solving: the idea to take away. A sandbox template has nothing to solve, so it has none. */
+  lesson: z.string().max(600).default(""),
   /** Names of the starting components in this language, by node id. Absent: the name in the model. */
   names: z.record(id, z.string().min(1).max(60)).default({}),
 });
 
-const fault = z.object({ node: id, kind: z.enum(["down", "slow"]), atUs: us, untilUs: us, factor: z.number().positive().optional() });
+export const fault = z.object({ node: id, kind: z.enum(["down", "slow"]), atUs: us, untilUs: us, factor: z.number().positive().optional() });
 
 const objective = z.object({
   minSuccessRatio: z.number().min(0).max(1).optional(),
@@ -78,11 +78,17 @@ export const scenario = z.object({
   /** To pass, the design must also hold in at least `minPasses` of `variations` runs. */
   robustness: z.object({ variations: z.number().int().min(2).max(50), minPasses: z.number().int().min(1) }).optional(),
   constraints: constraints.default({ locked: [], maxCapacity: {} }),
-  /** Reference solution as edits of the starting model. Never shown to the player. */
-  solution: z.array(patch).min(1),
+  /** Reference solution as edits of the starting model. Never shown to the player. A sandbox template has none. */
+  solution: z.array(patch).default([]),
+}).superRefine((s, ctx) => {
+  // A sandbox template is a working design to start from. Everything else is a problem with an answer.
+  if (s.kind === "sandbox") return;
+  if (s.solution.length === 0) ctx.addIssue({ code: "custom", path: ["solution"], message: "a scenario needs a reference solution" });
+  for (const locale of ["en", "es"] as const) if (s.text[locale].lesson === "") ctx.addIssue({ code: "custom", path: ["text", locale, "lesson"], message: "a scenario needs a lesson" });
 });
 
 export type Scenario = z.infer<typeof scenario>;
 export type Patch = z.infer<typeof patch>;
+export type ScenarioFault = z.infer<typeof fault>;
 export type ScenarioText = z.infer<typeof text>;
 export type Locale = keyof Scenario["text"];

@@ -124,7 +124,13 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
         </section>
         <aside className="side">
           {replayStatus && <p className={`badge ${replayStatus}`}>{statusText}</p>}
-          <section className="card brief"><p>{text.brief}</p><h2>{t.goal}</h2><p>{text.goal}</p></section>
+          <section className="card brief"><p>{text.brief}</p><h2>{scenario.kind === "sandbox" ? t.sandboxFree : t.goal}</h2><p>{text.goal}</p></section>
+          {scenario.kind === "sandbox" && !!env.faults?.length && (
+            <section className="card faults">
+              <h2>{t.faultsTitle}</h2>
+              <ul className="hints">{env.faults.map((f, i) => <li key={i}>{t.faultLine(String(doc.nodes[f.node]?.name ?? f.node), f.kind, f.atUs / 1e6, f.untilUs / 1e6, f.factor ?? 1)}</li>)}</ul>
+            </section>
+          )}
           <Verdict result={result} error={error} t={t} />
         </aside>
       </div>

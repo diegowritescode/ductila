@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { makeReplay } from "@strukt/replay";
-import { checkSubmission, solutionDocument } from "@strukt/scenarios";
+import { checkSubmission, solutionDocument, withFaults } from "@strukt/scenarios";
 import { POST } from "@/app/api/replays/route";
 import { GET as health } from "@/app/api/health/route";
 import { findScenario } from "@/lib/library";
@@ -43,6 +43,17 @@ describe("storing a replay", () => {
     const honest = makeReplay(level.scenario, start, checkSubmission(level.scenario, level.model, start))!;
     expect(honest.pass).toBe(false);
     expect((await share({ ...honest, pass: true })).status).toBe(422);
+  });
+
+  it("verifies a sandbox run with the faults it carries, and refuses it when they are changed", async () => {
+    const sandbox = findScenario("sandbox-monolith")!;
+    const faults = [{ node: "db", kind: "down" as const, atUs: 10_000_000, untilUs: 30_000_000 }];
+    const ran = withFaults(sandbox.scenario, faults);
+    const shared = makeReplay(ran, sandbox.scenario.model, checkSubmission(ran, sandbox.model, sandbox.scenario.model))!;
+    expect(shared.pass).toBe(false);
+    expect((await share(shared)).status).toBe(200);
+    expect((await share({ ...shared, faults: [] })).status).toBe(422);
+    expect((await share({ ...shared, faults: Array.from({ length: 5 }, () => faults[0]) })).status).toBe(400);
   });
 
   it("stores a verified replay under a short id, exactly as sent", async () => {

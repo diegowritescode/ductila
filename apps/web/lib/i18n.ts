@@ -15,9 +15,15 @@ const en = {
   challenges: "Interview challenges", challenge: "Challenge",
   challengesNote: "The classic system design questions, as designs you can run. There is more than one good answer: the test is whether yours holds.",
   incidentsNote: "Each one is a simplified model of a failure that a company described in public. Solve the levels first: these use what they teach.",
+  sandbox: "Sandbox", sandboxNote: "A free canvas. Start from a working design, then change the traffic, break a component and see what gives first. Nothing to solve.", template: "Template",
+  sandboxFree: "Free canvas", ideas: "Ideas to try",
+  trafficTitle: "Traffic", phaseFrom: "From second", phaseRps: "Requests/s", addPhase: "Add a change of traffic", removePhase: "Remove this change",
+  faultsTitle: "Faults", faultsNote: "Break a component during the run. Faults travel with the link when you share it.", addFault: "Add a fault", removeFault: "Remove this fault",
+  faultLine: (name: string, kind: string, from: number, to: number, factor: number): string => (kind === "down" ? `${name} goes down from second ${from} to ${to}.` : `${name} runs ${factor} times slower from second ${from} to ${to}.`),
+  faultNode: "Component", faultKind: "What happens", faultDown: "Goes down", faultSlow: "Gets slower", faultFrom: "From second", faultTo: "To second", faultFactor: "Times slower",
   sourceTitle: "Based on a real incident",
   sourceNote: "This is a simplified model of the mechanism the source describes. The numbers are illustrative: they are not the company's real figures.",
-  trackLabel: (kind: string): string => (kind === "incident" ? "Incident" : kind === "challenge" ? "Challenge" : "Level"),
+  trackLabel: (kind: string): string => (kind === "incident" ? "Incident" : kind === "challenge" ? "Challenge" : kind === "sandbox" ? "Template" : "Level"),
   levels: "Levels", level: "Level", play: "Open", back: "All levels",
   goal: "Goal", hints: "Hints", showHint: "Show a hint", lesson: "What to take away",
   run: "Run", running: "Running…", reset: "Reset design", compareStart: "Starting design",
@@ -91,7 +97,7 @@ const en = {
     groupMissing: "Unknown group", selfLoop: "A component calls itself", sourceHasInbound: "Nothing can call the client", syncCycle: "Synchronous calls form a loop", noSource: "There is no client", syncPolicyMissing: "A waiting connection needs a timeout",
     missingPolicy: "A waiting connection needs a timeout", balancerNeedsTarget: "The load balancer has no target", queueNeedsConsumer: "The queue has no consumer",
   } as Record<string, string>,
-  violations: { lockedNodeChanged: "You changed a locked component", lockedNodeRemoved: "You removed a locked component", kindNotAllowed: "That kind of component is not allowed in this level", tooManyNodes: "Too many components", capacityOverLimit: "Capacity is over the limit of this level" } as Record<string, string>,
+  violations: { lockedNodeChanged: "You changed a locked component", lockedNodeRemoved: "You removed a locked component", kindNotAllowed: "That kind of component is not allowed in this level", tooManyNodes: "Too many components", capacityOverLimit: "Capacity is over the limit of this level", trafficChanged: "You changed the traffic. In a level the traffic is the problem to solve", tooMuchTraffic: "Too much traffic: the sandbox runs up to 5,000 requests per second in total" } as Record<string, string>,
 };
 
 const es: typeof en = {
@@ -101,9 +107,15 @@ const es: typeof en = {
   challenges: "Retos de entrevista", challenge: "Reto",
   challengesNote: "Las preguntas clásicas de diseño de sistemas, como diseños que puedes correr. Hay más de una buena respuesta: la prueba es si la tuya aguanta.",
   incidentsNote: "Cada uno es un modelo simplificado de una falla que una empresa describió en público. Resuelve primero los niveles: estos usan lo que enseñan.",
+  sandbox: "Sandbox", sandboxNote: "Un lienzo libre. Parte de un diseño que funciona, cambia el tráfico, rompe un componente y mira qué cede primero. No hay nada que resolver.", template: "Plantilla",
+  sandboxFree: "Lienzo libre", ideas: "Ideas para probar",
+  trafficTitle: "Tráfico", phaseFrom: "Desde el segundo", phaseRps: "Solicitudes/s", addPhase: "Agregar un cambio de tráfico", removePhase: "Quitar este cambio",
+  faultsTitle: "Fallas", faultsNote: "Rompe un componente durante la corrida. Las fallas viajan con el link cuando lo compartes.", addFault: "Agregar una falla", removeFault: "Quitar esta falla",
+  faultLine: (name, kind, from, to, factor) => (kind === "down" ? `${name} se cae del segundo ${from} al ${to}.` : `${name} va ${factor} veces más lento del segundo ${from} al ${to}.`),
+  faultNode: "Componente", faultKind: "Qué pasa", faultDown: "Se cae", faultSlow: "Se pone lento", faultFrom: "Desde el segundo", faultTo: "Hasta el segundo", faultFactor: "Veces más lento",
   sourceTitle: "Basado en un incidente real",
   sourceNote: "Este es un modelo simplificado del mecanismo que describe la fuente. Las cifras son ilustrativas: no son las cifras reales de la empresa.",
-  trackLabel: (kind) => (kind === "incident" ? "Incidente" : kind === "challenge" ? "Reto" : "Nivel"),
+  trackLabel: (kind) => (kind === "incident" ? "Incidente" : kind === "challenge" ? "Reto" : kind === "sandbox" ? "Plantilla" : "Nivel"),
   levels: "Niveles", level: "Nivel", play: "Abrir", back: "Todos los niveles",
   goal: "Objetivo", hints: "Pistas", showHint: "Ver una pista", lesson: "Lo que te llevas",
   run: "Correr", running: "Corriendo…", reset: "Reiniciar diseño", compareStart: "Diseño inicial",
@@ -177,7 +189,7 @@ const es: typeof en = {
     groupMissing: "Grupo desconocido", selfLoop: "Un componente se llama a sí mismo", sourceHasInbound: "Nada puede llamar al cliente", syncCycle: "Las llamadas que esperan forman un ciclo", noSource: "No hay cliente", syncPolicyMissing: "Una conexión que espera necesita timeout",
     missingPolicy: "Una conexión que espera necesita timeout", balancerNeedsTarget: "El balanceador no tiene destino", queueNeedsConsumer: "La cola no tiene consumidor",
   },
-  violations: { lockedNodeChanged: "Cambiaste un componente bloqueado", lockedNodeRemoved: "Quitaste un componente bloqueado", kindNotAllowed: "Ese tipo de componente no se permite en este nivel", tooManyNodes: "Demasiados componentes", capacityOverLimit: "La capacidad supera el límite de este nivel" },
+  violations: { lockedNodeChanged: "Cambiaste un componente bloqueado", lockedNodeRemoved: "Quitaste un componente bloqueado", kindNotAllowed: "Ese tipo de componente no se permite en este nivel", tooManyNodes: "Demasiados componentes", capacityOverLimit: "La capacidad supera el límite de este nivel", trafficChanged: "Cambiaste el tráfico. En un nivel el tráfico es el problema por resolver", tooMuchTraffic: "Demasiado tráfico: el sandbox corre hasta 5.000 solicitudes por segundo en total" },
 };
 
 export type Messages = typeof en;

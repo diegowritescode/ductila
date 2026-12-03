@@ -23,15 +23,16 @@ export function useSim(scenario: unknown) {
     return () => w.terminate();
   }, []);
 
-  const send = useCallback((submission: unknown, replay?: Envelope) => {
+  const send = useCallback((submission: unknown, replay?: Envelope, over?: unknown) => {
     if (!worker.current || !scenario) return;
     seq.current++;
     setState((s) => ({ ...s, running: true }));
-    const req: SimRequest = { id: seq.current, scenario, submission, sampleUs: 100_000, ...(replay ? { replay } : {}) };
+    const req: SimRequest = { id: seq.current, scenario: over ?? scenario, submission, sampleUs: 100_000, ...(replay ? { replay } : {}) };
     worker.current.postMessage(req);
   }, [scenario]);
 
-  const run = useCallback((submission: unknown) => send(submission), [send]);
+  // `over` runs this one submission on another version of the scenario: a sandbox with the faults just read from a link.
+  const run = useCallback((submission: unknown, over?: unknown) => send(submission, undefined, over), [send]);
   const runReplay = useCallback((replay: Envelope) => send(replay.model, replay), [send]);
   return { ...state, run, runReplay };
 }

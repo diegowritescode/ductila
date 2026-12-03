@@ -1,0 +1,325 @@
+{
+  "schemaVersion": 1,
+  "id": "sandbox-microservices",
+  "version": 1,
+  "kind": "sandbox",
+  "order": 4,
+  "concept": "microservices",
+  "text": {
+    "en": {
+      "title": "Basic microservices",
+      "brief": "A gateway in front of three services, each with its own data. Six of every ten requests read the catalog, three place an order, and three load a profile. Half of the orders call an outside payment provider.",
+      "goal": "Nothing to solve: change anything. As a reference, the design holds when it serves 99 % of requests with a p99 under 500 ms.",
+      "hints": [
+        "Make the payment provider a hundred times slower. Which requests fail: only the orders, or all of them?",
+        "Add a circuit breaker and a short timeout on the call to payments, and compare.",
+        "Take the catalog database down for ten seconds. Does a rate limit at the gateway help the recovery?"
+      ]
+    },
+    "es": {
+      "title": "Microservicios básicos",
+      "brief": "Un gateway frente a tres servicios, cada uno con sus datos. Seis de cada diez solicitudes leen el catálogo, tres hacen un pedido y tres cargan un perfil. La mitad de los pedidos llama a un proveedor de pagos externo.",
+      "goal": "No hay nada que resolver: cambia lo que quieras. Como referencia, el diseño aguanta cuando atiende el 99 % de las solicitudes con un p99 menor a 500 ms.",
+      "hints": [
+        "Haz el proveedor de pagos cien veces más lento. ¿Qué solicitudes fallan: solo los pedidos, o todas?",
+        "Agrega un circuit breaker y un timeout corto en la llamada a pagos, y compara.",
+        "Tumba la base de datos del catálogo diez segundos. ¿Un límite de tasa en el gateway ayuda a la recuperación?"
+      ],
+      "names": {
+        "client": "Usuarios",
+        "gw": "Gateway",
+        "catalog": "Catálogo",
+        "orders": "Pedidos",
+        "users": "Usuarios (servicio)",
+        "ccache": "Cache del catálogo",
+        "cdb": "BD del catálogo",
+        "odb": "BD de pedidos",
+        "udb": "BD de usuarios",
+        "pay": "Pagos"
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "sandbox-microservices",
+    "name": "Basic microservices",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "kind": "source",
+        "name": "Users",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 200
+          },
+          {
+            "fromUs": 20000000,
+            "rps": 400
+          },
+          {
+            "fromUs": 40000000,
+            "rps": 200
+          }
+        ],
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      },
+      "gw": {
+        "id": "gw",
+        "kind": "gateway",
+        "name": "Gateway",
+        "instances": 1,
+        "concurrency": 400,
+        "queueLimit": 400,
+        "service": {
+          "dist": "const",
+          "meanUs": 1000,
+          "cv": 1
+        }
+      },
+      "catalog": {
+        "id": "catalog",
+        "kind": "service",
+        "name": "Catalog",
+        "instances": 1,
+        "concurrency": 40,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 4000,
+          "cv": 0.5
+        }
+      },
+      "orders": {
+        "id": "orders",
+        "kind": "service",
+        "name": "Orders",
+        "instances": 1,
+        "concurrency": 60,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 6000,
+          "cv": 0.5
+        }
+      },
+      "users": {
+        "id": "users",
+        "kind": "service",
+        "name": "Users service",
+        "instances": 1,
+        "concurrency": 30,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 4000,
+          "cv": 0.5
+        }
+      },
+      "ccache": {
+        "id": "ccache",
+        "kind": "cache",
+        "name": "Catalog cache",
+        "instances": 1,
+        "concurrency": 500,
+        "queueLimit": 500,
+        "service": {
+          "dist": "const",
+          "meanUs": 1000,
+          "cv": 1
+        },
+        "steadyHitRatio": 0.8,
+        "warmupUs": 5000000
+      },
+      "cdb": {
+        "id": "cdb",
+        "kind": "database",
+        "name": "Catalog DB",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 300,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 20000,
+          "cv": 0.5
+        }
+      },
+      "odb": {
+        "id": "odb",
+        "kind": "database",
+        "name": "Orders DB",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 300,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 15000,
+          "cv": 0.5
+        }
+      },
+      "udb": {
+        "id": "udb",
+        "kind": "database",
+        "name": "Users DB",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 300,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 10000,
+          "cv": 0.5
+        }
+      },
+      "pay": {
+        "id": "pay",
+        "kind": "external",
+        "name": "Payments",
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 120000,
+          "cv": 0.5
+        },
+        "errorRate": 0
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "gw",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "gw",
+        "to": "catalog",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1500000
+        },
+        "probability": 0.6
+      },
+      "e3": {
+        "id": "e3",
+        "from": "gw",
+        "to": "orders",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1500000
+        },
+        "probability": 0.3
+      },
+      "e4": {
+        "id": "e4",
+        "from": "gw",
+        "to": "users",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1500000
+        },
+        "probability": 0.3
+      },
+      "e5": {
+        "id": "e5",
+        "from": "catalog",
+        "to": "ccache",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 600000
+        }
+      },
+      "e6": {
+        "id": "e6",
+        "from": "ccache",
+        "to": "cdb",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      },
+      "e7": {
+        "id": "e7",
+        "from": "orders",
+        "to": "odb",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      },
+      "e8": {
+        "id": "e8",
+        "from": "orders",
+        "to": "pay",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1200000
+        },
+        "probability": 0.5
+      },
+      "e9": {
+        "id": "e9",
+        "from": "users",
+        "to": "udb",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 0,
+        "y": 170
+      },
+      "gw": {
+        "x": 260,
+        "y": 170
+      },
+      "catalog": {
+        "x": 520,
+        "y": 0
+      },
+      "orders": {
+        "x": 520,
+        "y": 170
+      },
+      "users": {
+        "x": 520,
+        "y": 340
+      },
+      "ccache": {
+        "x": 780,
+        "y": 0
+      },
+      "cdb": {
+        "x": 1040,
+        "y": 0
+      },
+      "odb": {
+        "x": 780,
+        "y": 153
+      },
+      "pay": {
+        "x": 780,
+        "y": 289
+      },
+      "udb": {
+        "x": 780,
+        "y": 425
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000
+  },
+  "objective": {
+    "minSuccessRatio": 0.99,
+    "maxP99Us": 500000
+  },
+  "constraints": {
+    "maxNodes": 24
+  }
+}

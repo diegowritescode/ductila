@@ -38,6 +38,22 @@ describe("verification", () => {
     expect(verifyReplay({ ...env, pass: !env.pass }, scenario, model).status).toBe("mismatch");
   });
 
+  it("carries the faults of a sandbox run, and a changed fault no longer verifies", () => {
+    const sb = LIBRARY.map((d) => loadScenario(d)).find((l) => l.ok && l.scenario.id === "sandbox-monolith");
+    if (!sb?.ok) throw new Error("sandbox");
+    const faults = [{ node: "db", kind: "down" as const, atUs: 10_000_000, untilUs: 30_000_000 }];
+    const ran = { ...sb.scenario, run: { ...sb.scenario.run, faults } };
+    const shared = makeReplay(ran, sb.scenario.model, checkSubmission(ran, sb.model, sb.scenario.model))!;
+    expect(shared.faults).toEqual(faults);
+    expect(shared.pass).toBe(false);
+    // Whoever opens it has only the template: the faults come from the envelope.
+    expect(verifyReplay(shared, sb.scenario, sb.model).status).toBe("verified");
+    expect(verifyReplay({ ...shared, faults: [] }, sb.scenario, sb.model).status).toBe("mismatch");
+    // A level never takes faults from a link.
+    expect(env.faults).toBeUndefined();
+    expect(verifyReplay({ ...env, faults }, scenario, model).status).toBe("verified");
+  });
+
   it("says when the engine or the scenario changed since", () => {
     expect(verifyReplay({ ...env, engineVersion: "0.0.1" }, scenario, model).status).toBe("engineChanged");
     expect(verifyReplay({ ...env, scenarioVersion: 99 }, scenario, model).status).toBe("scenarioChanged");

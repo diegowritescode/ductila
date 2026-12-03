@@ -1,0 +1,69 @@
+import { expect, test } from "@playwright/test";
+import { run, select, watchErrors } from "./helpers";
+
+/** Opens a sandbox template and waits for its first run, which holds: a template is a working design. */
+async function openTemplate(page: import("@playwright/test").Page, id: string) {
+  await page.goto(`/es/play/${id}`);
+  await expect(page.locator(".verdict.pass")).toBeVisible();
+}
+
+test.describe("sandbox", () => {
+  test("a template is a working design with ideas to try and nothing to solve", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es");
+    await page.getByRole("link", { name: /Monolito/ }).click();
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    await expect(page.locator(".play-head .eyebrow")).toHaveText("Plantilla 1");
+    await expect(page.getByRole("heading", { name: "Lienzo libre" })).toBeVisible();
+    await expect(page.locator("ol.hints li")).toHaveCount(3);
+    await expect(page.locator(".card.lesson")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("the traffic can be raised until the design gives, which a level never allows", async ({ page }) => {
+    await openTemplate(page, "sandbox-monolith");
+    await select(page, "Usuarios");
+    await page.locator("#phase-0-rps").fill("3000");
+    await run(page);
+    await expect(page.locator(".verdict.fail li.bad").first()).toBeVisible();
+
+    // The same edit has no place in a level: its inspector shows no traffic.
+    await page.goto("/es/play/saturation");
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await select(page, "Cliente");
+    await expect(page.locator("#client-timeout")).toBeVisible();
+    await expect(page.locator("#phase-0-rps")).toHaveCount(0);
+  });
+
+  test("an injected fault breaks the run, and travels with the shared link", async ({ page, browser }) => {
+    const errors = watchErrors(page);
+    await openTemplate(page, "sandbox-monolith");
+    await page.getByRole("button", { name: "Agregar una falla" }).click();
+    await page.locator("#fault-0-node").selectOption("db");
+    await page.locator("#fault-0-from").fill("10");
+    await page.locator("#fault-0-to").fill("40");
+    await run(page);
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+
+    await page.getByRole("button", { name: "Crear link" }).click();
+    const link = await page.locator("#share-link").inputValue();
+
+    // Someone else, in a clean browser, sees the same run and the fault that caused it.
+    const other = await (await browser.newContext()).newPage();
+    await other.goto(link);
+    await expect(other.locator(".badge.verified")).toBeVisible();
+    await expect(other.locator(".verdict.fail")).toBeVisible();
+    await expect(other.locator(".card.faults li")).toHaveText("Base de datos se cae del segundo 10 al 40.");
+
+    // Opening it in the editor brings the fault along.
+    await other.getByRole("link", { name: "Abrir este diseño en el editor" }).click();
+    await expect(other.locator(".verdict.fail")).toBeVisible();
+    await expect(other.locator("#fault-0-node")).toHaveValue("db");
+    await expect(other.locator("#fault-0-to")).toHaveValue("40");
+    expect(errors).toEqual([]);
+  });
+
+  test("every template opens and holds as given", async ({ page }) => {
+    for (const id of ["sandbox-three-tier", "sandbox-queue-worker", "sandbox-microservices"]) await openTemplate(page, id);
+  });
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadModel } from "@strukt/model";
 import { findings } from "@strukt/report";
-import { LIBRARY, applyPatches, checkSubmission, loadScenario, localizedModel, solutionDocument, verifyScenario } from "./index.ts";
+import { LIBRARY, SANDBOX_MAX_RPS, applyPatches, checkSubmission, loadScenario, localizedModel, solutionDocument, verifyScenario, withFaults } from "./index.ts";
 
 const loaded = LIBRARY.map((doc) => {
   const r = loadScenario(doc);
@@ -14,15 +14,15 @@ const get = (id: string) => loaded.find((l) => l.scenario.id === id)!;
 describe("library", () => {
   it("has unique ids and consecutive order", () => {
     expect(new Set(loaded.map((l) => l.scenario.id)).size).toBe(loaded.length);
-    for (const kind of ["level", "incident", "challenge"] as const) {
+    for (const kind of ["level", "incident", "challenge", "sandbox"] as const) {
       const of = loaded.filter((l) => l.scenario.kind === kind);
       expect(of.map((l) => l.scenario.order), kind).toEqual(of.map((_, i) => i + 1));
     }
   });
 
-  it("has the sixteen scenarios of the first release", () => {
+  it("has the sixteen scenarios of the first release, and four sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge")]).toEqual([10, 3, 3]);
+    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([10, 3, 3, 4]);
   });
 
   it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {
@@ -49,6 +49,7 @@ describe("library", () => {
 
   // The fairness proof: every scenario fails as given and passes with its reference solution.
   for (const { scenario, model } of loaded) {
+    if (scenario.kind === "sandbox") continue;
     it(`${scenario.id}: the starting design fails and the reference solution passes`, () => {
       const f = verifyScenario(scenario, model);
       expect(f.start.modelIssues).toEqual([]);
@@ -216,6 +217,75 @@ describe("incidents", () => {
   });
 });
 
+describe("traffic", () => {
+  const lessTraffic = (id: string) => {
+    const doc = structuredClone(get(id).scenario.model) as { nodes: { client: { phases: { rps: number }[] } } };
+    doc.nodes.client.phases[0]!.rps = 100;
+    return doc;
+  };
+
+  it("is part of the problem in a level: a design that receives less of it is refused", () => {
+    const { scenario, model } = get("saturation");
+    const r = checkSubmission(scenario, model, lessTraffic("saturation"));
+    expect(r.violations).toEqual([{ code: "trafficChanged" }]);
+    expect(r.run).toBeNull();
+  });
+
+  it("is refused too when a second client is added or the client is replaced", () => {
+    const { scenario, model } = get("saturation");
+    const doc = structuredClone(scenario.model) as { nodes: Record<string, { id: string }>; edges: Record<string, { from: string }> };
+    doc.nodes.other = { ...doc.nodes.client!, id: "other" };
+    expect(checkSubmission(scenario, model, doc).violations.map((v) => v.code)).toEqual(["trafficChanged"]);
+  });
+
+  it("is the player's to change in a sandbox, up to a limit", () => {
+    const { scenario, model } = get("sandbox-monolith");
+    expect(checkSubmission(scenario, model, lessTraffic("sandbox-monolith")).violations).toEqual([]);
+    const doc = lessTraffic("sandbox-monolith");
+    doc.nodes.client.phases[0]!.rps = SANDBOX_MAX_RPS + 1;
+    expect(checkSubmission(scenario, model, doc).violations).toEqual([{ code: "tooMuchTraffic", limit: SANDBOX_MAX_RPS, value: SANDBOX_MAX_RPS + 1 }]);
+  });
+});
+
+describe("sandbox templates", () => {
+  const templates = loaded.filter((l) => l.scenario.kind === "sandbox");
+
+  for (const { scenario, model } of templates) {
+    it(`${scenario.id}: is a working design with nothing to solve`, () => {
+      const r = checkSubmission(scenario, model, scenario.model);
+      expect(r.modelIssues).toEqual([]);
+      expect(r.pass).toBe(true);
+      expect(scenario.solution).toEqual([]);
+      expect(scenario.constraints.locked).toEqual([]);
+      expect(scenario.run.faults).toEqual([]);
+    });
+  }
+
+  it("runs the faults the player injects, and only in a sandbox", () => {
+    const { scenario, model } = get("sandbox-monolith");
+    const down = [{ node: "db", kind: "down" as const, atUs: 10_000_000, untilUs: 30_000_000 }];
+    const calm = checkSubmission(scenario, model, scenario.model);
+    const broken = checkSubmission(withFaults(scenario, down), model, scenario.model);
+    expect(broken.pass).toBe(false);
+    expect(broken.run!.fingerprint).not.toBe(calm.run!.fingerprint);
+    // A level keeps its own faults: they are the problem.
+    const level = get("slow-dependency").scenario;
+    expect(withFaults(level, down)).toBe(level);
+  });
+
+  it("ignores a fault aimed at a component the player removed", () => {
+    const { scenario, model } = get("sandbox-monolith");
+    const gone = withFaults(scenario, [{ node: "nothing", kind: "down", atUs: 0, untilUs: 1_000_000 }]);
+    expect(checkSubmission(gone, model, scenario.model).run!.fingerprint).toBe(checkSubmission(scenario, model, scenario.model).run!.fingerprint);
+  });
+
+  it("keeps at most four faults", () => {
+    const { scenario } = get("sandbox-monolith");
+    const many = Array.from({ length: 9 }, (_, i) => ({ node: "db", kind: "slow" as const, atUs: i * 1_000_000, untilUs: (i + 1) * 1_000_000, factor: 2 }));
+    expect(withFaults(scenario, many).run.faults).toHaveLength(4);
+  });
+});
+
 describe("static findings agree with the library", () => {
   const of = (doc: unknown) => { const m = loadModel(doc); if (!m.ok) throw new Error("model"); return findings(m.model).map((f) => `${f.code}@${f.node ?? f.edge}`); };
   // The cause each scenario is about, as a finding on its starting design. The reference solution must clear it.
@@ -241,7 +311,7 @@ describe("static findings agree with the library", () => {
   });
 
   it("no reference solution is left with a risk about retries or routing", () => {
-    for (const l of loaded) {
+    for (const l of loaded.filter((x) => x.scenario.kind !== "sandbox")) {
       const left = of(solutionDocument(l.scenario)).filter((c) => /^(retriesExceedCapacity|retryWithoutBackoff|randomRouting|backlogGrows)/.test(c));
       expect(left, l.scenario.id).toEqual([]);
     }
@@ -259,6 +329,9 @@ describe("patches and loading", () => {
 
   it("rejects malformed scenarios", () => {
     expect(loadScenario({}).ok).toBe(false);
+    // Only a sandbox template may come without a solution and a lesson.
+    const unsolved = { ...(structuredClone(LIBRARY[0]) as object), solution: [] };
+    expect(loadScenario(unsolved)).toMatchObject({ ok: false, detail: expect.stringContaining("solution") });
     const doc = structuredClone(LIBRARY[0]) as { run: { faults: unknown[] } };
     doc.run.faults = [{ node: "ghost", kind: "down", atUs: 0, untilUs: 1 }];
     expect(loadScenario(doc).ok).toBe(false);

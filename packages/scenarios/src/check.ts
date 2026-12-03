@@ -6,9 +6,13 @@ import { CURRENT_ENGINE, type Engine, type RunResult } from "@strukt/engine";
 import { loadModel, type Issue, type Model } from "@strukt/model";
 import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
 import { applyPatches } from "./patch.ts";
-import { scenario as scenarioSchema, type Locale, type Scenario } from "./schema.ts";
+import { scenario as scenarioSchema, type Locale, type Scenario, type ScenarioFault } from "./schema.ts";
 
-export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit";
+export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "trafficChanged" | "tooMuchTraffic";
+
+/** What a sandbox accepts, so that a run stays quick in a browser and cheap on the server. */
+export const SANDBOX_MAX_RPS = 5000;
+export const SANDBOX_MAX_FAULTS = 4;
 
 export interface Violation { code: ViolationCode; node?: string; limit?: number; value?: number }
 
@@ -46,6 +50,20 @@ function capacityOf(n: Model["nodes"][string]): number {
   return instances * n.concurrency;
 }
 
+/** Who sends traffic and how much, in id order. */
+function traffic(m: Model): unknown {
+  return Object.keys(m.nodes).sort().flatMap((id) => { const n = m.nodes[id]!; return n.kind === "source" ? [[id, n.phases]] : []; });
+}
+
+/**
+ * A sandbox with the player's own faults in place of the template's. Any other scenario keeps its own:
+ * there the faults are part of the problem.
+ */
+export function withFaults(s: Scenario, faults: ScenarioFault[] | undefined): Scenario {
+  if (s.kind !== "sandbox" || !faults) return s;
+  return { ...s, run: { ...s.run, faults: faults.slice(0, SANDBOX_MAX_FAULTS) } };
+}
+
 /** The scenario limits a design breaks: changed locked components, kinds not allowed, too many components, too much capacity. */
 export function limitViolations(s: Scenario, start: Model, submitted: Model): Violation[] {
   const out: Violation[] = [];
@@ -57,6 +75,14 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
     else if (JSON.stringify({ ...now, name: "" }) !== JSON.stringify({ ...start.nodes[id], name: "" })) out.push({ code: "lockedNodeChanged", node: id });
   }
   const ids = Object.keys(submitted.nodes).sort();
+  if (s.kind === "sandbox") {
+    // The traffic is the player's to change, up to a total the simulation runs quickly.
+    const peak = ids.reduce((sum, id) => { const n = submitted.nodes[id]!; return n.kind === "source" ? sum + Math.max(...n.phases.map((p) => p.rps)) : sum; }, 0);
+    if (peak > SANDBOX_MAX_RPS) out.push({ code: "tooMuchTraffic", limit: SANDBOX_MAX_RPS, value: peak });
+  } else if (JSON.stringify(traffic(submitted)) !== JSON.stringify(traffic(start))) {
+    // The traffic is the problem to solve: a design that receives less of it has not solved anything.
+    out.push({ code: "trafficChanged" });
+  }
   if (c.maxNodes !== undefined && ids.length > c.maxNodes) out.push({ code: "tooManyNodes", limit: c.maxNodes, value: ids.length });
   for (const id of ids) {
     const n = submitted.nodes[id]!;
@@ -76,7 +102,9 @@ export function checkSubmission(s: Scenario, start: Model, submission: unknown, 
   const violations = limitViolations(s, start, loaded.model);
   if (violations.length) return { ...base, violations };
 
-  const runOpts = { seed: s.run.seed, endUs: s.run.endUs, faults: s.run.faults.map((f) => ({ node: f.node, kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) })) };
+  // In a sandbox the player can remove a component a fault was aimed at: that fault then has nothing to break.
+  const faults = s.kind === "sandbox" ? s.run.faults.filter((f) => f.node in loaded.model.nodes && loaded.model.nodes[f.node]!.kind !== "source") : s.run.faults;
+  const runOpts = { seed: s.run.seed, endUs: s.run.endUs, faults: faults.map((f) => ({ node: f.node, kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) })) };
   // Sampling feeds the views and never changes the run.
   const run = engine.simulate(loaded.model, opts.sampleUs ? { ...runOpts, sampleUs: opts.sampleUs } : runOpts);
   const evaluation = evaluate(run, s.objective);

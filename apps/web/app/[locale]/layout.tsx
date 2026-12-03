@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import AccountNav from "@/components/AccountNav";
 import { BackendProvider } from "@/lib/backend";
 import { isLocale, LOCALES } from "@/lib/i18n";
-import { backendEnabled, githubEnabled } from "@/lib/server/env";
+import { backendEnabled, emailSignInEnabled, githubEnabled } from "@/lib/server/env";
 import { SessionProvider } from "@/lib/session";
 
 const outfit = Outfit({ subsets: ["latin"], weight: ["300", "400", "600"], display: "swap" });
@@ -15,10 +15,13 @@ export const dynamic = "force-dynamic";
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  // Accounts are offered only when the database is set and at least one way to sign in works.
+  const github = backendEnabled && githubEnabled;
+  const email = backendEnabled && emailSignInEnabled;
   return (
     <html lang={locale} className={outfit.className}>
       <body>
-        <BackendProvider value={{ enabled: backendEnabled, github: backendEnabled && githubEnabled }}>
+        <BackendProvider value={{ enabled: github || email, github, email }}>
           <SessionProvider>
             <nav className="top">
               <Link href={`/${locale}`} className="brand">ductila</Link>

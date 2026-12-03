@@ -37,11 +37,23 @@ Local setup:
 docker run -d --name strukt-pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=strukt -p 54329:5432 postgres:17-alpine
 cd apps/web
 cp .env.example .env.local        # then fill BETTER_AUTH_SECRET: openssl rand -base64 32
-node --env-file=.env.local scripts/migrate.mjs
+pnpm migrate
 ```
 
 `scripts/migrate.mjs` creates the Better Auth tables and the app tables (`org`, `org_member`, `progress`, `replay`). It is safe to run again.
 
 Server code lives in `lib/server/` (`env.ts`, `db.ts`, `auth.ts`, `session.ts`) and `app/api/` (`auth`, `progress`, `replays`).
+
+## Deploying (Vercel)
+
+1. Create a Postgres database (Supabase or Neon). Use the pooled connection string (Supabase: "Transaction pooler", port 6543), because each serverless instance opens its own connections.
+2. Import the repository in Vercel with **Root Directory** `apps/web`. Vercel detects Next.js and the pnpm workspace.
+3. Set the environment variables: `DATABASE_URL`, `BETTER_AUTH_SECRET`, and then `RESEND_API_KEY` with `EMAIL_FROM`, or `GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`, or both. `BETTER_AUTH_URL` is only needed with a custom domain; otherwise the address comes from Vercel.
+4. Create the tables once, from your machine: `DATABASE_URL=... BETTER_AUTH_SECRET=... pnpm --filter @strukt/web migrate`.
+5. Open `/api/health`. It says whether accounts are on, whether the database answers and is migrated, and which ways to sign in are configured.
+
+In production, accounts appear only when the database is set and at least one way to sign in works. A production build never prints sign-in links to the log (except with `DUCTILA_LOG_SIGN_IN_LINKS=1`, for local tests).
+
+Search engines are kept out with an `X-Robots-Tag: noindex` header until `ALLOW_INDEXING=1` is set at the public launch.
 
 Not here yet: editing in the isometric view, payments, team organizations, and deleting an account from the interface.

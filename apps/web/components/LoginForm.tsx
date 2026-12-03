@@ -6,10 +6,10 @@ import { messages, type Locale } from "@/lib/i18n";
 
 export default function LoginForm({ locale }: { locale: Locale }) {
   const t = messages[locale];
-  const { enabled, github } = useBackend();
+  const { enabled, github, email: byEmail } = useBackend();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  if (!enabled) return <p className="muted">{t.accountsOff}</p>;
+  if (!enabled || (!byEmail && !github)) return <p className="muted">{t.accountsOff}</p>;
   const callbackURL = `/${locale}`;
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,7 +19,7 @@ export default function LoginForm({ locale }: { locale: Locale }) {
   };
   return (
     <div className="login">
-      {state === "sent" ? <p className="notice">{t.linkSent(email)}</p> : (
+      {!byEmail ? null : state === "sent" ? <p className="notice">{t.linkSent(email)}</p> : (
         <form onSubmit={send}>
           <label htmlFor="login-email">{t.email}</label>
           <input id="login-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" />

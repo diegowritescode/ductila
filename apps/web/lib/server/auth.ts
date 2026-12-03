@@ -2,9 +2,10 @@ import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
 import { pool } from "./db.ts";
-import { emailEnabled, env, githubEnabled } from "./env.ts";
+import { emailEnabled, emailSignInEnabled, env, githubEnabled } from "./env.ts";
 
 async function sendSignInEmail(email: string, url: string): Promise<void> {
+  if (!emailSignInEnabled) throw new Error("sign-in by email is not configured");
   if (!emailEnabled) {
     // Development only: no email provider configured, so the link goes to the server log.
     console.log(`[auth] sign-in link for ${email}: ${url}`);

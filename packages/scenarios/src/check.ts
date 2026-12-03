@@ -43,7 +43,8 @@ function capacityOf(n: Model["nodes"][string]): number {
   return "instances" in n ? n.instances * n.concurrency : 0;
 }
 
-function violationsOf(s: Scenario, start: Model, submitted: Model): Violation[] {
+/** The scenario limits a design breaks: changed locked components, kinds not allowed, too many components, too much capacity. */
+export function limitViolations(s: Scenario, start: Model, submitted: Model): Violation[] {
   const out: Violation[] = [];
   const c = s.constraints;
   for (const id of c.locked) {
@@ -68,7 +69,7 @@ export function checkSubmission(s: Scenario, start: Model, submission: unknown, 
   const base: CheckResult = { engineVersion: ENGINE_VERSION, scenarioId: s.id, scenarioVersion: s.version, modelIssues: [], violations: [], evaluation: null, robustness: null, pass: false, run: null };
   const loaded = loadModel(submission);
   if (!loaded.ok) return { ...base, modelIssues: loaded.issues };
-  const violations = violationsOf(s, start, loaded.model);
+  const violations = limitViolations(s, start, loaded.model);
   if (violations.length) return { ...base, violations };
 
   const runOpts = { seed: s.run.seed, endUs: s.run.endUs, faults: s.run.faults.map((f) => ({ node: f.node, kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) })) };

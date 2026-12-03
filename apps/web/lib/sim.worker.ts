@@ -1,15 +1,66 @@
 /* Runs submissions and replays off the main thread: one worker, no shared memory (ADR-009). */
-import { checkSubmission, loadScenario, type CheckResult } from "@strukt/scenarios";
-import { compile, CompileError } from "@strukt/engine";
-import { loadModel } from "@strukt/model";
+import { checkSubmission, limitViolations, loadScenario, type CheckResult, type Scenario } from "@strukt/scenarios";
+import { compile, CompileError, simulate } from "@strukt/engine";
+import { compare, type Comparison } from "@strukt/report";
+import { loadModel, type Model } from "@strukt/model";
 import { verifyReplay, type Envelope, type ReplayStatus } from "@strukt/replay";
 
 export interface SimRequest { id: number; scenario: unknown; submission: unknown; sampleUs: number; replay?: Envelope }
 export type SimResponse = { id: number; ok: true; result: CheckResult; replayStatus: ReplayStatus | null } | { id: number; ok: false; error: string };
 
-self.onmessage = (ev: MessageEvent<SimRequest>) => {
+/** Two designs, run on the same seeds (ADR-004). */
+export interface CompareRequest { id: number; compare: true; scenario: unknown; a: unknown; b: unknown; seeds: number }
+export interface CompareData {
+  comparison: Comparison;
+  /** Requests per window on the scenario's own seed: what arrived (the same for both) and what each design served. */
+  series: { windowUs: number; endUs: number; arrivals: number[]; a: number[]; b: number[] };
+  /** How many of the level's limits each design breaks. A comparison is still shown; the level would refuse the design. */
+  limits: { a: number; b: number };
+}
+export type CompareResponse = { id: number; ok: true; data: CompareData } | { id: number; ok: false; error: string; side: "a" | "b" | null };
+
+type Loaded = { ok: true; model: Model } | { ok: false; error: string };
+function load(doc: unknown): Loaded {
+  const m = loadModel(doc);
+  if (!m.ok) return { ok: false, error: m.issues[0]?.code ?? "invalidModel" };
+  try { compile(m.model); } catch (e) { if (e instanceof CompileError) return { ok: false, error: e.code }; throw e; }
+  return { ok: true, model: m.model };
+}
+
+function runCompare(s: Scenario, start: Model, req: CompareRequest): CompareResponse {
+  const a = load(req.a);
+  if (!a.ok) return { id: req.id, ok: false, error: a.error, side: "a" };
+  const b = load(req.b);
+  if (!b.ok) return { id: req.id, ok: false, error: b.error, side: "b" };
+  const faults = s.run.faults.map((f) => ({ node: f.node, kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) }));
+  // The scenario's own seed first, then its neighbours: the first pair matches what "Run" shows.
+  const seeds = Array.from({ length: req.seeds }, (_, i) => s.run.seed + i);
+  const comparison = compare(a.model, b.model, { seeds, endUs: s.run.endUs, faults, objective: s.objective });
+  const ra = simulate(a.model, { seed: s.run.seed, endUs: s.run.endUs, faults });
+  const rb = simulate(b.model, { seed: s.run.seed, endUs: s.run.endUs, faults });
+  return {
+    id: req.id, ok: true,
+    data: {
+      comparison,
+      series: { windowUs: ra.windowUs, endUs: ra.endUs, arrivals: ra.windows.map((w) => w.arrivals), a: ra.windows.map((w) => w.ok), b: rb.windows.map((w) => w.ok) },
+      limits: { a: limitViolations(s, start, a.model).length, b: limitViolations(s, start, b.model).length },
+    },
+  };
+}
+
+self.onmessage = (ev: MessageEvent<SimRequest | CompareRequest>) => {
+  const post = (m: SimResponse | CompareResponse) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
+  if ("compare" in ev.data) {
+    const req = ev.data;
+    try {
+      const s = loadScenario(req.scenario);
+      post(s.ok ? runCompare(s.scenario, s.model, req) : { id: req.id, ok: false, error: s.detail, side: null });
+    } catch (e) {
+      post({ id: req.id, ok: false, error: e instanceof Error ? e.message : String(e), side: null });
+    }
+    return;
+  }
   const { id, scenario, submission, sampleUs, replay } = ev.data;
-  const post = (m: SimResponse) => (self as unknown as { postMessage(m: SimResponse): void }).postMessage(m);
   try {
     const s = loadScenario(scenario);
     if (!s.ok) return post({ id, ok: false, error: s.detail });

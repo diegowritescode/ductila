@@ -12,6 +12,7 @@ import { useTimeline } from "@/lib/useTimeline";
 import { useBackend } from "@/lib/backend";
 import { useProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
+import Compare from "./Compare";
 import Inspector from "./Inspector";
 import { Chart, Verdict } from "./Results";
 
@@ -203,6 +204,7 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}
               locked={selNode ? locked.includes(selNode.id) : false} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
           </section>
+          <Compare scenario={scenario} start={start} current={doc} t={t} />
           {text.hints.length > 0 && (
             <section className="card">
               <h2>{t.hints}</h2>

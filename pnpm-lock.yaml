@@ -47,6 +47,9 @@ importers:
       '@strukt/engine-archive':
         specifier: workspace:*
         version: link:../../packages/engine-archive
+      '@strukt/lab':
+        specifier: workspace:*
+        version: link:../../packages/lab
       '@strukt/model':
         specifier: workspace:*
         version: link:../../packages/model
@@ -113,6 +116,15 @@ importers:
       '@strukt/engine':
         specifier: workspace:*
         version: link:../engine
+
+  packages/lab:
+    dependencies:
+      '@strukt/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@strukt/model':
+        specifier: workspace:*
+        version: link:../model
 
   packages/model:
     dependencies:

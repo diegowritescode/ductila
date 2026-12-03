@@ -40,6 +40,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         <h2>{text.honestTitle}</h2>
         <p>{text.honest}</p>
         <Link href={`/${locale}/model`}>{text.modelLink} →</Link>
+        <Link href={`/${locale}/lab`}>{text.labLink} →</Link>
       </section>
       {/* What the site is, for search engines and link previews. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "WebApplication", name: SITE_NAME, url: `${siteUrl()}/${locale}`, inLanguage: locale, applicationCategory: "EducationalApplication", operatingSystem: "Any", description: text.metaDescription, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } }).replace(/</g, "\\u003c") }} />

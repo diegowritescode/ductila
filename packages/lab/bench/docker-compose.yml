@@ -1,0 +1,24 @@
+# The real system of Strukt Lab: each component in its own container, on its own CPUs, talking HTTP
+# over the container network. The load generator runs inside that network too.
+name: lab
+x-node: &node
+  image: node:24-alpine
+  working_dir: /bench
+  volumes: ["./:/bench:ro"]
+  ulimits: { nofile: { soft: 65536, hard: 65536 } }
+  sysctls: { net.ipv4.ip_local_port_range: "1024 65535", net.core.somaxconn: "8192" }
+services:
+  db:
+    <<: *node
+    command: ["node", "component.mjs"]
+    cpuset: "2"
+    ports: ["127.0.0.1:18082:8080"]
+  api:
+    <<: *node
+    command: ["node", "component.mjs"]
+    cpuset: "3"
+    ports: ["127.0.0.1:18081:8080"]
+  loadgen:
+    <<: *node
+    command: ["sleep", "infinity"]
+    cpuset: "0,1"

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { watchErrors } from "./helpers";
 
 /* What search engines and link previews get: titles, descriptions, translations, the sitemap and the launch switch. */
 const BASE = "http://localhost:4311";
@@ -52,6 +53,26 @@ test.describe("public pages", () => {
     // Every page links to it.
     await page.goto("/en/play/saturation");
     await expect(page.locator(".site-foot a").first()).toHaveAttribute("href", "/en/model");
+  });
+
+  test("the Lab page shows the engine against a real system, with both sides and the data", async ({ page, request }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/lab");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lab: el motor frente a un sistema real");
+    await expect(page.locator(".lab-verdict")).toHaveCount(2);
+    await expect(page.locator(".lab-verdict.verified")).toHaveCount(2);
+    await expect(page.locator("#saturation tbody tr")).toHaveCount(8);
+    await expect(page.locator("#retry-storm tbody tr")).toHaveCount(4);
+    await expect(page.locator("#retry-storm tbody tr").nth(1)).toContainText("nunca");
+    await expect(page.locator("#retry-storm svg")).toHaveCount(4);
+    await expect(page.locator(".site-foot a", { hasText: "Lab" })).toHaveAttribute("href", "/es/lab");
+    const data = await request.get("/api/lab/retry-storm");
+    expect(data.status()).toBe(200);
+    expect((await data.json()).order.agrees).toBe(true);
+    expect((await request.get("/api/lab/nothing")).status()).toBe(404);
+    await page.goto("/en/lab");
+    await expect(page.locator(".lab-verdict").first()).toHaveText("The engine agrees with the real system");
+    expect(errors).toEqual([]);
   });
 
   test("the sitemap lists every content page in both languages", async ({ request }) => {

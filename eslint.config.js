@@ -32,6 +32,11 @@ export default tseslint.config(
     languageOptions: { sourceType: "script", globals: { HTMLElement: "readonly", document: "readonly", customElements: "readonly", location: "readonly", URL: "readonly" } },
   },
   {
+    // The Lab bench: plain Node processes that run in containers.
+    files: ["packages/lab/bench/**/*.mjs"],
+    languageOptions: { globals: { process: "readonly", performance: "readonly", setTimeout: "readonly", clearTimeout: "readonly" } },
+  },
+  {
     // Node scripts and configuration files.
     files: ["**/*.mjs"],
     languageOptions: { globals: { process: "readonly", console: "readonly" } },

@@ -1,0 +1,13 @@
+{
+  "name": "@strukt/engine-archive",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Every published version of the engine, frozen, so a replay runs on the version that made it (ADR-008).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@strukt/engine": "workspace:*"
+  }
+}

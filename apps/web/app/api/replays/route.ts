@@ -1,4 +1,4 @@
-import { envelopeSchema, verifyReplay } from "@strukt/replay";
+import { envelopeSchema, reproduceReplay } from "@strukt/replay";
 import { backendEnabled } from "@/lib/server/env";
 import { findScenario } from "@/lib/library";
 
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return json({ error: "badRequest" }, 400);
   const found = findScenario(parsed.data.scenarioId);
   if (!found) return json({ error: "unknownScenario" }, 404);
-  const v = verifyReplay(parsed.data, found.scenario, found.model);
+  const v = await reproduceReplay(parsed.data, found.scenario, found.model);
   if (v.status !== "verified") return json({ error: "notVerified", status: v.status }, 422);
 
   const recent = await pool().query("select count(*)::int as n from replay where user_id = $1 and created_at > now() - interval '1 hour'", [who.userId]);

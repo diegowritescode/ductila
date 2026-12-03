@@ -4,7 +4,8 @@
  * produced, so whoever opens it can check that they are seeing the same run.
  */
 import * as z from "zod";
-import { ENGINE_VERSION } from "@strukt/engine";
+import { ENGINE_VERSION, type Engine } from "@strukt/engine";
+import { engineFor } from "@strukt/engine-archive";
 import { checkSubmission, type CheckResult, type Scenario } from "@strukt/scenarios";
 import type { Model } from "@strukt/model";
 
@@ -35,21 +36,40 @@ export function makeReplay(scenario: Scenario, submission: unknown, result: Chec
 }
 
 export type ReplayStatus =
-  | "verified"            // same engine, same scenario version, same fingerprint
-  | "engineChanged"       // made with another engine version: shown, but not guaranteed identical
+  | "verified"            // run on the engine version that made it, same scenario version, same fingerprint
+  | "engineChanged"       // made with an engine version that is not in the archive: shown, but not guaranteed identical
   | "scenarioChanged"     // the scenario was revised since
   | "mismatch"            // same versions, but the fingerprint or the recorded verdict differs: tampered or a bug
   | "invalid";            // the design no longer loads or breaks the scenario's limits
 
 export interface Verification { status: ReplayStatus; result: CheckResult }
 
-/** Runs the replay again and says how far the reproduction can be trusted. */
-export function verifyReplay(env: Envelope, scenario: Scenario, start: Model, opts: { sampleUs?: number } = {}): Verification {
-  const result = checkSubmission(scenario, start, env.model, opts);
+export interface VerifyOptions {
+  sampleUs?: number;
+  /** The engine that made the replay, from the archive. Used only when its version is the envelope's. */
+  engine?: Engine;
+}
+
+/**
+ * Runs the replay again and says how far the reproduction can be trusted. Without the engine
+ * that made it, a replay from another version runs on the current engine and is only shown.
+ */
+export function verifyReplay(env: Envelope, scenario: Scenario, start: Model, opts: VerifyOptions = {}): Verification {
+  const engine = opts.engine?.version === env.engineVersion ? opts.engine : undefined;
+  const result = checkSubmission(scenario, start, env.model, { ...(opts.sampleUs ? { sampleUs: opts.sampleUs } : {}), ...(engine ? { engine } : {}) });
   if (!result.run) return { status: "invalid", result };
   if (env.scenarioVersion !== scenario.version) return { status: "scenarioChanged", result };
-  if (env.engineVersion !== ENGINE_VERSION) return { status: "engineChanged", result };
+  if (env.engineVersion !== result.engineVersion) return { status: "engineChanged", result };
   // The recorded verdict is checked too: a failing run must not travel labelled as a pass.
   const same = result.run.fingerprint === env.fingerprint && result.pass === env.pass;
   return { status: same ? "verified" : "mismatch", result };
+}
+
+/**
+ * Verifies a replay on the engine version that made it, loaded from the archive (ADR-008):
+ * a replay keeps showing the same run after the engine is updated.
+ */
+export async function reproduceReplay(env: Envelope, scenario: Scenario, start: Model, opts: { sampleUs?: number } = {}): Promise<Verification> {
+  const engine = env.engineVersion === ENGINE_VERSION ? null : await engineFor(env.engineVersion);
+  return verifyReplay(env, scenario, start, { ...opts, ...(engine ? { engine } : {}) });
 }

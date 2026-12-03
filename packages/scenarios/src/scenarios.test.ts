@@ -55,6 +55,15 @@ describe("checkSubmission", () => {
   const storm = loaded.find((l) => l.scenario.id === "retry-storm")!;
   const saturation = loaded.find((l) => l.scenario.id === "saturation")!;
 
+  it("counts an autoscaler's minimum as starting capacity", () => {
+    const l = loaded.find((x) => x.scenario.id === "scale-out")!;
+    const doc = solutionDocument(l.scenario) as { nodes: { api: { instances: number; autoscale: { min: number } } } };
+    doc.nodes.api.instances = 1;
+    expect(checkSubmission(l.scenario, l.model, doc).violations).toEqual([]);
+    doc.nodes.api.autoscale.min = 5; // five instances from the first second: more than the level allows
+    expect(checkSubmission(l.scenario, l.model, doc).violations[0]).toMatchObject({ code: "capacityOverLimit", node: "api", limit: 20, value: 50 });
+  });
+
   it("reports robustness when the scenario asks for it", () => {
     const r = checkSubmission(storm.scenario, storm.model, solutionDocument(storm.scenario));
     expect(r.robustness).toMatchObject({ total: 10, required: 8 });

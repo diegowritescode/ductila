@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@strukt/engine": "workspace:*",
+    "@strukt/engine-archive": "workspace:*",
     "@strukt/model": "workspace:*",
     "@strukt/replay": "workspace:*",
     "@strukt/report": "workspace:*",

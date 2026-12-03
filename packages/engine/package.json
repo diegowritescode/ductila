@@ -6,7 +6,8 @@
   "description": "Deterministic discrete-event simulation of an architecture model (ADR-002 to ADR-005, ADR-008).",
   "exports": {
     ".": "./src/index.ts",
-    "./testkit": "./src/testkit.ts"
+    "./testkit": "./src/testkit.ts",
+    "./golden": "./src/golden.ts"
   },
   "dependencies": {
     "@strukt/detmath": "workspace:*",

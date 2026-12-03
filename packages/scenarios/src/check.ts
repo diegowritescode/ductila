@@ -2,7 +2,7 @@
  * Checking a submission against a scenario. The result is codes and numbers (ADR-012).
  * The same function serves the browser (instant feedback) and the server (official result, ADR-008).
  */
-import { simulate, ENGINE_VERSION, type RunResult } from "@strukt/engine";
+import { CURRENT_ENGINE, type Engine, type RunResult } from "@strukt/engine";
 import { loadModel, type Issue, type Model } from "@strukt/model";
 import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
 import { applyPatches } from "./patch.ts";
@@ -39,8 +39,11 @@ export function loadScenario(input: unknown): ScenarioLoad {
   return { ok: true, scenario: parsed.data, model: m.model };
 }
 
+/** The capacity a component starts with. An autoscaled service starts with at least its minimum. */
 function capacityOf(n: Model["nodes"][string]): number {
-  return "instances" in n ? n.instances * n.concurrency : 0;
+  if (!("instances" in n)) return 0;
+  const instances = n.kind === "service" && n.autoscale ? Math.max(n.instances, n.autoscale.min) : n.instances;
+  return instances * n.concurrency;
 }
 
 /** The scenario limits a design breaks: changed locked components, kinds not allowed, too many components, too much capacity. */
@@ -64,9 +67,10 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
   return out;
 }
 
-/** Runs a submitted model document against the scenario. */
-export function checkSubmission(s: Scenario, start: Model, submission: unknown, opts: { sampleUs?: number } = {}): CheckResult {
-  const base: CheckResult = { engineVersion: ENGINE_VERSION, scenarioId: s.id, scenarioVersion: s.version, modelIssues: [], violations: [], evaluation: null, robustness: null, pass: false, run: null };
+/** Runs a submitted model document against the scenario. `engine` picks the engine version: a replay runs on the one that made it (ADR-008). */
+export function checkSubmission(s: Scenario, start: Model, submission: unknown, opts: { sampleUs?: number; engine?: Engine } = {}): CheckResult {
+  const engine = opts.engine ?? CURRENT_ENGINE;
+  const base: CheckResult = { engineVersion: engine.version, scenarioId: s.id, scenarioVersion: s.version, modelIssues: [], violations: [], evaluation: null, robustness: null, pass: false, run: null };
   const loaded = loadModel(submission);
   if (!loaded.ok) return { ...base, modelIssues: loaded.issues };
   const violations = limitViolations(s, start, loaded.model);
@@ -74,12 +78,12 @@ export function checkSubmission(s: Scenario, start: Model, submission: unknown, 
 
   const runOpts = { seed: s.run.seed, endUs: s.run.endUs, faults: s.run.faults.map((f) => ({ node: f.node, kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) })) };
   // Sampling feeds the views and never changes the run.
-  const run = simulate(loaded.model, opts.sampleUs ? { ...runOpts, sampleUs: opts.sampleUs } : runOpts);
+  const run = engine.simulate(loaded.model, opts.sampleUs ? { ...runOpts, sampleUs: opts.sampleUs } : runOpts);
   const evaluation = evaluate(run, s.objective);
   let robustness: CheckResult["robustness"] = null;
   let pass = evaluation.pass;
   if (pass && s.robustness) {
-    const sens = sensitivity(loaded.model, { ...runOpts, objective: s.objective, variations: s.robustness.variations });
+    const sens = sensitivity(loaded.model, { ...runOpts, objective: s.objective, variations: s.robustness.variations, engine });
     robustness = { total: sens.total, passes: sens.passes, required: s.robustness.minPasses };
     pass = sens.passes >= s.robustness.minPasses;
   }

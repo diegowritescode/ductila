@@ -56,6 +56,16 @@ TEST_DATABASE_URL=postgres://postgres:dev@localhost:54329/strukt_test pnpm test:
 
 CI runs them in the `api` job with a Postgres service.
 
+## End-to-end tests
+
+The tests in `e2e/` drive the production build in Chromium, with accounts on: the home page, solving a level, a refused design, comparing two designs, sharing a link and opening it as someone else, an incident, the isometric view, and signing in on two browsers to see progress follow the account. Each test fails on any console error.
+
+```
+TEST_DATABASE_URL=postgres://postgres:dev@localhost:54329/strukt_test pnpm test:e2e   # from the repo root
+```
+
+The command builds the app, creates the tables and starts the server on port 4311. Sign-in links are read from the server log (`e2e/.server.log`). CI runs them in the `e2e` job and keeps the report and traces when a test fails.
+
 ## Deploying (Vercel)
 
 1. Create a Postgres database (Supabase or Neon). Use the pooled connection string (Supabase: "Transaction pooler", port 6543), because each serverless instance opens its own connections.

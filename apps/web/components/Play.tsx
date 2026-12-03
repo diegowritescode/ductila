@@ -32,6 +32,9 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
   const [hints, setHints] = useState(0);
   const [layoutKey, setLayoutKey] = useState(0);
   const [view, setView] = useState<"2d" | "iso">("2d");
+  // Isometric view: after "Connect", the next two structures clicked become a connection.
+  const [linking, setLinking] = useState(false);
+  const [linkFrom, setLinkFrom] = useState<string | null>(null);
   const { running, result, error, run } = useSim(scenario);
 
   // Run the starting design once, so the first thing the player sees is the failure.
@@ -153,23 +156,21 @@ export default function Play({ scenario, locale }: { scenario: Scenario; locale:
         <section className="stage" aria-label={t.design}>
           <div className="toolbar">
             <div className="seg" role="group" aria-label={t.viewLabel}>
-              <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")}>{t.view2d}</button>
+              <button type="button" aria-pressed={view === "2d"} onClick={() => { setView("2d"); setLinking(false); }}>{t.view2d}</button>
               <button type="button" aria-pressed={view === "iso"} onClick={() => setView("iso")}>{t.viewIso}</button>
             </div>
-            {view === "2d" ? (
-              <>
-                <span className="eyebrow">{t.addNode}</span>
-                {allowed.map((k) => <button key={k} type="button" onClick={() => addNode(k)}>{t.kinds[k as keyof typeof t.kinds] ?? k}</button>)}
-              </>
-            ) : <span className="muted">{t.isoNote}</span>}
+            <span className="eyebrow">{t.addNode}</span>
+            {allowed.map((k) => <button key={k} type="button" onClick={() => addNode(k)}>{t.kinds[k as keyof typeof t.kinds] ?? k}</button>)}
+            {view === "iso" && <button type="button" aria-pressed={linking} onClick={() => setLinking((v) => !v)}>{t.isoLink}</button>}
           </div>
           <div className="canvas">
             {view === "2d" ? (
               <Canvas key={layoutKey} doc={doc} positions={positions} samples={sampleById} locked={locked} selected={selected} t={t}
                 onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: { x, y } }))} onSelect={setSelected} onConnect={connect} />
-            ) : <IsoView doc={doc} positions={positions} run={result?.run ?? null} tick={tick} playing={playing} t={t} />}
+            ) : <IsoView doc={doc} positions={positions} run={result?.run ?? null} tick={tick} playing={playing} t={t} selected={selected} linking={linking}
+              onSelect={setSelected} onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: { x, y } }))} onConnect={(from, to) => { connect(from, to); setLinking(false); }} onLinkFrom={setLinkFrom} />}
           </div>
-          {view === "iso" && <p className="assumptions">{t.isoKey}</p>}
+          {view === "iso" && <p className="assumptions" role="status">{linking ? (linkFrom ? t.isoLinkTo(String(doc.nodes[linkFrom]?.name ?? linkFrom)) : t.isoLinkFrom) : t.isoNote} {t.isoKey}</p>}
           <div className="timeline">
             <button type="button" disabled={samples.length === 0} onClick={toggle}>{playing ? t.pauseTimeline : t.playTimeline}</button>
             <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => seek(Number(e.target.value))} />

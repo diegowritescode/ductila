@@ -174,3 +174,11 @@ a.account { color: var(--pri); font-weight: 600; }
 .cmp-seeds li.ok { color: var(--ok); border-color: var(--ok); } .cmp-seeds li.bad { color: var(--bad); border-color: var(--bad); }
 .sw.served-a { background: var(--copper); }
 .card.source a { color: var(--pri); font-weight: 600; }
+
+/* Isometric view as an editor */
+.iso.editable { cursor: pointer; touch-action: none; }
+.iso.editable[data-dragging] { cursor: grabbing; }
+.iso.linking { cursor: crosshair; }
+button.iso-label { pointer-events: auto; cursor: pointer; font-family: inherit; color: inherit; }
+button.iso-label:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.iso-label.selected { border-color: var(--copper); box-shadow: 0 0 0 1px var(--copper); }

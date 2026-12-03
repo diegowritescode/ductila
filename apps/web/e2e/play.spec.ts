@@ -105,4 +105,83 @@ test.describe("playing without an account", () => {
     await expect(page.locator(".canvas")).toContainText("API");
     expect(errors).toEqual([]);
   });
+
+  test.describe("editing in the isometric view", () => {
+    const iso = async (page: import("@playwright/test").Page) => {
+      await openLevel(page, "saturation");
+      await page.getByRole("button", { name: "Isométrica" }).click();
+      await expect(page.locator(".iso canvas")).toBeVisible();
+    };
+    const label = (page: import("@playwright/test").Page, name: string) => page.locator("button.iso-label", { hasText: name });
+    /** A point on the structure itself: just under its label. */
+    const structure = async (page: import("@playwright/test").Page, name: string) => {
+      const box = (await label(page, name).boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height + 30 };
+    };
+
+    test("a structure can be selected from its label, edited, and the level solved", async ({ page }) => {
+      const errors = watchErrors(page);
+      await iso(page);
+      await label(page, "API").click();
+      await expect(label(page, "API")).toHaveAttribute("aria-pressed", "true");
+      await page.locator("#node-inst").fill("2");
+      await run(page);
+      await expect(page.locator(".verdict.pass")).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+
+    test("clicking the structure selects it, and clicking the ground clears the selection", async ({ page }) => {
+      await iso(page);
+      const at = await structure(page, "API");
+      await page.mouse.click(at.x, at.y);
+      await expect(label(page, "API")).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("#node-inst")).toBeVisible();
+      const canvas = (await page.locator(".iso").boundingBox())!;
+      await page.mouse.click(canvas.x + 20, canvas.y + canvas.height - 20);
+      await expect(label(page, "API")).toHaveAttribute("aria-pressed", "false");
+    });
+
+    test("dragging a structure moves it, and the 2D view shows the new place", async ({ page }) => {
+      await iso(page);
+      const before = (await label(page, "API").boundingBox())!;
+      const at = await structure(page, "API");
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.mouse.move(at.x + 60, at.y + 50, { steps: 6 });
+      await page.mouse.move(at.x + 120, at.y + 100, { steps: 6 });
+      await page.mouse.up();
+      const after = (await label(page, "API").boundingBox())!;
+      expect(after.x - before.x).toBeGreaterThan(80);
+      expect(after.y - before.y).toBeGreaterThan(60);
+      // A drag is not a click: nothing was selected.
+      await expect(label(page, "API")).toHaveAttribute("aria-pressed", "false");
+
+      // The level's design did not change, only its layout: it still runs and gives the same verdict.
+      await page.getByRole("button", { name: "2D" }).click();
+      await expect(page.locator(".comp-name", { hasText: "API" })).toBeVisible();
+      await run(page);
+      await expect(page.locator(".verdict.fail")).toBeVisible();
+    });
+
+    test("a component can be added and connected without leaving the view", async ({ page }) => {
+      const errors = watchErrors(page);
+      await iso(page);
+      await page.locator(".toolbar").getByRole("button", { name: "Base de datos" }).click();
+      await expect(page.locator("button.iso-label")).toHaveCount(3);
+      await page.locator(".toolbar").getByRole("button", { name: "Conectar" }).click();
+      await expect(page.locator(".stage [role=status]")).toContainText("hace la llamada");
+      await label(page, "API").click();
+      await expect(page.locator(".stage [role=status]")).toContainText("Desde API");
+      // The client only makes calls: it cannot be the target, and linking stays on.
+      await label(page, "Cliente").click();
+      await expect(page.locator(".stage [role=status]")).toContainText("Desde API");
+      await label(page, "Base de datos").click();
+      // The new connection is selected, ready to edit, and linking mode is over.
+      await expect(page.locator("#edge-timeout")).toBeVisible();
+      await expect(page.locator(".toolbar").getByRole("button", { name: "Conectar" })).toHaveAttribute("aria-pressed", "false");
+      await run(page);
+      await expect(page.locator(".verdict.pass, .verdict.fail")).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  });
 });

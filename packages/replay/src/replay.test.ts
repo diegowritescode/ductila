@@ -33,6 +33,10 @@ describe("verification", () => {
     expect(verifyReplay(edited, scenario, model).status).toBe("mismatch");
   });
 
+  it("detects a verdict that was changed after sharing", () => {
+    expect(verifyReplay({ ...env, pass: !env.pass }, scenario, model).status).toBe("mismatch");
+  });
+
   it("says when the engine or the scenario changed since", () => {
     expect(verifyReplay({ ...env, engineVersion: "0.0.1" }, scenario, model).status).toBe("engineChanged");
     expect(verifyReplay({ ...env, scenarioVersion: 99 }, scenario, model).status).toBe("scenarioChanged");

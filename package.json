@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint packages",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "test:api": "vitest run --config apps/web/vitest.config.ts",
     "golden:browsers": "node tools/golden/run.mjs",
     "dev": "pnpm --filter @strukt/web dev",
     "build:web": "pnpm --filter @strukt/web build"

@@ -44,6 +44,17 @@ pnpm migrate
 
 Server code lives in `lib/server/` (`env.ts`, `db.ts`, `auth.ts`, `session.ts`) and `app/api/` (`auth`, `progress`, `replays`).
 
+## Tests of the API routes
+
+The tests in `test/` call the route handlers directly against a real Postgres database, and sign in through the real sign-in link flow. They need a database whose name ends in `_test`; the tests empty its tables.
+
+```
+docker exec strukt-pg psql -U postgres -c "create database strukt_test"     # once
+TEST_DATABASE_URL=postgres://postgres:dev@localhost:54329/strukt_test pnpm test:api   # from the repo root
+```
+
+CI runs them in the `api` job with a Postgres service.
+
 ## Deploying (Vercel)
 
 1. Create a Postgres database (Supabase or Neon). Use the pooled connection string (Supabase: "Transaction pooler", port 6543), because each serverless instance opens its own connections.

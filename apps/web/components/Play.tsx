@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
 import { localizedModel, withFaults, type Scenario, type ScenarioFault } from "@strukt/scenarios";
-import { autoLayout, freshId, NODE_KINDS, template, type Json, type ModelDoc } from "@/lib/doc";
+import { autoLayout, freshId, NODE_KINDS, template, zoneLabel, type Json, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { decodeReplay, encodeReplay, makeReplay } from "@strukt/replay";
 import { loadModel } from "@strukt/model";
@@ -140,7 +140,12 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
   const selNode = selected?.type === "node" ? doc.nodes[selected.id] ?? null : null;
   const selEdge = selected?.type === "edge" ? doc.edges[selected.id] ?? null : null;
 
-  const setNode = (n: Json) => setDoc((d) => ({ ...d, nodes: { ...d.nodes, [n.id]: n } }), `node:${n.id}`);
+  const setNode = (n: Json) => setDoc((d) => {
+    const next = { ...d, nodes: { ...d.nodes, [n.id]: n } };
+    // A component placed in a zone that is not in the document yet brings the zone with it.
+    const groups = (d.groups ?? {}) as Record<string, Json>;
+    return typeof n.group === "string" && !(n.group in groups) ? { ...next, groups: { ...groups, [n.group]: { id: n.group, name: zoneLabel(n.group), kind: "zone" } } } : next;
+  }, `node:${n.id}`);
   const setEdge = (e: Json) => setDoc((d) => ({ ...d, edges: { ...d.edges, [e.id]: e } }), `edge:${e.id}`);
   const remove = () => {
     if (!selected) return;
@@ -187,7 +192,7 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
     const d = parsed as ModelDoc;
     // An edit like any other: undo brings the previous design back. The level's limits still apply when it runs.
     setDoc(d); setPositions((p) => ({ ...p, ...autoLayout(d), ...(d.layout ?? {}) })); setSelected(null); setLayoutKey((k) => k + 1);
-    setFaults((fs) => fs.filter((f) => f.node in d.nodes));
+    setFaults((fs) => fs.filter((f) => (f.group !== undefined ? f.group in ((d.groups ?? {}) as Record<string, unknown>) : f.node! in d.nodes)));
   };
 
   // Keyboard: run from anywhere; the rest only when the keys are not going into a field.
@@ -288,7 +293,7 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
           <section className="card">
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}
-              locked={selNode ? locked.includes(selNode.id) : false} traffic={sandbox} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
+              locked={selNode ? locked.includes(selNode.id) : false} traffic={sandbox} zones={sandbox} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
             <div className="row file-row">
               <button type="button" onClick={exportJson}>{t.exportJson}</button>
               <label className="button" htmlFor="import-json">{t.importJson}</label>

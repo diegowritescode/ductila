@@ -63,6 +63,42 @@ test.describe("sandbox", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a zone can be cut off from the rest, and the fault travels with the shared link", async ({ page, browser }) => {
+    const errors = watchErrors(page);
+    await openTemplate(page, "sandbox-three-tier");
+    await select(page, "Web 1");
+    await page.locator("#node-zone").selectOption("zone-a");
+    await expect(page.locator(".zone-tag")).toHaveText("A");
+
+    await page.getByRole("button", { name: "Agregar una falla" }).click();
+    await page.locator("#fault-0-node").selectOption("group:zone-a");
+    await page.locator("#fault-0-kind").selectOption("partition");
+    await page.locator("#fault-0-from").fill("10");
+    await page.locator("#fault-0-to").fill("40");
+    await run(page);
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+
+    await page.getByRole("button", { name: "Crear link" }).click();
+    const link = await page.locator("#share-link").inputValue();
+    const other = await (await browser.newContext()).newPage();
+    await other.goto(link);
+    await expect(other.locator(".badge.verified")).toBeVisible();
+    await expect(other.locator(".card.faults li")).toHaveText("Toda la zona A queda aislada del resto del segundo 10 al 40.");
+    expect(errors).toEqual([]);
+  });
+
+  test("a fault can hit a component the player added", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openTemplate(page, "sandbox-monolith");
+    await page.getByRole("button", { name: "Externo", exact: true }).click();
+    await page.getByRole("button", { name: "Agregar una falla" }).click();
+    await page.locator("#fault-0-node").selectOption({ index: (await page.locator("#fault-0-node option").count()) - 1 });
+    await run(page);
+    await expect(page.locator(".verdict.pass, .verdict.fail")).toBeVisible();
+    await expect(page.locator(".verdict")).not.toContainText("unknown");
+    expect(errors).toEqual([]);
+  });
+
   test("every template opens and holds as given", async ({ page }) => {
     for (const id of ["sandbox-three-tier", "sandbox-queue-worker", "sandbox-microservices"]) await openTemplate(page, id);
   });

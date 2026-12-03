@@ -65,7 +65,7 @@ export const pages: Record<Locale, PagesText> = {
             "Asynchronous work: queues, workers and backlog.",
             "Message redelivery: a message whose consumer fails or crashes is handed out again, up to a number of deliveries, and then goes to the dead letters. Poison messages fail on every delivery.",
             "Rate limits at a gateway, and an external dependency with an error rate.",
-            "Failures you inject: a component that goes down and loses its work in flight, or one that becomes slow.",
+            "Failures you inject: a component that goes down and loses its work in flight, or one that becomes slow. In the sandbox, also a whole zone that is lost, or cut off from the rest so that calls across its border are never answered.",
           ],
         },
         {
@@ -85,11 +85,11 @@ export const pages: Record<Locale, PagesText> = {
         {
           title: "What it leaves out",
           items: [
-            "The network: latency between components, bandwidth and packet loss.",
+            "The network: latency between components, bandwidth and packet loss. A partition is all or nothing, around one zone.",
             "Ordering of messages in queues, a delay before a redelivery and duplicate processing: a failed message goes back to the end of the queue at once.",
             "Data: consistency, replication lag and correctness.",
             "Memory and CPU contention inside a process.",
-            "Regions, availability zones and geography.",
+            "Regions and geography. A zone is only a set of components that fail together: it has no distance and no cost.",
             "Cost.",
           ],
         },
@@ -186,7 +186,7 @@ export const pages: Record<Locale, PagesText> = {
             "Trabajo asíncrono: colas, workers y trabajo acumulado.",
             "Reentrega de mensajes: un mensaje cuyo consumidor falla o se cae se entrega de nuevo, hasta un número de entregas, y después va a mensajes muertos. Los mensajes envenenados fallan en cada entrega.",
             "Límites de tasa en un gateway y una dependencia externa con tasa de error.",
-            "Fallas que tú inyectas: un componente que se cae y pierde el trabajo en curso, o uno que se vuelve lento.",
+            "Fallas que tú inyectas: un componente que se cae y pierde el trabajo en curso, o uno que se vuelve lento. En el sandbox, también una zona entera que se pierde, o que queda aislada del resto, de modo que las llamadas que cruzan su borde nunca reciben respuesta.",
           ],
         },
         {
@@ -206,11 +206,11 @@ export const pages: Record<Locale, PagesText> = {
         {
           title: "Qué deja por fuera",
           items: [
-            "La red: latencia entre componentes, ancho de banda y pérdida de paquetes.",
+            "La red: latencia entre componentes, ancho de banda y pérdida de paquetes. Una partición es todo o nada, alrededor de una zona.",
             "El orden de los mensajes en las colas, la espera antes de una reentrega y el procesamiento duplicado: un mensaje que falla vuelve de inmediato al final de la cola.",
             "Los datos: consistencia, retraso de replicación y corrección.",
             "Memoria y contención de CPU dentro de un proceso.",
-            "Regiones, zonas de disponibilidad y geografía.",
+            "Regiones y geografía. Una zona es solo un conjunto de componentes que fallan juntos: no tiene distancia ni costo.",
             "El costo.",
           ],
         },

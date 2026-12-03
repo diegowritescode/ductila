@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
 import { decodeReplay, encodeReplay, type Envelope } from "@strukt/replay";
 import type { Scenario } from "@strukt/scenarios";
-import { autoLayout, type ModelDoc } from "@/lib/doc";
+import { autoLayout, zoneLabel, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { useSim } from "@/lib/useSim";
 import { useTimeline } from "@/lib/useTimeline";
@@ -128,7 +128,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
           {scenario.kind === "sandbox" && !!env.faults?.length && (
             <section className="card faults">
               <h2>{t.faultsTitle}</h2>
-              <ul className="hints">{env.faults.map((f, i) => <li key={i}>{t.faultLine(String(doc.nodes[f.node]?.name ?? f.node), f.kind, f.atUs / 1e6, f.untilUs / 1e6, f.factor ?? 1)}</li>)}</ul>
+              <ul className="hints">{env.faults.map((f, i) => <li key={i}>{t.faultLine(f.group !== undefined ? t.zoneWhole(zoneLabel(f.group)) : String(doc.nodes[f.node!]?.name ?? f.node), f.kind, f.atUs / 1e6, f.untilUs / 1e6, f.factor ?? 1)}</li>)}</ul>
             </section>
           )}
           <Verdict result={result} error={error} t={t} />

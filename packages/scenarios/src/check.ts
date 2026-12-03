@@ -39,7 +39,12 @@ export function loadScenario(input: unknown): ScenarioLoad {
   if (!parsed.success) return { ok: false, detail: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
   const m = loadModel(parsed.data.model);
   if (!m.ok) return { ok: false, detail: "model: " + m.issues.map((i) => `${i.code} at ${i.path}`).join("; ") };
-  for (const f of parsed.data.run.faults) if (!(f.node in m.model.nodes)) return { ok: false, detail: `fault refers to unknown node "${f.node}"` };
+  // In a sandbox the faults are the player's and aim at the player's design, which may have components and
+  // zones the template does not: they are matched against that design when it runs.
+  for (const f of parsed.data.kind === "sandbox" ? [] : parsed.data.run.faults) {
+    if (f.node !== undefined && !(f.node in m.model.nodes)) return { ok: false, detail: `fault refers to unknown node "${f.node}"` };
+    if (f.group !== undefined && !(f.group in m.model.groups)) return { ok: false, detail: `fault refers to unknown group "${f.group}"` };
+  }
   return { ok: true, scenario: parsed.data, model: m.model };
 }
 
@@ -103,8 +108,10 @@ export function checkSubmission(s: Scenario, start: Model, submission: unknown, 
   if (violations.length) return { ...base, violations };
 
   // In a sandbox the player can remove a component a fault was aimed at: that fault then has nothing to break.
-  const faults = s.kind === "sandbox" ? s.run.faults.filter((f) => f.node in loaded.model.nodes && loaded.model.nodes[f.node]!.kind !== "source") : s.run.faults;
-  const runOpts = { seed: s.run.seed, endUs: s.run.endUs, faults: faults.map((f) => ({ node: f.node, kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) })) };
+  // The same goes for a zone the player emptied or removed.
+  const aimed = (f: ScenarioFault): boolean => (f.group !== undefined ? f.group in loaded.model.groups : f.node! in loaded.model.nodes && loaded.model.nodes[f.node!]!.kind !== "source");
+  const faults = s.kind === "sandbox" ? s.run.faults.filter(aimed) : s.run.faults;
+  const runOpts = { seed: s.run.seed, endUs: s.run.endUs, faults: faults.map((f) => ({ ...(f.group !== undefined ? { group: f.group } : { node: f.node! }), kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) })) };
   // Sampling feeds the views and never changes the run.
   const run = engine.simulate(loaded.model, opts.sampleUs ? { ...runOpts, sampleUs: opts.sampleUs } : runOpts);
   const evaluation = evaluate(run, s.objective);

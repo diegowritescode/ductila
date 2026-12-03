@@ -51,3 +51,9 @@ export function autoLayout(doc: ModelDoc): Record<string, { x: number; y: number
   }
   return out;
 }
+
+/** The zones a component can be placed in. A zone exists in the document from the first component placed in it. */
+export const ZONES = ["a", "b", "c"] as const;
+export const zoneId = (letter: string): string => `zone-${letter}`;
+/** The letter of a zone made here, or the id itself for a group that came from a file. */
+export const zoneLabel = (group: string): string => (group.startsWith("zone-") ? group.slice(5).toUpperCase() : group);

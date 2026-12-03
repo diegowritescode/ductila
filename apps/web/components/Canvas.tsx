@@ -4,7 +4,7 @@ import { applyNodeChanges, Background, Controls, Handle, MarkerType, Position, R
 import "@xyflow/react/dist/style.css";
 import type { NodeSample } from "@strukt/engine";
 import type { Messages } from "@/lib/i18n";
-import type { Json, ModelDoc } from "@/lib/doc";
+import { zoneLabel, type Json, type ModelDoc } from "@/lib/doc";
 
 interface CompData extends Record<string, unknown> { node: Json; sample: NodeSample | null; locked: boolean; t: Messages }
 
@@ -21,7 +21,7 @@ function Comp({ data, selected }: NodeProps<Node<CompData>>) {
   return (
     <div className={`comp ${state}${selected ? " selected" : ""}${node.kind === "source" ? " is-client" : ""}`}>
       {node.kind !== "source" && <Handle type="target" position={Position.Left} />}
-      <div className="comp-head"><span className="comp-kind">{t.kinds[kind] ?? node.kind}</span>{locked && <span className="lock" title={t.locked}>●</span>}</div>
+      <div className="comp-head"><span className="comp-kind">{t.kinds[kind] ?? node.kind}</span>{typeof node.group === "string" && <span className={`zone-tag z-${zoneLabel(node.group).toLowerCase()}`} title={`${t.zone} ${zoneLabel(node.group)}`}>{zoneLabel(node.group)}</span>}{locked && <span className="lock" title={t.locked}>●</span>}</div>
       <div className="comp-name">{node.name}</div>
       {sample && node.kind !== "source" && (
         <div className="comp-stats">

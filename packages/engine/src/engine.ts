@@ -19,13 +19,19 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.7.0";
+export const ENGINE_VERSION = "0.8.0";
 
 export interface Fault {
-  /** Node id. */
-  node: string;
-  /** down: the node loses its in-flight work and refuses calls. slow: service times are multiplied by `factor`. */
-  kind: "down" | "slow";
+  /** Node id. A fault names a node or a group, not both. */
+  node?: string;
+  /** Group id: the fault hits every component of the group, as when a zone is lost. */
+  group?: string;
+  /**
+   * down: the node loses its in-flight work and refuses calls. slow: service times are multiplied by `factor`.
+   * partition (groups only): nothing gets in or out of the group. Calls across its border are lost, so
+   * the caller waits for its timeout. Calls inside the group and replies already on their way are not affected.
+   */
+  kind: "down" | "slow" | "partition";
   atUs: number;
   untilUs: number;
   factor?: number;
@@ -153,11 +159,31 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const nodes = model.nodes;
   const nNodes = nodes.length;
 
-  const faults = (opts.faults ?? []).map((f) => {
-    const node = model.indexOf.get(f.node);
+  interface ActiveFault { node: number; group: number; down: boolean; atUs: number; untilUs: number; factor: number }
+  const faults: ActiveFault[] = [];
+  for (const f of opts.faults ?? []) {
+    const rest = { atUs: f.atUs, untilUs: f.untilUs, factor: f.factor ?? 1 };
+    if (f.group !== undefined) {
+      const group = model.groupIndexOf.get(f.group);
+      if (group === undefined) throw new Error(`fault refers to unknown group "${f.group}"`);
+      if (f.kind === "partition") faults.push({ node: -1, group, down: false, ...rest });
+      // A lost or slow zone is the same fault on each of its components. Clients are not part of the system.
+      else for (const n of nodes) if (n.group === group && !n.isSource) faults.push({ node: n.index, group: -1, down: f.kind === "down", ...rest });
+      continue;
+    }
+    if (f.kind === "partition") throw new Error("a partition needs a group");
+    const node = f.node === undefined ? undefined : model.indexOf.get(f.node);
     if (node === undefined) throw new Error(`fault refers to unknown node "${f.node}"`);
-    return { node, down: f.kind === "down", atUs: f.atUs, untilUs: f.untilUs, factor: f.factor ?? 1 };
-  });
+    faults.push({ node, group: -1, down: f.kind === "down", ...rest });
+  }
+  /** Partitions in force on each group. */
+  const isolated = new Int32Array(model.groupIndexOf.size);
+  /** A call from one node to the other crosses the border of an isolated group. */
+  const cut = (from: number, to: number): boolean => {
+    const a = nodes[from]!.group;
+    const b = nodes[to]!.group;
+    return a !== b && ((a >= 0 && isolated[a]! > 0) || (b >= 0 && isolated[b]! > 0));
+  };
 
   const nWindows = Math.max(1, Math.ceil(endUs / windowUs));
   const windows: WindowStats[] = [];
@@ -331,7 +357,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     while (mHead[qi]! < msgs.length) {
       let target: CompiledEdge | null = null;
       for (const e of q.out) {
-        if (!down[e.to] && busy[e.to]! < cap[e.to]!) {
+        if (!down[e.to] && busy[e.to]! < cap[e.to]! && !cut(qi, e.to)) {
           target = e;
           break;
         }
@@ -521,6 +547,10 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       inFlight[edge.index] = inFlight[edge.index]! + 1;
     }
     push(now + pol.timeoutUs, EV_TIMEOUT, a);
+    if (cut(parent.node, edge.to)) {
+      a.finished = true; // lost on the way: the caller finds out when its timeout fires
+      return;
+    }
     deliver(nodes[edge.to]!, a);
   };
 
@@ -596,6 +626,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     if (success) {
       for (const e of node.asyncOut) {
         if (e.probability < 1 && uniform(seed, Stream.Routing, e.index * 65536 + Math.min(a.req.ordinal[i]!, MAX_ORDINAL), a.req.id) >= e.probability) continue;
+        if (cut(i, e.to)) continue; // lost on the way: nobody waits for it
         deliver(nodes[e.to]!, newAttempt(a.req, e.to, null, e, 0, 0, true));
       }
     }
@@ -796,13 +827,18 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       }
       case EV_FAULT_ON: {
         const f = faults[ev.n]!;
-        if (f.down) setDown(f.node);
+        if (f.group >= 0) isolated[f.group] = isolated[f.group]! + 1;
+        else if (f.down) setDown(f.node);
         else slow[f.node] = f.factor;
         break;
       }
       case EV_FAULT_OFF: {
         const f = faults[ev.n]!;
-        if (f.down) setUp(f.node);
+        if (f.group >= 0) {
+          isolated[f.group] = isolated[f.group]! - 1;
+          // Queues deliver again to consumers that were out of reach.
+          if (isolated[f.group] === 0) for (const n of nodes) if (n.route === ROUTE_QUEUE) dispatchQueue(n.index);
+        } else if (f.down) setUp(f.node);
         else slow[f.node] = 1;
         break;
       }

@@ -3,7 +3,7 @@ import { checkSubmission, limitViolations, loadScenario, type CheckResult, type 
 import { compile, CompileError, simulate } from "@strukt/engine";
 import { compare, type Comparison } from "@strukt/report";
 import { loadModel, type Model } from "@strukt/model";
-import { verifyReplay, type Envelope, type ReplayStatus } from "@strukt/replay";
+import { reproduceReplay, type Envelope, type ReplayStatus } from "@strukt/replay";
 
 export interface SimRequest { id: number; scenario: unknown; submission: unknown; sampleUs: number; replay?: Envelope }
 export type SimResponse = { id: number; ok: true; result: CheckResult; replayStatus: ReplayStatus | null } | { id: number; ok: false; error: string };
@@ -48,7 +48,7 @@ function runCompare(s: Scenario, start: Model, req: CompareRequest): CompareResp
   };
 }
 
-self.onmessage = (ev: MessageEvent<SimRequest | CompareRequest>) => {
+self.onmessage = async (ev: MessageEvent<SimRequest | CompareRequest>) => {
   const post = (m: SimResponse | CompareResponse) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
   if ("compare" in ev.data) {
     const req = ev.data;
@@ -65,7 +65,8 @@ self.onmessage = (ev: MessageEvent<SimRequest | CompareRequest>) => {
     const s = loadScenario(scenario);
     if (!s.ok) return post({ id, ok: false, error: s.detail });
     if (replay) {
-      const v = verifyReplay(replay, s.scenario, s.model, { sampleUs });
+      // A replay runs on the engine version that made it, fetched from the archive when it is not the current one.
+      const v = await reproduceReplay(replay, s.scenario, s.model, { sampleUs });
       return post({ id, ok: true, result: v.result, replayStatus: v.status });
     }
     // Surface compile problems (a queue without a consumer, for example) as a code the interface can translate.

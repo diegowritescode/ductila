@@ -88,6 +88,6 @@ describe("determinism", () => {
 });
 
 describe("golden fingerprints", () => {
-  for (const g of GOLDEN) it(g.name, () => expect(g.run()).toBe(g.expected));
+  for (const g of GOLDEN) it(g.name, () => expect(simulate(g.model(), g.opts).fingerprint).toBe(g.expected));
 });
 

@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@strukt/engine": "workspace:*",
+    "@strukt/engine-archive": "workspace:*",
     "@strukt/scenarios": "workspace:*",
     "zod": "^4.0.0",
     "@strukt/model": "workspace:*"

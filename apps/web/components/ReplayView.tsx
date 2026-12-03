@@ -53,7 +53,7 @@ export default function ReplayView({ scenarios, locale, stored }: { scenarios: S
     return <main className="play"><h1>{t.replayTitle}</h1><p>{state === "unknown" ? t.replayUnknown : t.replayBad}</p><Link href={`/${locale}`} className="back">← {t.back}</Link></main>;
   }
   const text = scenario.text[locale];
-  const statusText = !replayStatus ? "" : replayStatus === "engineChanged" ? t.replayStatus.engineChanged(env.engineVersion, ENGINE_VERSION) : t.replayStatus[replayStatus];
+  const statusText = !replayStatus ? "" : replayStatus === "engineChanged" ? t.replayStatus.engineChanged(env.engineVersion, ENGINE_VERSION) : replayStatus === "verified" ? t.replayStatus.verified(env.engineVersion) : t.replayStatus[replayStatus];
   const drawable = result?.run && doc.nodes && doc.edges;
 
   return (
@@ -83,7 +83,7 @@ export default function ReplayView({ scenarios, locale, stored }: { scenarios: S
             <span className="clock">{(tick / 10).toFixed(1)} s</span>
           </div>
           <Chart result={result} scenario={scenario} tick={tick} t={t} />
-          <p className="assumptions">{t.assumptions(scenario.run.seed, ENGINE_VERSION)}</p>
+          <p className="assumptions">{t.assumptions(scenario.run.seed, result?.engineVersion ?? ENGINE_VERSION)}</p>
         </section>
         <aside className="side">
           {replayStatus && <p className={`badge ${replayStatus}`}>{statusText}</p>}

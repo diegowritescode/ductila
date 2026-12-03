@@ -6,7 +6,7 @@
  * chosen deterministically from the base seed, so the same question always gets the same answer.
  */
 import { uniform, Stream } from "@strukt/detmath";
-import { simulate, ENGINE_VERSION, type Fault } from "@strukt/engine";
+import { CURRENT_ENGINE, type Engine, type Fault } from "@strukt/engine";
 import type { Model } from "@strukt/model";
 import { evaluate, type Evaluation, type Objective } from "./objective.ts";
 
@@ -21,6 +21,8 @@ export interface SensitivityOptions {
   trafficScales?: number[];
   /** Service-time multipliers to draw from. Default 0.9, 1, 1.1. */
   serviceScales?: number[];
+  /** The engine version to run on. Default: the current one. A replay passes the version that made it. */
+  engine?: Engine;
 }
 
 export interface Variation { seed: number; trafficScale: number; serviceScale: number }
@@ -79,15 +81,16 @@ function levels(results: VariationResult[], key: "trafficScale" | "serviceScale"
 }
 
 export function sensitivity(model: Model, opts: SensitivityOptions): Sensitivity {
+  const engine = opts.engine ?? CURRENT_ENGINE;
   const results: VariationResult[] = planVariations(opts).map((v) => {
     let m = model;
     if (v.trafficScale !== 1) m = scaleTraffic(m, v.trafficScale);
     if (v.serviceScale !== 1) m = scaleService(m, v.serviceScale);
-    const r = simulate(m, { seed: v.seed, endUs: opts.endUs, ...(opts.faults ? { faults: opts.faults } : {}) });
+    const r = engine.simulate(m, { seed: v.seed, endUs: opts.endUs, ...(opts.faults ? { faults: opts.faults } : {}) });
     return { ...v, fingerprint: r.fingerprint, evaluation: evaluate(r, opts.objective) };
   });
   return {
-    engineVersion: ENGINE_VERSION,
+    engineVersion: engine.version,
     total: results.length,
     passes: results.filter((r) => r.evaluation.pass).length,
     results,

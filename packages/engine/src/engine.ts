@@ -19,7 +19,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.5.0";
+export const ENGINE_VERSION = "0.6.0";
 
 export interface Fault {
   /** Node id. */
@@ -66,6 +66,10 @@ export interface NodeTotals {
   bulkheadRejected: number;
   /** Calls answered from the cache without going downstream. */
   cacheHits: number;
+  /** Queues: messages handed out again after a consumer failed on them. */
+  redelivered: number;
+  /** Queues: messages given up after their last delivery failed. */
+  deadLettered: number;
 }
 
 export interface NodeSample { busy: number; queued: number; servers: number; received: number; rejected: number }
@@ -136,6 +140,8 @@ interface Attempt {
   held: boolean;
   /** A read served by the replica pool of a database. */
   replica: boolean;
+  /** The queue that handed this message to its consumer, or -1. `attemptNo` is then the delivery number, from 0. */
+  queue: number;
 }
 
 export function run(model: Compiled, opts: RunOptions): RunResult {
@@ -174,6 +180,8 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const rHead = new Int32Array(nNodes);
   const messages: Req[][] = nodes.map(() => []); // queue nodes only
   const mHead = new Int32Array(nNodes);
+  /** Deliveries each buffered message has already had, in step with `messages`. */
+  const mTries: number[][] = nodes.map(() => []);
   const epoch = new Int32Array(nNodes);
   const down = new Uint8Array(nNodes);
   const slow = new Float64Array(nNodes).fill(1);
@@ -184,7 +192,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const rlLast = new Float64Array(nNodes);
   const pendingServers = new Float64Array(nNodes);
   for (let i = 0; i < nNodes; i++) rlTokens[i] = Math.max(1, nodes[i]!.rateLimitRps);
-  const totals: NodeTotals[] = nodes.map((n) => ({ id: n.id, received: 0, rejected: 0, completed: 0, orphaned: 0, callTimeouts: 0, retries: 0, shortCircuited: 0, bulkheadRejected: 0, cacheHits: 0 }));
+  const totals: NodeTotals[] = nodes.map((n) => ({ id: n.id, received: 0, rejected: 0, completed: 0, orphaned: 0, callTimeouts: 0, retries: 0, shortCircuited: 0, bulkheadRejected: 0, cacheHits: 0, redelivered: 0, deadLettered: 0 }));
   const tickReceived = new Float64Array(nNodes);
   const tickRejected = new Float64Array(nNodes);
 
@@ -307,7 +315,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   };
 
   const newAttempt = (req: Req, node: number, parent: Attempt | null, edge: CompiledEdge | null, outIdx: number, attemptNo: number, detached: boolean): Attempt => ({
-    req, node, parent, edge, outIdx, attemptNo, nextEdge: 0, epoch: epoch[node]!, finished: false, replied: detached, detached, trial: false, held: false, replica: false,
+    req, node, parent, edge, outIdx, attemptNo, nextEdge: 0, epoch: epoch[node]!, finished: false, replied: detached, detached, trial: false, held: false, replica: false, queue: -1,
   });
 
   const countReject = (i: number): void => {
@@ -330,18 +338,35 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       }
       if (target === null) break;
       const req = msgs[mHead[qi]!]!;
+      const tries = mTries[qi]![mHead[qi]!]!;
       mHead[qi] = mHead[qi]! + 1;
       totals[qi]!.completed++;
       const consumer = nodes[target.to]!;
       if (req.ordinal[consumer.index]! < MAX_ORDINAL) req.ordinal[consumer.index] = req.ordinal[consumer.index]! + 1;
       totals[consumer.index]!.received++;
       tickReceived[consumer.index] = tickReceived[consumer.index]! + 1;
-      start(consumer, newAttempt(req, consumer.index, null, target, 0, 0, true));
+      const a = newAttempt(req, consumer.index, null, target, 0, tries, true);
+      a.queue = qi;
+      start(consumer, a);
     }
     if (mHead[qi]! > 1024 && mHead[qi]! * 2 > msgs.length) {
       messages[qi] = msgs.slice(mHead[qi]!);
+      mTries[qi] = mTries[qi]!.slice(mHead[qi]!);
       mHead[qi] = 0;
     }
+  };
+
+  /** A consumer failed on a message: the queue hands it out again, or gives it up after its last delivery. */
+  const redeliver = (a: Attempt): void => {
+    const qi = a.queue;
+    if (down[qi]) return; // the queue lost its messages, this one too
+    if (a.attemptNo + 1 >= nodes[qi]!.maxDeliveries) {
+      if (nodes[qi]!.maxDeliveries > 1) totals[qi]!.deadLettered++;
+      return;
+    }
+    totals[qi]!.redelivered++;
+    messages[qi]!.push(a.req);
+    mTries[qi]!.push(a.attemptNo + 1);
   };
 
   /** Starts queued calls while there is free capacity, then lets feeding queues deliver. */
@@ -402,6 +427,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
         return;
       }
       messages[i]!.push(a.req);
+      mTries[i]!.push(0);
       reply(a, true); // a queue acknowledges as soon as it has the message
       dispatchQueue(i);
       return;
@@ -553,6 +579,8 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     }
     totals[i]!.completed++;
     if (a.replied && !a.detached) totals[i]!.orphaned++;
+    if (a.queue >= 0 && !success) redeliver(a);
+    if (stale && a.queue >= 0) dispatchQueue(a.queue); // another consumer may be free
     if (!stale) {
       if (a.replica) rBusy[i] = rBusy[i]! - 1;
       else busy[i] = busy[i]! - 1;
@@ -629,6 +657,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     if (node.route === ROUTE_QUEUE) {
       totals[i]!.rejected += messages[i]!.length - mHead[i]!; // buffered messages are lost
       messages[i] = [];
+      mTries[i] = [];
       mHead[i] = 0;
     }
     for (const a of waiting) {
@@ -703,6 +732,11 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
           break;
         }
         if (node.errorRate > 0 && uniform(seed, Stream.Fault, visitKey(node, a.req), a.req.id) < node.errorRate) {
+          complete(a, false);
+          break;
+        }
+        // A poison message fails on every delivery: one draw per message, not per delivery.
+        if (a.queue >= 0 && nodes[a.queue]!.poisonRatio > 0 && uniform(seed, Stream.Poison, a.queue * 65536, a.req.id) < nodes[a.queue]!.poisonRatio) {
           complete(a, false);
           break;
         }

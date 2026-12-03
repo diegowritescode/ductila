@@ -209,6 +209,17 @@ describe("static findings", () => {
     expect(findings(m({ readReplicas: 8, readRatio: 0.2 }))[0]!.values).toEqual({ peakRps: 1500, capacityRps: 1250 });
   });
 
+  it("counts the deliveries of poison messages as work for the consumers", () => {
+    const m = (queue: Record<string, unknown>) => build(
+      { c: source(50), api: service(100, 1), q: { kind: "queue", capacityMessages: 1000, ...queue }, w: { kind: "worker", instances: 1, concurrency: 10, queueLimit: 0, service: { dist: "const", meanUs: 100 * MS } } },
+      { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "q", mode: "async" }, e3: { from: "q", to: "w", mode: "async" } });
+    expect(codes(m({}))).not.toContain("backlogGrows@q");
+    expect(codes(m({ poisonRatio: 0.4 }))).not.toContain("backlogGrows@q");
+    // 50 x (0.6 + 0.4 x 5) = 130 deliveries a second for a worker that does 100.
+    const f = findings(m({ poisonRatio: 0.4, maxDeliveries: 5 })).find((x) => x.code === "backlogGrows");
+    expect(f?.values).toEqual({ arrivesRps: 130, consumedRps: 100 });
+  });
+
   it("follows the connections: a balancer splits by weight, a cache passes on only its misses, a call made half the time counts half", () => {
     const m = build(
       { c: source(1000), lb: { kind: "loadBalancer", algorithm: "leastConnections" }, a: service(10, 10), b: service(10, 10),

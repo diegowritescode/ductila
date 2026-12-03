@@ -168,6 +168,12 @@ export default function Inspector({ node, edge, edgeFromKind, locked, traffic, t
           <Num id="node-warm" label={t.warmupS} value={(n.warmupUs ?? 0) / 1_000_000} disabled={locked} onChange={(v) => onNode({ ...n, warmupUs: Math.max(0, Math.round(v * 1_000_000)) })} />
         </>
       )}
+      {n.kind === "queue" && (
+        <>
+          <Num id="node-deliveries" label={t.maxDeliveries} value={n.maxDeliveries ?? 1} min={1} max={100} disabled={locked} onChange={(v) => onNode({ ...n, maxDeliveries: Math.min(100, Math.max(1, Math.round(v))) })} />
+          <Num id="node-poison" label={t.poisonRatio} value={n.poisonRatio ?? 0} step={0.01} max={1} disabled={locked} onChange={(v) => onNode({ ...n, poisonRatio: Math.min(1, Math.max(0, v)) })} />
+        </>
+      )}
       {n.kind === "queue" && <Num id="node-cap" label={t.capacityMessages} value={n.capacityMessages} min={1} disabled={locked} onChange={(v) => onNode({ ...n, capacityMessages: Math.max(1, Math.round(v)) })} />}
       {n.kind === "source" && traffic && !locked && <Traffic node={n} t={t} onNode={onNode} />}
       {n.kind === "source" && (<><h4>{t.clientPolicy}</h4><PolicyFields prefix="client" policy={n.policy} disabled={locked} t={t} set={(p) => onNode({ ...n, policy: p })} /></>)}

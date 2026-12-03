@@ -125,6 +125,8 @@ function flows(model: Model, g: Graph, rate: (source: Node & { kind: "source" })
     if (n.kind === "gateway" && n.rateLimitRps !== undefined) through = Math.min(through, n.rateLimitRps);
     if (n.kind === "cache" && !opts.coldCaches) through *= 1 - n.steadyHitRatio;
     if (n.kind === "cdn") through *= 1 - n.hitRatio;
+    // A poison message is handed out every time the queue allows: that is work for the consumers too.
+    if (n.kind === "queue") through *= 1 + n.poisonRatio * (n.maxDeliveries - 1);
     const edges = g.out.get(id)!;
     // A balancer sends each call to one target, by weight. A queue's consumers share by what they can take.
     const one = n.kind === "loadBalancer" || n.kind === "queue";
@@ -243,7 +245,9 @@ export function findings(model: Model): Finding[] {
 
     if (n.kind === "queue") {
       const takes = g.out.get(id)!.reduce((s, e) => s + capacityRps(model.nodes[e.to]!), 0);
-      if (Number.isFinite(takes) && atBase > takes) out.push({ code: "backlogGrows", severity: "risk", node: id, values: { arrivesRps: round1(atBase), consumedRps: round1(takes) } });
+      // Every delivery of a poison message is work the consumers have to take, like a new message.
+      const toDeliver = atBase * (1 + n.poisonRatio * (n.maxDeliveries - 1));
+      if (Number.isFinite(takes) && toDeliver > takes) out.push({ code: "backlogGrows", severity: "risk", node: id, values: { arrivesRps: round1(toDeliver), consumedRps: round1(takes) } });
     }
 
     if (n.kind === "loadBalancer" && n.algorithm === "random") {

@@ -63,6 +63,7 @@ export const pages: Record<Locale, PagesText> = {
             "Autoscaling by utilization, with the time a new instance takes to be ready.",
             "Caches and CDNs as a hit ratio, including a cache that comes back empty and has to warm up.",
             "Asynchronous work: queues, workers and backlog.",
+            "Message redelivery: a message whose consumer fails or crashes is handed out again, up to a number of deliveries, and then goes to the dead letters. Poison messages fail on every delivery.",
             "Rate limits at a gateway, and an external dependency with an error rate.",
             "Failures you inject: a component that goes down and loses its work in flight, or one that becomes slow.",
           ],
@@ -84,7 +85,7 @@ export const pages: Record<Locale, PagesText> = {
           title: "What it leaves out",
           items: [
             "The network: latency between components, bandwidth and packet loss.",
-            "Message redelivery and ordering in queues.",
+            "Ordering of messages in queues, a delay before a redelivery and duplicate processing: a failed message goes back to the end of the queue at once.",
             "Data: consistency, replication lag and correctness.",
             "Memory, garbage collection and CPU contention inside a process.",
             "Regions, availability zones and geography.",
@@ -182,6 +183,7 @@ export const pages: Record<Locale, PagesText> = {
             "Autoescalado por utilización, con el tiempo que tarda una instancia nueva en estar lista.",
             "Cachés y CDN como una tasa de aciertos, incluido un caché que vuelve vacío y tiene que calentarse.",
             "Trabajo asíncrono: colas, workers y trabajo acumulado.",
+            "Reentrega de mensajes: un mensaje cuyo consumidor falla o se cae se entrega de nuevo, hasta un número de entregas, y después va a mensajes muertos. Los mensajes envenenados fallan en cada entrega.",
             "Límites de tasa en un gateway y una dependencia externa con tasa de error.",
             "Fallas que tú inyectas: un componente que se cae y pierde el trabajo en curso, o uno que se vuelve lento.",
           ],
@@ -203,7 +205,7 @@ export const pages: Record<Locale, PagesText> = {
           title: "Qué deja por fuera",
           items: [
             "La red: latencia entre componentes, ancho de banda y pérdida de paquetes.",
-            "Reentrega y orden de mensajes en las colas.",
+            "El orden de los mensajes en las colas, la espera antes de una reentrega y el procesamiento duplicado: un mensaje que falla vuelve de inmediato al final de la cola.",
             "Los datos: consistencia, retraso de replicación y corrección.",
             "Memoria, recolección de basura y contención de CPU dentro de un proceso.",
             "Regiones, zonas de disponibilidad y geografía.",

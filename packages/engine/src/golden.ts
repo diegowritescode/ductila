@@ -7,7 +7,7 @@
  */
 import type { Model } from "@strukt/model";
 import type { RunOptions } from "./engine.ts";
-import { BULKHEAD_FAULTS, EVERYTHING_FAULTS, REPLICAS_FAULTS, SEC, bulkheadModel, replicasModel, everythingModel, fanOutModel, retryStormModel, saturationModel } from "./testkit.ts";
+import { BULKHEAD_FAULTS, EVERYTHING_FAULTS, REDELIVERY_FAULTS, REPLICAS_FAULTS, SEC, bulkheadModel, redeliveryModel, replicasModel, everythingModel, fanOutModel, retryStormModel, saturationModel } from "./testkit.ts";
 
 export interface GoldenCase { name: string; model: () => Model; opts: RunOptions; expected: string }
 
@@ -20,4 +20,5 @@ export const GOLDEN: GoldenCase[] = [
   { name: "every component and fault", model: () => everythingModel(), opts: { seed: 9, endUs: 80 * SEC, faults: EVERYTHING_FAULTS }, expected: "fb400d9554e8e710" },
   { name: "bulkhead and database contention", model: () => bulkheadModel(), opts: { seed: 5, endUs: 70 * SEC, faults: BULKHEAD_FAULTS }, expected: "aeda2d1f8fdc6bb0" },
   { name: "read replicas and connection limit", model: () => replicasModel(), opts: { seed: 6, endUs: 70 * SEC, faults: REPLICAS_FAULTS }, expected: "ad6406704b7f957f" },
+  { name: "message redelivery and poison messages", model: () => redeliveryModel(), opts: { seed: 7, endUs: 70 * SEC, faults: REDELIVERY_FAULTS }, expected: "e407f18582c95cb9" },
 ];

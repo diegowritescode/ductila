@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
-import { openLevel, select, watchErrors } from "./helpers";
+import { expect } from "@playwright/test";
+import { openLevel, select, test, watchErrors } from "./helpers";
 
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 /** Moves the focus out of any field, so keys go to the page. */

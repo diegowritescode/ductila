@@ -14,8 +14,8 @@ const serverEnv = {
   DATABASE_URL: db,
   BETTER_AUTH_SECRET: "e2e-secret-0123456789abcdef0123456789abcdef",
   BETTER_AUTH_URL: BASE,
-  // No email provider in tests: the sign-in link goes to the server log, where the test reads it.
-  DUCTILA_LOG_SIGN_IN_LINKS: "1",
+  // Every test creates an account from the same address: the count of sign-in attempts is off.
+  DUCTILA_AUTH_RATE_LIMIT: "off",
   GITHUB_CLIENT_ID: "", GITHUB_CLIENT_SECRET: "", RESEND_API_KEY: "", EMAIL_FROM: "",
   // One embed licence, for the pages the tests serve as "client.example" (ADR-017).
   DUCTILA_EMBED_LICENCES: JSON.stringify([{ key: "e2e-licence-key", domains: ["client.example"] }]),
@@ -57,7 +57,7 @@ export default defineConfig({
     use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 1000 } },
   }],
   webServer: {
-    // Creates the tables, then serves the production build. Output goes to a file so a test can read the sign-in link.
+    // Creates the tables, then serves the production build. Its output goes to a file, to read when a test fails.
     command: `node scripts/migrate.mjs && pnpm exec next start -p ${PORT} > ${SERVER_LOG} 2>&1`,
     url: `${BASE}/api/health`,
     env: serverEnv,

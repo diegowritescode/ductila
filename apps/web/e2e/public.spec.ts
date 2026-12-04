@@ -17,9 +17,8 @@ test.describe("public pages", () => {
     expect(await head(page, 'meta[property="og:title"]')).toContain("Ductila");
     expect(await head(page, 'meta[property="og:image"]')).toContain("/opengraph-image");
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
-    // The explanation is in the page itself, not only behind a level.
-    await expect(page.getByRole("heading", { name: "Cómo funciona" })).toBeVisible();
-    await expect(page.locator(".how li")).toHaveCount(3);
+    // The explanation is in the page itself, not only behind a level: level 1 in four moments.
+    await expect(page.locator(".story .step")).toHaveCount(4);
     const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
     expect(data).toMatchObject({ "@type": "WebApplication", name: "Ductila", inLanguage: "es" });
 
@@ -55,7 +54,7 @@ test.describe("public pages", () => {
 
   test("the scope page says what the simulation models and what it leaves out", async ({ page }) => {
     await page.goto("/es");
-    await page.getByRole("link", { name: "Qué modela la simulación y qué deja por fuera" }).click();
+    await page.locator(".landing footer").getByRole("link", { name: "Qué modela la simulación" }).click();
     await expect(page).toHaveURL(/\/es\/model$/);
     await expect(page).toHaveTitle("Qué modela la simulación · Ductila");
     for (const title of ["Cómo funciona una corrida", "Qué representa bien", "Qué simplifica", "Qué deja por fuera"]) await expect(page.getByRole("heading", { name: title })).toBeVisible();
@@ -64,7 +63,7 @@ test.describe("public pages", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("What the simulation models");
     // Every page links to it.
     await page.goto("/en/play/saturation");
-    await expect(page.locator(".site-foot a").first()).toHaveAttribute("href", "/en/model");
+    await expect(page.locator(".site-foot a", { hasText: "What the simulation models" })).toHaveAttribute("href", "/en/model");
   });
 
   test("the Lab page shows the engine against a real system, with both sides and the data", async ({ page, request }) => {
@@ -95,7 +94,7 @@ test.describe("public pages", () => {
     for (const path of ["/es", "/en", "/es/model", "/en/model", "/es/play/saturation", "/en/play/saturation", "/es/play/square-2017"]) expect(xml, path).toContain(`<loc>${BASE}${path}</loc>`);
     expect(xml).toContain('hreflang="en"');
     // Pages that are not content stay out.
-    for (const path of ["/login", "/replay", "/r/", "/embed", "/api"]) expect(xml, path).not.toContain(path);
+    for (const path of ["/login", "/register", "/replay", "/r/", "/embed", "/api"]) expect(xml, path).not.toContain(path);
   });
 
   test("search engines stay out until the launch switch is on", async ({ page, request }) => {
@@ -109,7 +108,7 @@ test.describe("public pages", () => {
   });
 
   test("sign-in and replays are never offered to search engines", async ({ page }) => {
-    for (const path of ["/es/login", "/es/replay"]) {
+    for (const path of ["/es/login", "/es/register", "/es/replay"]) {
       await page.goto(path);
       expect(await head(page, 'meta[name="robots"]'), path).toContain("noindex");
     }
@@ -128,12 +127,85 @@ test.describe("public pages", () => {
   test("the logo is in the page and the browser gets an icon", async ({ page, request }) => {
     await page.goto("/es");
     // The logo is a drawing, so its name is given to those who cannot see it.
+    await expect(page.locator(".landing .nav a.brand").getByRole("img", { name: "Ductila" })).toBeVisible();
+    await page.goto("/es/lab");
     await expect(page.locator("nav.top a.brand").getByRole("img", { name: "Ductila" })).toBeVisible();
     const icon = await head(page, 'link[rel="icon"]', "href");
     expect(icon).toContain("/icon.svg");
     const res = await request.get(icon!);
     expect(res.status()).toBe(200);
     expect(res.headers()["content-type"]).toContain("image/svg+xml");
+  });
+
+  test("the landing page says what the product is and leads to an account", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Diseña sistemas que ceden sin romperse.");
+    // The site navigation gives way to the landing's own.
+    await expect(page.locator("nav.top")).toBeHidden();
+    await expect(page.locator(".landing .nav").getByRole("link", { name: "Entrar" })).toBeVisible();
+    // The consent question is a card over the landing, at the bottom of the screen, and does not push it down.
+    await expect(page.locator(".consent")).toBeVisible();
+    expect((await page.locator(".consent").boundingBox())!.y).toBeGreaterThan(500);
+    expect((await page.locator(".landing main").boundingBox())!.y).toBe(0);
+    await expect(page.locator(".track")).toHaveCount(4);
+    await expect(page.locator(".track").first()).toContainText("10 niveles");
+    // The figures are level 1 run by the engine: before its fix the goal is missed, after it is met.
+    await expect(page.locator(".cmp .cmp-row.broke")).toHaveCount(1);
+    await expect(page.locator(".cmp .cmp-row.held")).toHaveCount(1);
+    await page.locator(".hero").getByRole("link", { name: "Crear cuenta gratis" }).click();
+    await expect(page).toHaveURL(/\/es\/register$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Crea tu cuenta");
+    // The other language opens the same page.
+    await page.locator(".langs a", { hasText: "EN" }).click();
+    await expect(page).toHaveURL(/\/en\/register$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Create your account");
+    expect(errors).toEqual([]);
+  });
+
+  test("the landing page opens in the other language and fits a phone", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/es");
+    await page.locator(".landing .nav-lang").click();
+    await expect(page).toHaveURL(/\/en$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Design systems that bend without breaking.");
+    // Scrolled from top to bottom, nothing is wider than the screen.
+    for (const id of ["momento-2", "curva", "adentro", "lab", "empieza"]) {
+      await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBeLessThanOrEqual(390);
+    }
+    await expect(page.locator(".landing footer").getByRole("link", { name: "Español" })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("with reduced motion the landing page shows its stills", async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    const errors = watchErrors(page);
+    await page.goto("/es");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.locator("#lab").scrollIntoViewIfNeeded();
+    await expect(page.locator("#lab .verdict-tag").first()).toBeVisible();
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
+  test("on a phone the navigation folds into a menu", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/es/login");
+    const links = page.locator("#top-links");
+    await expect(links).toBeHidden();
+    await page.getByRole("button", { name: "Menú" }).click();
+    await expect(links.getByRole("link", { name: "Lab" })).toBeVisible();
+    await expect(links.getByRole("link", { name: "Crear cuenta" })).toBeVisible();
+    // Nothing is wider than the screen.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await links.getByRole("link", { name: "Lab" }).click();
+    await expect(page).toHaveURL(/\/es\/lab$/);
+    await expect(links).toBeHidden();
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
   test("the link preview picture is served", async ({ request }) => {

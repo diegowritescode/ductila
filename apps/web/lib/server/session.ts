@@ -49,6 +49,13 @@ export async function whoAmI(): Promise<Who | null> {
   return { userId, orgId, email: session.user.email };
 }
 
+/** The email of the signed-in visitor, for pages that only need to know whether there is one. Null when signed out. */
+export async function sessionEmail(): Promise<string | null> {
+  if (!backendEnabled) return null;
+  const session = await auth.api.getSession({ headers: await headers() });
+  return session?.user.email ?? null;
+}
+
 /** Mutating requests must come from our own pages. */
 export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");

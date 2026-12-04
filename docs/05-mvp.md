@@ -71,6 +71,7 @@ La regla: **el MVP puede tener poco alcance, pero no puede tener decisiones de u
 | Hosting | Vercel (web) y almacenamiento de objetos para replays | Cero operación al inicio. |
 | Errores y analítica | Sentry y PostHog | Estándar; PostHog con consentimiento. |
 | Correo | Resend o similar | Reemplazable. |
+| Página de inicio (sin sesión) | Una historia que avanza con el scroll: el nivel 1 en una maqueta 3D en perspectiva (three.js con React Three Fiber), y debajo la curva de espera, lo que hay adentro, el Lab y el cierre (Framer Motion y Lenis, solo en esta página). Las cifras se calculan: el nivel 1 corre en el motor con su semilla, y el Lab sale de los resultados publicados. Con movimiento reducido muestra imágenes fijas. | La perspectiva y el scroll animado son solo de esta página; las vistas del producto siguen ADR-014. Si las cifras cambian, cambia la página, y `apps/web/test/landing.test.ts` lo avisa antes. |
 
 ---
 

@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { run, select, watchErrors } from "./helpers";
+import { expect } from "@playwright/test";
+import { PASSWORD, run, select, test, watchErrors } from "./helpers";
 
 /** Opens a sandbox template and waits for its first run, which holds: a template is a working design. */
 async function openTemplate(page: import("@playwright/test").Page, id: string) {
@@ -11,6 +11,7 @@ test.describe("sandbox", () => {
   test("a template is a working design with ideas to try and nothing to solve", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/es");
+    await page.getByRole("tab", { name: /Sandbox/ }).click();
     await page.getByRole("link", { name: /Monolito/ }).click();
     await expect(page.locator(".verdict.pass")).toBeVisible();
     await expect(page.locator(".play-head .eyebrow")).toHaveText("Plantilla 1");
@@ -61,8 +62,13 @@ test.describe("sandbox", () => {
     await expect(other.locator(".verdict.fail")).toBeVisible();
     await expect(other.locator(".card.faults li")).toHaveText("Base de datos se cae del segundo 10 al 40.");
 
-    // Opening it in the editor brings the fault along.
+    // Opening it in the editor asks for an account, and then brings the design and its fault along.
     await other.getByRole("link", { name: "Abrir este diseño en el editor" }).click();
+    await other.locator(".gate-in").getByRole("link", { name: "Crear cuenta gratis" }).click();
+    await other.locator("#auth-email").fill(`e2e-shared-${Date.now()}@example.com`);
+    await other.locator("#auth-password").fill(PASSWORD);
+    await other.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+    await expect(other).toHaveURL(/\/es\/play\/sandbox-monolith#d=/);
     await expect(other.locator(".verdict.fail")).toBeVisible();
     await expect(other.locator("#fault-0-node")).toHaveValue("db");
     await expect(other.locator("#fault-0-to")).toHaveValue("40");

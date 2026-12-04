@@ -97,4 +97,15 @@ describe("health", () => {
     expect(res.status).toBe(200);
     expect(await body(res)).toEqual({ ok: true, accounts: true, database: "ready", email: false, github: false });
   });
+
+  it("says the database is not migrated while a table of the last migration is missing", async () => {
+    await pool().query('alter table "rateLimit" rename to "rateLimit_hidden"');
+    try {
+      const res = await health();
+      expect(res.status).toBe(503);
+      expect(await body(res)).toMatchObject({ ok: false, database: "not migrated" });
+    } finally {
+      await pool().query('alter table "rateLimit_hidden" rename to "rateLimit"');
+    }
+  });
 });

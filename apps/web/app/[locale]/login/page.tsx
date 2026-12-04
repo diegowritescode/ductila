@@ -1,23 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import LoginForm from "@/components/LoginForm";
-import { isLocale, messages } from "@/lib/i18n";
+import AuthPage from "@/components/AuthPage";
+import { isLocale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/site";
+import { site } from "@/lib/site-text";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return pageMetadata({ locale, path: "/login", title: messages[locale].signInTitle, description: messages[locale].signInWhy, index: false });
+  return pageMetadata({ locale, path: "/login", title: site[locale].auth.signInTitle, description: site[locale].auth.signInLede, index: false });
 }
 
-export default async function LoginPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function LoginPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ next?: string | string[] }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const t = messages[locale];
-  return (
-    <main className="home">
-      <header><h1>{t.signInTitle}</h1><p className="lede">{t.signInWhy}</p></header>
-      <LoginForm locale={locale} />
-    </main>
-  );
+  const { next } = await searchParams;
+  return <AuthPage mode="login" locale={locale} next={typeof next === "string" ? next : undefined} />;
 }

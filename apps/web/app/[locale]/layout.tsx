@@ -1,16 +1,12 @@
-import Logo from "@/components/Logo";
-import { outfit } from "@/lib/font";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import AccountNav from "@/components/AccountNav";
 import ConsentBanner from "@/components/ConsentBanner";
+import SiteFooter from "@/components/SiteFooter";
+import SiteNav from "@/components/SiteNav";
 import { BackendProvider } from "@/lib/backend";
-import { isLocale, LOCALES } from "@/lib/i18n";
-import { lab } from "@/lib/lab";
-import { pages } from "@/lib/pages";
-import { backendEnabled, emailSignInEnabled, githubEnabled, telemetryEnabled } from "@/lib/server/env";
+import { outfit } from "@/lib/font";
+import { isLocale } from "@/lib/i18n";
+import { backendEnabled, githubEnabled, telemetryEnabled } from "@/lib/server/env";
 import { SessionProvider } from "@/lib/session";
-
 
 // Rendered per request: the layout reads server configuration (whether accounts are turned on).
 export const dynamic = "force-dynamic";
@@ -18,24 +14,17 @@ export const dynamic = "force-dynamic";
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  // Accounts are offered only when the database is set and at least one way to sign in works.
-  const github = backendEnabled && githubEnabled;
-  const email = backendEnabled && emailSignInEnabled;
+  // Who is signed in is read here, so the first HTML already shows the right navigation.
+  const email = backendEnabled ? await (await import("@/lib/server/session")).sessionEmail() : null;
   return (
-    <html lang={locale} className={outfit.className}>
+    <html lang={locale} className={`${outfit.className} ${outfit.variable}`}>
       <body>
-        <BackendProvider value={{ enabled: github || email, github, email, telemetry: telemetryEnabled }}>
-          <SessionProvider>
-            <nav className="top">
-              <Link href={`/${locale}`} className="brand"><Logo /></Link>
-              <span className="nav-right">
-                <AccountNav locale={locale} />
-                <span className="langs">{LOCALES.map((l) => <Link key={l} href={`/${l}`} aria-current={l === locale ? "true" : undefined}>{l.toUpperCase()}</Link>)}</span>
-              </span>
-            </nav>
+        <BackendProvider value={{ enabled: backendEnabled, github: backendEnabled && githubEnabled, telemetry: telemetryEnabled }}>
+          <SessionProvider initialEmail={email}>
+            <SiteNav locale={locale} />
             <ConsentBanner locale={locale} />
             {children}
-            <footer className="site-foot"><Link href={`/${locale}/model`}>{pages[locale].footer.model}</Link><Link href={`/${locale}/lab`}>{lab[locale].footer}</Link><Link href={`/${locale}/privacy`}>{pages[locale].footer.privacy}</Link><span>{pages[locale].footer.note}</span></footer>
+            <SiteFooter locale={locale} />
           </SessionProvider>
         </BackendProvider>
       </body>

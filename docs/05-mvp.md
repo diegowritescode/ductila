@@ -52,7 +52,9 @@ La regla: **el MVP puede tener poco alcance, pero no puede tener decisiones de u
 | [ADR-015](adr/ADR-015-supuestos-visibles.md) | Ninguna cifra sin sus supuestos; alcance del motor publicado | Propuesto | Credibilidad |
 | [ADR-016](adr/ADR-016-telemetria-y-privacidad.md) | Telemetría centrada en comparaciones, con privacidad desde el diseño | Propuesto | Métrica norte, cumplimiento |
 | [ADR-017](adr/ADR-017-embed-licenciable.md) | Reproductor embebible con licenciamiento técnico (dominios permitidos y claves) | Propuesto | Licencias (L5) |
-| [ADR-018](adr/ADR-018-licencia-motor-y-formatos.md) | Formatos y datos de Strukt Lab abiertos; motor propietario | Propuesto; decide el fundador (DF-8) | Licencias, defensa |
+| [ADR-018](adr/ADR-018-licencia-motor-y-formatos.md) | Formatos y datos de Strukt Lab abiertos; motor propietario | Reemplazado por [ADR-019](adr/ADR-019-proprietary-license.md) (2026-12-04): licencia propietaria para todo | Licencias, defensa |
+
+> Nota del 2026-12-04: la columna de estado es la de la Fase E. El estado vigente de cada ADR, con su fecha y quién decidió, está en [adr/README.md](adr/README.md).
 
 ### Decisiones reversibles (valores por defecto)
 
@@ -72,6 +74,8 @@ La regla: **el MVP puede tener poco alcance, pero no puede tener decisiones de u
 | Errores y analítica | Sentry y PostHog | Estándar; PostHog con consentimiento. |
 | Correo | Resend o similar | Reemplazable. |
 | Página de inicio (sin sesión) | Una historia que avanza con el scroll: el nivel 1 en una maqueta 3D en perspectiva (three.js con React Three Fiber), y debajo la curva de espera, lo que hay adentro, el Lab y el cierre (Framer Motion y Lenis, solo en esta página). Las cifras se calculan: el nivel 1 corre en el motor con su semilla, y el Lab sale de los resultados publicados. Con movimiento reducido muestra imágenes fijas. | La perspectiva y el scroll animado son solo de esta página; las vistas del producto siguen ADR-014. Si las cifras cambian, cambia la página, y `apps/web/test/landing.test.ts` lo avisa antes. |
+
+> Nota del 2026-12-04: varios valores por defecto de esta tabla no se usaron. El código usa `pg` con las migraciones de better-auth en lugar de Drizzle, CSS propio en lugar de Tailwind, estado de React en lugar de Zustand, analítica propia con consentimiento ([ADR-016](adr/ADR-016-telemetria-y-privacidad.md)) en lugar de PostHog, ningún servicio de reporte de errores todavía, los replays como `jsonb` en Postgres en lugar de almacenamiento de objetos, y Neon como base de datos. Lo vigente está en [architecture.md](architecture.md) e [infrastructure.md](infrastructure.md).
 
 ---
 
@@ -220,6 +224,8 @@ El mapa de la Fase A más los cambios de la Fase C (sección 7 de [03-soluciones
 | DF-1 | Nombre público | Riostra, Tensegra o Stresia (ver [experiments/naming.md](experiments/naming.md)) | Prueba de nombres en la encuesta E-8 antes de elegir. |
 | DF-8 | Licencia del motor (ADR-018) | (a) Motor propietario; formatos y datos de Strukt Lab abiertos. (b) Motor source-available, como tldraw: gratis para uso no comercial y con licencia comercial. (c) Motor MIT. | **(a)** ahora. Abrir después es posible; cerrar algo que ya se abrió, no. Revisar (b) en la Etapa 2. |
 | ADR-013 | Proveedor de cobro | Paddle o Polar | Decidir después de hablar con un contador colombiano. |
+
+> Resueltas después: DF-1 con el nombre **Ductila** ([experiments/naming.md](experiments/naming.md)); DF-8 con una licencia propietaria para todo el repositorio, [ADR-019](adr/ADR-019-proprietary-license.md) (2026-12-04).
 
 ---
 

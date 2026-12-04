@@ -1,0 +1,283 @@
+# History
+
+How Ductila got from an idea to what is in this repository, with the decisions taken at each step.
+The planning was written down as it happened, in Spanish ([planning.md](planning.md), documents
+`00` to `05`, [ADR-001 to ADR-018](adr/README.md)); the build is in the commits and pull requests.
+This page also serves as the changelog: incidents and their fixes are listed where they happened.
+
+> Checked against commit `793b72f` (2026-12-04), pull requests #1 to #40 and the GitHub records of
+> the workflow runs and commit statuses. Times are Colombia time (UTC−5), as in the commits, unless
+> marked UTC. GitHub shows merge times in UTC, so pull requests merged after 19:00 here (#11 to
+> #22, #39, #40) appear there a day later. When this page and the code disagree, the code is right.
+
+```mermaid
+timeline
+    title Ductila, codename Strukt
+    Before 2026-12 : A whitepaper and four strategy proposals, outside the repository
+    2026-12-01 : Founder context : Phases A, B and C approved : Naming session and interview scripts
+    2026-12-02 : Phases D and E approved with 18 ADRs : First commit, H0 experiments E-4, E-9, E-3 : Ductila chosen as the public name : H1 to H5 - engine, report, scenarios, web app, replays, accounts : H6 - first deploy on Vercel and Neon : H7 and H8 - compare, incidents, end-to-end tests, engine archive, embeddable player, public pages
+    2026-12-03 : H9 - challenges, sandbox, telemetry, Strukt Lab v1, editor : H10 - engine 0.4.0 to 0.8.0 : H11 - engine 0.9.0, three browsers, link previews, the logo : GitHub Actions refused, checks moved to the owner's Mac : H12 starts - password sign-in and a board of levels
+    2026-12-04 : H12 - the landing page : H13 - documentation and ADR-019 to ADR-022
+```
+
+## Before the repository: the idea
+
+The product started as two Word documents kept outside the repository: a whitepaper, "Análisis de
+STRUKT", and four strategy proposals written with Gemini, ChatGPT, Grok and Claude. The idea: design
+a software architecture, see it as a physical structure and load it until it bends or breaks. Phase
+A turned both into a map of 29 modules, nine of them product lines (a sandbox, an academy, hiring
+assessments, teams, institutions, live monitoring, an API and embed among them), and tags each with
+the document it came from ([01-producto-completo.md](01-producto-completo.md), "Cómo leer este
+documento").
+Materials mapped to languages ("Python = madera") were part of the first idea
+([00-contexto-fundador.md](00-contexto-fundador.md)).
+
+## 2026-12-01: the founder's context and phases A to C
+
+- **Context** ([00-contexto-fundador.md](00-contexto-fundador.md)). One senior full-stack developer
+  working with Claude Code, eight hours a day or more, based in Medellín, self-funded, for a global
+  English market and Latin America in Spanish. Development time is not a constraint: doing it right
+  weighs more than doing it fast. Bilingual from day one is a founding decision.
+- **The process.** Five phases, each approved before the next, and no code before phase D ended
+  ([planning.md](planning.md), "Decisiones del fundador"). Decision DF-3 allowed throwaway
+  prototypes in `experiments/` before that.
+- **Phase A** ([01-producto-completo.md](01-producto-completo.md), approved 2026-12-01). The whole
+  product described as if built: 29 modules.
+- **Phase B** ([02-analisis-pros-contras.md](02-analisis-pros-contras.md), approved 2026-12-01).
+  44 weaknesses in 12 dimensions (1 critical, 18 high, 21 medium, 4 low), each tied to one of five
+  research reports in [research/](research/).
+- **Phase C** ([03-soluciones.md](03-soluciones.md), approved 2026-12-01). A planned answer to each
+  weakness: critical ones went from 1 to 0 and high ones from 18 to 1, which the founder accepted.
+  He chose option (a) in the seven founder decisions DF-1 to DF-7, among them renaming before any
+  public presence (DF-1) and an engine of his own after auditing Breakscale (DF-4).
+- **Also that day.** Interview and survey scripts for the first wave
+  ([guiones-entrevistas.md](experiments/guiones-entrevistas.md)) and a naming session that reviewed
+  87 names ([naming.md](experiments/naming.md)).
+
+## 2026-12-02, after midnight: phases D and E, and the first commit
+
+- **Phase D** ([04-modelo-negocio.md](04-modelo-negocio.md), approved 2026-12-02). Six revenue lines
+  on one engine and one scenario library. The first buyer is the mid-level or senior engineer who
+  learns and practises (Academy); rules RD-1 to RD-6 say when that changes.
+- **Phase E** ([05-mvp.md](05-mvp.md), approved 2026-12-02). The MVP for that buyer, derived
+  backwards from the full product so nothing has to be rebuilt later. Its decisions that cannot be
+  undone became ADR-001 to ADR-018; its build plan named milestones H0 (experiments) to H7 (launch).
+- **The first commit**, `3d4e68d` at 00:29, holds all of the planning, the research and the ADRs.
+
+## 2026-12-02, 00:40 to 07:05: the experiments (H0)
+
+Pull request #1, merged at 07:05.
+
+- **E-4, engine prototypes** ([E-4-resultados.md](experiments/E-4-resultados.md), `a7cc80e`). The
+  same TypeScript gave the same fingerprint on 12 combinations of Node, Chromium, Firefox and WebKit
+  on macOS arm64, Linux x86-64 and Linux arm64. Native `Math.exp` differed from the ported one on up
+  to about 27,700 of 300,000 inputs, depending on the browser. Discrete events stayed within 1 to 4 %
+  of Erlang C and ran at 2.3 to 4.6 million events per second in the browsers. ADR-002 was
+  confirmed; ADR-005 was corrected: simulating one request in k raised the p99 by 16 % at k = 2, so
+  that idea was dropped.
+- **E-9, calibration against a real system** ([E-9-resultados.md](experiments/E-9-resultados.md),
+  `dcdf3bc`). The prototype ranked four retry policies as three real Node processes did. The first
+  round looked like a recovery that was the machine running out of TCP ports; the counters showed
+  it, and the corrected round agreed with the engine.
+- **E-3, isometric against 2D** ([E-3-protocolo.md](experiments/E-3-protocolo.md)). The prototype is
+  in `experiments/e3-views`; the user test has not been run, so
+  [ADR-014](adr/ADR-014-vistas-isometrica-y-2d.md) is still proposed.
+- **E-11, an audit of Breakscale** ([E-11-auditoria-breakscale.md](experiments/E-11-auditoria-breakscale.md)).
+  Reading its code kept DF-4: an engine of our own.
+- **The monorepo** (`4b32963`): `@strukt/detmath`, the model draft, an ESLint rule against
+  implementation-defined math, and CI on Linux x64 and arm64, macOS and Windows.
+
+## 2026-12-02, morning: a public name
+
+The naming session had recommended Riostra, Tensegra or Stresia. Two more brand directions, Ductila
+and Zarandea, were added to the brand personality proposals (`5fceeb1`, `aef2def`,
+[artifacts/marca-personalidad.html](../artifacts/marca-personalidad.html)), and at 07:24 Ductila was
+recorded as the provisional public name (`a4a07b9`). The app's tagline carries the idea: "Design
+systems that bend without breaking" ([apps/web/lib/i18n.ts](../apps/web/lib/i18n.ts)). The record
+keeps it provisional until a trademark search and the purchase of the domains
+([planning.md](planning.md)); neither is in the repository. Strukt stays the codename, in the
+repository name and the `@strukt/*` packages.
+
+## 2026-12-02: the engine, the report and the scenarios (H1, H2)
+
+- **H1, engine core** (#2, 09:50, `b049dbd`). Engine 0.1.0: nodes and edges sorted by id so key
+  order never changes a run, an integer-microsecond clock, counter-based draws, bounded queues,
+  timeouts with orphaned work, retries with backoff, jitter and budget. Tests against Erlang C and
+  the four E-9 verdicts; `tools/golden` runs the pinned cases in three browsers.
+- **H2** (#3 to #5, 10:14 to 10:39). Engine 0.2.0 with all ten component kinds, circuit breakers,
+  autoscaling and injected faults (`ffdc4cb`); `@strukt/report` with objectives, A/B comparison on
+  common random numbers and sensitivity (`f3b1369`); the open scenario format and five bilingual
+  levels, each with a fairness test (`73cf24d`). The hosted macOS job was dropped: its runners were
+  not assigned on three runs in a row and bill at ten times the Linux rate (`972ad14`).
+
+## 2026-12-02: a playable app, replays and accounts (H3 to H5)
+
+- **H3** (#6 to #8, 10:51 to 11:16). The Next.js app with `/en` and `/es`, the React Flow editor and
+  the simulation in a Web Worker (`0e29328`); the isometric view drawn from the same samples, with no
+  physics engine (`fe0223d`); levels 6 to 10 and engine 0.3.0 with calls made by a share of requests
+  (`ab24ab5`).
+- **H4** (#9, 11:26, `a17c09d`). Replays: an envelope with the design, the engine version and the
+  fingerprint, carried in a link and verified by running it again.
+- **H5** (#10, 18:30, `c39bb54`). Optional accounts with better-auth on Postgres, sign-in by email
+  link or GitHub, progress saved per personal organisation, short replay links. The server runs a
+  submission again before it stores a result.
+
+## 2026-12-02, evening: the first deploy (H6)
+
+- **Ready to deploy** (#11, 19:23, `f84b175`). The public address comes from Vercel, a production
+  build no longer prints sign-in links to the log, `/api/health`, security headers, `noindex` until
+  launch and `scripts/migrate.mjs`. The app went to one Vercel project with root `apps/web` and a
+  Neon database; the Vercel link folder was ignored (`3c59f84`).
+- **Incident: the health check on Neon** (#12, 19:34, `7f53fa2`). Neon adds a schema of its own with
+  a table called `user`, so the check counted 5 tables and reported a migrated database as not
+  migrated. It now counts the current schema only.
+- **API tests and two bugs** (#13, 20:16, `bc7a6e4`). Tests that call the routes against a real
+  database found that a user's first requests, arriving together, each created a personal
+  organisation (now behind an advisory lock), and that a replay of a failing run could be stored as a
+  pass because only the fingerprint was compared (now the verdict too). From this merge on, every
+  merge to `main` carries a `Vercel` status: the GitHub connection deploys it.
+- **Polish** (#14, 20:23). Component names in the player's language, and level 10 (version 2) with
+  two windows: 30 % during the sale and 97 % after it.
+
+## 2026-12-02, night: compare, incidents, the archive and the player (H7, H8)
+
+- **H7** (#15 to #17, 20:28 to 20:53). Compare: design B against A on the same five seeds
+  (`1507a94`). Three real incidents with their public sources: Square 2017, Heroku 2013, Slack 2021
+  (`888b45d`). Twelve Playwright tests of the production build with accounts on (`f07e88c`).
+- **H8** (#18 to #22, 21:17 to 23:42). Editing in the isometric view (`6a817f6`); the design review,
+  13 rules that read a design without running it (`243b68a`); the engine archive, so a replay runs on
+  the engine version that made it (`4563927`, [ADR-008](adr/ADR-008-replay-y-versionado.md)); the
+  embeddable player, public with attribution or licensed by domain (`508064a`,
+  [ADR-017](adr/ADR-017-embed-licenciable.md)); public pages, the scope page `/model`, a sitemap
+  and the `ALLOW_INDEXING` launch switch (`db7f85d`).
+- **Fix: engine 0.3.1** (`d677de2`). An autoscaled service started outside its minimum and maximum;
+  its starting capacity is now clamped. It was the first engine update with the archive in place:
+  replays recorded with 0.3.0 still verify.
+
+## 2026-12-03, morning: the first release's content (H9)
+
+- **Challenges and engine 0.3.2** (#23, 07:18, `e4697f2`). A URL shortener, a news feed whose cache
+  restarts and a ticket sale complete the sixteen scenarios of the first release. Engine 0.3.2 draws
+  a cache hit once per request: before, a retry turned a miss into a hit and hid what a cold cache
+  does to the database behind it.
+- **Sandbox** (#24, 09:43, `8c347c9`). Four working templates with editable traffic and up to four
+  injected faults. Levels now refuse a design whose traffic differs from the starting one
+  (`trafficChanged`): the interface never offered that edit, but a hand-made link could lower the
+  traffic and pass.
+- **Telemetry** (#25, 09:53, `5341f00`). Three first-party events stored only after a yes; Global
+  Privacy Control is a no, in the page and on the server; deleted after 365 days
+  ([ADR-016](adr/ADR-016-telemetria-y-privacidad.md)).
+- **Strukt Lab v1** (#26, 10:36, `100b0bc`). Two experiments run on real Node processes in
+  containers and on the engine: the saturation curve bends at 380 requests per second and failures
+  start at 440 on both sides, and both agree on which retry policies recover.
+- **Editor** (#27, 11:21, `e3bf2fb`). Undo and redo, keyboard shortcuts, designs as JSON files.
+
+## 2026-12-03, midday: engine 0.4.0 to 0.8.0 (H10)
+
+The design review gained structural notes: single points of failure and long synchronous chains
+(#28, `51c16a5`). Then five engine versions in three hours, each frozen in the archive with its Lab
+summaries recomputed: bulkheads and database contention, 0.4.0 (#29, `7c17417`); read replicas and a
+connection limit, 0.5.0 (#30, `ac35b7b`), fields the format already had and the engine ignored;
+message redelivery and poison messages, 0.6.0 (#31, `2128a6f`); instances that pause, 0.7.0 (#32,
+`676effe`); zones, zone loss and partitions, 0.8.0 (#33, 15:18, `a159894`), which also fixed the
+sandbox refusing a fault aimed at a component the player had added.
+
+## 2026-12-03, afternoon: what the engine shows, and where it disagrees (H11)
+
+- **Faults on the chart and run totals per component** (#34, `40639bc`).
+- **Fix: engine 0.8.1** (#35, `ad5c002`). With least-connections balancing during a partition, an
+  unreachable target always looked idle and got nearly all the traffic. Calls still waiting now
+  count as load. A two-zone sandbox template came with it.
+- **Engine 0.9.0 and a published disagreement** (#36, 16:04, `25c32be`). Databases follow the
+  Universal Scalability Law (`coherency` next to `contention`). Strukt Lab's third experiment fitted
+  the law to PostgreSQL 16 under pgbench with 1 to 64 clients: the engine follows the law within 1 %,
+  but the law misses the database's bend by about 20 %, over the 15 % set beforehand. The result was
+  published as it came out.
+- **Three browsers for the end-to-end tests** (#37, 17:34). The 53 tests had run in Chromium only
+  (`0483dbf`). On Linux CI machines without a graphics card, headless Firefox gave no WebGL, so the
+  nine tests that open the isometric view failed; the Firefox job failed in the runs of 21:20 and
+  21:34 UTC. Forcing WebGL on was not enough (`68e8675`), so Firefox runs with a window on Linux
+  (`59eff54`).
+- **Link preview pictures** for each level and stored run (#38, `c908aca`).
+- **Fix: lost clicks in the isometric view** (#39, 19:08, `b52a55b`). Labels were rebuilt on every
+  change, so a click between press and release could be lost. Seen as an intermittent WebKit failure:
+  3 in 200 runs before, none after.
+- **The logo** (#40, `c058c5e`). "The d that gives", chosen by the owner among three proposals
+  ([brand/README.md](../brand/README.md)). The Outfit font downloaded at every build broke two CI
+  builds that day, so its files moved into the repository (`de42860`).
+
+## 2026-12-03, evening: the checks move to the owner's Mac
+
+From 01:05 UTC on 2026-12-04 (20:05 here) every GitHub Actions job was refused before it started:
+"recent account payments have failed or your spending limit needs to be increased". The last run
+that passed had started at 23:49 UTC; the two after it failed in the web build. The owner decided
+not to pay for minutes on a private repository. `185f412` (20:36) added `pnpm ci:local`, which
+runs every check on his Mac and in a Linux arm64 container and writes the commit status
+`ci/local`; the workflow now runs only by hand. `xvfb-run` hung in the container before starting
+the command, and the golden run needs no screen, so `c1f1f85` (21:06) dropped it. The first
+`ci/local` status, on `c1f1f85`, reads "6 checks passed on macOS and Linux, 5 min". Pull request
+#40 merged at 22:35 and Vercel deployed it at 22:36. The decision was recorded afterwards as
+[ADR-021](adr/ADR-021-checks-run-locally.md).
+
+## 2026-12-03 and 04: password sign-in, the board and the landing (H12)
+
+- **Password sign-in and a board** (`cb9853d`, 23:00). The sign-in link by email never reached anyone
+  in production, because there is no email provider. Accounts are now made with an email and a
+  password, GitHub stays, sign-in attempts are rate limited in a new table `rateLimit`, and a level is
+  played only by someone signed in. Signed in, the home page is a board of levels, with a new
+  navigation bar and footer ([ADR-022](adr/ADR-022-accounts-with-a-password.md), recorded
+  2026-12-04).
+- **The landing page** (`d809a8c`, 00:12). Signed out, the home page tells level 1 as the page
+  scrolls, in a 3D model, then the waiting-time curve, what there is to play and the Lab, including
+  the experiment where the engine does not agree. Every figure is computed from the engine and the
+  published Lab results and pinned by `apps/web/test/landing.test.ts`. The choice was added to the
+  reversible defaults in [05-mvp.md](05-mvp.md), section 3.
+- **State.** Branch `h12/home-auth`, not on GitHub when this page was checked. Production needs the
+  `rateLimit` migration before it is deployed ([infrastructure.md](infrastructure.md), runbook 8.2).
+
+## 2026-12-04: the documentation (H13)
+
+The owner asked for the repository to follow the documentation standard of his other repositories.
+ADR-018 (open formats, proprietary engine) was never accepted and is superseded by
+[ADR-019](adr/ADR-019-proprietary-license.md): a proprietary license for the whole repository.
+[ADR-020](adr/ADR-020-documentation-in-the-repository.md) makes documentation part of the code; the
+old planning index moved to [planning.md](planning.md). Branch `h13/docs`, not merged.
+
+## Milestones at a glance
+
+Branch numbers began with the plan in section 6 of [05-mvp.md](05-mvp.md) (H0 experiments, H1
+foundations) and then became a running count: branches `h5` and `h6` hold accounts and the first
+deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates are Colombia time.
+
+| Milestone | Scope | State |
+|---|---|---|
+| H0 | Experiments E-4, E-9 and the E-3 prototype; monorepo, `detmath`, the model draft | merged, #1, 2026-12-02 |
+| H1 | Engine core 0.1.0: integer clock, counter-based draws, timeouts, retries; golden runs in three browsers | merged, #2, 2026-12-02 |
+| H2 | Engine 0.2.0 with ten component kinds; objectives, A/B comparison, sensitivity; scenario format and five levels | merged, #3 to #5, 2026-12-02 |
+| H3 | Web app with the 2D editor and the engine in a worker; isometric view; levels 6 to 10 (engine 0.3.0) | merged, #6 to #8, 2026-12-02 |
+| H4 | Replays in a link, verified by fingerprint | merged, #9, 2026-12-02 |
+| H5 | Accounts, saved progress, short replay links | merged, #10, 2026-12-02 |
+| H6 | First deploy on Vercel and Neon, health check fix, API tests, polish | merged, #11 to #14, 2026-12-02 |
+| H7 | Compare, three real incidents, end-to-end tests | merged, #15 to #17, 2026-12-02 |
+| H8 | Isometric editing, design review, engine archive (0.3.1), embeddable player, public pages | merged, #18 to #22, 2026-12-02 |
+| H9 | Three challenges (engine 0.3.2), sandbox, telemetry, Strukt Lab v1, editor | merged, #23 to #27, 2026-12-03 |
+| H10 | Structural design review; engine 0.4.0 to 0.8.0: bulkheads, contention, replicas, redelivery, pauses, zones | merged, #28 to #33, 2026-12-03 |
+| H11 | Faults on the chart, engine 0.8.1 and 0.9.0 (USL), three browsers, link previews, the logo, local checks | merged, #34 to #40, 2026-12-03 |
+| H12 | Password sign-in, an account to play, the board of levels, the landing page | on branch `h12/home-auth`, not merged |
+| H13 | Documentation, ADR-019 to ADR-022, license | on branch `h13/docs`, not merged |
+
+## Where the old things are
+
+| What | Where |
+|---|---|
+| The whitepaper and the four strategy proposals | Word documents kept by the owner; not in the repository |
+| The planning index (the README until H13) | [planning.md](planning.md), without its private links |
+| Planning phases A to E | [00](00-contexto-fundador.md) to [05](05-mvp.md), in Spanish |
+| Research behind phase B | [research/](research/) |
+| Experiment reports, interview scripts, naming session | [experiments/](experiments/) |
+| HTML twins of the planning documents and two experiment documents | [artifacts/](../artifacts/) |
+| Brand personality proposals and the three logo proposals | [artifacts/marca-personalidad.html](../artifacts/marca-personalidad.html), [brand/options/](../brand/options/) |
+| Throwaway prototypes of E-3, E-4 and E-9, with raw results | [experiments/](../experiments/) |
+| The workflow that ran on GitHub Actions until 2026-12-03 | [.github/workflows/ci.yml](../.github/workflows/ci.yml), by hand only; [e4-determinism.yml](../.github/workflows/e4-determinism.yml) for the E-4 prototype |
+| Every published engine since 0.3.0 | [packages/engine-archive/versions](../packages/engine-archive/versions); 0.1.0 and 0.2.0 came before replays and were never frozen |
+| The branches of merged milestones | `origin/hNN/*` on GitHub |

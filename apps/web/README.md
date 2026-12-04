@@ -1,8 +1,8 @@
 # apps/web
 
-The web application (Next.js, App Router). First slice of H3.
+The web application (Next.js 15, App Router). How it fits with the rest: [docs/architecture.md](../../docs/architecture.md).
 
-- `/es` and `/en`: the level list, then the real incidents (simplified models of failures that companies described in public, each with a link to its source), then the interview challenges (classic system design questions as designs that can be run). Last, the sandbox: four working designs (monolith, three tiers, queue and workers, basic microservices) with nothing to solve. In a sandbox the player also edits the traffic and injects up to four faults; the faults travel in the replay. In every other scenario the traffic is fixed: a design that changes it is refused (`trafficChanged`).
+- `/es` and `/en`: signed out, the landing page (`components/landing/`): level 1 told as you scroll, in a 3D maquette, then the waiting-time curve, what there is to play and the Lab. Its figures are computed in `lib/landing-figures.ts` (level 1 run in the engine, the Lab's published results) and pinned by `test/landing.test.ts`. Signed in, the board: what to play next, progress, and one tab per kind of scenario: the levels, then the real incidents (simplified models of failures that companies described in public, each with a link to its source), then the interview challenges (classic system design questions as designs that can be run). Last, the sandbox: five working designs with nothing to solve. In a sandbox the player also edits the traffic and injects up to four faults; the faults travel in the replay. In every other scenario the traffic is fixed: a design that changes it is refused (`trafficChanged`).
 - `/es/play/<id>`: a level. The starting design runs at once, so the first thing shown is the failure.
   - Canvas (React Flow): components coloured by utilization, queue bars and call rates at the time cursor.
   - Editing: change a component's or a connection's properties, add components the level allows, connect by dragging between handles, remove.
@@ -55,7 +55,8 @@ These are optional. Without `DATABASE_URL` and `BETTER_AUTH_SECRET` the app runs
 
 With them:
 
-- `/es/login`: sign in with a link sent by email, or with GitHub if its keys are set. Without a Resend key, the sign-in link is printed to the server log.
+- `/es/register` and `/es/login`: an email and a password ([ADR-022](../../docs/adr/ADR-022-accounts-with-a-password.md)), or GitHub if its keys are set. There is no email provider yet, so no address check and no password reset. Sign-in attempts are rate limited, counted in the database.
+- With accounts on, a level is played only by someone signed in. A visitor reads what the level is about and is asked to create an account; `?next=` brings them back to the level.
 - Progress (solved levels and the last design of each level) is saved to the account. The server runs the submission again before it stores a result, so a client cannot mark a level as solved.
 - "Create link" stores the run and returns a short link, `/es/r/<id>`. The server verifies the fingerprint before it stores the run. Anyone can open the link; no account is needed.
 - Each user gets a personal organization on first use (ADR-011). Progress and replays belong to the organization.
@@ -69,40 +70,40 @@ cp .env.example .env.local        # then fill BETTER_AUTH_SECRET: openssl rand -
 pnpm migrate
 ```
 
-`scripts/migrate.mjs` creates the Better Auth tables and the app tables (`org`, `org_member`, `progress`, `replay`). It is safe to run again.
+`scripts/migrate.mjs` creates the Better Auth tables (including `rateLimit`) and the app tables (`org`, `org_member`, `progress`, `replay`, `event`). It is safe to run again. Every table is described in [docs/database.md](../../docs/database.md).
 
-Server code lives in `lib/server/` (`env.ts`, `db.ts`, `auth.ts`, `session.ts`) and `app/api/` (`auth`, `progress`, `replays`).
+Server code lives in `lib/server/` (`env.ts`, `db.ts`, `auth.ts`, `session.ts`, `embed.ts`, `events.ts`, `stored.ts`) and `app/api/` (`auth`, `events`, `health`, `lab`, `progress`, `replays`); every route is described in [docs/api.md](../../docs/api.md).
 
 ## Tests of the API routes
 
-The tests in `test/` call the route handlers directly against a real Postgres database, and sign in through the real sign-in link flow. They need a database whose name ends in `_test`; the tests empty its tables.
+The tests in `test/` call the route handlers directly against a real Postgres database, and create accounts through the real sign-up route. They need a database whose name ends in `_test`; the tests empty its tables.
 
 ```
 docker exec strukt-pg psql -U postgres -c "create database strukt_test"     # once
 TEST_DATABASE_URL=postgres://postgres:dev@localhost:54329/strukt_test pnpm test:api   # from the repo root
 ```
 
-CI runs them in the `api` job with a Postgres service.
+`pnpm ci:local` runs them with a database of its own ([ADR-021](../../docs/adr/ADR-021-checks-run-locally.md)).
 
 ## End-to-end tests
 
-The tests in `e2e/` drive the production build in Chromium, with accounts on: the home page, solving a level, a refused design, comparing two designs, sharing a link and opening it as someone else, an incident, the isometric view, and signing in on two browsers to see progress follow the account. Each test fails on any console error.
+The tests in `e2e/` drive the production build in Chromium, Firefox and WebKit, with accounts on: the landing page, registering and signing in, solving a level, a refused design, comparing two designs, sharing a link and opening it as someone else, an incident, the isometric view, and signing in on two browsers to see progress follow the account. Each test fails on any console error.
 
 ```
 TEST_DATABASE_URL=postgres://postgres:dev@localhost:54329/strukt_test pnpm test:e2e   # from the repo root
 ```
 
-The command builds the app, creates the tables and starts the server on port 4311. Sign-in links are read from the server log (`e2e/.server.log`). CI runs them in the `e2e` job and keeps the report and traces when a test fails.
+The command builds the app, creates the tables and starts the server on port 4311 (its log is `e2e/.server.log`). `pnpm ci:local` runs them in the three browsers.
 
 ## Deploying (Vercel)
 
-1. Create a Postgres database (Supabase or Neon). Use the pooled connection string (Supabase: "Transaction pooler", port 6543), because each serverless instance opens its own connections.
+1. Create a Postgres database (production uses Neon, added through the Vercel Marketplace). Use the pooled connection string, because each serverless instance opens its own connections.
 2. Import the repository in Vercel with **Root Directory** `apps/web`. Vercel detects Next.js and the pnpm workspace.
-3. Set the environment variables: `DATABASE_URL`, `BETTER_AUTH_SECRET`, and then `RESEND_API_KEY` with `EMAIL_FROM`, or `GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`, or both. `BETTER_AUTH_URL` is only needed with a custom domain; otherwise the address comes from Vercel.
+3. Set the environment variables: `DATABASE_URL` and `BETTER_AUTH_SECRET`, and optionally `GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`. `BETTER_AUTH_URL` is only needed with a custom domain; otherwise the address comes from Vercel.
 4. Create the tables once, from your machine: `DATABASE_URL=... BETTER_AUTH_SECRET=... pnpm --filter @strukt/web migrate`.
 5. Open `/api/health`. It says whether accounts are on, whether the database answers and is migrated, and which ways to sign in are configured.
 
-In production, accounts appear only when the database is set and at least one way to sign in works. A production build never prints sign-in links to the log (except with `DUCTILA_LOG_SIGN_IN_LINKS=1`, for local tests).
+In production, accounts appear when the database and the secret are set. The production runbooks (migrations, rollback) are in [docs/infrastructure.md](../../docs/infrastructure.md).
 
 Search engines are kept out with an `X-Robots-Tag: noindex` header until `ALLOW_INDEXING=1` is set at the public launch.
 

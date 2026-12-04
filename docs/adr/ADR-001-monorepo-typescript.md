@@ -20,3 +20,6 @@ Un solo repositorio (pnpm workspaces y Turborepo) con TypeScript en todo: `packa
 
 ## Cómo se verifica
 CI compila y prueba todos los paquetes en cada cambio; `packages/engine` no puede depender de `apps/`.
+
+## Enmiendas
+- **2026-12-04 (registrada al documentar, [ADR-020](ADR-020-documentation-in-the-repository.md)):** el monorepo usa solo pnpm workspaces, sin Turborepo. Strukt Lab quedó en `packages/lab`, no en `tools/`; `tools/` tiene la CI local, las corridas doradas y el congelado del motor ([tools/README.md](../../tools/README.md)).

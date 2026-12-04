@@ -1,70 +1,223 @@
-# Strukt
+<div align="center">
 
-Motor de simulación de arquitectura de software: diseñas un sistema, lo ves como una estructura física y lo sometes a cargas y fallas para comprobar si resiste antes de construirlo.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/ductila-mark-dark.svg" />
+  <img src="brand/ductila-mark.svg" width="76" alt="Ductila" />
+</picture>
 
-Estado actual: **planificación cerrada (fases A a E aprobadas). En curso: H0 (experimentos) y el inicio de H1 (fundaciones).**
+# Ductila
 
-## Proceso
+**Design systems that bend without breaking.**
 
-El trabajo avanza por fases. Cada fase termina con una revisión y aprobación del fundador antes de pasar a la siguiente.
+You get a software architecture that fails under load. You watch it give, second by second, change
+it, and run it again until it holds. In the browser, with numbers you can check.
 
-| Fase | Contenido | Estado | Documento | Artifact |
-|---|---|---|---|---|
-| A | Producto completo: todos los módulos, como si todo estuviera construido | Aprobada 2026-12-01 | [docs/01-producto-completo.md](docs/01-producto-completo.md) | [Mapa del producto Strukt](https://claude.ai/artifact/UfvkbjYLmf5zhwCvLYcd7a) |
-| B | Análisis exhaustivo de pros y contras en 12 dimensiones | Aprobada 2026-12-01 | [docs/02-analisis-pros-contras.md](docs/02-analisis-pros-contras.md) (evidencia en [docs/research/](docs/research/)) | [Análisis de Strukt](https://claude.ai/artifact/AhWpshk6noBUW13CvnCYtJ) |
-| C | Solución planificada para cada debilidad, hasta que no queden críticas | Aprobada 2026-12-01 | [docs/03-soluciones.md](docs/03-soluciones.md) | [Soluciones de Strukt](https://claude.ai/artifact/EPzKB8EcJXTnGgVuMoqvTN) |
-| D | Modelo de negocio del producto completo | Aprobada 2026-12-02 | [docs/04-modelo-negocio.md](docs/04-modelo-negocio.md) | [Modelo de negocio Strukt](https://claude.ai/artifact/EMHAEE7XLbEYSmWw38mpvY) |
-| E | MVP sin stoppers, derivado hacia atrás desde el producto completo | Aprobada 2026-12-02 | [docs/05-mvp.md](docs/05-mvp.md) y [docs/adr/](docs/adr/) | [MVP de Strukt](https://claude.ai/artifact/GV5YHGNqKbdGQCvcuFDPr3) |
+[![Live](https://img.shields.io/badge/live-ductila.deviego.xyz-0F3B46)](https://ductila.deviego.xyz)
+[![Engine](https://img.shields.io/badge/engine-0.9.0%20deterministic-B8632B)](packages/README.md)
+[![Tests](https://img.shields.io/badge/tests-311%20%2B%2061%20browser%20journeys-3FA48F)](docs/repository.md)
+[![Decision records](https://img.shields.io/badge/decision%20records-22-0F3B46)](docs/adr/README.md)
+[![License](https://img.shields.io/badge/license-proprietary-555)](LICENSE)
 
-## Experimentos
+[**Live**](https://ductila.deviego.xyz) · [Documentation](docs/README.md) ·
+[Architecture](docs/architecture.md) · [Decisions](docs/adr/README.md) ·
+[Lab results](packages/lab/README.md) · [Leer en español](README.es.md)
 
-| Documento | Estado | Artifact |
+<img src="docs/assets/readme/landing.jpg" alt="Ductila's landing page: «Design systems that bend without breaking», beside a 3D model of a city of clients sending requests down a road to one API" width="100%" />
+
+</div>
+
+## What it does
+
+Every scenario starts as a design that breaks: an API that cannot keep up, a cache that stampedes,
+retries that turn a blip into an outage. You draw the fix on a canvas (more instances, a queue, a
+circuit breaker, backoff with a budget), run it, and the engine tells you whether it now meets the
+objective, with the requests served, the latency and where the queue built up.
+
+The point is the comparison, not the prediction. Two designs get exactly the same traffic and the
+same random numbers, over several seeds, so "B is better" means B is better, not luckier. Every
+figure says the engine version and the assumptions it rests on.
+
+| What there is | What it teaches | Where |
 |---|---|---|
-| [Guiones de entrevistas y encuesta (Ola 1)](docs/experiments/guiones-entrevistas.md) | Listo para usar | [Guiones de entrevistas Strukt](https://claude.ai/artifact/5oAte6uXxnegSmifnVowQ7) |
-| [E-11 · Auditoría de Breakscale](docs/experiments/E-11-auditoria-breakscale.md) | Hecha: DF-4 (motor propio) se mantiene; E-4 se inclina a TypeScript | — |
-| [Sesión de naming (DF-1)](docs/experiments/naming.md) | Lista corta para decidir | [Personalidad de marca Strukt](https://claude.ai/artifact/7NMgeJ78MsqGGR55KFR8iQ) |
-| [E-4 · Prototipos de motor: resultados](docs/experiments/E-4-resultados.md) | Hecho: TypeScript determinista confirmado en 12 combinaciones; ADR-005 corregido | — |
-| [E-9 · Calibración contra un sistema real: resultados](docs/experiments/E-9-resultados.md) | Hecho: el motor ordenó las cuatro políticas igual que el sistema real | — |
-| [E-3 · Vistas: prototipo y protocolo](docs/experiments/E-3-protocolo.md) | Prototipo listo; falta la prueba con usuarios | [Prototipo de vistas Strukt](https://claude.ai/artifact/67nrgADMytRYCTb3ktb4KC) |
+| 10 levels | One idea each, in order: capacity, caching, retries, queues, load shedding, autoscaling | `/play/<level>` |
+| 3 real incidents | Simplified models of failures that a company described in public | `/play/<incident>` |
+| 3 interview challenges | Classic system design questions, as designs that must hold under variations | `/play/<challenge>` |
+| A sandbox | 5 working designs to load, break and compare freely | `/play/<template>` |
+| Compare | A against B with the same traffic, over 5 seeds | in every scenario |
+| Replays | A short link that re-runs the exact same simulation for anyone, signed in or not | `/r/<id>` |
+| Embed | The replay player on another site, with attribution or a licence | `/embed/...` |
+| Strukt Lab | The engine against a real system, published whether they agree or not | [`/lab`](https://ductila.deviego.xyz/en/lab) |
 
-## Estructura del repositorio
+## How it works
+
+```mermaid
+flowchart LR
+    U((Player)) -->|draws| D["Design<br/>2D canvas or isometric view"]
+    D --> M["Model JSON<br/>validated by Zod"]
+    M --> W[["Web Worker<br/>discrete-event engine"]]
+    S["Scenario<br/>traffic, seed, objective"] --> W
+    W --> R["Run<br/>per-second metrics"]
+    R --> V{"Objective met?"}
+    V -->|no| D
+    W -->|same seeds, A and B| C["Comparison<br/>wins on N of 5 seeds"]
+    R --> E["Replay envelope<br/>model + scenario version + engine version"]
+    E --> SV["Server re-runs it<br/>and checks the fingerprint"]
+    SV --> L((Short link, embed))
+```
+
+The engine simulates every request as its own entity in integer microseconds, with a counter-based
+random generator split into substreams. The same model, seed and engine version give the same run,
+byte for byte, in every browser. A replay stores the design, the scenario and its version (which
+fix the traffic and the seed), the engine version and the fingerprint of the run, so the server can
+run it again and refuse one that was tampered with.
+
+## Screens
+
+<table>
+  <tr>
+    <td valign="top"><img src="docs/assets/readme/landing-queue.jpg" width="430" alt="The landing page's model of level 1: the queue in front of the API is full, red requests are turned away, and a label says «It did not hold, 82.61 %, p99 251 ms»" /><br/><sub><b>The landing page.</b> Level 1 plays as you scroll; its figures come from the engine, not from copy.</sub></td>
+    <td valign="top"><img src="docs/assets/readme/board.jpg" width="430" alt="The board of levels: «Your levels, 0 of 16 solved», the next level to play, and cards for levels 1 to 8" /><br/><sub><b>The board.</b> What to play next, progress, and one tab per kind of scenario.</sub></td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/assets/readme/level.jpg" width="430" alt="Level 1 in the 2D editor: a client sends 1,230 calls per second to an API whose queue is full; the verdict says «It did not hold»" /><br/><sub><b>A level.</b> The starting design fails: 82.6 % served against a goal of 99 %.</sub></td>
+    <td valign="top"><img src="docs/assets/readme/isometric.jpg" width="430" alt="The same level in the isometric view after the fix, with the verdict «It held»" /><br/><sub><b>The isometric view.</b> The same model as a maquette; a second instance and it holds.</sub></td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/assets/readme/compare.jpg" width="205" alt="The comparison panel: «B is better: the current design», it wins on 5 of 5 seeds, 82.9 % against 100.0 % served" /> <img src="docs/assets/readme/landing-phone.jpg" width="205" alt="The landing page on a phone" /><br/><sub><b>Compare, and the phone.</b> A and B get the same traffic; the landing page on a 390 px screen.</sub></td>
+    <td valign="top"><img src="docs/assets/readme/lab.jpg" width="430" alt="The Lab page: «Lab: the engine against a real system», with the method and the first experiment" /><br/><sub><b>Strukt Lab.</b> Each experiment runs on real processes over HTTP and in the engine, with the same parameters.</sub></td>
+  </tr>
+</table>
+
+## Built to be trusted
+
+- **The same run, every time.** Time is an integer number of microseconds and randomness comes
+  from seeded substreams, so 11 golden runs give the same fingerprint in Chromium, Firefox and
+  WebKit, on macOS and on Linux ([ADR-003](docs/adr/ADR-003-tiempo-entero.md),
+  [ADR-004](docs/adr/ADR-004-prng-subflujos.md), [ADR-010](docs/adr/ADR-010-pruebas-doradas.md)).
+- **Old replays keep playing.** Every engine version that shipped is frozen in
+  `packages/engine-archive`, and a replay runs on the version that made it
+  ([ADR-008](docs/adr/ADR-008-replay-y-versionado.md)).
+- **Checked against a real system, misses included.** Strukt Lab publishes both sides of each
+  experiment. Saturation and the retry storm agree. The database contention model does not: at 8
+  clients the engine is 19.4 % below the real system, beyond the 15 % limit fixed beforehand, and
+  the Lab page says so.
+- **Fair comparisons.** A and B share their random numbers, and the verdict counts seeds won, so a
+  lucky run cannot decide it.
+- **Every scenario is tested to fail and to be fixable.** For each one, the starting design fails
+  and the reference solution passes, in the test suite (`packages/scenarios`).
+- **No figure without its assumptions.** Results name their seeds, the engine version and what
+  the model leaves out ([ADR-015](docs/adr/ADR-015-supuestos-visibles.md)); `/model` explains it.
+- **Private by design.** Nothing is measured before a yes, and both answers weigh the same: three
+  events, a random identifier, no IP address
+  ([ADR-016](docs/adr/ADR-016-telemetria-y-privacidad.md)).
+
+## By the numbers
+
+- **16 broken designs** to fix (10 levels, 3 real incidents, 3 interview challenges) and 5 sandbox
+  templates, each in English and Spanish.
+- **311 unit and API tests**, and **61 browser journeys** run in Chromium, Firefox and WebKit.
+- **11 golden runs** checked bit for bit in three browsers and two operating systems.
+- **10 frozen engine versions**, from 0.3.0 to 0.9.0.
+- **22 decision records**, each with its context, the alternatives and who decided
+  ([docs/adr](docs/adr/README.md)).
+- **3 Lab experiments** against a real system, with the raw data
+  ([packages/lab/results](packages/lab/results)).
+
+## Tech
+
+![TypeScript](https://img.shields.io/badge/TypeScript_5.7-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js_24-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js_15-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React_19-61DAFB?style=flat-square&logo=react&logoColor=black)
+![React Flow](https://img.shields.io/badge/React_Flow_12-FF0072?style=flat-square)
+![Three.js](https://img.shields.io/badge/Three.js-000000?style=flat-square&logo=threedotjs&logoColor=white)
+![React Three Fiber](https://img.shields.io/badge/React_Three_Fiber_9-000000?style=flat-square)
+![Framer Motion](https://img.shields.io/badge/Framer_Motion_12-0055FF?style=flat-square&logo=framer&logoColor=white)
+![Zod](https://img.shields.io/badge/Zod_4-3E67B1?style=flat-square&logo=zod&logoColor=white)
+![Better Auth](https://img.shields.io/badge/Better_Auth-000000?style=flat-square)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_(Neon)-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest_2-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm_9-F69220?style=flat-square&logo=pnpm&logoColor=white)
+
+## Repository
 
 ```
-docs/         Fuente de verdad en Markdown: fases A a E, ADRs, investigación y experimentos.
-artifacts/    Versión visual de cada documento como página HTML, publicada como Claude Artifact.
-packages/     Código del producto: núcleo compartido (detmath, model; después engine, report, scenarios, player).
-experiments/  Prototipos desechables de los experimentos (E-3, E-4, E-9). No son código del producto.
+apps/web               Next.js app: the landing page, levels, the editor and isometric view,
+                       compare, replays, accounts, the Lab page, the embed, the API routes
+packages/detmath       Math that gives the same bits in every JavaScript engine
+packages/engine        The discrete-event engine, run in a Web Worker
+packages/engine-archive  Every engine version that shipped, frozen for old replays
+packages/model         The model format: Zod schema and JSON Schema
+packages/scenarios     Levels, incidents, challenges and sandbox templates, with their checks
+packages/replay        The replay envelope and its fingerprint
+packages/report        Verdicts, comparisons and the design review
+packages/lab           Strukt Lab: experiments against a real system and their results
+tools                  Local CI, golden runs in three browsers, the engine archive
+brand                  Logo, symbol and the files that build them
+docs                   Architecture, flows, API, database, operation, security, decisions, history
+experiments            Throwaway prototypes from planning (E-3, E-4, E-9), not product code
 ```
 
-Convenciones:
+## Run it locally
 
-- Cada documento tiene el mismo número en `docs/` y en `artifacts/` (por ejemplo `01-producto-completo`).
-- Si cambia el contenido, se edita primero el Markdown y después se actualiza el artifact.
-- Los artifacts son privados hasta que se compartan desde el menú Share de cada página.
+Node 24 and pnpm 9. Without a database the app runs with accounts off: progress stays in the
+browser. Details in [apps/web/README.md](apps/web/README.md).
 
-## Decisiones tomadas
+```bash
+pnpm install
+pnpm dev                  # http://localhost:3000
+```
 
-| Fecha | Decisión | Nota |
-|---|---|---|
-| 2026-12-01 | Nombre de trabajo: **Strukt** | La Fase B revisa marca, dominio y riesgo legal antes de fijarlo. |
-| 2026-12-01 | Proceso en cinco fases (A a E) con aprobación entre fases | Sin código hasta terminar la Fase D. |
-| 2026-12-01 | Documentos en Markdown con git y artifacts HTML en carpeta propia | Exportación a otros formatos bajo demanda. |
-| 2026-12-01 | Mercado: global en inglés y Latinoamérica en español | Implica internacionalización desde el inicio. |
-| 2026-12-01 | Base de operación: Medellín, Colombia. Financiación propia, abierto a aceleradora | Ver [docs/00-contexto-fundador.md](docs/00-contexto-fundador.md). |
-| 2026-12-01 | El tiempo de desarrollo no es una restricción: hacerlo bien pesa más que hacerlo rápido | El MVP se dimensiona por solidez, no por fecha. |
-| 2026-12-01 | Inglés y español desde el día 1 | Decisión fundacional para la Fase E. |
-| 2026-12-01 | DF-1: renombrar antes de cualquier presencia pública; "Strukt" queda como nombre clave interno | |
-| 2026-12-02 | DF-1: nombre público favorito **Ductila** (ductila.com, .dev y .io libres al 2026-12-02) | Provisional hasta la búsqueda de marca en SIC, USPTO y EUIPO y la compra de dominios. |
-| 2026-12-01 | DF-2: los materiales son piel visual de perfiles de runtime; los lenguajes solo como ejemplo | |
-| 2026-12-01 | DF-3: se permiten prototipos desechables en `experiments/` antes de la Fase D | No fijan la arquitectura del producto. |
-| 2026-12-01 | DF-4: motor propio, después de auditar Breakscale | Auditoría (E-11) en curso. |
-| 2026-12-01 | DF-5: Assess fuera de la hoja de ruta inicial; si vuelve, para entrevista en vivo o por licencia | |
-| 2026-12-01 | DF-6: seguir solo con 2-3 asesores, con la puerta abierta a un cofundador | |
-| 2026-12-01 | DF-7: el fundador hace 15-25 conversaciones con guiones preparados por Claude | |
+The checks, as they run before every merge ([ADR-021](docs/adr/ADR-021-checks-run-locally.md)):
 
-## Fuentes originales
+```bash
+pnpm check                # types, lint, unit tests
+pnpm ci:local             # everything: API, three browsers, golden runs, a Linux container
+```
 
-Los análisis previos viven fuera del repositorio, en `~/Documents`:
+## Documentation
 
-- `Análisis de STRUKT_ Innovación en Arquitectura de Software.docx` (whitepaper)
-- `Strukt_ Propuestas  (1).docx` (cuatro propuestas estratégicas: Gemini, ChatGPT, Grok y Claude)
+| I want to | Read |
+|---|---|
+| Understand what Ductila is and how its parts fit | [Architecture](docs/architecture.md) |
+| Follow a level, a comparison or a shared replay step by step | [Flows](docs/flows.md) |
+| Call the API | [API reference](docs/api.md) |
+| Know every table and who writes it | [Database](docs/database.md) |
+| Deploy, operate or roll it back | [Infrastructure and runbooks](docs/infrastructure.md) |
+| See what is protected and how | [Security](docs/security.md) |
+| Work on the code | [Repository guide](docs/repository.md) |
+| Know why something is the way it is | [Decision records](docs/adr/README.md) |
+| See how it got here | [History](docs/history.md) |
+
+<details>
+<summary><b>Status, milestone by milestone</b></summary>
+
+See [history.md](docs/history.md#milestones-at-a-glance) for the table of milestones (H0 to H13),
+each with its pull request and date. In short: the engine, the 16 scenarios, compare, replays, the
+isometric view, accounts, the embed and Strukt Lab are live at
+[ductila.deviego.xyz](https://ductila.deviego.xyz). Password sign-in, the board and this landing
+page are on a branch, not merged yet. Billing is not built
+([ADR-013](docs/adr/ADR-013-cobro-merchant-of-record.md) is proposed).
+
+</details>
+
+## From a plan to a product
+
+Ductila started on 1 December 2026 as a plan, under the codename Strukt: five phases, from the full
+product down to an MVP without stoppers, each approved before the next
+([planning.md](docs/planning.md), in Spanish). The code came after, in milestones, one pull request
+each. The codename survives in the package names (`@strukt/*`). [History](docs/history.md) tells
+how it went.
+
+## Brand
+
+The logo is the d that gives: a lowercase d whose stem is bent over, in copper, the ductile metal.
+Files, colours and rules are in [brand/README.md](brand/README.md).
+
+## License
+
+Proprietary, all rights reserved. The code is public to be read and evaluated, not reused: see
+[LICENSE](LICENSE) and [ADR-019](docs/adr/ADR-019-proprietary-license.md). Third-party libraries
+and fonts keep their own licenses.

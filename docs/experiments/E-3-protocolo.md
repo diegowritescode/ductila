@@ -1,7 +1,7 @@
 # E-3 · Vista isométrica frente a vista 2D: prototipo y protocolo
 
 > Fecha: 2026-12-02. Estado: **prototipo listo; falta la prueba con usuarios.**
-> Prototipo: [artifact](https://claude.ai/artifact/67nrgADMytRYCTb3ktb4KC) · código en [experiments/e3-views/](../../experiments/e3-views/).
+> Prototipo: código en [experiments/e3-views/](../../experiments/e3-views/).
 > Pregunta: ¿la vista isométrica ayuda a entender una falla dinámica mejor que una vista 2D animada? Decide el ADR-014 y la regla RD-4.
 
 ## Qué hay

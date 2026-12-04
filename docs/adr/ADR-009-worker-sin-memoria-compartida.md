@@ -21,3 +21,6 @@
 
 ## Cómo se verifica
 Prueba de invariancia: la misma corrida troceada en pasos distintos produce el mismo hash.
+
+## Enmiendas
+- **2026-12-04 (registrada al documentar, [ADR-020](ADR-020-documentation-in-the-repository.md)):** el worker se comunica con `postMessage` y copia estructurada, sin buffers transferibles (`apps/web/lib/sim.worker.ts`); los resultados son pequeños y no lo han necesitado.

@@ -20,3 +20,6 @@ Teams, Edu y Enterprise venden a organizaciones. Agregar organizaciones a un esq
 
 ## Cómo se verifica
 Pruebas de acceso: un usuario nunca lee datos de una organización a la que no pertenece.
+
+## Enmiendas
+- **2026-12-04 (registrada al documentar, [ADR-020](ADR-020-documentation-in-the-repository.md)):** la organización personal no se crea al registrarse sino en el primer uso que la necesita (`whoAmI` en `apps/web/lib/server/session.ts`, con un candado para que no se cree dos veces). El efecto para el usuario es el mismo.

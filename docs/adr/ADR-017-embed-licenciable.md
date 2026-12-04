@@ -20,3 +20,6 @@ Los replays compartibles y los pilotos de licencia usan el mismo componente. Si 
 
 ## Cómo se verifica
 Prueba: una clave inválida o un dominio no permitido muestra solo el modo público con atribución.
+
+## Enmiendas
+- **2026-12-04 (registrada al documentar, [ADR-020](ADR-020-documentation-in-the-repository.md)):** el reproductor no es un paquete `@strukt/player`: es el web component `<ductila-player>` de `apps/web/public/player.js`, que abre un marco en `/embed/...` (`apps/web/app/embed/`).

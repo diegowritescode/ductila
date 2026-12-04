@@ -20,3 +20,6 @@ La métrica norte es "comparaciones ejecutadas por semana" y las reglas de decis
 
 ## Cómo se verifica
 Cada evento del esquema tiene propósito declarado; prueba de que sin consentimiento no se envía analítica.
+
+## Enmiendas
+- **2026-12-04 (registrada al documentar, [ADR-020](ADR-020-documentation-in-the-repository.md)):** el esquema tiene tres eventos, no cuatro: comparación ejecutada, escenario completado y replay compartido (`apps/web/lib/telemetry.ts`). La conversión no se mide porque el cobro no existe ([ADR-013](ADR-013-cobro-merchant-of-record.md)).

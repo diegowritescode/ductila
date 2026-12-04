@@ -191,6 +191,8 @@ a.account { color: var(--pri); font-weight: 600; }
 .iso.editable[data-dragging] { cursor: grabbing; }
 .iso.linking { cursor: crosshair; }
 button.iso-label { pointer-events: auto; cursor: pointer; font-family: inherit; color: inherit; }
+/* The text inside a label is redrawn while a run plays. The press must land on the button itself, or a redraw between press and release loses the click. */
+button.iso-label > * { pointer-events: none; }
 button.iso-label:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .iso-label.selected { border-color: var(--copper); box-shadow: 0 0 0 1px var(--copper); }
 

@@ -66,7 +66,8 @@ function narrate() {
 
 let last = performance.now();
 function frame(now: number) {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  // Some frames (a sandboxed viewer, a tab coming back) report a time before the last one: never run backwards.
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   last = now;
   if (playing) {
     t += dt;

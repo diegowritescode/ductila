@@ -144,6 +144,7 @@ export class View {
 
   /** Advances the scene to time `sec` of the run, `dt` seconds after the previous frame. */
   step(sec: number, dt: number) {
+    sec = Math.max(0, sec || 0);
     const tick = Math.min(this.run.ticks.length - 1, Math.max(0, Math.floor(sec * 10)));
     const row = this.run.ticks[tick]!;
     const [uApi, qApi, rApi, xApi] = row[1]!;
@@ -197,7 +198,7 @@ export class View {
     if (this.walkersMesh.instanceColor) this.walkersMesh.instanceColor.needsUpdate = true;
 
     const rej = xApi! * 10;
-    const phase = [...data.phases].reverse().find((ph) => ph.fromUs / 1e6 <= sec)!;
+    const phase = [...data.phases].reverse().find((ph) => ph.fromUs / 1e6 <= sec) ?? data.phases[0]!;
     this.labelEls.client!.querySelector("span")!.textContent = `${fmt(phase.rps)} solicitudes/s`;
     this.labelEls.api!.querySelector("span")!.innerHTML = `uso ${fmt(uApi! * 100)} % · fila ${fmt(qApi!)}/${qLimit}${rej > 0 ? ` · <em>devueltas ${fmt(rej)}/s</em>` : ""}`;
     this.labelEls.api!.classList.toggle("hot", uApi! >= 0.97 && rej > 0);

@@ -32,7 +32,7 @@ número.
 | [E-4 · Prototipos de motor: resultados](experiments/E-4-resultados.md) | Hecho: TypeScript determinista confirmado en 12 combinaciones; ADR-005 corregido |
 | [E-9 · Calibración contra un sistema real: resultados](experiments/E-9-resultados.md) | Hecho: el motor ordenó las cuatro políticas igual que el sistema real |
 | [E-3 · Vistas: prototipo y protocolo](experiments/E-3-protocolo.md) | Prototipo listo; falta la prueba con usuarios |
-| [E-12 · Lecciones y ciudad: análisis en frío](experiments/E-12-ciudad-y-lecciones.md) | En análisis: exploración de estilo lista, falta decidir público y estilo |
+| [E-12 · Lecciones y ciudad: análisis en frío](experiments/E-12-ciudad-y-lecciones.md) | Rumbo decidido: primer público quien empieza, lecciones, estilo maqueta; la ciudad se prueba contra 2D en la lección 1 |
 
 ## Decisiones del fundador
 

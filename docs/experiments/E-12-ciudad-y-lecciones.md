@@ -1,9 +1,22 @@
 # E-12 · Lecciones y ciudad: análisis en frío
 
-- **Estado:** en análisis, 2026-12-04. Nada de esto está decidido ni construido en el producto.
+- **Estado:** decidido el rumbo, 2026-12-04 (sección 0). Nada está construido en el producto todavía.
 - **Decide:** Diego. El análisis es de Claude, con la evidencia verificada por un agente de investigación.
 - **Exploración de estilo:** [experiments/e12-city](../../experiments/e12-city/) (página en
   `artifacts/experiments/e12-ciudad.html`, generada con `node gen.ts && node build.mjs`).
+
+## 0. Decisiones de Diego (2026-12-04)
+
+Diego estuvo de acuerdo con la recomendación de la sección 7 y contestó las preguntas de la sección 9:
+
+| Pregunta | Decisión |
+|---|---|
+| Primer público | **Quien empieza: estudiantes y juniors.** Cambia la hipótesis de primer comprador de [04](../04-modelo-negocio.md) (ingeniero medio o senior que practica). Quien ya sabe sigue pudiendo saltarse las lecciones. |
+| A quién se vende | Sin decidir. Primero a la persona; después, escalar a universidades e instituciones. |
+| Prueba con personas | Diego puede reclutar, en uno a varios meses, pero necesita un producto construido para validarlo. Por eso la lección 1 se construye dentro del producto, en sus dos versiones, y la prueba ocurre sobre eso. |
+| Estilo | **A · Maqueta.** "Me encantaron los modelos 3D, es justo lo que pensaba." |
+| Lecciones | Sí. |
+| Ciudad | Como prueba, no como apuesta: la lección 1 en ciudad que termina en 2D y en solo 2D; decide la prueba con criterios fijados antes de medir. |
 
 ## 1. La pregunta
 

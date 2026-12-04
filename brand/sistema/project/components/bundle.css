@@ -1,0 +1,107 @@
+/* Ductila: hoja del sistema.
+   Cada regla copia la de la aplicación (apps/web/app/globals.css) con los nombres de este sistema.
+   Tres leyes:
+   1. Petróleo es el único color de acción. Cobre marca dónde está la atención. Verde, cobre y rojo de estado
+      nunca son botones.
+   2. Las superficies se separan con un borde de 1 px, no con sombra. No hay sombras en Ductila.
+   3. Un estado nunca viaja solo en el color: siempre lleva una palabra o una cifra al lado. */
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap');
+
+body { margin: 0; font-family: var(--font-marca); font-size: 15px; line-height: 1.5; background: var(--cal); color: var(--tinta); }
+.du-muestra { padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.du-fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.du-rotulo { margin: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pizarra); font-weight: 600; }
+.du-apoyo { margin: 0; color: var(--pizarra); font-size: 14px; }
+
+/* ---- Boton ---- */
+.du-boton { font: inherit; color: var(--tinta); background: var(--capa); border: 1px solid var(--linea); border-radius: var(--radio-control); padding: 6px 12px; cursor: pointer; }
+.du-boton:hover:not(:disabled) { border-color: var(--petroleo); }
+.du-boton:disabled { opacity: 0.55; cursor: default; }
+.du-boton:focus-visible, .du-campo input:focus-visible, .du-campo select:focus-visible, .du-segmento button:focus-visible { outline: var(--anillo-foco) solid var(--cobre); outline-offset: 2px; }
+.du-boton--principal { background: var(--petroleo); color: var(--sobre-petroleo); border-color: var(--petroleo); font-weight: 600; min-width: 96px; }
+.du-boton--peligro { color: var(--fragil); border-color: var(--fragil); }
+.du-boton--chico { padding: 3px 10px; font-size: 13px; }
+
+/* ---- Segmento: elegir una de dos o tres vistas ---- */
+.du-segmento { display: inline-flex; }
+.du-segmento button { font: inherit; font-size: 13px; color: var(--tinta); background: var(--capa); border: 1px solid var(--linea); padding: 3px 10px; cursor: pointer; border-radius: 0; margin-left: -1px; }
+.du-segmento button:first-child { border-radius: var(--radio-control) 0 0 var(--radio-control); margin-left: 0; }
+.du-segmento button:last-child { border-radius: 0 var(--radio-control) var(--radio-control) 0; }
+.du-segmento button[aria-pressed="true"] { background: var(--petroleo); color: var(--sobre-petroleo); border-color: var(--petroleo); position: relative; }
+
+/* ---- Tarjeta ---- */
+.du-tarjeta { background: var(--capa); border: 1px solid var(--linea); border-radius: var(--radio-tarjeta); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.du-tarjeta h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.du-tarjeta p { margin: 0; }
+
+/* ---- Veredicto ---- */
+.du-veredicto { border-radius: var(--radio-tarjeta); padding: 12px 16px; border: var(--borde-estado) solid var(--linea); background: var(--capa); display: flex; flex-direction: column; gap: 6px; }
+.du-veredicto strong { font-size: 20px; font-weight: 600; color: var(--pizarra); }
+.du-veredicto--aguanto { border-color: var(--aguanto); } .du-veredicto--aguanto strong { color: var(--aguanto); }
+.du-veredicto--fragil { border-color: var(--fragil); } .du-veredicto--fragil strong { color: var(--fragil); }
+.du-veredicto ul { margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.du-veredicto li.si { color: var(--aguanto); } .du-veredicto li.no { color: var(--fragil); }
+.du-supuestos { margin: 0; font-size: 12px; color: var(--pizarra); }
+
+/* ---- Insignia ---- */
+.du-insignia { display: inline-block; padding: 3px 10px; border-radius: var(--radio-control); border: var(--borde-estado) solid var(--linea); font-size: 13.5px; }
+.du-insignia--aguanto { border-color: var(--aguanto); color: var(--aguanto); }
+.du-insignia--cede { border-color: var(--cede); color: var(--tinta); }
+.du-insignia--fragil { border-color: var(--fragil); color: var(--fragil); }
+
+/* ---- Componente del lienzo ---- */
+.du-comp { width: 190px; background: var(--capa); color: var(--tinta); border: var(--borde-componente) solid var(--linea); border-radius: var(--radio-tarjeta); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.du-comp--cliente { border-style: dashed; }
+.du-comp--elegido { box-shadow: 0 0 0 var(--anillo-elegido) var(--cobre); }
+.du-comp--holgado { border-color: var(--aguanto); } .du-comp--cede { border-color: var(--cede); } .du-comp--sobrecargado { border-color: var(--fragil); }
+.du-comp__cabeza { display: flex; justify-content: space-between; align-items: center; }
+.du-comp__tipo { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pizarra); }
+.du-comp__zona { margin-left: auto; margin-right: 4px; padding: 0 5px; border: 1px solid var(--pizarra); border-radius: var(--radio-chico); font-size: 10.5px; font-weight: 600; line-height: 1.4; color: var(--pizarra); }
+.du-comp__nombre { font-size: 15px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.du-comp__cifras { display: flex; flex-direction: column; gap: 3px; }
+.du-barra { position: relative; height: 16px; background: var(--salvia); border-radius: var(--radio-chico); overflow: hidden; }
+.du-barra i { position: absolute; inset: 0 auto 0 0; background: var(--aguanto); opacity: 0.45; }
+.du-comp--cede .du-barra i, .du-barra--cola i { background: var(--cede); } .du-comp--sobrecargado .du-barra i { background: var(--fragil); }
+.du-barra span { position: relative; padding-left: 6px; font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; }
+
+/* ---- Campo del inspector ---- */
+.du-campo { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; align-items: center; font-size: 13.5px; }
+.du-campo input, .du-campo select { font: inherit; color: var(--tinta); width: 100%; padding: 4px 8px; border: 1px solid var(--linea); border-radius: var(--radio-control); background: var(--cal); }
+.du-campo small { grid-column: 1 / -1; font-size: 12px; color: var(--pizarra); }
+
+/* ---- Hallazgo ---- */
+.du-hallazgos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.du-hallazgo { border-left: 3px solid var(--linea); padding-left: 10px; display: flex; flex-direction: column; gap: 2px; }
+.du-hallazgo--riesgo { border-color: var(--fragil); } .du-hallazgo--nota { border-color: var(--cede); } .du-hallazgo--estructura { border-color: var(--petroleo); }
+.du-hallazgo b { font-weight: 600; } .du-hallazgo span { font-size: 14px; }
+.du-hallazgo em { font-style: normal; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pizarra); }
+
+/* ---- Comparacion ---- */
+.du-comparacion { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.du-comparacion th, .du-comparacion td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--linea); font-weight: 400; }
+.du-comparacion thead th { color: var(--pizarra); font-size: 12px; font-weight: 600; }
+.du-comparacion tbody th { text-align: left; color: var(--pizarra); }
+.du-comparacion .a { box-shadow: inset 0 -2px 0 var(--cobre); } .du-comparacion .b { box-shadow: inset 0 -2px 0 var(--petroleo); }
+
+/* ---- Grafica ---- */
+.du-grafica { margin: 0; background: var(--capa); border: 1px solid var(--linea); border-radius: var(--radio-tarjeta); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.du-grafica figcaption { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pizarra); font-weight: 600; }
+.du-grafica svg { width: 100%; height: auto; display: block; }
+.du-grafica .rejilla { stroke: var(--linea); stroke-width: 1; }
+.du-grafica .eje { fill: var(--pizarra); font-size: 11px; }
+.du-grafica .ventana { fill: var(--salvia); }
+.du-grafica .llegadas { fill: none; stroke: var(--llegadas); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.du-grafica .atendidas { fill: none; stroke: var(--petroleo); stroke-width: 2.4; }
+.du-grafica .atendidas-a { fill: none; stroke: var(--cobre); stroke-width: 2; }
+.du-grafica .cursor { stroke: var(--cobre); stroke-width: 1.5; }
+.du-grafica .fallo { fill: var(--fragil); }
+.du-leyenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--pizarra); }
+.du-leyenda i { display: inline-block; width: 18px; height: 0; border-top: 2.4px solid var(--petroleo); vertical-align: middle; margin-right: 5px; }
+.du-leyenda i.l { border-top: 1.5px dashed var(--llegadas); } .du-leyenda i.a { border-top-color: var(--cobre); }
+
+/* ---- Logotipo ---- */
+.du-logo { display: block; flex: none; }
+.du-logo .tallo { stroke: var(--petroleo); } .du-logo .doblez { stroke: var(--cobre); } .du-logo .palabra { fill: var(--petroleo); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

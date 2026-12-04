@@ -1,0 +1,14 @@
+<!-- @dsCard group="Resultado" height=110 subtitle="estado corto con borde de color" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Insignia</title></head>
+<body>
+<div id="raiz" class="du-muestra"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h('div', { className: 'du-fila' },
+    h(D.Insignia, { tono: 'aguanto' }, 'Verificado: mismo motor (0.9.0), mismo resultado'),
+    h(D.Insignia, { tono: 'cede' }, 'El nivel cambió desde que se hizo este replay'),
+    h(D.Insignia, { tono: 'fragil' }, 'El resultado no coincide'),
+    h(D.Insignia, null, 'Sandbox')));
+</script>
+</body></html>

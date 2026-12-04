@@ -1,0 +1,12 @@
+<!-- @dsCard group="Resultado" height=250 subtitle="dos diseños, las mismas filas" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Comparacion</title></head>
+<body>
+<div id="raiz" class="du-muestra"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h('div', { style: { maxWidth: '520px' } }, h(D.Tarjeta, { titulo: 'Comparar' },
+    h(D.Comparacion, { a: 'Diseño inicial', b: 'Tu diseño', filas: [['Atendidas', '83,1 %', '99,6 %'], ['p99', '96 ms', '41 ms'], ['Rechazadas', '12.840', '310'], ['Aguantó en', '0 de 10', '9 de 10']] }),
+    h('p', { className: 'du-supuestos' }, 'Misma carga, misma semilla (1), mismo motor (0.9.0).'))));
+</script>
+</body></html>

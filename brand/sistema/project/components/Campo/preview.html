@@ -1,0 +1,14 @@
+<!-- @dsCard group="Lienzo" height=230 subtitle="un ajuste del inspector" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Campo</title></head>
+<body>
+<div id="raiz" class="du-muestra"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h('div', { style: { maxWidth: '330px', display: 'flex', flexDirection: 'column', gap: '8px' } },
+    h(D.Campo, { rotulo: 'Instancias', valor: 2, minimo: 1 }),
+    h(D.Campo, { rotulo: 'Tiempo de servicio (ms)', valor: 10, minimo: 0 }),
+    h(D.Campo, { rotulo: 'Reintentos', valor: 3, minimo: 0, ayuda: 'Sin espera entre intentos.' }),
+    h(D.Campo, { rotulo: 'Balanceo', valor: 'Menos conexiones', opciones: ['Por turnos', 'Menos conexiones'] })));
+</script>
+</body></html>

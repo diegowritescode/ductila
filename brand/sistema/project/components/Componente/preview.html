@@ -1,0 +1,14 @@
+<!-- @dsCard group="Lienzo" height=230 width=900 subtitle="cliente, holgado, cede, sobrecargado y elegido" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Componente</title></head>
+<body>
+<div id="raiz" class="du-muestra"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h('div', { className: 'du-fila', style: { gap: '18px', alignItems: 'flex-start' } },
+    h(D.Componente, { tipo: 'Cliente', nombre: 'Cliente', cliente: true }),
+    h(D.Componente, { tipo: 'Servicio', nombre: 'API', estado: 'holgado', uso: 48, cola: 0, limite: 100, zona: 'A' }),
+    h(D.Componente, { tipo: 'Caché', nombre: 'Caché de lectura', estado: 'cede', uso: 86, cola: 34, limite: 100 }),
+    h(D.Componente, { tipo: 'Base de datos', nombre: 'Base de datos', estado: 'sobrecargado', uso: 100, cola: 800, limite: 800, elegido: true })));
+</script>
+</body></html>

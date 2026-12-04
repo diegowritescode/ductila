@@ -1,0 +1,10 @@
+<!-- @dsCard group="Base" height=110 subtitle="elegir una vista" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Segmento</title></head>
+<body>
+<div id="raiz" class="du-muestra"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h('div', { className: 'du-fila' }, h(D.Segmento, { rotulo: 'Vista', opciones: ['2D', 'Isométrica'] }), h(D.Segmento, { rotulo: 'Idioma', opciones: ['ES', 'EN'] })));
+</script>
+</body></html>

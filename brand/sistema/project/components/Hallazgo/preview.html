@@ -1,0 +1,13 @@
+<!-- @dsCard group="Resultado" height=330 subtitle="riesgo, nota y estructura" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Hallazgo</title></head>
+<body>
+<div id="raiz" class="du-muestra"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h('div', { style: { maxWidth: '520px' } }, h(D.Tarjeta, { titulo: 'Revisión del diseño' }, h('ul', { className: 'du-hallazgos' },
+    h(D.Hallazgo, { tipo: 'riesgo', donde: 'Base de datos' }, 'En un momento normal recibe 400 por segundo. Si las llamadas empiezan a fallar, los reintentos pueden convertir eso en 1.600 por segundo, más de las 500 por segundo que puede atender. Una sobrecarga aquí puede mantenerse sola.'),
+    h(D.Hallazgo, { tipo: 'nota', donde: 'API → Base de datos' }, 'Reintenta hasta 3 veces sin esperar entre intentos.'),
+    h(D.Hallazgo, { tipo: 'estructura', donde: 'Cola de pedidos' }, 'En un momento normal llegan 120 por segundo y sus consumidores toman 100 por segundo. La cola crece sin fin.')))));
+</script>
+</body></html>

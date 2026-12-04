@@ -1,3 +1,4 @@
+import Logo from "@/components/Logo";
 import { Outfit } from "next/font/google";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -27,7 +28,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         <BackendProvider value={{ enabled: github || email, github, email, telemetry: telemetryEnabled }}>
           <SessionProvider>
             <nav className="top">
-              <Link href={`/${locale}`} className="brand">ductila</Link>
+              <Link href={`/${locale}`} className="brand"><Logo /></Link>
               <span className="nav-right">
                 <AccountNav locale={locale} />
                 <span className="langs">{LOCALES.map((l) => <Link key={l} href={`/${l}`} aria-current={l === locale ? "true" : undefined}>{l.toUpperCase()}</Link>)}</span>

@@ -1,0 +1,36 @@
+<!-- @dsCard group="Pantallas" page height=760 width=1180 subtitle="la pantalla de juego con una corrida que no aguantó" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Corrida</title></head>
+<body>
+<div id="raiz"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h('div', { style: { display: 'flex', flexDirection: 'column' } },
+    h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', borderBottom: '1px solid var(--linea)', background: 'var(--capa)' } },
+      h(D.Logotipo, null), h(D.Segmento, { rotulo: 'Idioma', opciones: ['ES', 'EN'] })),
+    h('div', { style: { padding: '16px 20px 24px', display: 'flex', flexDirection: 'column', gap: '14px' } },
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '18px' } },
+        h('div', null, h('p', { className: 'du-rotulo' }, 'Nivel 3'), h('h1', { style: { margin: 0, fontSize: '34px', lineHeight: 1.1, fontWeight: 600 } }, 'El pico terminó. La caída, no.')),
+        h('div', { className: 'du-fila' }, h(D.Boton, null, 'Reiniciar diseño'), h(D.Boton, { variante: 'principal' }, 'Correr'))),
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: '14px', alignItems: 'start' } },
+        h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+          h('div', { className: 'du-fila' }, h(D.Segmento, { rotulo: 'Vista', opciones: ['2D', 'Isométrica'] }), h(D.Boton, { chico: true }, 'Servicio'), h(D.Boton, { chico: true }, 'Cola'), h(D.Boton, { chico: true }, 'Conectar')),
+          h('div', { style: { height: '250px', background: 'var(--capa)', border: '1px solid var(--linea)', borderRadius: 'var(--radio-tarjeta)', display: 'flex', alignItems: 'center', justifyContent: 'space-around', padding: '0 24px' } },
+            h(D.Componente, { tipo: 'Cliente', nombre: 'Cliente', cliente: true }),
+            h(D.Componente, { tipo: 'Servicio', nombre: 'API', estado: 'cede', uso: 88, cola: 41, limite: 100 }),
+            h(D.Componente, { tipo: 'Base de datos', nombre: 'Base de datos', estado: 'sobrecargado', uso: 100, cola: 800, limite: 800, elegido: true })),
+          h(D.Grafica, { maximo: 1200, cursor: 14, ventana: [17, 23], dicho: 'Tras el pico, lo atendido se queda cerca de 200 por segundo aunque llegan 400.',
+            llegadas:  [400,400,400,400,400,400,400,400,400,400,1200,1200,1200,1200,1200,1200,1200,400,400,400,400,400,400,400],
+            atendidas: [400,400,400,400,400,400,400,400,400,400,520,430,330,260,220,200,190,190,200,200,210,210,220,220] }),
+          h('p', { className: 'du-supuestos' }, 'Semilla 1 · carga y tiempos de servicio del nivel · motor 0.9.0')),
+        h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px' } },
+          h(D.Veredicto, { estado: 'fragil', supuestos: 'Aguantó en 0 de 10 variaciones',
+            requisitos: [{ cumple: false, texto: 'Entre los segundos 50 y 70 atendió el 52,4 % (pedía 95 %)' }] }),
+          h(D.Tarjeta, { titulo: 'Base de datos' },
+            h(D.Campo, { rotulo: 'Instancias', valor: 1, minimo: 1 }),
+            h(D.Campo, { rotulo: 'Tiempo de servicio (ms)', valor: 20, minimo: 0 }),
+            h(D.Campo, { rotulo: 'Límite de la cola', valor: 800, minimo: 0 })),
+          h(D.Tarjeta, { titulo: 'Revisión del diseño' }, h('ul', { className: 'du-hallazgos' },
+            h(D.Hallazgo, { tipo: 'riesgo', donde: 'Base de datos' }, 'Si las llamadas empiezan a fallar, los reintentos pueden convertir 400 por segundo en 1.600, más de las 500 que puede atender. Una sobrecarga aquí puede mantenerse sola.'))))))));
+</script>
+</body></html>

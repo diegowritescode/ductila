@@ -1,28 +1,55 @@
-# Registro de decisiones de arquitectura (ADR)
+# Architecture decision records
 
-Cada ADR documenta una decisión sin vuelta atrás del MVP: si se equivoca, corregirla obliga a reescribir el núcleo, invalidar datos guardados o romper a clientes. Las decisiones reversibles están en la sección 3 de [05-mvp.md](../05-mvp.md).
+Every decision that would be expensive to undo is written down here: if it is wrong, fixing it means
+rewriting the core, invalidating saved data or breaking someone who depends on it. Reversible
+defaults (framework, hosting, styling, the landing page) are listed with their reason in section 3
+of [05-mvp.md](../05-mvp.md).
 
-Estados posibles: **Propuesto** (en revisión), **Aceptado**, **Reemplazado por ADR-NNN**.
+ADR-001 to ADR-018 were written in Spanish during planning and stay as they were decided. Records
+from ADR-019 on are in English ([ADR-020](ADR-020-documentation-in-the-repository.md)).
 
-Formato de cada ADR: contexto, decisión, alternativas consideradas, consecuencias y cómo se verifica.
+## How a decision is recorded
 
-| ADR | Título | Estado |
-|---|---|---|
-| [001](ADR-001-monorepo-typescript.md) | Monorepo con TypeScript en todo el stack | Aceptado |
-| [002](ADR-002-motor-typescript-determinista.md) | Motor en TypeScript puro y determinista | Aceptado (confirmado por E-4) |
-| [003](ADR-003-tiempo-entero.md) | Tiempo simulado en microsegundos enteros | Aceptado |
-| [004](ADR-004-prng-subflujos.md) | Generador aleatorio por contador con subflujos | Aceptado |
-| [005](ADR-005-eventos-discretos-y-escala.md) | Eventos discretos, una entidad por solicitud | Aceptado (corregido por E-4) |
-| [006](ADR-006-formato-modelo.md) | Formato de modelo abierto | Aceptado |
-| [007](ADR-007-formato-escenarios.md) | Formato de escenarios abierto y bilingüe | Aceptado |
-| [008](ADR-008-replay-y-versionado.md) | Sobre de replay, versionado del motor y servidor como autoridad | Aceptado |
-| [009](ADR-009-worker-sin-memoria-compartida.md) | Motor en un Web Worker sin memoria compartida | Aceptado |
-| [010](ADR-010-pruebas-doradas.md) | Pruebas doradas en cuatro motores y dos arquitecturas | Aceptado |
-| [011](ADR-011-multi-tenant.md) | Organizaciones desde el día 1 | Aceptado |
-| [012](ADR-012-i18n.md) | Inglés y español desde el día 1 | Aceptado |
-| [013](ADR-013-cobro-merchant-of-record.md) | Cobro con merchant of record | Propuesto (espera al contador) |
-| [014](ADR-014-vistas-isometrica-y-2d.md) | Vista isométrica y 2D de igual rango, sin motor de física | Propuesto (lo valida E-3) |
-| [015](ADR-015-supuestos-visibles.md) | Ninguna cifra sin sus supuestos | Aceptado |
-| [016](ADR-016-telemetria-y-privacidad.md) | Telemetría centrada en comparaciones y privacidad | Aceptado |
-| [017](ADR-017-embed-licenciable.md) | Reproductor embebible con licenciamiento técnico | Aceptado |
-| [018](ADR-018-licencia-motor-y-formatos.md) | Formatos abiertos, motor propietario | Propuesto (DF-8) |
+- **One file per decision**, numbered in the order it was written: `ADR-NNN-short-title.md`.
+  Sections: Context (why it had to be decided), Decision (what, with the values), Alternatives
+  considered, Consequences (what it costs and what it leaves open). The Spanish records add
+  "Cómo se verifica".
+- **Status and date** first: proposed, accepted, superseded by ADR-NNN.
+- **Decided by** next: who proposed it and who confirmed it, with the confirmation quoted when
+  there is one. Claude proposes decisions while working on a milestone; Diego confirms them. A
+  record stays proposed until he does. Records before ADR-019 have no such line: the founder approved
+  them with each planning phase (phases A to E).
+- **Accepted records are not rewritten.** A change is either a new record that supersedes the old
+  one, or, for a detail, an entry under **Amendments** at the end, with its date and who decided
+  it. The text above the amendments stays as it was decided.
+- **A decision taken without a record is written afterwards**, with the date it was taken and
+  "recorded" with the date it was written.
+
+## Index
+
+| ADR | Decision | Status | Decided by |
+|---|---|---|---|
+| [001](ADR-001-monorepo-typescript.md) | One TypeScript monorepo for the whole stack | accepted 2026-12-02 | founder, with phase E |
+| [002](ADR-002-motor-typescript-determinista.md) | Engine in pure, deterministic TypeScript | accepted 2026-12-02, confirmed by E-4 | founder, with phase E |
+| [003](ADR-003-tiempo-entero.md) | Simulated time in integer microseconds | accepted 2026-12-02 | founder, with phase E |
+| [004](ADR-004-prng-subflujos.md) | Counter-based random generator with substreams | accepted 2026-12-02 | founder, with phase E |
+| [005](ADR-005-eventos-discretos-y-escala.md) | Discrete events, one entity per request | accepted 2026-12-02, corrected by E-4 | founder, with phase E |
+| [006](ADR-006-formato-modelo.md) | An open model format | accepted 2026-12-02 | founder, with phase E |
+| [007](ADR-007-formato-escenarios.md) | An open, bilingual scenario format | accepted 2026-12-02 | founder, with phase E |
+| [008](ADR-008-replay-y-versionado.md) | Replay envelope, engine versions, the server as the authority | accepted 2026-12-02 | founder, with phase E |
+| [009](ADR-009-worker-sin-memoria-compartida.md) | Engine in a Web Worker without shared memory | accepted 2026-12-02 | founder, with phase E |
+| [010](ADR-010-pruebas-doradas.md) | Golden tests on four engines and two architectures | accepted 2026-12-02 | founder, with phase E |
+| [011](ADR-011-multi-tenant.md) | Organisations from day one | accepted 2026-12-02 | founder, with phase E |
+| [012](ADR-012-i18n.md) | English and Spanish from day one | accepted 2026-12-02 | founder, with phase E |
+| [013](ADR-013-cobro-merchant-of-record.md) | Billing through a merchant of record | proposed (waits for an accountant) | — |
+| [014](ADR-014-vistas-isometrica-y-2d.md) | Isometric and 2D views of equal rank, no physics engine | proposed (E-3 validates it) | — |
+| [015](ADR-015-supuestos-visibles.md) | No figure without its assumptions | accepted 2026-12-02 | founder, with phase E |
+| [016](ADR-016-telemetria-y-privacidad.md) | Telemetry centred on comparisons, private by design | accepted 2026-12-02 | founder, with phase E |
+| [017](ADR-017-embed-licenciable.md) | Embeddable player with technical licensing | accepted 2026-12-02 | founder, with phase E |
+| [018](ADR-018-licencia-motor-y-formatos.md) | Open formats, proprietary engine | superseded by ADR-019 (never accepted) | — |
+| [019](ADR-019-proprietary-license.md) | Proprietary license, all rights reserved | accepted 2026-12-04 | Diego chose it; Claude proposed the options |
+| [020](ADR-020-documentation-in-the-repository.md) | Documentation lives in the repository and changes with the code | accepted 2026-12-04 | Diego asked for it and chose the languages; Claude proposed the structure |
+| [021](ADR-021-checks-run-locally.md) | The checks run on the owner's machine, not on GitHub Actions | accepted 2026-12-03, recorded 2026-12-04 | Diego |
+| [022](ADR-022-accounts-with-a-password.md) | Accounts with an email and a password, and an account to play | accepted 2026-12-03, recorded 2026-12-04 | Diego asked for it; Claude designed it |
+
+Later decisions get the next number when they are taken.

@@ -1,6 +1,6 @@
 # ADR-018 · Formatos y datos de Strukt Lab abiertos; motor propietario
 
-- **Estado:** Propuesto; decide el fundador (DF-8)
+- **Estado:** Reemplazado por [ADR-019](ADR-019-proprietary-license.md) (2026-12-04). La propuesta no se adoptó: el fundador eligió una licencia propietaria para todo el repositorio. Abrir los formatos o los datos de Strukt Lab queda para un ADR futuro.
 - **Fecha:** 2026-12-02
 - **Relacionado:** R-02, R-03, R-09, L5
 

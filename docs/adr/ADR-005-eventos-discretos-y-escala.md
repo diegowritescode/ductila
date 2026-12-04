@@ -30,3 +30,6 @@ El modelo agregado acertó el orden y el colapso metaestable de las cuatro polí
 
 ## Cómo se verifica
 Prueba automática contra Erlang C (error menor al 10 %) y medición de eventos por segundo en cada versión del motor.
+
+## Enmiendas
+- **2026-12-04 (registrada al documentar, [ADR-020](ADR-020-documentation-in-the-repository.md)):** el desempate de la cola de eventos es (tiempo, número de secuencia), sin prioridad (`packages/engine/src/heap.ts`). Sigue siendo determinista: la secuencia es el orden en que se programaron los eventos.

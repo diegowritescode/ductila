@@ -23,3 +23,7 @@ Cualquier cambio del motor altera los resultados. Si un replay no guarda la vers
 
 ## Cómo se verifica
 Prueba: un replay grabado con la versión N se reproduce idéntico cuando la versión actual es N+1.
+
+## Enmiendas
+- **2026-12-04 (registrada al documentar, [ADR-020](ADR-020-documentation-in-the-repository.md)):** el sobre no guarda la semilla. Guarda el escenario y su versión, que fijan el tráfico y la semilla, además de la versión del formato, la versión del motor, el modelo, la huella y si cumplió el objetivo (`packages/replay/src/envelope.ts`). Las fallas inyectadas viajan en el sobre solo en el sandbox. El resto de la decisión sigue igual.
+- **2026-12-04 (registrada al documentar, [ADR-020](ADR-020-documentation-in-the-repository.md)):** cuando la huella no coincide, la página lo muestra con una insignia de estado, pero el caso no se reporta a ningún lado todavía. Los formatos tienen JSON Schema generado desde Zod (`packages/model/src/index.ts`), sin publicar aún.

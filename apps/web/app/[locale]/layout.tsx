@@ -1,5 +1,5 @@
 import Logo from "@/components/Logo";
-import { Outfit } from "next/font/google";
+import { outfit } from "@/lib/font";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AccountNav from "@/components/AccountNav";
@@ -11,7 +11,6 @@ import { pages } from "@/lib/pages";
 import { backendEnabled, emailSignInEnabled, githubEnabled, telemetryEnabled } from "@/lib/server/env";
 import { SessionProvider } from "@/lib/session";
 
-const outfit = Outfit({ subsets: ["latin"], weight: ["300", "400", "600"], display: "swap" });
 
 // Rendered per request: the layout reads server configuration (whether accounts are turned on).
 export const dynamic = "force-dynamic";

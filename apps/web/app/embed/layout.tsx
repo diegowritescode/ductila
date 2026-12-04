@@ -1,6 +1,5 @@
-import { Outfit } from "next/font/google";
+import { outfit } from "@/lib/font";
 
-const outfit = Outfit({ subsets: ["latin"], weight: ["300", "400", "600"], display: "swap" });
 
 /** The embeddable player has its own document: no navigation, no account, nothing but the run (ADR-017). */
 export default function EmbedLayout({ children }: { children: React.ReactNode }) {

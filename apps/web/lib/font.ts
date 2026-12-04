@@ -10,5 +10,7 @@ export const outfit = localFont({
     { path: "../fonts/outfit-600.woff2", weight: "600", style: "normal" },
   ],
   display: "swap",
+  // Also as a CSS variable, for the landing page's own type scale.
+  variable: "--font-outfit",
   fallback: ["system-ui", "-apple-system", "Segoe UI", "sans-serif"],
 });

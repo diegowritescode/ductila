@@ -70,7 +70,7 @@ test.describe("accounts", () => {
     await page.getByRole("button", { name: "Salir" }).click();
     // Signed out, the home page is the landing page again.
     await expect(page.locator(".landing")).toBeVisible();
-    await expect(page.locator("nav.top").getByRole("link", { name: "Entrar" })).toBeVisible();
+    await expect(page.locator(".landing .nav").getByRole("link", { name: "Entrar" })).toBeVisible();
 
     await page.goto("/es/login");
     await page.locator("#auth-email").fill(taken);

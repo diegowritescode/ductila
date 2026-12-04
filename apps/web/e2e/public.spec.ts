@@ -17,9 +17,8 @@ test.describe("public pages", () => {
     expect(await head(page, 'meta[property="og:title"]')).toContain("Ductila");
     expect(await head(page, 'meta[property="og:image"]')).toContain("/opengraph-image");
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
-    // The explanation is in the page itself, not only behind a level.
-    await expect(page.getByRole("heading", { name: "Cómo funciona" })).toBeVisible();
-    await expect(page.locator(".how li")).toHaveCount(3);
+    // The explanation is in the page itself, not only behind a level: level 1 in four moments.
+    await expect(page.locator(".story .step")).toHaveCount(4);
     const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
     expect(data).toMatchObject({ "@type": "WebApplication", name: "Ductila", inLanguage: "es" });
 
@@ -55,7 +54,7 @@ test.describe("public pages", () => {
 
   test("the scope page says what the simulation models and what it leaves out", async ({ page }) => {
     await page.goto("/es");
-    await page.getByRole("link", { name: "Qué modela la simulación y qué deja por fuera" }).click();
+    await page.locator(".landing footer").getByRole("link", { name: "Qué modela la simulación" }).click();
     await expect(page).toHaveURL(/\/es\/model$/);
     await expect(page).toHaveTitle("Qué modela la simulación · Ductila");
     for (const title of ["Cómo funciona una corrida", "Qué representa bien", "Qué simplifica", "Qué deja por fuera"]) await expect(page.getByRole("heading", { name: title })).toBeVisible();
@@ -128,6 +127,8 @@ test.describe("public pages", () => {
   test("the logo is in the page and the browser gets an icon", async ({ page, request }) => {
     await page.goto("/es");
     // The logo is a drawing, so its name is given to those who cannot see it.
+    await expect(page.locator(".landing .nav a.brand").getByRole("img", { name: "Ductila" })).toBeVisible();
+    await page.goto("/es/lab");
     await expect(page.locator("nav.top a.brand").getByRole("img", { name: "Ductila" })).toBeVisible();
     const icon = await head(page, 'link[rel="icon"]', "href");
     expect(icon).toContain("/icon.svg");
@@ -140,10 +141,18 @@ test.describe("public pages", () => {
     const errors = watchErrors(page);
     await page.goto("/es");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Diseña sistemas que ceden sin romperse.");
-    await expect(page.locator(".track-cards li")).toHaveCount(4);
-    await expect(page.locator(".track-cards li").first()).toContainText("10 niveles");
-    // The picture is level 1 before and after its fix.
-    await expect(page.locator(".hero-demo .demo")).toHaveCount(2);
+    // The site navigation gives way to the landing's own.
+    await expect(page.locator("nav.top")).toBeHidden();
+    await expect(page.locator(".landing .nav").getByRole("link", { name: "Entrar" })).toBeVisible();
+    // The consent question is a card over the landing, at the bottom of the screen, and does not push it down.
+    await expect(page.locator(".consent")).toBeVisible();
+    expect((await page.locator(".consent").boundingBox())!.y).toBeGreaterThan(500);
+    expect((await page.locator(".landing main").boundingBox())!.y).toBe(0);
+    await expect(page.locator(".track")).toHaveCount(4);
+    await expect(page.locator(".track").first()).toContainText("10 niveles");
+    // The figures are level 1 run by the engine: before its fix the goal is missed, after it is met.
+    await expect(page.locator(".cmp .cmp-row.broke")).toHaveCount(1);
+    await expect(page.locator(".cmp .cmp-row.held")).toHaveCount(1);
     await page.locator(".hero").getByRole("link", { name: "Crear cuenta gratis" }).click();
     await expect(page).toHaveURL(/\/es\/register$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Crea tu cuenta");
@@ -154,9 +163,37 @@ test.describe("public pages", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the landing page opens in the other language and fits a phone", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/es");
+    await page.locator(".landing .nav-lang").click();
+    await expect(page).toHaveURL(/\/en$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Design systems that bend without breaking.");
+    // Scrolled from top to bottom, nothing is wider than the screen.
+    for (const id of ["momento-2", "curva", "adentro", "lab", "empieza"]) {
+      await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBeLessThanOrEqual(390);
+    }
+    await expect(page.locator(".landing footer").getByRole("link", { name: "Español" })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("with reduced motion the landing page shows its stills", async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    const errors = watchErrors(page);
+    await page.goto("/es");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.locator("#lab").scrollIntoViewIfNeeded();
+    await expect(page.locator("#lab .verdict-tag").first()).toBeVisible();
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
   test("on a phone the navigation folds into a menu", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
-    await page.goto("/es");
+    await page.goto("/es/login");
     const links = page.locator("#top-links");
     await expect(links).toBeHidden();
     await page.getByRole("button", { name: "Menú" }).click();

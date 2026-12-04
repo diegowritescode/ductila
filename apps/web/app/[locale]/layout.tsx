@@ -17,7 +17,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   // Who is signed in is read here, so the first HTML already shows the right navigation.
   const email = backendEnabled ? await (await import("@/lib/server/session")).sessionEmail() : null;
   return (
-    <html lang={locale} className={outfit.className}>
+    <html lang={locale} className={`${outfit.className} ${outfit.variable}`}>
       <body>
         <BackendProvider value={{ enabled: backendEnabled, github: backendEnabled && githubEnabled, telemetry: telemetryEnabled }}>
           <SessionProvider initialEmail={email}>

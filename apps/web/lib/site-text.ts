@@ -1,18 +1,10 @@
-/* Text of the site's frame: the navigation, the landing page, the list of levels, signing in and the footer. */
+/* Text of the site's frame: the navigation, the list of levels, signing in and the footer. The landing page has its own (components/landing/text.ts). */
 import type { Locale } from "./i18n";
 
 export type TrackKind = "level" | "incident" | "challenge" | "sandbox";
 
 export interface SiteText {
   nav: { levels: string; lab: string; model: string; signIn: string; register: string; signOut: string; menu: string; account: string; language: string };
-  landing: {
-    primary: string; secondary: string; free: string;
-    /** The picture next to the headline: level 1, before and after its fix. */
-    demo: { caption: string; clients: string; api: string; database: string; before: string; after: string; instances: (n: number) => string; load: string; queue: string; note: string };
-    tracksTitle: string; tracksLede: string;
-    tracks: Record<TrackKind, { name: string; count: (n: number) => string; text: string }>;
-    closingTitle: string; closingText: string;
-  };
   board: {
     hello: string; progress: (done: number, total: number) => string; allDone: string;
     nextEyebrow: string; resumeEyebrow: string; open: string; resume: string; again: string;
@@ -35,22 +27,6 @@ export interface SiteText {
 export const site: Record<Locale, SiteText> = {
   en: {
     nav: { levels: "Levels", lab: "Lab", model: "The model", signIn: "Sign in", register: "Create account", signOut: "Sign out", menu: "Menu", account: "Account", language: "Language" },
-    landing: {
-      primary: "Create a free account", secondary: "I already have an account", free: "Free. It runs in your browser.",
-      demo: {
-        caption: "Level 1, before and after its fix", clients: "Clients", api: "API", database: "Database",
-        before: "Before", after: "After", instances: (n) => (n === 1 ? "1 instance" : `${n} instances`),
-        load: "load", queue: "queue", note: "Illustrative values, from level 1.",
-      },
-      tracksTitle: "What is inside", tracksLede: "Four ways to practise the same skill: seeing where a design gives before production shows you.",
-      tracks: {
-        level: { name: "Levels", count: (n) => `${n} levels`, text: "One idea each: saturation, retries, queues, caches, circuit breakers, autoscaling. Each one starts broken." },
-        incident: { name: "Real incidents", count: (n) => `${n} incidents`, text: "Simplified models of failures that companies described in public. You get the design as it was that day." },
-        challenge: { name: "Interview challenges", count: (n) => `${n} challenges`, text: "The classic system design questions, as designs you can run. More than one answer holds." },
-        sandbox: { name: "Sandbox", count: (n) => `${n} templates`, text: "A free canvas. Start from a working design, raise the traffic, break a component and see what gives first." },
-      },
-      closingTitle: "Start with level 1", closingText: "An API that serves 1,000 requests per second, and 1,200 arriving. See it give, then fix it.",
-    },
     board: {
       hello: "Your levels", progress: (d, t) => `${d} of ${t} solved`, allDone: "You solved everything. The sandbox has no end.",
       nextEyebrow: "Next", resumeEyebrow: "Where you left off", open: "Open", resume: "Continue", again: "Open again",
@@ -85,22 +61,6 @@ export const site: Record<Locale, SiteText> = {
   },
   es: {
     nav: { levels: "Niveles", lab: "Lab", model: "El modelo", signIn: "Entrar", register: "Crear cuenta", signOut: "Salir", menu: "Menú", account: "Cuenta", language: "Idioma" },
-    landing: {
-      primary: "Crear cuenta gratis", secondary: "Ya tengo cuenta", free: "Gratis. Corre en tu navegador.",
-      demo: {
-        caption: "Nivel 1, antes y después de su arreglo", clients: "Clientes", api: "API", database: "Base de datos",
-        before: "Antes", after: "Después", instances: (n) => (n === 1 ? "1 instancia" : `${n} instancias`),
-        load: "carga", queue: "cola", note: "Valores ilustrativos, del nivel 1.",
-      },
-      tracksTitle: "Qué hay adentro", tracksLede: "Cuatro formas de practicar lo mismo: ver dónde cede un diseño antes de que producción te lo muestre.",
-      tracks: {
-        level: { name: "Niveles", count: (n) => `${n} niveles`, text: "Una idea cada uno: saturación, reintentos, colas, cachés, circuit breakers, autoescalado. Todos empiezan rotos." },
-        incident: { name: "Incidentes reales", count: (n) => `${n} incidentes`, text: "Modelos simplificados de fallas que una empresa contó en público. Recibes el diseño como estaba ese día." },
-        challenge: { name: "Retos de entrevista", count: (n) => `${n} retos`, text: "Las preguntas clásicas de diseño de sistemas, como diseños que puedes correr. Más de una respuesta aguanta." },
-        sandbox: { name: "Sandbox", count: (n) => `${n} plantillas`, text: "Un lienzo libre. Parte de un diseño que funciona, sube el tráfico, rompe un componente y mira qué cede primero." },
-      },
-      closingTitle: "Empieza por el nivel 1", closingText: "Un API que atiende 1.000 solicitudes por segundo, y llegan 1.200. Míralo ceder y arréglalo.",
-    },
     board: {
       hello: "Tus niveles", progress: (d, t) => `${d} de ${t} resueltos`, allDone: "Resolviste todo. El sandbox no se acaba.",
       nextEyebrow: "Sigue este", resumeEyebrow: "Donde lo dejaste", open: "Abrir", resume: "Continuar", again: "Abrir de nuevo",

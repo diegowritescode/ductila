@@ -28,6 +28,11 @@ test.describe("playing", () => {
     const errors = watchErrors(page);
     await openLevel(page, "saturation");
     await expect(page.locator(".verdict li.bad").first()).toBeVisible();
+    // The brief is shown whole: the board's three-line clip once cut it and drew the goal over it.
+    const brief = page.locator(".card.brief");
+    expect(await brief.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+    const textBottom = await brief.locator("p").first().evaluate((el) => el.getBoundingClientRect().bottom);
+    expect((await brief.locator("h2").boundingBox())!.y).toBeGreaterThanOrEqual(textBottom);
     await solveLevelOne(page);
     await expect(page.locator(".card.lesson")).toBeVisible();
 

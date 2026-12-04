@@ -1,0 +1,14 @@
+<!-- @dsCard group="Resultado" height=330 subtitle="lo que llega y lo atendido" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Grafica</title></head>
+<body>
+<div id="raiz" class="du-muestra"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h('div', { style: { maxWidth: '620px' } }, h(D.Grafica, { maximo: 1200, cursor: 14, fallo: 8, ventana: [10, 16],
+    dicho: 'Llegan 1.200 solicitudes por segundo desde el segundo 10; el diseño A atiende cerca de 200 y el B recupera las 1.200.',
+    llegadas:   [400,400,400,400,400,400,400,400,400,400,1200,1200,1200,1200,1200,1200,1200,400,400,400,400,400,400,400],
+    atendidasA: [400,400,400,400,400,400,400,400,300,260,240,220,200,190,180,180,180,190,200,200,210,210,220,220],
+    atendidas:  [400,400,400,400,400,400,400,400,330,380,820,1010,1120,1180,1200,1200,1200,640,420,400,400,400,400,400] })));
+</script>
+</body></html>

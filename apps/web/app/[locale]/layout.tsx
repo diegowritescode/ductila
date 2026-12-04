@@ -1,4 +1,5 @@
-import { Outfit } from "next/font/google";
+import Logo from "@/components/Logo";
+import { outfit } from "@/lib/font";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AccountNav from "@/components/AccountNav";
@@ -10,7 +11,6 @@ import { pages } from "@/lib/pages";
 import { backendEnabled, emailSignInEnabled, githubEnabled, telemetryEnabled } from "@/lib/server/env";
 import { SessionProvider } from "@/lib/session";
 
-const outfit = Outfit({ subsets: ["latin"], weight: ["300", "400", "600"], display: "swap" });
 
 // Rendered per request: the layout reads server configuration (whether accounts are turned on).
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         <BackendProvider value={{ enabled: github || email, github, email, telemetry: telemetryEnabled }}>
           <SessionProvider>
             <nav className="top">
-              <Link href={`/${locale}`} className="brand">ductila</Link>
+              <Link href={`/${locale}`} className="brand"><Logo /></Link>
               <span className="nav-right">
                 <AccountNav locale={locale} />
                 <span className="langs">{LOCALES.map((l) => <Link key={l} href={`/${l}`} aria-current={l === locale ? "true" : undefined}>{l.toUpperCase()}</Link>)}</span>

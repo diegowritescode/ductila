@@ -1,0 +1,12 @@
+<!-- @dsCard group="Marca" height=190 subtitle="el logotipo en tres tamaños y el símbolo solo" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Logotipo</title></head>
+<body>
+<div id="raiz" class="du-muestra"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h(React.Fragment, null,
+    h('div', { className: 'du-fila', style: { gap: '36px', alignItems: 'flex-end' } }, h(D.Logotipo, { alto: 72 }), h(D.Logotipo, { alto: 40 }), h(D.Logotipo, null), h(D.Logotipo, { soloSimbolo: true, alto: 48 }), h(D.Logotipo, { soloSimbolo: true, alto: 16 })),
+    h('p', { className: 'du-apoyo' }, 'El símbolo es la primera letra de la palabra. Elegido por Diego el 3 de diciembre de 2026.')));
+</script>
+</body></html>

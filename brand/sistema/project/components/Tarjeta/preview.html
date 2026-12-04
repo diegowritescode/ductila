@@ -1,0 +1,12 @@
+<!-- @dsCard group="Base" height=170 subtitle="superficie con borde, sin sombra" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Tarjeta</title></head>
+<body>
+<div id="raiz" class="du-muestra"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h('div', { style: { maxWidth: '380px' } }, h(D.Tarjeta, { titulo: 'Comparte esta corrida' },
+    h('p', { className: 'du-apoyo' }, 'El link contiene tu diseño. Quien lo abra corre la misma simulación y obtiene el mismo resultado.'),
+    h('div', { className: 'du-fila' }, h(D.Boton, null, 'Crear link')))));
+</script>
+</body></html>

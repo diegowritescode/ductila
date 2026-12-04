@@ -1,0 +1,13 @@
+<!-- @dsCard group="Base" height=170 subtitle="principal, normal, peligro, chico y deshabilitado" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Boton</title></head>
+<body>
+<div id="raiz" class="du-muestra"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h(React.Fragment, null,
+    h('div', { className: 'du-fila' }, h(D.Boton, { variante: 'principal' }, 'Correr'), h(D.Boton, null, 'Reiniciar diseño'), h(D.Boton, { variante: 'peligro' }, 'Quitar componente')),
+    h('div', { className: 'du-fila' }, h(D.Boton, { chico: true }, 'Servicio'), h(D.Boton, { chico: true }, 'Base de datos'), h(D.Boton, { chico: true }, 'Cola'), h(D.Boton, { chico: true }, 'Conectar')),
+    h('div', { className: 'du-fila' }, h(D.Boton, { variante: 'principal', deshabilitado: true }, 'Corriendo…'))));
+</script>
+</body></html>

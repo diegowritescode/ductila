@@ -1,0 +1,215 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T23:55:00Z"
+ },
+ "title": "Sistema de diseño Ductila",
+ "namespace": "Ductila",
+ "libraries": [
+  {
+   "name": "react",
+   "version": "18",
+   "global": "React"
+  },
+  {
+   "name": "react-dom",
+   "version": "18",
+   "global": "ReactDOM"
+  }
+ ],
+ "sections": {},
+ "groups": [
+  "Logos"
+ ],
+ "assetGroups": {
+  "Logos": {
+   "name": "Logos",
+   "tile": "l",
+   "order": [
+    "ductila-logo.svg",
+    "ductila-logo-dark.svg",
+    "ductila-logo-on-petrol.svg",
+    "ductila-mark.svg",
+    "ductila-mark-dark.svg",
+    "ductila-icon.svg",
+    "favicon.svg",
+    "logo-b.svg",
+    "logo-b-dark.svg",
+    "mark-b.svg",
+    "mark-b-dark.svg",
+    "icon-b.svg",
+    "logo-a.svg",
+    "logo-a-dark.svg",
+    "mark-a.svg",
+    "mark-a-dark.svg",
+    "icon-a.svg",
+    "logo-c.svg",
+    "logo-c-dark.svg",
+    "mark-c.svg",
+    "mark-c-dark.svg",
+    "icon-c.svg",
+    "ductila-word.svg",
+    "ductila-word-dark.svg"
+   ],
+   "files": {
+    "logo-b.svg": {
+     "name": "logo-b.svg",
+     "blob": "dcfb3f8e3d690f90803370be48a95651",
+     "size": 3379,
+     "type": "image/svg+xml"
+    },
+    "logo-b-dark.svg": {
+     "name": "logo-b-dark.svg",
+     "blob": "0895ef2ed8b8196b660cda62cbe38a89",
+     "size": 3379,
+     "type": "image/svg+xml"
+    },
+    "mark-b.svg": {
+     "name": "mark-b.svg",
+     "blob": "01edc8eda06bf45d9e7585723f75aa65",
+     "size": 464,
+     "type": "image/svg+xml"
+    },
+    "mark-b-dark.svg": {
+     "name": "mark-b-dark.svg",
+     "blob": "7839354f2e828da5ef67cf075d2a357f",
+     "size": 464,
+     "type": "image/svg+xml"
+    },
+    "icon-b.svg": {
+     "name": "icon-b.svg",
+     "blob": "61556f77a4761ee707975ea721067aed",
+     "size": 570,
+     "type": "image/svg+xml"
+    },
+    "logo-a.svg": {
+     "name": "logo-a.svg",
+     "blob": "22e3b3ce753dc24363ce57d6726def63",
+     "size": 3343,
+     "type": "image/svg+xml"
+    },
+    "logo-a-dark.svg": {
+     "name": "logo-a-dark.svg",
+     "blob": "48fe72fe79b2827c538887124886b0b7",
+     "size": 3343,
+     "type": "image/svg+xml"
+    },
+    "mark-a.svg": {
+     "name": "mark-a.svg",
+     "blob": "3a4d1db3871b8313b640416235c36022",
+     "size": 428,
+     "type": "image/svg+xml"
+    },
+    "mark-a-dark.svg": {
+     "name": "mark-a-dark.svg",
+     "blob": "958a3f0e9021e0b88c0dcd529627c1ad",
+     "size": 428,
+     "type": "image/svg+xml"
+    },
+    "icon-a.svg": {
+     "name": "icon-a.svg",
+     "blob": "181e291cf499f8c225ac98fa5809efe1",
+     "size": 534,
+     "type": "image/svg+xml"
+    },
+    "logo-c.svg": {
+     "name": "logo-c.svg",
+     "blob": "b6017651890831b35f4e6ac42cfd62b0",
+     "size": 3290,
+     "type": "image/svg+xml"
+    },
+    "logo-c-dark.svg": {
+     "name": "logo-c-dark.svg",
+     "blob": "08dcd305c81ee388b148779955ad0872",
+     "size": 3290,
+     "type": "image/svg+xml"
+    },
+    "mark-c.svg": {
+     "name": "mark-c.svg",
+     "blob": "46d1cf3c018032e93aa5109bbc932102",
+     "size": 375,
+     "type": "image/svg+xml"
+    },
+    "mark-c-dark.svg": {
+     "name": "mark-c-dark.svg",
+     "blob": "c7f59af40edb58c15aba3d9b5bf6c412",
+     "size": 375,
+     "type": "image/svg+xml"
+    },
+    "icon-c.svg": {
+     "name": "icon-c.svg",
+     "blob": "769826034dde573761b9b58e12f6f930",
+     "size": 481,
+     "type": "image/svg+xml"
+    },
+    "ductila-word.svg": {
+     "name": "ductila-word.svg",
+     "blob": "cb7195f46573585a258463e44ab4f9f1",
+     "size": 3081,
+     "type": "image/svg+xml"
+    },
+    "ductila-word-dark.svg": {
+     "name": "ductila-word-dark.svg",
+     "blob": "49cea1fe906dbfb85c84209c33ccbc03",
+     "size": 3081,
+     "type": "image/svg+xml"
+    },
+    "ductila-logo.svg": {
+     "name": "ductila-logo.svg",
+     "blob": "f3af7c9fbc6bd3415679c6a295391959",
+     "size": 2817,
+     "type": "image/svg+xml"
+    },
+    "ductila-logo-dark.svg": {
+     "name": "ductila-logo-dark.svg",
+     "blob": "c925d0031496e90d2f3945ae5eb8a913",
+     "size": 2817,
+     "type": "image/svg+xml"
+    },
+    "ductila-logo-on-petrol.svg": {
+     "name": "ductila-logo-on-petrol.svg",
+     "blob": "e5736b2f677f7db353722c27a0626fef",
+     "size": 2817,
+     "type": "image/svg+xml"
+    },
+    "ductila-mark.svg": {
+     "name": "ductila-mark.svg",
+     "blob": "80a6cbafaa4318f4183aa7eb07b19a25",
+     "size": 440,
+     "type": "image/svg+xml"
+    },
+    "ductila-mark-dark.svg": {
+     "name": "ductila-mark-dark.svg",
+     "blob": "744586c595e8c54ec8187dcdfe6235cc",
+     "size": 440,
+     "type": "image/svg+xml"
+    },
+    "ductila-icon.svg": {
+     "name": "ductila-icon.svg",
+     "blob": "c149a3f30c7c88f239d371f1d61b59f2",
+     "size": 550,
+     "type": "image/svg+xml"
+    },
+    "favicon.svg": {
+     "name": "favicon.svg",
+     "blob": "51778022425cfbf29a42655a3dae2ad9",
+     "size": 342,
+     "type": "image/svg+xml"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Diego",
+  "via": "Claude Code",
+  "at": "2026-12-04T00:40:00Z",
+  "note": "Logotipo elegido: la d que cede. Junto a la palabra, el símbolo es la primera letra."
+ }
+}

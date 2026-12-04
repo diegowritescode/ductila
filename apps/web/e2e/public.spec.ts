@@ -125,6 +125,17 @@ test.describe("public pages", () => {
     }
   });
 
+  test("the logo is in the page and the browser gets an icon", async ({ page, request }) => {
+    await page.goto("/es");
+    // The logo is a drawing, so its name is given to those who cannot see it.
+    await expect(page.locator("nav.top a.brand").getByRole("img", { name: "Ductila" })).toBeVisible();
+    const icon = await head(page, 'link[rel="icon"]', "href");
+    expect(icon).toContain("/icon.svg");
+    const res = await request.get(icon!);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("image/svg+xml");
+  });
+
   test("the link preview picture is served", async ({ request }) => {
     const res = await request.get("/opengraph-image");
     expect(res.status()).toBe(200);

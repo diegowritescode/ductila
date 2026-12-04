@@ -1,0 +1,39 @@
+<!-- @dsCard height=320 -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Cover</title>
+<style>
+  body { margin: 0; }
+  .portada { position: relative; width: 960px; height: 320px; background: var(--cal); overflow: hidden; }
+  .portada svg { position: absolute; inset: 0; }
+  .p { fill: var(--petroleo); } .c { fill: var(--cobre); } .s { fill: var(--salvia); } .t { fill: var(--tinta); } .a { fill: var(--aguanto); }
+  .viga { fill: none; stroke: var(--cal); stroke-width: 8px; stroke-linecap: round; }
+  .viga.k { stroke: var(--cobre); }
+  .texto { position: absolute; left: 40px; bottom: 36px; max-width: 440px; }
+  .nombre { margin: 0; font-family: var(--font-marca); font-weight: 600; font-size: 112px; line-height: 0.92; letter-spacing: -0.03em; color: var(--tinta); }
+  .lema { margin: 14px 0 0; font-family: var(--font-marca); font-size: 14px; color: var(--pizarra); }
+</style></head>
+<body>
+<div class="portada">
+  <!--
+    blocks: petroleo 280×320 slab (full height), cobre 120×140, salvia 160×140, tinta 120×166, aguanto 160×166 (small state colour kept to the lower corner)
+    arrangement: one tall petroleo slab with four satellites in two unequal rows, flush, bleeding off the top, right and bottom edges
+    pattern: literal motif row. The README says a ductile design "se deforma bajo carga y avisa antes de fallar": three beams between supports, each bent a little more than the one above, cut out of the slab in cal, the last one in cobre
+    scales: gaps 0 (flush), satellites offset by espacio-4 (20px); corners radio-tarjeta (10px) on the slab's inner corner only; beam stroke 8px = espacio-2
+  -->
+  <svg viewBox="0 0 960 320" width="960" height="320" aria-hidden="true">
+    <rect class="p" x="500" y="0" width="280" height="320"/>
+    <rect class="c" x="780" y="0" width="120" height="140"/>
+    <rect class="s" x="900" y="0" width="60" height="140"/>
+    <rect class="t" x="780" y="140" width="80" height="180"/>
+    <rect class="a" x="860" y="140" width="100" height="60"/>
+    <rect class="s" x="860" y="200" width="100" height="120"/>
+    <path class="viga" d="M550 70 Q640 74 730 70"/>
+    <path class="viga" d="M550 150 Q640 186 730 150"/>
+    <path class="viga k" d="M550 230 Q640 300 730 230"/>
+  </svg>
+  <div class="texto">
+    <p class="nombre">ductila</p>
+    <p class="lema">Diseña sistemas que ceden sin romperse.</p>
+  </div>
+</div>
+</body></html>

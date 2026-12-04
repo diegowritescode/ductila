@@ -1,0 +1,15 @@
+<!-- @dsCard group="Resultado" height=300 subtitle="aguantó, no aguantó y sin correr" -->
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Veredicto</title></head>
+<body>
+<div id="raiz" class="du-muestra"></div>
+<script>
+  var D = window.Ductila, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('raiz')).render(h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '14px' } },
+    h(D.Veredicto, { estado: 'aguanto', supuestos: 'Semilla 1 · 9 de 10 variaciones · motor 0.9.0',
+      requisitos: [{ cumple: true, texto: 'Atendió el 99,6 % (pedía 99 %)' }, { cumple: true, texto: 'p99 de 41 ms (pedía menos de 100 ms)' }] }),
+    h(D.Veredicto, { estado: 'fragil', supuestos: 'Semilla 1 · 0 de 10 variaciones · motor 0.9.0',
+      requisitos: [{ cumple: false, texto: 'Atendió el 83,1 % (pedía 99 %)' }, { cumple: true, texto: 'p99 de 96 ms (pedía menos de 100 ms)' }] }),
+    h(D.Veredicto, null)));
+</script>
+</body></html>

@@ -19,7 +19,7 @@ What it checks, in this order:
 | `results/raw/` | Every real run: outcome per second, latency percentiles, per-second counters of each component and of the generator. |
 | `results/*.json` | The published summaries, one per experiment, with the engine version they were computed on. |
 
-Experiments so far: saturation of one service, and retry storm. Three of the five planned are still to come (a synchronous chain with timeouts, a queue that absorbs a peak, a cache that goes down).
+Experiments so far: saturation of one service, retry storm, and a database under contention (`usl`: a real PostgreSQL in containers, `bench/docker-compose.usl.yml`, fitted with the Universal Scalability Law in `src/usl.ts`). The engine does not agree on the last one at 8 clients, beyond the 15 % limit, and the page says so. Still to come (a synchronous chain with timeouts, a queue that absorbs a peak, a cache that goes down).
 
 ## Repeat it
 
@@ -28,6 +28,7 @@ Needs Docker and Node 24. From the repository root:
 ```sh
 node packages/lab/src/run.ts saturation      # about 5 minutes per repetition
 node packages/lab/src/run.ts retry-storm     # about 5 minutes per repetition
+node packages/lab/src/run-usl.ts [reps]      # the database experiment, on a real PostgreSQL
 node packages/lab/src/analyze.ts             # real runs against the engine; writes results/*.json
 ```
 

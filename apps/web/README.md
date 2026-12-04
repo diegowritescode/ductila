@@ -95,17 +95,13 @@ TEST_DATABASE_URL=postgres://postgres:dev@localhost:54329/strukt_test pnpm test:
 
 The command builds the app, creates the tables and starts the server on port 4311 (its log is `e2e/.server.log`). `pnpm ci:local` runs them in the three browsers.
 
-## Deploying (Vercel)
+## Deploying
 
-1. Create a Postgres database (production uses Neon, added through the Vercel Marketplace). Use the pooled connection string, because each serverless instance opens its own connections.
-2. Import the repository in Vercel with **Root Directory** `apps/web`. Vercel detects Next.js and the pnpm workspace.
-3. Set the environment variables: `DATABASE_URL` and `BETTER_AUTH_SECRET`, and optionally `GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`. `BETTER_AUTH_URL` is only needed with a custom domain; otherwise the address comes from Vercel.
-4. Create the tables once, from your machine: `DATABASE_URL=... BETTER_AUTH_SECRET=... pnpm --filter @strukt/web migrate`.
-5. Open `/api/health`. It says whether accounts are on, whether the database answers and is migrated, and which ways to sign in are configured.
+Production runs this app as one Docker image, built from the repository's [`Dockerfile`](../../Dockerfile), with its own Postgres, on the owner's server behind the server's Traefik. A merge to `main` deploys nothing: `pnpm ship [commit]`, from the repository root, builds the image on the server, backs up the database, runs `scripts/migrate.mjs` and starts the app. The commands are in [deploy/README.md](../../deploy/README.md); the settings, runbooks and risks are in [docs/infrastructure.md](../../docs/infrastructure.md). Until the move described there runs, the public site is still on Vercel with a Neon database.
 
-In production, accounts appear when the database and the secret are set. The production runbooks (migrations, rollback) are in [docs/infrastructure.md](../../docs/infrastructure.md).
+On the server, accounts are always on: `deploy/deploy.sh` generates `BETTER_AUTH_SECRET` and Compose builds `DATABASE_URL`. After a deploy, open `/api/health`. It says whether accounts are on, whether the database answers and is migrated, and which ways to sign in are configured.
 
-Search engines are kept out with an `X-Robots-Tag: noindex` header until `ALLOW_INDEXING=1` is set at the public launch.
+Search engines are kept out with an `X-Robots-Tag: noindex` header until `ALLOW_INDEXING=1` is set at the public launch. On the server the header is fixed when the image is built, so `deploy/deploy.sh` passes the variable to the build (runbook 8.6 in [docs/infrastructure.md](../../docs/infrastructure.md)).
 
 Not here yet: payments, team organizations, and deleting an account from the interface.
 

@@ -8,7 +8,8 @@ This page also serves as the changelog: incidents and their fixes are listed whe
 > Checked against commit `793b72f` (2026-12-04), pull requests #1 to #40 and the GitHub records of
 > the workflow runs and commit statuses. Times are Colombia time (UTC−5), as in the commits, unless
 > marked UTC. GitHub shows merge times in UTC, so pull requests merged after 19:00 here (#11 to
-> #22, #39, #40) appear there a day later. When this page and the code disagree, the code is right.
+> #22, #39, #40) appear there a day later. The H16 entry was written from commit `0245b0b` on branch
+> `h16/self-host`, before its pull request. When this page and the code disagree, the code is right.
 
 ```mermaid
 timeline
@@ -17,7 +18,7 @@ timeline
     2026-12-01 : Founder context : Phases A, B and C approved : Naming session and interview scripts
     2026-12-02 : Phases D and E approved with 18 ADRs : First commit, H0 experiments E-4, E-9, E-3 : Ductila chosen as the public name : H1 to H5 - engine, report, scenarios, web app, replays, accounts : H6 - first deploy on Vercel and Neon : H7 and H8 - compare, incidents, end-to-end tests, engine archive, embeddable player, public pages
     2026-12-03 : H9 - challenges, sandbox, telemetry, Strukt Lab v1, editor : H10 - engine 0.4.0 to 0.8.0 : H11 - engine 0.9.0, three browsers, link previews, the logo : GitHub Actions refused, checks moved to the owner's Mac : H12 starts - password sign-in and a board of levels
-    2026-12-04 : H12 - the landing page : H13 - documentation and ADR-019 to ADR-022
+    2026-12-04 : H12 - the landing page : H13 - documentation and ADR-019 to ADR-022 : H16 - production on the owner's server, on a branch
 ```
 
 ## Before the repository: the idea
@@ -243,6 +244,19 @@ ADR-018 (open formats, proprietary engine) was never accepted and is superseded 
 [ADR-020](adr/ADR-020-documentation-in-the-repository.md) makes documentation part of the code; the
 old planning index moved to [planning.md](planning.md). Branch `h13/docs`, not merged.
 
+## 2026-12-04: production moves to the owner's server (H16)
+
+Production leaves Vercel and Neon for the owner's server: a Hostinger VPS in the United States that
+already runs his other projects behind one Traefik. The web app becomes one Docker image that runs
+`next start` ([Dockerfile](../Dockerfile)), next to its own Postgres 17 in a compose project
+([deploy/compose.yml](../deploy/compose.yml)). Deploys stop being automatic: `pnpm ship` deploys a
+commit from the owner's machine, and every deploy backs up the database before it migrates it. A
+rollback ships an earlier commit; the images of the last three deploys stay on the server. The first
+deploy copies the Neon database once ([deploy/README.md](../deploy/README.md)). The privacy page now
+says the site and its database run on a server rented from Hostinger. Branch `h16/self-host`, not
+merged. The move itself has not run, so Vercel still serves the site
+([infrastructure.md](infrastructure.md)).
+
 ## Milestones at a glance
 
 Branch numbers began with the plan in section 6 of [05-mvp.md](05-mvp.md) (H0 experiments, H1
@@ -265,6 +279,7 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H11 | Faults on the chart, engine 0.8.1 and 0.9.0 (USL), three browsers, link previews, the logo, local checks | merged, #34 to #40, 2026-12-03 |
 | H12 | Password sign-in, an account to play, the board of levels, the landing page | on branch `h12/home-auth`, not merged |
 | H13 | Documentation, ADR-019 to ADR-022, license | on branch `h13/docs`, not merged |
+| H16 | Production on the owner's server: one Docker image behind Traefik, Postgres in a container, `pnpm ship`, backups | on branch `h16/self-host`, not merged; the move has not run |
 
 ## Where the old things are
 

@@ -7,9 +7,9 @@
 .github
 .vercel
 .ci-local
-.env
-.env.*
-!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 deploy
 docs
 experiments

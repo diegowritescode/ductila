@@ -11,6 +11,8 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=ductila-pnpm,target=/pnpm-store pnpm fetch --store-dir /pnpm-store
 COPY . .
+# Read by next.config.mjs while building: 1 lets search engines in (deploy.sh passes it from deploy/.env).
+ARG ALLOW_INDEXING=
 RUN --mount=type=cache,id=ductila-pnpm,target=/pnpm-store \
     pnpm install --frozen-lockfile --offline --store-dir /pnpm-store \
  && pnpm --filter @strukt/web build \

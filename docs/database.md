@@ -8,11 +8,13 @@ commit: **10 tables**. better-auth creates five from its configuration (`user`, 
 [`lib/server/db.ts`](../apps/web/lib/server/db.ts) (`org`, `org_member`, `progress`, `replay`,
 `event`). The script runs no SQL files and keeps no migration history table.
 
-> Checked against commit `793b72f` (2026-12-04). Written from the code: when this page and the code
-> disagree, the code is right. This branch includes password sign-in and the board of levels (commit
-> `cb9853d`, [ADR-022](adr/ADR-022-accounts-with-a-password.md)), which are not yet merged to
-> `main`. The `rateLimit` table is new in that commit: production, which runs `main`, has the other
-> nine tables and needs the migration before that deploy ([section 5](#5-how-to-run-migrations)).
+> Checked against commit `793b72f` (2026-12-04); what this page says about production was checked
+> again against commit `0245b0b` on branch `h16/self-host`. Written from the code: when this page
+> and the code disagree, the code is right. Password sign-in and the board of levels (commit
+> `cb9853d`, [ADR-022](adr/ADR-022-accounts-with-a-password.md)) were merged to `main` in pull
+> request #41; the `rateLimit` table is new in that commit. Production moves from Neon to a Postgres
+> container on the owner's server ([infrastructure.md](infrastructure.md), section 4). Until that
+> move runs, the public site still uses the Neon database.
 
 Column types, defaults and indexes below are as Postgres reports them for a database migrated by
 this commit (the API test database, which [`test/setup.ts`](../apps/web/test/setup.ts) migrates
@@ -31,20 +33,22 @@ with the same two steps as the script). The routes that use the tables are in [a
 
 ### Engine and access
 
-- PostgreSQL. Production uses Neon through the Vercel Marketplace; the privacy page names Neon,
-  in the United States, as the database host ([`lib/pages.ts`](../apps/web/lib/pages.ts)).
-  Development and tests use a local `postgres:17-alpine` container
-  ([`apps/web/README.md`](../apps/web/README.md); `pnpm ci:local` starts its own,
-  [`tools/ci/local.mjs`](../tools/ci/local.mjs)). The production server version is not recorded in
-  the repository.
+- PostgreSQL 17. Production runs `postgres:17-alpine`, pinned by digest, in a container next to
+  the app on the owner's server ([`deploy/compose.yml`](../deploy/compose.yml)); the privacy page
+  says the site and its database run on a server Ductila rents from Hostinger, in the United States
+  ([`lib/pages.ts`](../apps/web/lib/pages.ts)). Until the move runs, production uses Neon, whose
+  version is not recorded in the repository. Development and tests use a local
+  `postgres:17-alpine` container ([`apps/web/README.md`](../apps/web/README.md); `pnpm ci:local`
+  starts its own, [`tools/ci/local.mjs`](../tools/ci/local.mjs)).
 - The server talks to it with node-postgres (`pg` 8.23.1): one `Pool` per server process, at most
   5 connections, kept on `globalThis` across hot reloads (`pool()` in
   [`db.ts`](../apps/web/lib/server/db.ts)). better-auth uses the same pool
   ([`auth.ts`](../apps/web/lib/server/auth.ts)). There is no ORM: routes send parameterized SQL
   (`$1`, `$2`).
-- At runtime `DATABASE_URL` is the pooled connection string, because each serverless instance opens
-  its own connections (README, "Deploying"). Migrations use the unpooled one
-  ([section 5](#5-how-to-run-migrations)).
+- `DATABASE_URL` is one connection string, used by the app and the migration alike. On the server
+  Compose builds it from `POSTGRES_PASSWORD` (`postgres://ductila:…@postgres:5432/ductila`), and
+  the database answers only on the compose project's internal network. There is no connection
+  pooler in front of it: the app is one long-running process.
 - Only one write uses an explicit transaction: creating a user's personal organization in `whoAmI`
   ([`session.ts`](../apps/web/lib/server/session.ts)), under
   `pg_advisory_xact_lock(hashtext('personal-org:' || userId))`. Every other write is one statement;
@@ -114,8 +118,11 @@ server before `next start` ([`playwright.config.ts`](../apps/web/playwright.conf
 | `verification` | better-auth; the application runs no cleanup |
 | `user`, `account`, `org`, `org_member`, `progress`, `replay` | Nothing. There is no route to delete a replay or an account, and better-auth's `deleteUser` is not enabled ([`apps/web/README.md`](../apps/web/README.md): "deleting an account from the interface" is not here yet) |
 
-There is no backup script in the repository. What Neon keeps depends on its plan and is not
-recorded here.
+Backups: [`deploy/backup.sh`](../deploy/backup.sh) writes a compressed `pg_dump` before every
+deploy's migration and, once its cron line is added, every night. Files are kept 14 days in
+`~/backups/ductila`, on the same server, with no copy elsewhere yet
+([infrastructure.md](infrastructure.md), section 4; [deploy/README.md](../deploy/README.md#backups)).
+Restoring one replaces the whole database; it is the only way back to earlier data.
 
 ## 2. Entity-relationship diagram
 
@@ -297,9 +304,10 @@ also kept sign-in tokens here; that plugin is gone.
 
 #### `rateLimit`
 
-Counts requests to `/api/auth/*` per client address and path, so that the limit holds across
-serverless instances: a count in memory would start over in each (comment in
-[`auth.ts`](../apps/web/lib/server/auth.ts)). New in commit `cb9853d`. The limits are in
+Counts requests to `/api/auth/*` per client address and path. The count is kept in the database,
+not in memory, so it is shared by every process and survives a restart or a deploy (the comment in
+[`auth.ts`](../apps/web/lib/server/auth.ts) speaks of many short-lived processes, as on Vercel; on
+the server the app is one process). New in commit `cb9853d`. The limits are in
 [api.md](api.md#rate-limits).
 
 | Column | Type | Null | Meaning |
@@ -459,32 +467,23 @@ The API tests and the end-to-end tests migrate their own database; nothing to ru
 
 ### Production
 
-The README's step is: create the tables from your machine with
-`DATABASE_URL=... BETTER_AUTH_SECRET=... pnpm --filter @strukt/web migrate`. With Neon from the
-Vercel Marketplace:
+Every deploy migrates; nothing has to be run by hand. On the owner's server,
+[`deploy/deploy.sh`](../deploy/deploy.sh) starts Postgres, backs it up with
+[`deploy/backup.sh`](../deploy/backup.sh), then runs `docker compose --profile ops run --rm migrate`:
+`node scripts/migrate.mjs` in the image of the commit being deployed. The app that is running keeps
+serving until the new one replaces it, and the change is additive, so it keeps working on the new
+schema meanwhile.
 
-1. **Pull the production variables into a file Next does not read.** From the repo root, where the
-   Vercel project is linked (`.vercel/`):
+1. **Read the output** in the deploy's log, which `pnpm ship` prints:
+   `auth: <n> table(s) to create, <m> to alter`, then `application tables ready`.
+2. **Check `/api/health`.** It answers `ready` only if `rateLimit` and the other tables it checks
+   exist ([api.md, section 3.2](api.md#32-health)).
 
-   ```bash
-   vercel env pull apps/web/.env.neon.local --environment=production
-   ```
-
-   Not `.env.production.local`: Next loads that name during a local `next build`, which would then
-   run against production. The `.env.*` rule in [`.gitignore`](../.gitignore) keeps the file out of
-   git.
-2. **Run the script with the unpooled connection string.** Use the value of
-   `DATABASE_URL_UNPOOLED` from that file as `DATABASE_URL` in the README's command. The pooled
-   `DATABASE_URL` is for the running app. `migrate.mjs` also exits unless `BETTER_AUTH_SECRET` is
-   set; creating tables does not use the secret, so if the pulled file has no value for it (Vercel
-   does not return the value of a sensitive variable), any non-empty value works for this run.
-3. **Read the output.** For the first deploy of this branch, expect one better-auth table to create
-   (`rateLimit`), then `application tables ready`. After the deploy, `/api/health` answers `ready`
-   only if `rateLimit` exists ([api.md, section 3.2](api.md#32-health)).
-4. **Delete `apps/web/.env.neon.local`.** It holds production credentials.
-
-The change is additive: the version on `main` never reads `rateLimit`, so the migration can run
-before the deploy without affecting the live site.
+To run the migration without a deploy, follow runbook 8.2 in [infrastructure.md](infrastructure.md).
+The first deploy on the server also copies the Neon database into the new one, once, before the
+migration ([deploy/README.md](../deploy/README.md#first-setup-and-the-move-from-vercel), step 3).
+Until the move runs, production is still the Neon database; the procedure for it (the Vercel CLI and
+Neon's unpooled connection string) is this page at commit `c5df53d`.
 
 ## 6. Differences and open questions found while writing this
 
@@ -494,7 +493,7 @@ with the README, the privacy page and the ADRs.
 | # | Finding | Status |
 |---|---|---|
 | 1 | [`apps/web/README.md`](../apps/web/README.md) says `migrate.mjs` creates `org`, `org_member`, `progress` and `replay`; it also creates `event`, and better-auth's set now includes `rateLimit` | Fixed in this branch |
-| 2 | The README's deploy steps name Supabase or Neon with a pooled string and do not mention the unpooled string for migrations or `vercel env pull` | Fixed: the README points to the runbook in [infrastructure.md](infrastructure.md) |
+| 2 | The README's deploy steps name Supabase or Neon with a pooled string and do not mention the unpooled string for migrations or `vercel env pull` | Fixed: the README points to [deploy/README.md](../deploy/README.md), and production migrates in every deploy |
 | 3 | `/api/health` counted 5 of the 10 tables and not `rateLimit` | Fixed in `793b72f` (also api.md, finding 4) |
 | 4 | `APP_SCHEMA` can only add tables and indexes; changing an existing application table needs a hand-written `alter ... if not exists` | Documented in section 1 |
 | 5 | `user_id` in `org_member`, `progress` and `replay` has no foreign key. If a user row were deleted, better-auth's cascade would remove `session` and `account`, and the organization, its membership, progress and replays would stay, with the email in `org.name` | Open; no code deletes users today |

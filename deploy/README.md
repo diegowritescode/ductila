@@ -123,7 +123,8 @@ Done once, in this order. Until step 5 the public site keeps running on Vercel.
    chmod 600 ~/apps/ductila/deploy/neon.url
    ```
 
-   The first deploy copies that database into the new one, in one transaction, and deletes the
+   The first deploy copies that database's schema `public` (the app's tables; Neon's own schema
+   stays behind) into the new one, in one transaction, and deletes the
    file. It refuses when the new database already has tables. What is written on Vercel after
    this copy and before step 5 is not carried over.
 

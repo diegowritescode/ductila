@@ -135,8 +135,8 @@ run it again and refuse one that was tampered with.
 ![Framer Motion](https://img.shields.io/badge/Framer_Motion_12-0055FF?style=flat-square&logo=framer&logoColor=white)
 ![Zod](https://img.shields.io/badge/Zod_4-3E67B1?style=flat-square&logo=zod&logoColor=white)
 ![Better Auth](https://img.shields.io/badge/Better_Auth-000000?style=flat-square)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL_(Neon)-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest_2-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm_9-F69220?style=flat-square&logo=pnpm&logoColor=white)
@@ -155,6 +155,7 @@ packages/replay        The replay envelope and its fingerprint
 packages/report        Verdicts, comparisons and the design review
 packages/lab           Strukt Lab: experiments against a real system and their results
 tools                  Local CI, golden runs in three browsers, the engine archive
+deploy                 Docker Compose and the scripts that run production on the owner's server
 brand                  Logo, symbol and the files that build them
 docs                   Architecture, flows, API, database, operation, security, decisions, history
 experiments            Throwaway prototypes from planning (E-3, E-4, E-9), not product code

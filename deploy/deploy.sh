@@ -15,7 +15,11 @@ sha="${1:?usage: deploy.sh <commit-sha>}"
 [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "not a full commit SHA: $sha" >&2; exit 1; }
 head="$(git rev-parse HEAD)"
 [ "$head" = "$sha" ] || { echo "the checkout is at $head, not $sha: run git checkout --detach $sha first" >&2; exit 1; }
+# Search engines are let in or kept out when the app is built (next.config.mjs), so the switch is
+# part of the image: a change of ALLOW_INDEXING in deploy/.env builds a new one.
+indexing="$( (grep '^ALLOW_INDEXING=' .env 2>/dev/null || true) | cut -d= -f2)"
 tag="${sha:0:12}"
+[ "$indexing" = 1 ] && tag="$tag-indexed"
 
 # 1. Secrets, generated on this machine when empty. They never leave it.
 umask 077
@@ -35,7 +39,8 @@ if ! docker image inspect "ductila-web:$tag" >/dev/null 2>&1; then
   docker buildx inspect "$builder" >/dev/null 2>&1 || docker buildx create --name "$builder" \
     --driver docker-container --driver-opt "cpu-quota=$((cpus * 100000))" --driver-opt cpu-period=100000 \
     --driver-opt memory=3g >/dev/null
-  docker buildx build --builder "$builder" --load --progress=plain -t "ductila-web:$tag" .. 2>&1 | tail -5
+  docker buildx build --builder "$builder" --load --progress=plain --build-arg "ALLOW_INDEXING=$indexing" \
+    -t "ductila-web:$tag" .. 2>&1 | tail -5
 fi
 sed -i.bak -e "s|^DUCTILA_TAG=.*|DUCTILA_TAG=$tag|" .env && rm -f .env.bak
 
@@ -54,8 +59,10 @@ if [ -f neon.url ]; then
   major="$(docker run --rm -e PGURL postgres:17-alpine sh -c 'psql "$PGURL" -tAc "show server_version_num"' | cut -c1-2)"
   client="postgres:$(( major > 17 ? major : 17 ))-alpine"
   echo "copying the database from Neon (Postgres $major) with $client"
+  # Only the schema public: Neon keeps a schema of its own (with a table "user"), which the app does
+  # not use. The dump creates public, so the empty one goes first, in the same transaction.
   docker run --rm --network ductila_internal -e PGURL -e PGPASSWORD "$client" sh -c \
-    'pg_dump --no-owner --no-acl "$PGURL" | psql -q -h postgres -U ductila -d ductila -v ON_ERROR_STOP=1 --single-transaction' >/dev/null
+    '{ echo "drop schema public cascade;"; pg_dump --no-owner --no-acl --schema=public "$PGURL"; } | psql -q -h postgres -U ductila -d ductila -v ON_ERROR_STOP=1 --single-transaction' >/dev/null
   rm -f neon.url
   unset PGURL PGPASSWORD
   echo "copied; deploy/neon.url deleted"
@@ -69,9 +76,9 @@ docker compose up -d --wait --remove-orphans web postgres
 docker compose ps --format 'table {{.Service}}\t{{.Status}}'
 
 # 5. The record, and room on disk: the images of the last three deploys stay for a rollback.
-printf '%s commit=%s by=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$sha" "$(id -un)" >> history.log
+printf '%s commit=%s image=%s by=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$sha" "$tag" "$(id -un)" >> history.log
 tail -1 history.log
-keep="$(awk '{sub("commit=","",$2); print substr($2,1,12)}' history.log | tail -3)"
+keep="$(awk '{sub("image=","",$3); print $3}' history.log | tail -3)"
 for image in $(docker image ls ductila-web --format '{{.Tag}}'); do
   grep -qx "$image" <<<"$keep" || docker image rm "ductila-web:$image" >/dev/null 2>&1 || true
 done

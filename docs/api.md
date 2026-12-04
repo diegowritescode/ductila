@@ -4,11 +4,12 @@ The reference for engineers who call the Ductila server or change it. It covers 
 `/api` that the Next.js app in [`apps/web`](../apps/web/README.md) mounts, how callers sign in, the
 error shapes, the limits, and the few pages that answer like endpoints.
 
-> Checked against commit `793b72f` (2026-12-04). Written from the code: when this page and the code
-> disagree, the code is right. This branch includes password sign-in and the board of levels (commit
-> `cb9853d`, [ADR-022](adr/ADR-022-accounts-with-a-password.md)), which are not yet merged to
-> `main`. Production still runs `main` and needs the migration for the new `rateLimit` table before
-> that deploy ([database.md](database.md#5-how-to-run-migrations)).
+> Checked against commit `793b72f` (2026-12-04); what this page says about hosting was checked again
+> against commit `0245b0b` on branch `h16/self-host`. Written from the code: when this page and the
+> code disagree, the code is right. Password sign-in and the board of levels (commit `cb9853d`,
+> [ADR-022](adr/ADR-022-accounts-with-a-password.md)) were merged to `main` in pull request #41.
+> Production moves from Vercel to the owner's server ([infrastructure.md](infrastructure.md)); until
+> that move runs, Vercel still serves the public site.
 
 This page was written from the route files
 ([`auth`](<../apps/web/app/api/auth/[...all]/route.ts>),
@@ -40,8 +41,8 @@ Words used below:
 
 | Environment | Base URL | Where it comes from |
 |---|---|---|
-| Production | `https://ductila.deviego.xyz` | A custom domain, so `BETTER_AUTH_URL` is set (`publicUrl` in [`env.ts`](../apps/web/lib/server/env.ts)) |
-| A Vercel deployment without `BETTER_AUTH_URL` | `https://` + `VERCEL_PROJECT_PRODUCTION_URL` (production) or `VERCEL_URL` (previews) | `publicUrl` in [`env.ts`](../apps/web/lib/server/env.ts) |
+| Production | `https://ductila.deviego.xyz` | `BETTER_AUTH_URL` (`publicUrl` in [`env.ts`](../apps/web/lib/server/env.ts)). On the owner's server it is always set: [`deploy/compose.yml`](../deploy/compose.yml) passes `https://${SITE_HOST}` |
+| A Vercel deployment without `BETTER_AUTH_URL` | `https://` + `VERCEL_PROJECT_PRODUCTION_URL` (production) or `VERCEL_URL` (previews) | `publicUrl` in [`env.ts`](../apps/web/lib/server/env.ts). The fallback stays in the code; it is never used on the server |
 | Local development | `http://localhost:3000` | the fallback in `publicUrl`; `pnpm dev` from the repo root |
 | End-to-end tests | `http://localhost:4311` | `PORT` in [`playwright.config.ts`](../apps/web/playwright.config.ts) |
 
@@ -128,9 +129,9 @@ error inside `progress` or `replays` is not caught and becomes Next's 500.
 | `POST /api/events` | 300 events per hour | the browser's random id (`anonId`) | `MAX_PER_HOUR` in [`events/route.ts`](../apps/web/app/api/events/route.ts) |
 | `PUT /api/progress`, `GET` routes | none | | |
 
-The auth counts live in the `rateLimit` table, because each serverless instance would start an
-in-memory count from zero ([database.md](database.md#ratelimit)). better-auth takes the client IP
-from `x-forwarded-for`. `DUCTILA_AUTH_RATE_LIMIT=off` turns the auth limit off; only the API tests
+The auth counts live in the `rateLimit` table, not in memory, so every process shares them and
+they survive a restart or a deploy ([database.md](database.md#ratelimit)). better-auth takes the
+client IP from `x-forwarded-for`, which on the server Traefik writes (finding 11). `DUCTILA_AUTH_RATE_LIMIT=off` turns the auth limit off; only the API tests
 ([`test/setup.ts`](../apps/web/test/setup.ts)) and the end-to-end server
 ([`playwright.config.ts`](../apps/web/playwright.config.ts)) set it, because they create many
 accounts from one address.
@@ -582,6 +583,6 @@ Found on 2026-12-04 by reading the routes against [`apps/web/README.md`](../apps
 | 8 | `PUT /api/progress` has no rate limit and simulates every design it receives. `POST /api/replays` runs its verification before it counts the hourly limit, so a caller over the limit still costs a simulation per request | Open |
 | 9 | The events limit is per `anonId`, which the browser chooses; a client that changes the id each time is not limited. This follows from storing no IP ([ADR-016](adr/ADR-016-telemetria-y-privacidad.md)) | Documented |
 | 10 | [ADR-022](adr/ADR-022-accounts-with-a-password.md) says the sign-in routes are limited with a 60-second window. The 60-second rule (100 requests) covers the other auth routes; sign-in and sign-up get better-auth's 3 per 10 seconds | Fixed: ADR-022 now states both rules |
-| 11 | better-auth reads the client IP from `x-forwarded-for`. When that header holds more than one address and no trusted proxies are configured, it falls back to one shared bucket per path. What Vercel sends was not checked | Open |
+| 11 | better-auth reads the client IP from `x-forwarded-for`. When that header holds more than one address and no trusted proxies are configured, it falls back to one shared bucket per path. What Vercel sends was not checked. On the server, Traefik has no trusted forwarded-headers configuration, so it replaces any `X-Forwarded-For` the client sends with the client's own address: one address, which should give one bucket per visitor. Traefik's configuration is not in the repository | Open: check on the live site after the move; not observed yet |
 | 12 | No automated test exercises the auth rate limit (both suites turn it off), and `GET /api/lab/{id}` has only an end-to-end test | Open |
 | 13 | [ADR-011](adr/ADR-011-multi-tenant.md) says the personal organization is created at sign-up; the code creates it on first use of `whoAmI` | Recorded as an amendment to ADR-011 |

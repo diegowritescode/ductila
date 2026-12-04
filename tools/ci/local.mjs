@@ -77,8 +77,8 @@ function linux(platform) {
     "pnpm config set store-dir /pnpm-store >/dev/null",
     "pnpm install --frozen-lockfile",
     "pnpm check",
-    // Firefox needs a screen here to give WebGL; the golden run does not use it, but the tools are the same as on CI.
-    "xvfb-run -a pnpm golden:browsers",
+    // No screen: the golden run uses no WebGL, and xvfb-run was seen to hang here before it started the command.
+    "pnpm golden:browsers",
   ].join("\n");
   const tar = join(logs, "commit.tar");
   sh("git", ["archive", "--format=tar", "-o", tar, "HEAD"]);

@@ -1,7 +1,9 @@
 name: ci
+# Not run on every push any more: GitHub Actions minutes for this private repository are not paid for.
+# The checks run on the developer's machine instead: `pnpm ci:local` (tools/ci/local.mjs), which writes its
+# result on the commit as the status "ci/local". This workflow stays for a run by hand, should minutes return;
+# it is the only place where Windows is checked.
 on:
-  push:
-    paths: ["packages/**", "apps/**", "tools/**", "package.json", "pnpm-lock.yaml", "tsconfig.json", "eslint.config.js", "vitest.config.ts", ".github/workflows/ci.yml"]
   workflow_dispatch:
 jobs:
   check:

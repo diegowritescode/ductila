@@ -12,6 +12,8 @@ if (!/_test(\?|$)/.test(new URL(url).pathname + new URL(url).search)) throw new 
 process.env.DATABASE_URL = url;
 process.env.BETTER_AUTH_SECRET = "test-secret-0123456789abcdef0123456789abcdef";
 process.env.BETTER_AUTH_URL = "http://localhost:3000";
+// The tests create many accounts from one address: the count of sign-in attempts is off, as in the end-to-end tests.
+process.env.DUCTILA_AUTH_RATE_LIMIT = "off";
 delete process.env.GITHUB_CLIENT_ID;
 delete process.env.RESEND_API_KEY;
 
@@ -29,5 +31,5 @@ beforeAll(async () => {
   const { runMigrations } = await getMigrations(auth.options);
   await runMigrations();
   await pool().query(APP_SCHEMA);
-  await pool().query('truncate event, replay, progress, org_member, org, session, account, verification, "user" cascade');
+  await pool().query('truncate event, replay, progress, org_member, org, session, account, verification, "rateLimit", "user" cascade');
 });

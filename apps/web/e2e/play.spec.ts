@@ -1,19 +1,26 @@
-import { expect, test } from "@playwright/test";
-import { openLevel, run, select, solveLevelOne, watchErrors } from "./helpers";
+import { expect } from "@playwright/test";
+import { openLevel, run, select, solveLevelOne, test, watchErrors } from "./helpers";
 
-test.describe("playing without an account", () => {
-  test("the home page lists the levels and the incidents, in both languages", async ({ page }) => {
+test.describe("playing", () => {
+  test("the home page of someone signed in lists everything to play, one tab per kind, in both languages", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/es");
-    await expect(page.locator("ol.levels").nth(0).locator("li")).toHaveCount(10);
-    await expect(page.locator("ol.levels").nth(1).locator("li")).toHaveCount(3);
-    await expect(page.getByRole("heading", { name: /Incidentes reales/ })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Retos de entrevista/ })).toBeVisible();
-    await expect(page.locator("ol.levels").nth(2).locator("li")).toHaveCount(3);
-    await expect(page.getByRole("heading", { name: "Sandbox" })).toBeVisible();
-    await expect(page.locator("ol.levels").nth(3).locator("li")).toHaveCount(5);
-    await page.goto("/en");
-    await expect(page.getByRole("heading", { name: /Real incidents/ })).toBeVisible();
+    // What to play next comes first: for a new account, level 1.
+    await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
+    await expect(page.locator(".board .count")).toHaveText("0 de 16 resueltos");
+    const shown = page.locator('[role="tabpanel"]:not([hidden]) ol.cards li');
+    await expect(shown).toHaveCount(10);
+    for (const [tab, count] of [["Incidentes", 3], ["Retos", 3], ["Sandbox", 5]] as const) {
+      await page.getByRole("tab", { name: new RegExp(tab) }).click();
+      await expect(shown).toHaveCount(count);
+    }
+    // The tab is in the address, and the arrow keys move between tabs.
+    await expect(page).toHaveURL(/\/es#sandbox$/);
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("tab", { name: /Retos/ })).toHaveAttribute("aria-selected", "true");
+    await page.goto("/en#incident");
+    await expect(page.getByRole("tab", { name: /Incidents/ })).toHaveAttribute("aria-selected", "true");
+    await expect(shown).toHaveCount(3);
     expect(errors).toEqual([]);
   });
 
@@ -25,7 +32,11 @@ test.describe("playing without an account", () => {
     await expect(page.locator(".card.lesson")).toBeVisible();
 
     await page.goto("/es");
-    await expect(page.locator("h2 .count").first()).toHaveText("1 de 10 resueltos");
+    await expect(page.locator(".board .count")).toHaveText("1 de 16 resueltos");
+    await expect(page.getByRole("tab", { name: /Niveles/ })).toContainText("1/10");
+    await expect(page.locator(".level-card.solved")).toHaveCount(1);
+    // The next thing to play is now level 2.
+    await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/read-cache");
     // Coming back, the saved design is restored and runs again.
     await page.goto("/es/play/saturation");
     await expect(page.locator(".verdict.pass")).toBeVisible();
@@ -57,28 +68,6 @@ test.describe("playing without an account", () => {
     await expect(card.locator("tbody tr").first()).toContainText("5 / 5");
     await expect(card.locator(".cmp-seeds li.ok")).toHaveCount(5);
     expect(errors).toEqual([]);
-  });
-
-  test("a shared link reproduces the run for someone else", async ({ page, browser }) => {
-    await openLevel(page, "saturation");
-    await solveLevelOne(page);
-    await page.getByRole("button", { name: "Crear link" }).click();
-    const link = await page.locator("#share-link").inputValue();
-    expect(link).toContain("/es/replay#");
-    // The same run, as code to paste in a page.
-    await page.getByText("Insertar en una página").click();
-    const code = await page.locator("#embed-code").inputValue();
-    expect(code).toContain("/player.js");
-    expect(code).toContain(`<ductila-player data="${link.split("#")[1]}" lang="es">`);
-
-    const other = await browser.newContext();
-    const visitor = await other.newPage();
-    const errors = watchErrors(visitor);
-    await visitor.goto(link);
-    await expect(visitor.locator(".badge.verified")).toBeVisible();
-    await expect(visitor.locator(".verdict.pass")).toBeVisible();
-    expect(errors).toEqual([]);
-    await other.close();
   });
 
   test("a link made with an older engine still shows the same run", async ({ page }) => {

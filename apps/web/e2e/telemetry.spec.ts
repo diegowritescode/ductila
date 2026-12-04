@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { openLevel, solveLevelOne, watchErrors } from "./helpers";
+import { expect, type Page } from "@playwright/test";
+import { newAccount, openLevel, solveLevelOne, test, watchErrors } from "./helpers";
 
 /** Every analytics request the page makes, from now on. */
 function watchEvents(page: Page): { name: string; anonId: string; props: Record<string, unknown> }[] {
@@ -91,6 +91,7 @@ test.describe("usage measurement", () => {
     await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true }));
     const page = await context.newPage();
     const sent = watchEvents(page);
+    await newAccount(page);
     await openLevel(page, "saturation");
     await expect(page.locator(".consent")).toHaveCount(0);
     await compare(page);

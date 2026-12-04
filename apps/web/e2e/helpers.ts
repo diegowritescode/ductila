@@ -1,6 +1,4 @@
-import { readFileSync } from "node:fs";
-import { expect, type Page } from "@playwright/test";
-import { SERVER_LOG } from "../playwright.config";
+import { expect, test as base, type Page } from "@playwright/test";
 
 /** Opens a level and waits for the first run, which always fails: every level starts broken. */
 export async function openLevel(page: Page, id: string, locale = "es") {
@@ -27,21 +25,42 @@ export async function solveLevelOne(page: Page) {
   await expect(page.locator(".verdict.pass")).toBeVisible();
 }
 
-/** Signs in through the real flow: asks for a link, reads it from the server log, opens it. */
+export const PASSWORD = "e2e-password-1";
+
+/** Creates an account through the real form, which also signs in. */
+export async function register(page: Page, email: string) {
+  await page.goto("/es/register");
+  await page.locator("#auth-email").fill(email);
+  await page.locator("#auth-password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  await expect(page.locator(".board")).toBeVisible();
+}
+
+/** Signs in through the real form, to an account that exists. */
 export async function signIn(page: Page, email: string) {
   await page.goto("/es/login");
-  await page.locator("#login-email").fill(email);
-  await page.getByRole("button", { name: "Envíame un link" }).click();
-  await expect(page.locator(".notice")).toBeVisible();
-  let link: string | undefined;
-  await expect.poll(() => {
-    const line = readFileSync(SERVER_LOG, "utf8").split("\n").reverse().find((l) => l.includes(`sign-in link for ${email}`));
-    link = line?.slice(line.indexOf("http")).trim();
-    return link;
-  }).toBeTruthy();
-  await page.goto(link!);
-  await expect(page.locator(".account")).toContainText(email);
+  await page.locator("#auth-email").fill(email);
+  await page.locator("#auth-password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.locator(".board")).toBeVisible();
 }
+
+let made = 0;
+/** Creates an account through the API and leaves the page's browser signed in. */
+export async function newAccount(page: Page): Promise<string> {
+  const email = `e2e-${Date.now()}-${made++}@example.com`;
+  const res = await page.request.post("/api/auth/sign-up/email", { data: { name: "E2E", email, password: PASSWORD }, headers: { origin: "http://localhost:4311" } });
+  expect(res.status(), await res.text()).toBe(200);
+  return email;
+}
+
+/**
+ * `test` for the specs that play: a level is played only by someone signed in, so every test starts with
+ * an account of its own. A page of `browser.newContext()` is a visitor without one.
+ */
+export const test = base.extend<{ account: string }>({
+  account: [async ({ page }, use) => { await use(await newAccount(page)); }, { auto: true }],
+});
 
 /** Fails the test on any page error or console error, except the ones a test expects. */
 export function watchErrors(page: Page, allow: RegExp[] = []): string[] {

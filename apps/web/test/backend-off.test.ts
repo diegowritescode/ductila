@@ -18,7 +18,7 @@ describe("with accounts turned off", () => {
     expect((await events.POST(request("/api/events", "POST", {}))).status).toBe(503);
     expect((await events.DELETE(request("/api/events", "DELETE", {}))).status).toBe(503);
     expect((await auth.GET(request("/api/auth/get-session", "GET"))).status).toBe(503);
-    expect((await auth.POST(request("/api/auth/sign-in/magic-link", "POST", { email: "a@example.com" }))).status).toBe(503);
+    expect((await auth.POST(request("/api/auth/sign-in/email", "POST", { email: "a@example.com", password: "whatever-1" }))).status).toBe(503);
   });
 
   it("reports health as fine, with accounts off", async () => {

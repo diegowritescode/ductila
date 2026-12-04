@@ -7,8 +7,6 @@ function publicUrl(): string {
   return "http://localhost:3000";
 }
 
-export const production = process.env.NODE_ENV === "production" && process.env.DUCTILA_LOG_SIGN_IN_LINKS !== "1";
-
 export const env = {
   databaseUrl: process.env.DATABASE_URL ?? "",
   authSecret: process.env.BETTER_AUTH_SECRET ?? "",
@@ -26,10 +24,7 @@ export const backendEnabled = env.databaseUrl !== "" && env.authSecret !== "";
 /** Analytics events need only the database. They are stored only for visitors who consent (ADR-016). */
 export const telemetryEnabled = env.databaseUrl !== "";
 export const githubEnabled = env.githubId !== "" && env.githubSecret !== "";
-/** Whether an email provider is configured. */
+/** Whether an email provider is configured. Nothing sends email yet: password reset and address checks wait for it. */
 export const emailEnabled = env.resendKey !== "" && env.emailFrom !== "";
-/**
- * Sign-in by email link is offered when an email provider is configured. Without one, links are printed to the
- * server log, which is only acceptable in development (or with DUCTILA_LOG_SIGN_IN_LINKS=1 for a local production build).
- */
-export const emailSignInEnabled = emailEnabled || !production;
+/** Sign-in attempts are counted per address of the visitor. Only the end-to-end tests turn the count off: they create an account per test. */
+export const authRateLimit = process.env.DUCTILA_AUTH_RATE_LIMIT !== "off";

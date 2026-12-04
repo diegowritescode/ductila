@@ -1,4 +1,3 @@
-import { vi } from "vitest";
 
 /** What the mocked next/headers returns. Set `cookie` to act as a signed-in user; empty means signed out. */
 export const state = { cookie: "", backendOff: false };
@@ -14,26 +13,12 @@ export function request(path: string, method: string, body?: unknown, origin: st
   return new Request(ORIGIN + path, init);
 }
 
-/**
- * Signs in through the real flow: asks for a sign-in link, reads it from the server log
- * (no email provider is configured in tests) and opens it. Returns the session cookie.
- */
+/** Creates an account with a password, which also signs in. Returns the session cookie. */
 export async function signIn(email: string): Promise<string> {
   const { auth } = await import("@/lib/server/auth");
-  const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
-  let link: string | undefined;
-  try {
-    const asked = await auth.handler(request("/api/auth/sign-in/magic-link", "POST", { email, callbackURL: "/es" }));
-    if (!asked.ok) throw new Error(`asking for a sign-in link answered ${asked.status}`);
-    const line = spy.mock.calls.map((c) => String(c[0])).find((l) => l.includes(email));
-    link = line?.slice(line.indexOf("http"));
-  } finally {
-    spy.mockRestore();
-  }
-  if (!link) throw new Error("no sign-in link was logged");
-  const opened = await auth.handler(new Request(link));
-  const cookie = opened.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-  if (cookie === "") throw new Error(`opening the sign-in link answered ${opened.status} without a session`);
+  const made = await auth.handler(request("/api/auth/sign-up/email", "POST", { name: "Test", email, password: "test-password-1" }));
+  const cookie = made.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  if (cookie === "") throw new Error(`creating the account answered ${made.status} without a session`);
   return cookie;
 }
 

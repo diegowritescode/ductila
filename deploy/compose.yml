@@ -1,0 +1,84 @@
+# Ductila on the server: the web app behind the server's Traefik (network `edge`, Let's Encrypt
+# certificate) and its own Postgres, reachable only from the app. deploy/deploy.sh builds the image
+# and runs this file; deploy/README.md says how.
+name: ductila
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+x-app: &app
+  image: ductila-web:${DUCTILA_TAG:?set DUCTILA_TAG in deploy/.env}
+  read_only: true
+  tmpfs:
+    - /tmp
+    - /app/apps/web/.next/cache
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging: *logging
+  environment:
+    DATABASE_URL: postgres://ductila:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/ductila
+    BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in deploy/.env}
+    BETTER_AUTH_URL: https://${SITE_HOST:?set SITE_HOST in deploy/.env}
+    GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+    GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+    RESEND_API_KEY: ${RESEND_API_KEY:-}
+    EMAIL_FROM: ${EMAIL_FROM:-}
+    PRIVACY_CONTACT: ${PRIVACY_CONTACT:-}
+    DUCTILA_EMBED_LICENCES: ${DUCTILA_EMBED_LICENCES:-}
+    ALLOW_INDEXING: ${ALLOW_INDEXING:-}
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  web:
+    <<: *app
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [edge, internal]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=edge
+      - traefik.http.routers.ductila.rule=Host(`${SITE_HOST}`)
+      - traefik.http.routers.ductila.entrypoints=websecure
+      - traefik.http.routers.ductila.tls.certresolver=le
+      - traefik.http.routers.ductila.middlewares=ductila-headers
+      # Browsers keep to HTTPS for two years (Vercel added this header before; Traefik does not).
+      - traefik.http.middlewares.ductila-headers.headers.stsSeconds=63072000
+      - traefik.http.services.ductila.loadbalancer.server.port=3000
+
+  # Creates or updates the tables: docker compose --profile ops run --rm migrate
+  migrate:
+    <<: *app
+    profiles: [ops]
+    command: ["node", "scripts/migrate.mjs"]
+    mem_limit: 256m
+    networks: [internal]
+
+  postgres:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ductila
+      POSTGRES_DB: ductila
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ductila -d ductila"]
+      interval: 10s
+      retries: 5
+    mem_limit: 256m
+    logging: *logging
+    networks: [internal]
+
+networks:
+  edge:
+    external: true
+    name: edge
+  internal: {}
+
+volumes:
+  pgdata:

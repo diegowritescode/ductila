@@ -1,0 +1,21 @@
+# What the image does not need: dependencies are installed inside it, and these folders are
+# documentation, prototypes and local tooling.
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+.git
+.github
+.vercel
+.ci-local
+.env
+.env.*
+!.env.example
+deploy
+docs
+experiments
+artifacts
+brand
+tools
+test-results
+playwright-report
+apps/web/e2e/.*

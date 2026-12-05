@@ -22,7 +22,7 @@ it, and run it again until it holds. In the browser, with numbers you can check.
 [Architecture](docs/architecture.md) · [Decisions](docs/adr/README.md) ·
 [Lab results](packages/lab/README.md) · [Leer en español](README.es.md)
 
-<img src="docs/assets/readme/landing.jpg" alt="Ductila's landing page: «Design systems that bend without breaking», beside a 3D model of a city of clients sending requests down a road to one API" width="100%" />
+<img src="docs/assets/readme/social-preview.png" alt="Ductila: «Design systems that bend without breaking». Beside it, the 3D scene of level 1 breaking under load, that run's verdict («It did not hold») and the comparison that proves the fix on the same traffic" width="100%" />
 
 </div>
 

@@ -126,6 +126,7 @@ error inside `progress` or `replays` is not caught and becomes Next's 500.
 | Every other `/api/auth/*` route | 100 requests per 60 seconds | client IP and path | `rateLimit` in [`auth.ts`](../apps/web/lib/server/auth.ts) |
 | `POST /api/replays` | 60 stored replays per hour | user | [`replays/route.ts`](../apps/web/app/api/replays/route.ts) |
 | `POST /api/events` | 300 events per hour | the browser's random id (`anonId`) | `MAX_PER_HOUR` in [`events/route.ts`](../apps/web/app/api/events/route.ts) |
+| `POST /api/study` | 100 new sessions per hour | everyone together | `MAX_PER_HOUR` in [`study/route.ts`](../apps/web/app/api/study/route.ts) |
 | `PUT /api/progress`, `GET` routes | none | | |
 
 The auth counts live in the `rateLimit` table, not in memory, so every process shares them and
@@ -306,13 +307,15 @@ The organization is created on first use of `whoAmI`, not at sign-up.
 | `GET /api/progress` | signed in; sees only its own organization and user | |
 | `PUT /api/progress` | signed in | same origin |
 | `POST /api/replays` | signed in | same origin |
+| `POST /api/study` | anyone who says yes twice (adult, taking part) | same origin |
+| `PATCH /api/study` | whoever holds the session's token | same origin |
 | `/api/auth/*` | as better-auth decides per route | better-auth's origin check |
 
 ---
 
 ## 3. Endpoint reference
 
-Six route files export nine handlers: seven of the app's own, and `GET` and `POST` of the
+Seven route files export eleven handlers: nine of the app's own, and `GET` and `POST` of the
 better-auth catch-all ([section 2](#2-authentication)). Success is 200 unless a table says otherwise.
 
 ### 3.1 Events
@@ -499,6 +502,46 @@ and the hourly limit; [`account.spec.ts`](../apps/web/e2e/account.spec.ts) and
 [`sandbox.spec.ts`](../apps/web/e2e/sandbox.spec.ts) open a short link as someone else.
 
 ---
+
+### 3.6 Study
+
+The E-12 study ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)): people without an account,
+reached by a link, nobody identified. The questions, the parsers and the criteria are in
+[`lib/study.ts`](../apps/web/lib/study.ts).
+
+| Method and path | Who | Body | Answers |
+|---|---|---|---|
+| `POST /api/study` | same origin | `{study, consent, adult, experience, locale}`, at most 2,048 characters | 201, 400, 403, 429, 500, 503 |
+| `PATCH /api/study` | same origin, the session's token | `{token, part, data}`, at most 256 KiB of text | 200, 400, 403, 404, 409, 503 |
+
+**`POST /api/study`** takes `{"study": "e12", "consent": true, "adult": true, "experience":
+"learning", "locale": "es"}`. Both yeses must be the literal `true`; `experience` is `none`,
+`learning`, `junior` or `senior`. It gives the version with fewer sessions among people of the same
+stratum (`junior` and below are "starting", `senior` is "experienced"), a tie at random, and answers
+201:
+
+```json
+{"token": "<24 characters, base64url>", "code": "K7P2QX", "version": "city"}
+```
+
+The token authorizes the session's updates and is never shown to the person; the code is shown at
+the end and is how they ask for their answers to be deleted. 429 after 100 new sessions in the last
+hour. On about 1 in 20 calls it also deletes sessions older than 12 months.
+
+**`PATCH /api/study`** saves one part. `part` and `data`:
+
+| `part` | `data` | What the server does |
+|---|---|---|
+| `lesson` | `{rendered: "2d" \| "city", seconds, answers: [{step, choice, ms}]}` | Checks each step is one of the lesson's predictions, once, and each choice one of its choices; works out `correct` itself and stores `{rendered, answers, correct, total, seconds}` |
+| `quiz` | `{answers: {capacity, queue, fix}, seconds}` | All three, each a choice of its question; stores the answers and the `score` it counts |
+| `transfer` | `{design, runs, hints, seconds, stars}` | Runs `checkSubmission` on level `saturation` with `design`: `solved` is its verdict; `stars` (1 to 3) kept only when solved. Stores the counts and the design |
+| `preference` | `"2d"`, `"city"` or `"same"` | Stores it and finishes the session |
+
+404 for a token that does not exist (deleted, or past its retention), 409 once the session is
+finished. Any other field, such as a claimed `correct` or `solved`, is ignored.
+
+Tests: [`study.test.ts`](../apps/web/test/study.test.ts) (9),
+[`study.spec.ts`](../apps/web/e2e/study.spec.ts) (2).
 
 ## 4. Pages that act like endpoints
 

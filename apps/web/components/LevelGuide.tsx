@@ -27,6 +27,8 @@ interface Props {
   takeaway?: string;
   next: { href: string; label: string; title: string } | null;
   board: string;
+  /** In the E-12 study the level ends in one button that goes on, and can be left unsolved (ADR-025). */
+  study?: { onContinue: () => void; continueLabel: string; onGiveUp: () => void; giveUpLabel: string };
   t: Messages;
 }
 
@@ -34,7 +36,7 @@ interface Props {
  * The thread of a level, in one card: see it fail, change the design, run it, result. It says what to do
  * now and offers one button for it; when the level is solved it gives the stars and the next level.
  */
-export default function LevelGuide({ phase, running, onAck, onRun, hints, shown, onHint, earned, best, takeaway, next, board, t }: Props) {
+export default function LevelGuide({ phase, running, onAck, onRun, hints, shown, onHint, earned, best, takeaway, next, board, study, t }: Props) {
   const g = t.guide;
   const step = STEP[phase];
   const title = { watch: g.watchTitle, change: g.changeTitle, retry: g.retryTitle, run: g.runTitle, done: g.doneTitle }[phase];
@@ -71,10 +73,14 @@ export default function LevelGuide({ phase, running, onAck, onRun, hints, shown,
             </>
           )}
           {takeaway && <div className="takeaway"><h4>{t.lesson}</h4><p>{takeaway}</p></div>}
-          <div className="cta">
-            {next ? <Link className="button primary big" href={next.href}>{g.next(next.label, next.title)} →</Link> : null}
-            <Link className={next ? "button" : "button primary big"} href={board}>{g.toBoard}</Link>
-          </div>
+          {study ? (
+            <div className="cta"><button type="button" className="primary big" onClick={study.onContinue}>{study.continueLabel} →</button></div>
+          ) : (
+            <div className="cta">
+              {next ? <Link className="button primary big" href={next.href}>{g.next(next.label, next.title)} →</Link> : null}
+              <Link className={next ? "button" : "button primary big"} href={board}>{g.toBoard}</Link>
+            </div>
+          )}
         </div>
       )}
 
@@ -84,6 +90,7 @@ export default function LevelGuide({ phase, running, onAck, onRun, hints, shown,
           {shown === 0 && <p className="muted">{g.starsRule}</p>}
         </div>
       )}
+      {study && phase !== "done" && <button type="button" className="guide-give-up" onClick={study.onGiveUp}>{study.giveUpLabel}</button>}
     </section>
   );
 }

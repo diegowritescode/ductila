@@ -23,3 +23,4 @@ Cada evento del esquema tiene propósito declarado; prueba de que sin consentimi
 
 ## Enmiendas
 - **2026-12-04 (registrada al documentar, [ADR-020](ADR-020-documentation-in-the-repository.md)):** el esquema tiene tres eventos, no cuatro: comparación ejecutada, escenario completado y replay compartido (`apps/web/lib/telemetry.ts`). La conversión no se mide porque el cobro no existe ([ADR-013](ADR-013-cobro-merchant-of-record.md)).
+- **2026-12-05 ([ADR-025](ADR-025-the-e12-study-in-the-product.md)):** el estudio E-12 guarda datos fuera de este esquema, en `study_session`, con su propio consentimiento explícito (mayor de edad y aceptar participar) y sin identificar a nadie. No es analítica de uso: en la página del estudio no se muestra el aviso de medición, y su nivel no envía eventos. La página de privacidad lo describe en su propia sección.

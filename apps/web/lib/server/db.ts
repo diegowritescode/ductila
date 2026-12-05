@@ -39,6 +39,24 @@ create table if not exists progress (
 );
 -- Added with the level flow (ADR-024): the best stars a solved level got. Older rows stay null.
 alter table progress add column if not exists stars smallint check (stars between 1 and 3);
+-- One person's session of a study (ADR-025). Nobody is identified: no account, no address, no browser.
+create table if not exists study_session (
+  token text primary key,
+  code text not null unique,
+  study text not null,
+  version text not null check (version in ('2d', 'city')),
+  experience text not null,
+  locale text not null,
+  lesson jsonb,
+  quiz jsonb,
+  transfer jsonb,
+  design jsonb,
+  preference text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  finished_at timestamptz
+);
+create index if not exists study_session_balance on study_session(study, experience, version);
 create table if not exists replay (
   id text primary key,
   org_id text not null references org(id) on delete cascade,

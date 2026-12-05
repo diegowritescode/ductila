@@ -1,0 +1,75 @@
+# ADR-025 · The E-12 study runs in the product, anonymous, with its criteria fixed in code
+
+- **Status:** Accepted (2026-12-05)
+- **Decided by:** Diego asked to go on with the next large block after the level flow. E-12 (section 9)
+  had already set the test: one version per person, a level solved in 2D, three comprehension
+  questions and one of preference. Claude designed the instrumentation. The numeric thresholds of
+  the criteria are Claude's proposal; Diego confirms them before the first session
+  ([E-12, section 11](../experiments/E-12-ciudad-y-lecciones.md#11-protocolo-de-la-prueba)).
+- **Related:** [E-12](../experiments/E-12-ciudad-y-lecciones.md), [ADR-008](ADR-008-replay-y-versionado.md),
+  [ADR-016](ADR-016-telemetria-y-privacidad.md), [ADR-023](ADR-023-lessons-run-the-engine.md),
+  [ADR-024](ADR-024-level-flow-and-stars.md)
+
+## Context
+Lesson 1 exists in two versions, 2D and a city that flattens into the diagram (ADR-023). E-12 decides
+between them with 10 to 20 people that Diego recruits, half of them starting out. Diego can recruit
+but needs the product built to test it. For that, a link has to give each person one version and
+keep what happens: the predictions in the lesson, the comprehension questions, whether they solve a
+new level in the diagram, and their preference. The people are not users with accounts, and the
+measurement must not mix with the site's usage analytics.
+
+## Decision
+- **One page, `/[locale]/study/e12`, reachable only by the link Diego sends**: no link in the site,
+  not in the sitemap, `noindex`, closed in `robots.txt`. No account. The site's analytics banner is
+  not shown there: the study asks its own consent.
+- **Consent, then four parts, in this order** ([`Study.tsx`](../../apps/web/components/Study.tsx)):
+  1. *Consent and experience.* What is recorded and what is not, the retention, "how much have you
+     programmed" (four answers), and two separate yeses: 18 or older, and agreeing to take part.
+     Nothing is stored before both.
+  2. *The lesson,* in the version the server assigns (`LessonPlayer` with a `study` prop). Each
+     prediction is kept with the milliseconds it took. The end is one button that goes on, with the
+     version actually shown: a browser without WebGL sees the city version in 2D, and the report
+     leaves that session out.
+  3. *Three questions* ([`lib/study.ts`](../../apps/web/lib/study.ts), `QUIZ`): capacity from
+     concurrency and service time, what a queue does when more arrives than is served, and which change
+     helps a saturated service. Other numbers than the lesson's, no answer shown, and an "I am not
+     sure" that counts as wrong. They come right after the lesson and before the level, so the level's
+     hints cannot teach the answers.
+  4. *The level* `saturation` (level 1, which practises what the lesson teaches and is new to the
+     person) in the editor, with the guide (ADR-024). It saves no progress, sends no analytics,
+     ignores a design saved in the browser, and can be left unsolved ("I cannot solve it: go on").
+  5. *The preference*: the same moment of the lesson in both versions, side by side, and "as a
+     diagram", "as a city" or "I do not mind". Shown at the end, after everything measured.
+
+  The end gives a six-character code (no 0, 1, I or O). Quoting it is how a person has their answers
+  deleted. A reload goes on at the part where it was; the session lives in `localStorage`.
+- **Assignment is balanced within the stratum**: the server gives the version with fewer sessions
+  among people of the same stratum, and a tie at random (`chooseVersion`). The strata are E-12's:
+  "starting" (never programmed, learning, under two years of work) and "experienced" (two years or
+  more).
+- **The server works out every number that matters** (`POST` and `PATCH /api/study`):
+  right and wrong of each prediction and question from the lesson's and quiz's data, and whether the
+  level was solved by running the last design itself (`checkSubmission`, as ADR-008 does for
+  progress). The browser's word is taken only for counts it alone sees: runs, hints, seconds, and the
+  stars, which are kept only when the server's run passes. A finished session cannot change.
+- **Nothing identifies the person**: no account, email, name, IP address or browser description is
+  read or stored. A secret token (18 random bytes) authorizes the session's updates. Free text is not
+  asked, so nobody can type their name into the data. Sessions are deleted 12 months after they start
+  (checked on about 1 in 20 new sessions), or earlier by code. At most 100 sessions start per hour.
+- **The criteria are numbers in code, fixed before measuring** (`CRITERIA` in `lib/study.ts`), and
+  [`scripts/study.mjs`](../../apps/web/scripts/study.mjs) prints what they say: `report` (per version
+  and stratum), `csv` (one line per session) and `delete <CODE>`. It says "not enough yet" below five
+  finished sessions per version. In production it runs in the `migrate` container
+  ([deploy/README.md](../../deploy/README.md#the-e-12-study)).
+
+## Consequences
+- Diego can start recruiting with one link; the analysis is a command, not a spreadsheet built by hand.
+- Ten to twenty people cannot show small differences. The report gives descriptive numbers and the
+  verdict of the criteria as E-12 wrote them, not significance; E-12 accepts that.
+- Level 1 is a near transfer: same idea, other numbers and words. A far transfer (a level about
+  another idea) would measure something else, and is out of this test.
+- `study_session` is a table without an organization, like `event`: its rows belong to nobody.
+- While building it, the city version turned out to read the sample one tenth of a second ahead of
+  the diagram. At the end of a stretch that showed the start of the next one (275 requests per second
+  where the text and the diagram say 193). Fixed in `CityScene` before any session, since the study
+  compares exactly those two pictures.

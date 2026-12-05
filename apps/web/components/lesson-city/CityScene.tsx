@@ -163,7 +163,9 @@ export default function CityScene(props: Props) {
     const advance = (t: number, dt: number) => {
       const P = live.current;
       const per = 1_000_000 / P.run.sampleUs;
-      const st = lastSecond(P.run, Math.min(P.run.samples.length - 1, Math.max(0, Math.floor(t * per))));
+      // Second `t` ends with sample ceil(t·per) − 1, the one the diagram shows at that tick. Reading one
+      // further showed, at the end of a stretch, a tenth of the next one (275/s where the text says 200).
+      const st = lastSecond(P.run, Math.min(P.run.samples.length - 1, Math.max(0, Math.ceil(t * per - 1e-6) - 1)));
       if (!st || !api) return;
       const a = st.api!, cl = st.client!;
       const use = a.servers > 0 ? a.busy / a.servers : 0;

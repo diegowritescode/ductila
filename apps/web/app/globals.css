@@ -44,7 +44,7 @@ button.danger { color: var(--bad); border-color: var(--bad); align-self: flex-st
 .play { padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 1500px; margin: 0 auto; }
 .play-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: end; }
 .back { text-decoration: none; color: var(--muted); font-size: 14px; padding-bottom: 6px; }
-.actions { display: flex; gap: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .play-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
 .stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -92,6 +92,22 @@ button.danger { color: var(--bad); border-color: var(--bad); align-self: flex-st
 .stars i.on { color: var(--copper); }
 .takeaway { padding: 8px 12px; border-left: 3px solid var(--ok); background: var(--bg); border-radius: 0 6px 6px 0; }
 .takeaway h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.guide-give-up { align-self: flex-start; border: none; background: none; padding: 2px 0; color: var(--muted); text-decoration: underline; font-size: 13px; }
+/* The E-12 study (ADR-025). */
+.study-bar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 13px; font-weight: 600; }
+.study-bar .bad { font-weight: 400; }
+.study-choices { display: flex; flex-direction: column; gap: 8px; margin: 18px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; }
+.study-choices legend { padding: 0 6px; font-weight: 600; }
+.study-choices label, .study-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.study-choices input, .study-check input { margin-top: 4px; }
+.study-check { margin: 10px 0; }
+.study-pref { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
+.study-pref figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.study-pref img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+.study-pref figcaption { font-weight: 600; text-align: center; }
+.study-code { display: flex; flex-direction: column; gap: 4px; margin: 18px 0; }
+.study-code strong { font-size: 34px; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .study-pref { grid-template-columns: minmax(0, 1fr); } }
 /* What a player does not need to get through a level, folded. */
 .tools > summary { cursor: pointer; list-style: none; padding: 10px 16px; border: 1px dashed var(--line); border-radius: 10px; background: var(--surface); font-weight: 600; }
 .tools > summary::-webkit-details-marker { display: none; }

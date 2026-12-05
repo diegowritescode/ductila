@@ -38,7 +38,16 @@ function embedSnippet(link: string, locale: string): string {
 /** The level after this one, for the guide's "Next" button. */
 export interface NextLevel { href: string; label: string; title: string }
 
-export default function Play({ scenario: base, locale, next = null }: { scenario: Scenario; locale: Locale; next?: NextLevel | null }) {
+/**
+ * The E-12 study's level (ADR-025): it starts from the level's own design, saves and measures nothing, and
+ * ends, solved or not, by handing over the last design run with what it took.
+ */
+export interface LevelStudy {
+  continueLabel: string; giveUpLabel: string;
+  onEnd: (r: { design: ModelDoc; runs: number; hints: number; seconds: number; stars: number | null }) => void;
+}
+
+export default function Play({ scenario: base, locale, next = null, study }: { scenario: Scenario; locale: Locale; next?: NextLevel | null; study?: LevelStudy }) {
   const t = messages[locale];
   const text = base.text[locale];
   // A sandbox template runs with the faults the player injects. Any other scenario keeps its own.
@@ -59,6 +68,10 @@ export default function Play({ scenario: base, locale, next = null }: { scenario
   const [ack, setAck] = useState(false);
   const [asked, setAsked] = useState(false);
   const [earned, setEarned] = useState<number | null>(null);
+  const inStudy = study !== undefined;
+  const runs = useRef(0);
+  const startedAt = useRef(0);
+  useEffect(() => { startedAt.current = Date.now(); }, []);
   const [layoutKey, setLayoutKey] = useState(0);
   const [view, setView] = useState<"2d" | "iso">("2d");
   // Isometric view: after "Connect", the next two structures clicked become a connection.
@@ -76,26 +89,28 @@ export default function Play({ scenario: base, locale, next = null }: { scenario
   const savedRef = useRef(progress[scenario.id]);
   savedRef.current = progress[scenario.id];
   const pendingSave = useRef(false);
-  const submit = (d: ModelDoc) => { setSubmitted(d); setRan(scenario); setShare(null); setAsked(true); pendingSave.current = true; run(d); };
+  const submit = (d: ModelDoc) => { setSubmitted(d); setRan(scenario); setShare(null); setAsked(true); runs.current++; pendingSave.current = true; run(d); };
   // Save once the result of a run the player asked for arrives.
   useEffect(() => {
     if (!pendingSave.current || running || !result) return;
     pendingSave.current = false;
     // Solved for the first time in this browser. A sandbox has nothing to solve.
-    if (result.pass && !sandbox && !savedRef.current?.everPassed) track("scenarioCompleted", { scenarioId: scenario.id }, locale);
     // Stars go with the hints seen before this run (ADR-024).
     const stars = result.pass && !sandbox ? starsFor(hints) : undefined;
     if (stars) setEarned(stars);
+    // A study's level is not the player's progress, and its runs are not usage (ADR-025).
+    if (inStudy) return;
+    if (result.pass && !sandbox && !savedRef.current?.everPassed) track("scenarioCompleted", { scenarioId: scenario.id }, locale);
     save(scenario.id, scenario.version, submitted, result.pass, stars);
-  }, [result, running, save, scenario.id, scenario.version, submitted, sandbox, locale, hints]);
+  }, [result, running, save, scenario.id, scenario.version, submitted, sandbox, locale, hints, inStudy]);
   useEffect(() => {
     if (!first.current || !loaded || pending) return;
     first.current = false;
-    const m = /^#d=(.+)$/.exec(window.location.hash);
+    const m = inStudy ? null : /^#d=(.+)$/.exec(window.location.hash);
     if (!m) {
       // Resume the player's last design for this level when there is one for the current version.
       const saved = savedRef.current;
-      if (saved && saved.scenarioVersion === scenario.version && saved.design?.nodes && saved.design.edges) {
+      if (!inStudy && saved && saved.scenarioVersion === scenario.version && saved.design?.nodes && saved.design.edges) {
         const d = saved.design;
         loadDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); run(d);
       } else run(start);
@@ -112,7 +127,7 @@ export default function Play({ scenario: base, locale, next = null }: { scenario
       else run(start);
     });
     // `base`, not `scenario`: this runs once, and the player's later faults must not start it again.
-  }, [run, loadDoc, start, base, sandbox, scenario.id, scenario.version, loaded, pending]);
+  }, [run, loadDoc, start, base, sandbox, scenario.id, scenario.version, loaded, pending, inStudy]);
 
   const [share, setShare] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -236,6 +251,8 @@ export default function Play({ scenario: base, locale, next = null }: { scenario
     : asked && (error !== null || (result !== null && !result.pass)) ? "retry"
     : "change";
 
+  const endStudy = () => study?.onEnd({ design: submitted, runs: runs.current, hints, seconds: Math.round((Date.now() - startedAt.current) / 1000), stars: earned });
+
   const reset = () => { setFaults([]); setDoc(structuredClone(start)); setPositions({ ...autoLayout(start), ...(start.layout ?? {}) }); setSelected(null); setLayoutKey((k) => k + 1); };
 
   // The client and locked components stay: the key does what the inspector's button would.
@@ -245,8 +262,8 @@ export default function Play({ scenario: base, locale, next = null }: { scenario
   return (
     <main className="play">
       <header className="play-head">
-        <Link href={`/${locale}`} className="back">← {t.back}</Link>
-        <div><p className="eyebrow">{t.trackLabel(scenario.kind)} {scenario.order}</p><h1>{text.title}</h1></div>
+        {study ? <span /> : <Link href={`/${locale}`} className="back">← {t.back}</Link>}
+        <div>{!study && <p className="eyebrow">{t.trackLabel(scenario.kind)} {scenario.order}</p>}<h1>{text.title}</h1></div>
         <div className="actions">
           <button type="button" id="undo" disabled={!canUndo} onClick={undo} title={t.undoKey}>{t.undo}</button>
           <button type="button" id="redo" disabled={!canRedo} onClick={redo} title={t.redoKey}>{t.redo}</button>
@@ -299,7 +316,8 @@ export default function Play({ scenario: base, locale, next = null }: { scenario
           {!sandbox && (
             <LevelGuide phase={phase} running={running} onAck={() => setAck(true)} onRun={() => submit(doc)}
               hints={text.hints} shown={hints} onHint={() => setHints((h) => h + 1)} earned={earned} best={progress[scenario.id]?.stars ?? null}
-              takeaway={text.lesson} next={next} board={`/${locale}`} t={t} />
+              takeaway={text.lesson} next={next} board={`/${locale}`} t={t}
+              study={study && { onContinue: endStudy, continueLabel: study.continueLabel, onGiveUp: endStudy, giveUpLabel: study.giveUpLabel }} />
           )}
           <Verdict result={result} error={error} t={t} />
           <section className="card">

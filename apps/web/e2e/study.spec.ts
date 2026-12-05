@@ -1,0 +1,113 @@
+import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
+import { watchErrors } from "./helpers";
+
+/* The E-12 study (ADR-025): no account, one part after the other, every part saved on the server. */
+test.use({ reducedMotion: "reduce" });
+
+async function stored(code: string) {
+  const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+  await db.connect();
+  try { return (await db.query("select * from study_session where code = $1", [code])).rows[0]; } finally { await db.end(); }
+}
+
+/** Consent, experience, and the start. */
+async function begin(page: Page) {
+  await page.goto("/es/study/e12");
+  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+  const go = page.getByRole("button", { name: "Empezar" });
+  await page.getByLabel("Estoy aprendiendo, o estudio algo relacionado").check();
+  await page.locator("#study-consent").check();
+  // Both yeses are needed: without being an adult, nothing starts.
+  await expect(go).toBeDisabled();
+  await page.locator("#study-adult").check();
+  await go.click();
+  await expect(page.locator(".study-bar")).toContainText("Parte 1 de 4 · Lección");
+}
+
+/** Through the lesson, taking the first choice of each prediction, whatever the version. */
+async function lesson(page: Page) {
+  const card = page.locator(".lesson-step");
+  for (let i = 0; i < 20; i++) {
+    const finish = card.getByRole("button", { name: "Seguir con las preguntas" });
+    if (await finish.isVisible()) { await finish.click(); return; }
+    const choice = card.locator(".lesson-choice").first();
+    if (await choice.isVisible() && await choice.isEnabled()) await choice.click();
+    await card.getByRole("button", { name: "Continuar" }).click();
+  }
+  throw new Error("the lesson did not end");
+}
+
+async function quiz(page: Page) {
+  await expect(page.locator(".study-bar")).toContainText("Parte 2 de 4 · Preguntas");
+  await page.getByLabel("250").check();
+  await page.getByLabel("Crece hasta su límite, y desde ahí se rechazan solicitudes").check();
+  const send = page.getByRole("button", { name: "Seguir con el nivel" });
+  await expect(send).toBeDisabled();
+  await page.locator("#quiz-fix").getByLabel("No estoy seguro").check();
+  await send.click();
+}
+
+test.describe("the E-12 study", () => {
+  test("a person goes through the four parts without an account, and the server keeps what each part measured", async ({ page }) => {
+    const errors = watchErrors(page);
+    await begin(page);
+    await lesson(page);
+    await quiz(page);
+
+    // The level, as on the site but leading nowhere else; nothing is saved as the person's progress.
+    await expect(page.locator(".study-bar")).toContainText("Parte 3 de 4 · Nivel");
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Todos los niveles/ })).toHaveCount(0);
+    const guide = page.locator(".guide");
+    await page.locator(".comp-name", { hasText: "API" }).click();
+    await page.locator("#node-inst").fill("2");
+    await guide.getByRole("button", { name: "Correr" }).click();
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    await guide.getByRole("button", { name: /Seguir con la última pregunta/ }).click();
+
+    await expect(page.locator(".study-bar")).toContainText("Parte 4 de 4 · Tu opinión");
+    await expect(page.locator(".study-pref img")).toHaveCount(2);
+    await page.getByRole("button", { name: "Como ciudad" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Gracias" })).toBeVisible();
+    const code = (await page.locator("#study-code").textContent())!;
+    expect(code).toMatch(/^[A-Z2-9]{6}$/);
+
+    const row = await stored(code);
+    expect(row.finished_at).not.toBeNull();
+    expect(row).toMatchObject({ experience: "learning", locale: "es", preference: "city" });
+    // Shown the version it was given (the browsers here draw WebGL), with all three predictions.
+    expect(row.lesson.rendered).toBe(row.version);
+    expect(row.lesson.answers).toHaveLength(3);
+    expect(row.quiz.score).toBe(2);
+    expect(row.transfer).toMatchObject({ solved: true, runs: 1, hints: 0, stars: 3 });
+    expect(await page.evaluate(() => localStorage.getItem("ductila.progress.v1"))).toBeNull();
+    // A finished study shows its end again when opened.
+    await page.reload();
+    await expect(page.locator("#study-code")).toHaveText(code);
+    expect(errors).toEqual([]);
+  });
+
+  test("a reload goes on where it was, and the level can be left unsolved", async ({ page }) => {
+    const errors = watchErrors(page);
+    await begin(page);
+    await lesson(page);
+    // Once a part is saved, the next one is where a reload lands.
+    await expect(page.locator(".study-bar")).toContainText("Parte 2 de 4 · Preguntas");
+    await page.reload();
+    await quiz(page);
+    await expect(page.locator(".study-bar")).toContainText("Parte 3 de 4 · Nivel");
+    await page.reload();
+    await expect(page.locator(".study-bar")).toContainText("Parte 3 de 4 · Nivel");
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    // A hint, then giving up: not solved, and the hint is counted.
+    await page.locator(".guide").getByRole("button", { name: /Ver una pista/ }).click();
+    await page.locator(".guide").getByRole("button", { name: "No logro resolverlo: seguir" }).click();
+    await page.getByRole("button", { name: "Me da igual" }).click();
+    const code = (await page.locator("#study-code").textContent())!;
+    const row = await stored(code);
+    expect(row.transfer).toMatchObject({ solved: false, runs: 0, hints: 1, stars: null });
+    expect(row.preference).toBe("same");
+    expect(errors).toEqual([]);
+  });
+});

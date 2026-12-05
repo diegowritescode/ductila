@@ -52,7 +52,13 @@ function hasWebGL() {
   }
 }
 
-export default function LessonPlayer({ lesson, locale, practiceLevel, version: asked }: { lesson: Lesson; locale: Locale; practiceLevel: number; version: Version }) {
+/**
+ * The E-12 study plays a lesson as its first part (ADR-025): it hears each prediction with the time it
+ * took, and the lesson ends in one button that goes on, with the version actually shown.
+ */
+export interface LessonStudy { onAnswer: (a: { step: string; choice: string; ms: number }) => void; onFinish: (shown: Version) => void; finishLabel: string }
+
+export default function LessonPlayer({ lesson, locale, practiceLevel, version: asked, study }: { lesson: Lesson; locale: Locale; practiceLevel: number; version: Version; study?: LessonStudy }) {
   const t = messages[locale];
   const L = t.lessonPlayer;
   const specs = useMemo(() => lesson.designs.map((model) => ({ model, seed: lesson.run.seed, endUs: lesson.run.endS * 1_000_000, sampleUs: SAMPLE_US })), [lesson]);
@@ -104,11 +110,17 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, version: a
   // goes back to the top instead of to the title: on a phone the scene is above the text, and it must be seen.
   const title = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+  const shownAt = useRef(0);
   useEffect(() => {
     if (moved.current) title.current?.focus({ preventScroll: true });
     moved.current = true;
     window.scrollTo({ top: 0 });
+    shownAt.current = performance.now();
   }, [at]);
+  const answer = (stepId: string, choice: string) => {
+    setAnswers((a) => ({ ...a, [stepId]: choice }));
+    study?.onAnswer({ step: stepId, choice, ms: Math.round(performance.now() - shownAt.current) });
+  };
 
   const go = (i: number) => setAt(Math.max(0, Math.min(steps.length - 1, i)));
   const skipPrimers = () => {
@@ -180,7 +192,7 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, version: a
                     return (
                       <li key={c.id}>
                         <button type="button" className={`lesson-choice${mark}`} aria-pressed={c.id === answered}
-                          disabled={answered !== undefined} onClick={() => setAnswers((a) => ({ ...a, [step.id]: c.id }))}>
+                          disabled={answered !== undefined} onClick={() => answer(step.id, c.id)}>
                           {say(c.text)}
                         </button>
                       </li>
@@ -204,8 +216,12 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, version: a
               <>
                 <ul className="lesson-points">{step.points.map((p) => <li key={p.en}>{say(p)}</li>)}</ul>
                 <div className="cta">
-                  <Link className="button primary big" href={`/${locale}/play/${step.practice}`}>{L.practice(practiceLevel)}</Link>
-                  <button type="button" className="big" onClick={restart}>{L.restart}</button>
+                  {study ? <button type="button" className="primary big" onClick={() => study.onFinish(version)}>{study.finishLabel}</button> : (
+                    <>
+                      <Link className="button primary big" href={`/${locale}/play/${step.practice}`}>{L.practice(practiceLevel)}</Link>
+                      <button type="button" className="big" onClick={restart}>{L.restart}</button>
+                    </>
+                  )}
                 </div>
               </>
             )}

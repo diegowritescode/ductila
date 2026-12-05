@@ -31,5 +31,5 @@ beforeAll(async () => {
   const { runMigrations } = await getMigrations(auth.options);
   await runMigrations();
   await pool().query(APP_SCHEMA);
-  await pool().query('truncate event, replay, progress, org_member, org, session, account, verification, "rateLimit", "user" cascade');
+  await pool().query('truncate study_session, event, replay, progress, org_member, org, session, account, verification, "rateLimit", "user" cascade');
 });

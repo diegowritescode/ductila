@@ -70,6 +70,12 @@ is not sent on a framed request from another site. No route sends CORS headers. 
   site yet.
 - **Signed-in accounts can spend server time.** `PUT /api/progress` has no rate limit and simulates
   every design; `POST /api/replays` verifies before it counts the hourly limit.
+- **The study can be filled by a script, and spends server time without an account.** `POST
+  /api/study` needs only the same origin and two `true` values; its limit (100 new sessions an hour)
+  is shared by everyone, so a script can use it up and block real participants for an hour, or add
+  invented sessions to the results. `PATCH` with part `transfer` simulates the design it gets, with no
+  limit per session. Acceptable while the link is private and the study is small: Diego can delete
+  sessions by code and see their times in the `csv` ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)).
 - **The reference solution reaches the browser.** The play page passes the whole scenario to the
   client component `Play` ([`page.tsx`](../apps/web/app/[locale]/play/[id]/page.tsx)), including its
   `solution`, which the schema says is "never shown to the player"

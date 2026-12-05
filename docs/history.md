@@ -292,7 +292,8 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H29 | Lessons 5 and 6 in 2D (ADR-023 amendment): turning the excess away at the gateway, and a slow outside service with a timeout and a circuit breaker; lessons can carry engine faults | merged, #58, 2026-12-05 |
 | H30 | Lessons 7 and 8 in 2D (ADR-023 amendment): the window before autoscaled instances arrive, and a load balancer that takes turns with a slow server; an autoscaled box shows its live instance count | merged, #59, 2026-12-05 |
 | H31 | `lib/lessons.ts` split into one file per lesson, no change in behavior (ADR-023 amendment) | merged, #60, 2026-12-05 |
-| H32 | Lessons 9 and 10 in 2D (ADR-023 amendment): a queue that fills while nothing fails on screen, and an incident with two causes; every level has its lesson | on branch `h32/lessons-9-10`, not merged |
+| H32 | Lessons 9 and 10 in 2D (ADR-023 amendment): a queue that fills while nothing fails on screen, and an incident with two causes; every level has its lesson | merged, #61, 2026-12-05 |
+| H33 | Vercel and Neon deleted by the owner: the Vercel address fallbacks in `env.ts` and the one-time copy from Neon in `deploy.sh` removed, the first-setup runbook and the docs rewritten for one server | on branch `h33/drop-vercel`, not merged |
 
 ## Where the old things are
 

@@ -41,7 +41,6 @@ Words used below:
 | Environment | Base URL | Where it comes from |
 |---|---|---|
 | Production | `https://ductila.deviego.xyz` | `BETTER_AUTH_URL` (`publicUrl` in [`env.ts`](../apps/web/lib/server/env.ts)). On the owner's server it is always set: [`deploy/compose.yml`](../deploy/compose.yml) passes `https://${SITE_HOST}` |
-| A Vercel deployment without `BETTER_AUTH_URL` | `https://` + `VERCEL_PROJECT_PRODUCTION_URL` (production) or `VERCEL_URL` (previews) | `publicUrl` in [`env.ts`](../apps/web/lib/server/env.ts). The fallback stays in the code; it is never used on the server |
 | Local development | `http://localhost:3000` | the fallback in `publicUrl`; `pnpm dev` from the repo root |
 | End-to-end tests | `http://localhost:4311` | `PORT` in [`playwright.config.ts`](../apps/web/playwright.config.ts) |
 

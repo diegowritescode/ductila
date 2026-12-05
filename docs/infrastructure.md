@@ -11,9 +11,9 @@ settings it needs, and how to operate it. It is written for the engineer who kee
 > record `ductila` became an A record to the server the same night; Traefik then got a Let's
 > Encrypt certificate. Until that night the site ran on Vercel with the Neon database: Vercel last
 > deployed `c5df53d`, on 2026-12-04 at 23:22 UTC (its `Vercel` commit status), and the runbooks of
-> that period are this page at `c5df53d` (`git show c5df53d:docs/infrastructure.md`). The Vercel
-> project and the Neon database are kept for a week as a way back, then deleted (step 7 of the
-> move, [deploy/README.md](../deploy/README.md#first-setup-and-the-move-from-vercel)). What was
+> that period are this page at `c5df53d` (`git show c5df53d:docs/infrastructure.md`). The owner
+> deleted the Vercel project and the Neon database on 2026-12-05, so there is no way back to them;
+> the code no longer has Vercel's address fallbacks nor the one-time copy from Neon. What was
 > observed on the live site is marked as such. Every statement comes from a file in this repository or from GitHub's records of it
 > (commit statuses, workflow runs). When something is not in the repository, this document says so.
 > When this page and the code disagree, the code is right.
@@ -56,10 +56,10 @@ records the move to the owner's server either.
 | buildx builder | `ductila-builder`, a BuildKit builder in its own container that [deploy.sh](../deploy/deploy.sh) creates the first time. It builds the image with 1 core and 3 GB, so the other apps on the server keep a core. |
 | `deploy/.env` | The variables of production, on the server only (mode 600, ignored by git). [deploy/.env.example](../deploy/.env.example) lists them. |
 | `deploy/history.log` | One line per deploy on the server: time (UTC), commit, user. The last three lines decide which images stay. |
-| Vercel, Neon | The hosting platform and the hosted Postgres that served Ductila until 2026-12-05, kept for a week as a way back. Neon offers a pooled and a direct connection string; the one-time copy to the server uses the direct one (section 4). |
+| Vercel, Neon | The hosting platform and the hosted Postgres that served Ductila until 2026-12-05. Both were deleted the same day, after the move. |
 | better-auth | The sign-in library ([apps/web/lib/server/auth.ts](../apps/web/lib/server/auth.ts)). It owns the tables `user`, `session`, `account`, `verification` and `rateLimit`. |
 | OAuth App | A GitHub application that lets a person sign in with GitHub. It has one callback address. |
-| Commit status | A label GitHub shows on a commit and its pull request, with a state (pending, success, failure). The local checks write `ci/local`. Vercel writes `Vercel` until its Git connection is removed (step 7 of the move). |
+| Commit status | A label GitHub shows on a commit and its pull request, with a state (pending, success, failure). The local checks write `ci/local`. Commits from before the move also carry a `Vercel` status. |
 | Pinned case, golden run | A model and run options whose output fingerprint is fixed in [packages/engine/src/golden.ts](../packages/engine/src/golden.ts) (11 cases at engine 0.9.0). A golden run checks that every engine and browser still gives those fingerprints ([ADR-010](adr/ADR-010-pruebas-doradas.md)). |
 | Engine version, frozen version | `ENGINE_VERSION` in [packages/engine/src/engine.ts](../packages/engine/src/engine.ts) (0.9.0). A frozen version is that engine bundled into one file in [packages/engine-archive/versions](../packages/engine-archive/versions), so a replay runs on the version that made it ([ADR-008](adr/ADR-008-replay-y-versionado.md)). |
 | Playwright | The tool that drives Chromium, Firefox and WebKit for the end-to-end tests and the golden runs. |
@@ -128,9 +128,8 @@ every `.env` file out of the image, in any folder, except `.env.example`.
   nothing on the server.
 - **Database.** Postgres 17 in the `postgres` container, its data in the volume `pgdata`, reachable
   only from the app (section 4).
-- **Version.** What runs on the server is recorded only there, in `deploy/history.log`. Until the
-  move, Vercel serves `main` at `c5df53d`: engine 0.9.0, sign-in with a password or GitHub
-  (section 6). Search engines are kept out (`ALLOW_INDEXING` empty, section 8.6).
+- **Version.** What runs on the server is recorded only there, in `deploy/history.log`. Search
+  engines are kept out (`ALLOW_INDEXING` empty, section 8.6).
 - **No staging environment** is in the repository.
 
 ### 2.4 Previews
@@ -139,9 +138,8 @@ There are none on the server. Nothing builds a branch: `pnpm ship` puts one comm
 It accepts any commit that is on GitHub, a branch's included, so shipping a branch replaces
 production rather than giving it an address of its own.
 
-Until its Git connection is removed (step 7 of the move), Vercel still builds a preview of each
-pushed commit on another branch (`c1f1f85`, on `h11/brand`, carries a `Vercel` status). To try a
-branch before a merge, run its checks (runbook 8.5) or build the image locally (section 2.1).
+To try a branch before a merge, run its checks (runbook 8.5) or build the image locally
+(section 2.1). Before the move, Vercel built a preview of each pushed branch.
 
 ## 3. The server
 
@@ -217,8 +215,8 @@ backup, from the server's crontab (section 4).
   [compose.yml](../deploy/compose.yml) and [backup.sh](../deploy/backup.sh)), the container
   `postgres` of the compose project. User and database are both `ductila`. The data is in the
   named volume `pgdata`.
-- **Who reaches it.** Only containers on the network `internal`: `web`, `migrate`, and the
-  throwaway containers of the copy from Neon. No port is published.
+- **Who reaches it.** Only containers on the network `internal`: `web` and `migrate`. No port is
+  published.
 - **Password.** `POSTGRES_PASSWORD` in `deploy/.env`, generated by [deploy.sh](../deploy/deploy.sh)
   (`openssl rand -hex 32`) the first time it is empty. Compose builds `DATABASE_URL` from it:
   `postgres://ductila:…@postgres:5432/ductila`.
@@ -232,18 +230,10 @@ backup, from the server's crontab (section 4).
   can run again, only adds, keeps no history table and has no way down. Columns and owners:
   [database.md](database.md).
 - **Migrations run in every deploy,** after a backup and before the new app starts (runbook 8.2).
-- **The copy from Neon, once.** With `deploy/neon.url` on the server (Neon's direct connection
-  string, ignored by git), the first deploy copies the schema `public` of the Neon database into the
-  new one with `pg_dump --schema=public | psql` in one transaction (Neon's own schema, which also has
-  a table `user`, stays behind; see the #12 incident in [history.md](history.md)), using a Postgres client at least as new as Neon's server, then
-  deletes the file. It refuses when the new database already has tables. What is written on Vercel
-  after the copy and before DNS points at the server is not carried over
-  ([deploy/README.md](../deploy/README.md#first-setup-and-the-move-from-vercel), step 3).
-- **`rateLimit`.** Whether the Neon database got the `rateLimit` table before Vercel deployed pull
-  request #41 is not recorded in the repository. The migration of the first deploy on the server
-  creates it if the copy did not bring it.
-- **Versions.** Local, test and production databases all run Postgres 17. The version Neon runs is
-  not in the repository; the copy reads it at run time.
+- **The copy from Neon, done once.** The first deploy on the server, on 2026-12-05, copied the
+  schema `public` of the Neon database into the new one in one transaction ([database.md](database.md),
+  section 5). `deploy.sh` no longer has that step; it is in `deploy.sh` at `b0ee3b5`.
+- **Versions.** Local, test and production databases all run Postgres 17.
 - **Backups.** [backup.sh](../deploy/backup.sh) writes a compressed `pg_dump` to
   `~/backups/ductila/ductila-<UTC time>.sql.gz` (folder mode 700, file mode 600) and deletes files
   older than 14 days (`BACKUP_DIR`, `BACKUP_KEEP_DAYS`). `deploy.sh` runs it before every
@@ -256,8 +246,7 @@ backup, from the server's crontab (section 4).
 ## 5. Environment variables
 
 Names and purpose only. Production's values live in `deploy/.env` on the server (mode 600, never
-in git); each developer's live in `apps/web/.env.local`. The Vercel project still holds the
-values of the old site until it is deleted. The app sees only the variables
+in git); each developer's live in `apps/web/.env.local`. The app sees only the variables
 [compose.yml](../deploy/compose.yml) passes to it: a new setting must be added there and to
 [deploy/.env.example](../deploy/.env.example). "Production" says what production needs.
 
@@ -271,11 +260,10 @@ values of the old site until it is deleted. The app sees only the variables
 | `DUCTILA_TAG` | compose.yml | Which image `web` and `migrate` run | Written by deploy.sh on every deploy |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | env.ts | "Continue with GitHub", when both are set | Optional; written into `deploy/.env` by hand (step 2 of the move) |
 | `RESEND_API_KEY`, `EMAIL_FROM` | env.ts | An email provider. Nothing sends email yet; `/api/health` reports it as `email` | Not set |
-| `PRIVACY_CONTACT` | env.ts | Address shown on the privacy page | Optional; copied from the Vercel project by hand |
+| `PRIVACY_CONTACT` | env.ts | Address shown on the privacy page | Optional; written into `deploy/.env` by hand |
 | `ALLOW_INDEXING` | [next.config.mjs](../apps/web/next.config.mjs), [site.ts](../apps/web/lib/site.ts) | The launch switch: exactly `1` lets search engines in | **Must stay empty** until the owner decides (runbook 8.6) |
-| `DUCTILA_EMBED_LICENCES` | [embed.ts](../apps/web/lib/server/embed.ts) | JSON list of embed licences, `[{"key","domains"}]`; malformed entries are dropped | Optional; copied from the Vercel project by hand |
+| `DUCTILA_EMBED_LICENCES` | [embed.ts](../apps/web/lib/server/embed.ts) | JSON list of embed licences, `[{"key","domains"}]`; malformed entries are dropped | Optional; written into `deploy/.env` by hand |
 | `DUCTILA_AUTH_RATE_LIMIT` | env.ts | `off` turns off the count of sign-in attempts | **Must not be set**: only the tests use it, and compose.yml does not pass it |
-| `VERCEL_ENV`, `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_URL` | env.ts | The public address when `BETTER_AUTH_URL` is unset | Never used on the server; set by Vercel |
 | `DUCTILA_BUILD_CPUS` | deploy.sh | Cores the image build may use (default 1). An environment variable of the `deploy.sh` process; `ship.sh` does not pass it | Default |
 | `DUCTILA_SSH_HOST` | ship.sh | The SSH host to deploy to (default `aitera-vps`, from the owner's `~/.ssh/config`) | Default |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS` | backup.sh | Where backups go (default `~/backups/ductila`) and for how many days (default 14) | Defaults |
@@ -283,19 +271,17 @@ values of the old site until it is deleted. The app sees only the variables
 | `CI` | playwright.config.ts | One retry and an HTML report when set; `pnpm ci:local` clears it for its checks. The Dockerfile's build stage sets `CI=1`; the running image does not | Not used |
 
 The Dockerfile also sets `NODE_ENV`, `PORT`, `HOSTNAME` and `NEXT_TELEMETRY_DISABLED` (section 3).
-`DATABASE_URL_UNPOOLED`, which the Neon integration added to the Vercel project for migrations, is
-not used on the server. `DUCTILA_LOG_SIGN_IN_LINKS` is no longer read: `cb9853d` removed it with
+`DUCTILA_LOG_SIGN_IN_LINKS` is no longer read: `cb9853d` removed it with
 the sign-in link.
 
 ## 6. Domains and sign-in
 
 - **Public address.** `https://ductila.deviego.xyz`, the `SITE_HOST` of `deploy/.env`. Compose
-  builds `BETTER_AUTH_URL` from it, so the Vercel fallbacks in
-  [env.ts](../apps/web/lib/server/env.ts) (`VERCEL_PROJECT_PRODUCTION_URL`, then `VERCEL_URL`) are
-  never used on the server.
+  builds `BETTER_AUTH_URL` from it; without it, [env.ts](../apps/web/lib/server/env.ts) falls back to
+  `http://localhost:3000`, for development.
 - **DNS.** The zone `deviego.xyz` is at Hostinger. `ductila` is an A record → `2.25.188.131`,
   TTL 300, since 2026-12-05 (Hostinger's servers and the public resolvers 1.1.1.1, 8.8.8.8 and
-  9.9.9.9 answered it that night). Before, it was a CNAME to Vercel. `*` and `@` were not touched ([deploy/README.md](../deploy/README.md#first-setup-and-the-move-from-vercel)).
+  9.9.9.9 answered it that night). Before, it was a CNAME to Vercel. `*` and `@` were not touched ([deploy/README.md](../deploy/README.md#first-setup), step 4).
   The rest of the zone is not in the repository.
 - **Certificate.** Traefik asks Let's Encrypt (resolver `le`) for the certificate. It cannot get one
   until the name points at the server, which is why step 6 of the move recreates `web` after DNS
@@ -384,8 +370,7 @@ Before any of these:
 - **Ask the owner** before any production change: a deploy or a rollback (`pnpm ship`), a
   migration, a change to `deploy/.env`, a restore, a DNS or OAuth App change. He merges pull
   requests himself.
-- **Never print an env file** (`apps/web/.env.local`, `deploy/.env` or `deploy/neon.url` on the
-  server) or a variable's value, and never paste one into a chat, an issue or a commit.
+- **Never print an env file** (`apps/web/.env.local` or `deploy/.env` on the server) or a variable's value, and never paste one into a chat, an issue or a commit.
 - SSH access to `aitera-vps` comes from the owner's `~/.ssh/config`, which is not in the
   repository.
 - The commands for the server are in [deploy/README.md](../deploy/README.md); the runbooks below
@@ -466,8 +451,6 @@ restoring one is the only undo ([deploy/README.md](../deploy/README.md#backups))
    archive does not hold. The older build shows it as `engineChanged` (not guaranteed identical,
    [packages/replay/src/envelope.ts](../packages/replay/src/envelope.ts)) until the newer version
    is back.
-5. **Back to Vercel**, during the week after the move only: point the CNAME `ductila` at Vercel
-   again. Data written on the server meanwhile stays on the server (step 7 of the move).
 
 ### 8.4 Freeze a new engine version
 
@@ -544,8 +527,8 @@ the build and gives that image its own tag (`<commit>-indexed`). Not tested with
 
 ### 8.7 Add GitHub sign-in
 
-Production on Vercel has it ("github":true on 2026-12-04). These steps set it up on the server, as
-step 2 of the move does, or for another address.
+Production has it (`"github":true` in `/api/health`). These steps set it up on a new server, as
+step 2 of the first setup does, or for another address.
 
 1. **Gap:** no script. In GitHub, Settings, Developer settings, OAuth Apps, use the app whose
    callback is `https://ductila.deviego.xyz/api/auth/callback/github` (homepage
@@ -608,8 +591,6 @@ Each item is checked against the repository.
   AiteraLabs stack's Traefik: a change or an outage there is an outage of Ductila.
 - **The Node base image is a tag**, `node:24-alpine`, so rebuilding an old commit can bring a newer
   Node 24. Postgres is pinned by digest.
-- **The move itself.** What is written on Vercel between the copy from Neon and the DNS change is
-  not carried over; during the week of fallback, what is written on the server stays there.
 
 **Database**
 
@@ -652,9 +633,7 @@ Each item is checked against the repository.
   better-auth's migrations, first-party analytics
   ([ADR-016](adr/ADR-016-telemetria-y-privacidad.md)), no error-reporting service, stores replays as
   `jsonb` in Postgres, and moves to the owner's server. That plan is not rewritten.
-- Two comments in the code and one ADR still describe Vercel: `publicUrl` in
-  [env.ts](../apps/web/lib/server/env.ts) ("On Vercel the public address comes from the platform")
-  and the rate-limit comment in [auth.ts](../apps/web/lib/server/auth.ts) and
-  [ADR-022](adr/ADR-022-accounts-with-a-password.md) ("the app runs as many short-lived
-  processes"). On the server the app is one process; counting in the database still holds the
-  count across restarts and deploys.
+- [ADR-022](adr/ADR-022-accounts-with-a-password.md) still says the app "runs as many short-lived
+  processes", as on Vercel. On the server the app is one process; counting sign-in attempts in the
+  database still holds the count across restarts and deploys. The comments in `env.ts` and
+  `auth.ts` that described Vercel were rewritten on 2026-12-05.

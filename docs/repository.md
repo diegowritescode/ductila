@@ -55,8 +55,8 @@ strukt/                       codename; the product is Ductila (ADR-001: one Typ
 
 Ignored: `node_modules`, `dist`, `apps/web/.next`, `*.tsbuildinfo`, every `.env*` except
 `.env.example` (so `deploy/.env` on the server too), `*.log` (so `deploy/history.log`),
-`deploy/neon.url` (the old database's connection string, read once on the server), `.vercel` (the
-Vercel link), `.ci-local/` (logs of `pnpm ci:local`), `apps/web/e2e/.*` (server log, report,
+`deploy/neon.url` (the old database's connection string, read once on the server in the move; no
+longer read), `.vercel` (the link to the deleted Vercel project, which an old clone may still have), `.ci-local/` (logs of `pnpm ci:local`), `apps/web/e2e/.*` (server log, report,
 traces), `test-results`, `playwright-report` ([.gitignore](../.gitignore),
 [apps/web/.gitignore](../apps/web/.gitignore)).
 

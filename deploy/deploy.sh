@@ -47,27 +47,6 @@ sed -i.bak -e "s|^DUCTILA_TAG=.*|DUCTILA_TAG=$tag|" .env && rm -f .env.bak
 # 3. The database, a backup of it, then the migration (every statement is "create ... if not exists").
 docker compose up -d --wait postgres
 
-# 3a. Once: with deploy/neon.url present (the old database's direct connection string), copy that
-# database into the empty one, in one transaction, then delete the file.
-if [ -f neon.url ]; then
-  tables="$(docker compose exec -T postgres psql -U ductila -d ductila -tAc "select count(*) from information_schema.tables where table_schema = 'public'")"
-  [ "$tables" = 0 ] || { echo "deploy/neon.url is here but the database already has tables: not copying. Delete the file." >&2; exit 1; }
-  PGURL="$(tr -d '[:space:]' < neon.url)"
-  PGPASSWORD="$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2)"
-  export PGURL PGPASSWORD
-  # pg_dump must be at least as new as the server it reads; the same image restores what it wrote.
-  major="$(docker run --rm -e PGURL postgres:17-alpine sh -c 'psql "$PGURL" -tAc "show server_version_num"' | cut -c1-2)"
-  client="postgres:$(( major > 17 ? major : 17 ))-alpine"
-  echo "copying the database from Neon (Postgres $major) with $client"
-  # Only the schema public: Neon keeps a schema of its own (with a table "user"), which the app does
-  # not use. The dump creates public, so the empty one goes first, in the same transaction.
-  docker run --rm --network ductila_internal -e PGURL -e PGPASSWORD "$client" sh -c \
-    '{ echo "drop schema public cascade;"; pg_dump --no-owner --no-acl --schema=public "$PGURL"; } | psql -q -h postgres -U ductila -d ductila -v ON_ERROR_STOP=1 --single-transaction' >/dev/null
-  rm -f neon.url
-  unset PGURL PGPASSWORD
-  echo "copied; deploy/neon.url deleted"
-fi
-
 ./backup.sh
 docker compose --profile ops run --rm migrate
 

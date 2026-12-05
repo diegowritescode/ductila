@@ -56,7 +56,8 @@ const DB_NAME = "ductila-ci-pg";
 const DB_PORT = 54331;
 const DB_URL = `postgres://postgres:dev@localhost:${DB_PORT}/strukt_test`;
 function startDatabase() {
-  quiet("docker", ["rm", "-f", DB_NAME]);
+  // -v: the Postgres image keeps its data in an anonymous volume, which `rm -f` alone leaves behind (about 50 MB a run).
+  quiet("docker", ["rm", "-f", "-v", DB_NAME]);
   sh("docker", ["run", "-d", "--name", DB_NAME, "-e", "POSTGRES_PASSWORD=dev", "-e", "POSTGRES_DB=strukt_test", "-p", `127.0.0.1:${DB_PORT}:5432`, "postgres:17-alpine"]);
   // Asked over TCP: during its first start Postgres answers on its socket before it listens on the network.
   for (let i = 0; i < 60; i++) {
@@ -65,7 +66,7 @@ function startDatabase() {
   }
   throw new Error("the database did not start");
 }
-const stopDatabase = () => quiet("docker", ["rm", "-f", DB_NAME]);
+const stopDatabase = () => quiet("docker", ["rm", "-f", "-v", DB_NAME]);
 
 // ---- The Linux leg: the commit, copied into a container that has the three browsers ----
 function linux(platform) {

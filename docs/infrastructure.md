@@ -101,8 +101,9 @@ every `.env` file out of the image, in any folder, except `.env.example`.
   licence for the domain `client.example` ([apps/web/playwright.config.ts](../apps/web/playwright.config.ts)).
   The server's output goes to `apps/web/e2e/.server.log`.
 - **`pnpm ci:local`** starts its own Postgres 17 container, `ductila-ci-pg`, on `127.0.0.1:54331`
-  with database `strukt_test`, and removes it after the run
-  ([tools/ci/local.mjs](../tools/ci/local.mjs)).
+  with database `strukt_test`, and removes it after the run with its data volume
+  ([tools/ci/local.mjs](../tools/ci/local.mjs)). Until 2026-12-05 the volume stayed behind, about
+  50 MB a run.
 
 ### 2.3 Production
 

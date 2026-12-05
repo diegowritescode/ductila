@@ -100,9 +100,10 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, version: a
   const to = clamp(Math.round(scene.to * PER_S) - 1);
   const { tick, playing, replay } = usePlayback(`${step.id}:${run ? "ready" : "waiting"}`, from, to, !!scene.play && run !== null);
   const samples = useMemo(() => (run && !scene.bare ? lastSecond(run, tick) : null), [run, tick, scene.bare]);
-  const api = lesson.designs[scene.design]!.nodes.api!;
+  // The city draws the API; a lesson without a city may have no API at all (lesson 8 has servers).
+  const api = lesson.designs[scene.design]!.nodes.api ?? {};
   const cityText = useMemo(() => ({
-    client: lesson.names.client![locale], square: L.city.square, api: lesson.names.api![locale], house: L.city.house,
+    client: lesson.names.client?.[locale] ?? "", square: L.city.square, api: lesson.names.api?.[locale] ?? "", house: L.city.house,
     rate: (n: number) => `${n} ${L.perSecond}`, state: L.city.state, rejected: (n: number) => `${n} ${L.rejectedPerSecond}`, description: L.city.description,
   }), [lesson, locale, L]);
 

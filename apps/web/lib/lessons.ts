@@ -169,6 +169,34 @@ const payDesign = (breaker: boolean): ModelDoc => ({
   },
 });
 
+const launchDesign = (autoscale: boolean): ModelDoc => ({
+  schemaVersion: 1, id: `lesson-7-${autoscale ? "autoscaled" : "fixed"}`, name: "Lesson 7",
+  nodes: {
+    client: { id: "client", name: "Client", kind: "source", phases: [{ fromUs: 0, rps: 100 }, { fromUs: 10 * S, rps: 500 }], policy: { timeoutUs: 1 * S } },
+    api: {
+      id: "api", name: "API", kind: "service", instances: 2, concurrency: 10, queueLimit: 300, service: { dist: "lognormal", meanUs: 50_000, cv: 0.5 },
+      ...(autoscale ? { autoscale: { min: 2, max: 6, targetUtilization: 0.7, provisionUs: 5 * S } } : {}),
+    },
+  },
+  edges: { e1: { id: "e1", from: "client", to: "api", mode: "sync" } },
+});
+
+const server = (id: string, name: string) => ({ id, name, kind: "service", instances: 1, concurrency: 20, queueLimit: 200, service: { dist: "lognormal", meanUs: 20_000, cv: 0.5 } });
+const balanceDesign = (algorithm: "roundRobin" | "leastConnections"): ModelDoc => ({
+  schemaVersion: 1, id: `lesson-8-${algorithm}`, name: "Lesson 8",
+  nodes: {
+    client: { id: "client", name: "Client", kind: "source", phases: [{ fromUs: 0, rps: 300 }], policy: { timeoutUs: 1 * S } },
+    lb: { id: "lb", name: "Load balancer", kind: "loadBalancer", algorithm },
+    a: server("a", "Server A"),
+    b: server("b", "Server B"),
+  },
+  edges: {
+    e1: { id: "e1", from: "client", to: "lb", mode: "sync" },
+    e2: { id: "e2", from: "lb", to: "a", mode: "sync", policy: { timeoutUs: 500_000 } },
+    e3: { id: "e3", from: "lb", to: "b", mode: "sync", policy: { timeoutUs: 500_000 } },
+  },
+});
+
 export const LESSONS: Lesson[] = [
   {
     id: "why-apis-fall",
@@ -1235,8 +1263,337 @@ export const LESSONS: Lesson[] = [
       },
     ],
   },
+  {
+    id: "why-scaling-lags",
+    order: 7,
+    title: { en: "Why does autoscaling arrive late?", es: "¿Por qué el autoescalado llega tarde?" },
+    summary: {
+      en: "Watch a launch outgrow two instances, and an autoscaler add more, only once the overload has started.",
+      es: "Mira un lanzamiento superar a dos instancias, y un autoescalador agregar más, pero recién cuando la sobrecarga ya empezó.",
+    },
+    designs: [launchDesign(false), launchDesign(true)],
+    designLabels: [{ en: "Two instances", es: "Dos instancias" }, { en: "Autoscaling, 2 to 6", es: "Autoescalado, de 2 a 6" }],
+    names: { client: { en: "Client", es: "Cliente" }, api: { en: "API", es: "API" } },
+    layout: { client: { x: 0, y: 0 }, api: { x: 300, y: 0 } },
+    run: { seed: 7, endS: 40 },
+    steps: [
+      {
+        kind: "slide", id: "intro",
+        title: { en: "Why does autoscaling arrive late?", es: "¿Por qué el autoescalado llega tarde?" },
+        body: {
+          en: "A service that grows by itself when traffic rises sounds like the end of overload. In this lesson you watch a launch outgrow an API, and what an autoscaler does about it, and when. It takes about five minutes.",
+          es: "Un servicio que crece solo cuando sube el tráfico suena al fin de la sobrecarga. En esta lección ves un lanzamiento superar a una API, y qué hace un autoescalador, y cuándo. Toma unos cinco minutos.",
+        },
+        scene: { design: 0, from: 0, to: 0, bare: true },
+      },
+      {
+        kind: "watch", id: "calm",
+        title: { en: "Before the launch", es: "Antes del lanzamiento" },
+        body: {
+          en: "{calmRps} requests per second arrive. The API runs {instances} instances that together serve about {capacity} per second: it uses {calmUtil} % of that.",
+          es: "Llegan {calmRps} pedidos por segundo. La API corre {instances} instancias que juntas atienden unos {capacity} por segundo: usa el {calmUtil} %.",
+        },
+        scene: { design: 0, from: 0, to: 10, play: true },
+      },
+      {
+        kind: "predict", id: "predict-launch",
+        title: { en: "The launch", es: "El lanzamiento" },
+        question: {
+          en: "At second {launchFrom} a launch takes traffic to {launchRps} requests per second, and it stays there. The API still serves {capacity}, with a queue of {queue} places. How much is served?",
+          es: "En el segundo {launchFrom} un lanzamiento lleva el tráfico a {launchRps} pedidos por segundo, y ahí se queda. La API sigue atendiendo {capacity}, con una cola de {queue} puestos. ¿Cuánto se atiende?",
+        },
+        choices: [
+          {
+            id: "nothing",
+            text: { en: "Almost nothing: the queue fills and everything waits too long.", es: "Casi nada: la cola se llena y todo espera demasiado." },
+            why: {
+              en: "This queue is short: full, it takes {queueWaitS} s to get through, less than the second the client waits. What gets in comes out in time; what does not fit is turned away at once.",
+              es: "Esta cola es corta: llena, se pasa en {queueWaitS} s, menos que el segundo que espera el cliente. Lo que entra sale a tiempo; lo que no cabe se rechaza al instante.",
+            },
+          },
+          {
+            id: "most", correct: true,
+            text: { en: "About {capacity} of every {launchRps}: {fixedServed} %.", es: "Unos {capacity} de cada {launchRps}: el {fixedServed} %." },
+            why: {
+              en: "Yes. The API serves what it can, {capacity} per second, and its full queue takes {queueWaitS} s, less than the second the client waits. What does not fit is turned away at once.",
+              es: "Eso. La API atiende lo que puede, {capacity} por segundo, y su cola llena se pasa en {queueWaitS} s, menos que el segundo que espera el cliente. Lo que no cabe se rechaza al instante.",
+            },
+          },
+          {
+            id: "all",
+            text: { en: "Everything, only slower.", es: "Todo, solo que más lento." },
+            why: {
+              en: "{launchRps} come in and {capacity} go out: the queue fills in a few seconds, and from then on the excess is turned away.",
+              es: "Entran {launchRps} y salen {capacity}: la cola se llena en unos segundos, y desde ahí se rechaza lo que sobra.",
+            },
+          },
+        ],
+        scene: { design: 0, from: 0, to: 10 },
+      },
+      {
+        kind: "watch", id: "launch",
+        title: { en: "A fixed ceiling", es: "Un techo fijo" },
+        body: {
+          en: "The queue fills and from then on about {rejectedRps} requests per second are turned away. {fixedServed} % is served, and it stays so for as long as the launch lasts: two instances give no more.",
+          es: "La cola se llena y desde ahí se rechazan unos {rejectedRps} pedidos por segundo. Se atiende el {fixedServed} %, y así sigue mientras dure el lanzamiento: dos instancias no dan más.",
+        },
+        scene: { design: 0, from: 8, to: 30, play: true, focus: ["api"] },
+      },
+      {
+        kind: "slide", id: "primer-autoscale", primer: true,
+        title: { en: "The piece: autoscaling", es: "La pieza: el autoescalado" },
+        body: {
+          en: "An autoscaler looks every second at how much work the service has. Above {targetPct} % of what it can do, it asks for new instances, which take {provisionS} s to start. When much is left over, it shuts one down. Here it keeps between {minInst} and {maxInst}.",
+          es: "Un autoescalador mira cada segundo cuánto trabajo tiene el servicio. Si pasa del {targetPct} % de lo que puede, pide instancias nuevas, que tardan {provisionS} s en arrancar. Si sobra mucho, apaga una. Aquí mantiene entre {minInst} y {maxInst}.",
+        },
+        scene: { design: 1, from: 0, to: 0, bare: true, focus: ["api"] },
+      },
+      {
+        kind: "predict", id: "predict-auto",
+        title: { en: "Growing by itself", es: "Crecer solo" },
+        question: {
+          en: "Now the API can grow by itself, between {minInst} and {maxInst} instances, and each new instance takes {provisionS} s to start. When is everything served again?",
+          es: "Ahora la API puede crecer sola, entre {minInst} y {maxInst} instancias, y cada instancia nueva tarda {provisionS} s en arrancar. ¿Cuándo vuelve a salir todo?",
+        },
+        choices: [
+          {
+            id: "at-once",
+            text: { en: "At once: as soon as the load rises.", es: "Al instante: apenas sube la carga." },
+            why: {
+              en: "First it has to notice the load, then the instances take {provisionS} s to start. Meanwhile the ceiling is the same.",
+              es: "Primero tiene que notar la carga, y después las instancias tardan {provisionS} s en arrancar. Mientras tanto, el techo es el mismo.",
+            },
+          },
+          {
+            id: "later", correct: true,
+            text: { en: "Some seconds later: the time to notice and to start instances.", es: "Unos segundos después: lo que tarda en notarla y en arrancar instancias." },
+            why: {
+              en: "Yes. It notices the load at second {orderS} and the instances arrive at second {arriveS}: {windowS} seconds of overload.",
+              es: "Eso. Nota la carga en el segundo {orderS} y las instancias llegan en el {arriveS}: {windowS} segundos de sobrecarga.",
+            },
+          },
+          {
+            id: "never",
+            text: { en: "Never: {maxInst} instances are not enough.", es: "Nunca: {maxInst} instancias no alcanzan." },
+            why: {
+              en: "{maxInst} instances serve about {maxCapacity} per second, more than the {launchRps} that arrive.",
+              es: "{maxInst} instancias atienden unos {maxCapacity} por segundo, más que los {launchRps} que llegan.",
+            },
+          },
+        ],
+        scene: { design: 1, from: 0, to: 10 },
+      },
+      {
+        kind: "watch", id: "auto",
+        title: { en: "It grows, but late", es: "Crece, pero tarde" },
+        body: {
+          en: "At second {orderS} the autoscaler notices the load and asks for {added} more instances. They arrive at second {arriveS}. Until then {windowServed} % is served, about as without it; after, {afterServed} %.",
+          es: "En el segundo {orderS} el autoescalador nota la carga y pide {added} instancias más. Llegan en el segundo {arriveS}. Hasta entonces se atiende el {windowServed} %, casi como sin él; después, el {afterServed} %.",
+        },
+        scene: { design: 1, from: 8, to: 18, play: true, focus: ["api"] },
+      },
+      {
+        kind: "watch", id: "settle",
+        title: { en: "Then, just enough", es: "Después, lo justo" },
+        body: {
+          en: "With the queue empty, instances are left over: the autoscaler shuts them down one at a time and stays at {settled}, which serve about {settledCapacity} per second and work at {settledUtil} %. Everything is still served.",
+          es: "Con la cola vacía, sobran instancias: el autoescalador las apaga una a una y se queda en {settled}, que atienden unos {settledCapacity} por segundo y trabajan al {settledUtil} %. Sigue saliendo todo.",
+        },
+        scene: { design: 1, from: 16, to: 40, play: true, focus: ["api"] },
+      },
+      {
+        kind: "predict", id: "transfer",
+        title: { en: "Now you", es: "Ahora tú" },
+        question: {
+          en: "A service serves 1,000 requests per second, and suddenly 1,200 arrive. Its new instances take 60 seconds to start. How many requests go unserved meanwhile?",
+          es: "Un servicio atiende 1.000 pedidos por segundo y de golpe le llegan 1.200. Sus instancias nuevas tardan 60 segundos en arrancar. ¿Cuántos pedidos no se atienden mientras tanto?",
+        },
+        choices: [
+          { id: "two-hundred", text: { en: "200", es: "200" }, why: { en: "200 is the excess in each second; over 60 seconds it is 200 × 60 = 12,000.", es: "200 son los de más en cada segundo; durante 60 segundos son 200 × 60 = 12.000." } },
+          { id: "twelve", correct: true, text: { en: "About 12,000", es: "Unos 12.000" }, why: { en: "Yes: 200 too many per second × 60 s = 12,000. That window is covered by headroom, a queue or a limit, not by the autoscaler.", es: "Eso: 200 de más por segundo × 60 s = 12.000. Esa ventana la cubren el margen, una cola o un límite, no el autoescalado." } },
+          { id: "all", text: { en: "72,000", es: "72.000" }, why: { en: "72,000 is everything that arrives in 60 s (1,200 × 60). Most of it is served: only the 200 too many per second are missing, 12,000.", es: "72.000 son todos los que llegan en 60 s (1.200 × 60). La mayoría se atiende: faltan solo los 200 de más por segundo, 12.000." } },
+        ],
+        scene: { design: 0, from: 0, to: 0, bare: true },
+      },
+      {
+        kind: "end", id: "end",
+        title: { en: "What you take away", es: "Lo que te llevas" },
+        points: [
+          { en: "Autoscaling adds capacity, but late: first it notices the load, then it waits for the instances to start.", es: "El autoescalado agrega capacidad, pero tarde: primero nota la carga y después espera a que arranquen las instancias." },
+          { en: "That wait is a window of overload: headroom, a queue or a limit cover it, not the autoscaler.", es: "Esa espera es una ventana de sobrecarga: la cubren el margen, una cola o un límite, no el autoescalado." },
+          { en: "When the load drops, it shuts down what is left over.", es: "Cuando la carga baja, apaga lo que sobra." },
+        ],
+        practice: "scale-out",
+        scene: { design: 1, from: 0, to: 40 },
+      },
+    ],
+  },
+  {
+    id: "what-a-balancer-decides",
+    order: 8,
+    title: { en: "What does a load balancer decide?", es: "¿Qué decide un balanceador?" },
+    summary: {
+      en: "Watch a balancer keep sending half the traffic to a slow server, and one that counts requests in progress move it away.",
+      es: "Mira un balanceador seguir mandando la mitad del tráfico a un servidor lento, y otro que cuenta los pedidos en curso alejarlo.",
+    },
+    designs: [balanceDesign("roundRobin"), balanceDesign("leastConnections")],
+    designLabels: [{ en: "Taking turns", es: "Alternar" }, { en: "Fewest in progress", es: "Menos pedidos en curso" }],
+    names: { client: { en: "Client", es: "Cliente" }, lb: { en: "Load balancer", es: "Balanceador" }, a: { en: "Server A", es: "Servidor A" }, b: { en: "Server B", es: "Servidor B" } },
+    layout: { client: { x: 0, y: 0 }, lb: { x: 270, y: 0 }, a: { x: 540, y: -120 }, b: { x: 540, y: 120 } },
+    run: { seed: 7, endS: 40, faults: [{ node: "b", kind: "slow", atUs: 10 * S, untilUs: 40 * S, factor: 10 }] },
+    steps: [
+      {
+        kind: "slide", id: "intro",
+        title: { en: "What does a load balancer decide?", es: "¿Qué decide un balanceador?" },
+        body: {
+          en: "Two servers are meant to share the work. In this lesson you watch one of them fall ill, a balancer keep feeding it, and one rule that moves the work away by itself. It takes about five minutes.",
+          es: "Dos servidores están para repartirse el trabajo. En esta lección ves a uno enfermarse, a un balanceador seguir dándole trabajo, y una regla que se lo quita sola. Toma unos cinco minutos.",
+        },
+        scene: { design: 0, from: 0, to: 0, bare: true },
+      },
+      {
+        kind: "slide", id: "primer-balancer", primer: true,
+        title: { en: "The piece: the load balancer", es: "La pieza: el balanceador" },
+        body: {
+          en: "A load balancer takes each request and picks the server it goes to. This one takes turns: one to A, the next to B (round robin). With equal servers, that is fair.",
+          es: "Un balanceador recibe cada pedido y elige a qué servidor mandarlo. Este alterna: uno a A, el siguiente a B (round robin). Con servidores iguales, es justo.",
+        },
+        scene: { design: 0, from: 0, to: 0, bare: true, focus: ["lb"] },
+      },
+      {
+        kind: "watch", id: "calm",
+        title: { en: "Two healthy servers", es: "Dos servidores sanos" },
+        body: {
+          en: "{rps} requests per second arrive: {half} to each server. Each can do about {serverCapacity} per second, so they use {calmUtil} %.",
+          es: "Llegan {rps} pedidos por segundo: {half} a cada servidor. Cada uno puede con unos {serverCapacity} por segundo, así que usan el {calmUtil} %.",
+        },
+        scene: { design: 0, from: 0, to: 10, play: true },
+      },
+      {
+        kind: "predict", id: "predict-sick",
+        title: { en: "One server falls ill", es: "Un servidor se enferma" },
+        question: {
+          en: "At second {slowFrom} server B becomes {slowFactor} times slower: now it can do about {sickCapacity} per second. The balancer keeps taking turns. How much is served?",
+          es: "En el segundo {slowFrom} el servidor B se pone {slowFactor} veces más lento: ahora puede con unos {sickCapacity} por segundo. El balanceador sigue alternando. ¿Cuánto se atiende?",
+        },
+        choices: [
+          {
+            id: "most",
+            text: { en: "Almost everything: A has capacity to spare.", es: "Casi todo: A tiene capacidad de sobra." },
+            why: {
+              en: "It has, but the balancer does not use it: it keeps sending B half, {half} per second.",
+              es: "La tiene, pero el balanceador no la usa: le sigue mandando a B la mitad, {half} por segundo.",
+            },
+          },
+          {
+            id: "half", correct: true,
+            text: { en: "About half: what goes to A.", es: "Más o menos la mitad: lo que va a A." },
+            why: {
+              en: "Yes. B gets {half} per second and can do {sickCapacity}: its queue fills, each request waits about {sickWaitS} s there, and the balancer gives up at {timeoutMs} ms.",
+              es: "Eso. B recibe {half} por segundo y puede con {sickCapacity}: su cola se llena, cada pedido espera ahí unos {sickWaitS} s, y el balanceador deja de esperar a los {timeoutMs} ms.",
+            },
+          },
+          {
+            id: "none",
+            text: { en: "Almost nothing: B drags the whole system down.", es: "Casi nada: B arrastra a todo el sistema." },
+            why: {
+              en: "A shares nothing with B: it serves its half as always.",
+              es: "A no comparte nada con B: atiende su mitad como siempre.",
+            },
+          },
+        ],
+        scene: { design: 0, from: 0, to: 10 },
+      },
+      {
+        kind: "watch", id: "sick",
+        title: { en: "Half goes to the sick server", es: "La mitad, al servidor enfermo" },
+        body: {
+          en: "B works at 100 % and almost all it gets fails; A works at {aUtil0} %. {served0} % is served: there is capacity to spare, but the balancer sends the work to the wrong server.",
+          es: "B trabaja al 100 % y casi todo lo que recibe falla; A trabaja al {aUtil0} %. Se atiende el {served0} %: la capacidad sobra, pero el balanceador manda el trabajo al servidor equivocado.",
+        },
+        scene: { design: 0, from: 8, to: 25, play: true, focus: ["lb", "a", "b"] },
+      },
+      {
+        kind: "predict", id: "predict-fix",
+        title: { en: "What helps?", es: "¿Qué ayuda?" },
+        question: {
+          en: "You cannot change the servers. What change to the balancer helps?",
+          es: "No puedes cambiar los servidores. ¿Qué cambio en el balanceador ayuda?",
+        },
+        choices: [
+          {
+            id: "random",
+            text: { en: "Pick the server at random.", es: "Elegir el servidor al azar." },
+            why: {
+              en: "At random, B still gets about half.",
+              es: "Al azar, B sigue recibiendo más o menos la mitad.",
+            },
+          },
+          {
+            id: "least", correct: true,
+            text: { en: "Send each request to the server with the fewest requests in progress.", es: "Mandar cada pedido al servidor con menos pedidos en curso." },
+            why: {
+              en: "Yes. B takes longer over each request, so it piles up requests in progress and gets fewer, without anyone having to say it is ill.",
+              es: "Eso. B tarda más en cada pedido, así que acumula pedidos en curso y recibe menos, sin que nadie tenga que avisar que está enfermo.",
+            },
+          },
+          {
+            id: "queue",
+            text: { en: "A longer queue in B.", es: "Una cola más larga en B." },
+            why: {
+              en: "More queue is more waiting: B's requests would wait even longer than the {timeoutMs} ms the balancer holds on.",
+              es: "Más cola es más espera: los pedidos de B esperarían todavía más que los {timeoutMs} ms que aguanta el balanceador.",
+            },
+          },
+        ],
+        scene: { design: 0, from: 8, to: 25 },
+      },
+      {
+        kind: "slide", id: "primer-least", primer: true,
+        title: { en: "The piece: fewest in progress", es: "La pieza: menos pedidos en curso" },
+        body: {
+          en: "With least connections, the balancer counts how many requests each server has in progress and sends the next one to the server with fewest. A slow server finishes late, piles them up and gets fewer by itself.",
+          es: "Con least connections, el balanceador cuenta cuántos pedidos tiene en curso cada servidor y manda el siguiente al que tiene menos. Un servidor lento termina tarde, los acumula y recibe menos solo.",
+        },
+        scene: { design: 1, from: 0, to: 0, bare: true, focus: ["lb"] },
+      },
+      {
+        kind: "watch", id: "fixed",
+        title: { en: "Fewest in progress", es: "Menos pedidos en curso" },
+        body: {
+          en: "B now gets about {bRps1} requests per second, which it manages, and A about {aRps1}. {served1} % is served, with B just as slow.",
+          es: "Ahora B recibe unos {bRps1} pedidos por segundo, que alcanza a atender, y A unos {aRps1}. Se atiende el {served1} %, con B igual de lento.",
+        },
+        scene: { design: 1, from: 8, to: 25, play: true, focus: ["lb", "a", "b"] },
+      },
+      {
+        kind: "predict", id: "transfer",
+        title: { en: "Now you", es: "Ahora tú" },
+        question: {
+          en: "Three equal servers sit behind a balancer that takes turns. One becomes slow and fails almost everything it gets. What share of the requests fails?",
+          es: "Tres servidores iguales están detrás de un balanceador que alterna. Uno se pone lento y falla casi todo lo que recibe. ¿Qué parte de los pedidos falla?",
+        },
+        choices: [
+          { id: "none", text: { en: "Almost none: the other two cover it", es: "Casi ninguno: los otros dos lo cubren" }, why: { en: "Taking turns, the slow one still gets one request in three.", es: "Alternando, el lento sigue recibiendo uno de cada tres." } },
+          { id: "third", correct: true, text: { en: "About a third", es: "Más o menos un tercio" }, why: { en: "Yes: taking turns, each server gets a third, and the slow one fails nearly all of its own.", es: "Eso: alternando, cada servidor recibe un tercio, y el lento falla casi todo lo suyo." } },
+          { id: "all", text: { en: "All of them", es: "Todos" }, why: { en: "The other two serve their share as always: the third that goes to the slow one fails.", es: "Los otros dos atienden lo suyo como siempre: falla el tercio que va al lento." } },
+        ],
+        scene: { design: 0, from: 0, to: 0, bare: true },
+      },
+      {
+        kind: "end", id: "end",
+        title: { en: "What you take away", es: "Lo que te llevas" },
+        points: [
+          { en: "Taking turns is fair only when every server is equally fast.", es: "Alternar es justo solo si todos los servidores son igual de rápidos." },
+          { en: "A slow server piles up requests in progress: sending each request to the one with fewest moves work away from it by itself.", es: "Un servidor lento acumula pedidos en curso: mandar cada pedido al que tiene menos le quita trabajo solo." },
+          { en: "Capacity to spare does not help if the work goes to the wrong server.", es: "La capacidad de sobra no sirve si el trabajo va al servidor equivocado." },
+        ],
+        practice: "uneven-backends",
+        scene: { design: 1, from: 0, to: 40 },
+      },
+    ],
+  },
 ];
-
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null;
 
 /** The version a lesson can show: the city only where it has one. */
@@ -1490,6 +1847,80 @@ export function slowFigures(lesson: Lesson, runs: RunResult[]) {
   };
 }
 
+/** The numbers lesson 7's text quotes, computed from its two runs (two instances, or autoscaled). */
+export function scaleFigures(lesson: Lesson, runs: RunResult[]) {
+  const [fixed, scaled] = runs as [RunResult, RunResult];
+  const api = lesson.designs[1]!.nodes.api!;
+  const as = api.autoscale as { min: number; max: number; targetUtilization: number; provisionUs: number };
+  const phases = lesson.designs[0]!.nodes.client!.phases as { fromUs: number; rps: number }[];
+  const from = phases[1]!.fromUs / 1_000_000;
+  const perInstance = (api.concurrency * 1_000_000) / api.service.meanUs;
+  const capacity = Math.round(api.instances * perInstance);
+  const i = scaled.nodes.findIndex((n) => n.id === "api");
+  const up = (row: RunResult["samples"][0]) => Math.round(row[i]!.servers / api.concurrency);
+  // When the new instances arrive, how many came, and how many are left at the end.
+  const arrive = Math.round((scaled.samples.findIndex((row) => up(row) > as.min) * scaled.sampleUs) / 1_000_000);
+  const settled = up(scaled.samples.at(-1)!);
+  const tens = (x: number) => Math.round(x / 10) * 10;
+  return {
+    calmRps: phases[0]!.rps,
+    launchRps: phases[1]!.rps,
+    launchFrom: from,
+    instances: api.instances as number,
+    capacity,
+    queue: api.queueLimit as number,
+    queueWaitS: (api.queueLimit as number) / capacity,
+    calmUtil: Math.round(avg(fixed, "api", 1, from, (s) => s.busy / s.servers) * 100),
+    // The first two seconds of the launch fill the queue: the shares are from then on.
+    fixedServed: Math.round(servedShare(fixed, from + 2, lesson.run.endS) * 100),
+    rejectedRps: tens(avg(fixed, "api", from + 3, lesson.run.endS, (s) => s.rejected) * (1_000_000 / fixed.sampleUs)),
+    targetPct: Math.round(as.targetUtilization * 100),
+    provisionS: as.provisionUs / 1_000_000,
+    minInst: as.min,
+    maxInst: as.max,
+    maxCapacity: Math.round(as.max * perInstance),
+    orderS: arrive - as.provisionUs / 1_000_000,
+    arriveS: arrive,
+    windowS: arrive - from,
+    added: Math.max(...scaled.samples.map(up)) - as.min,
+    windowServed: Math.round(servedShare(scaled, from + 2, arrive) * 100),
+    afterServed: Math.round(servedShare(scaled, arrive + 1, lesson.run.endS) * 100),
+    settled,
+    settledCapacity: Math.round(settled * perInstance),
+    settledUtil: Math.round(avg(scaled, "api", lesson.run.endS - 10, lesson.run.endS, (s) => s.busy / s.servers) * 100),
+  };
+}
+
+/** The numbers lesson 8's text quotes, computed from its two runs (taking turns, or fewest in progress). */
+export function balanceFigures(lesson: Lesson, runs: RunResult[]) {
+  const [turns, least] = runs as [RunResult, RunResult];
+  const b = lesson.designs[0]!.nodes.b!;
+  const fault = lesson.run.faults![0]!;
+  const rps = (lesson.designs[0]!.nodes.client!.phases as { rps: number }[])[0]!.rps;
+  const from = fault.atUs / 1_000_000, end = lesson.run.endS;
+  const capacity = Math.round((b.concurrency * 1_000_000) / b.service.meanUs);
+  const sick = Math.round(capacity / (fault.factor as number));
+  const perS = (run: RunResult) => 1_000_000 / run.sampleUs;
+  const tens = (x: number) => Math.round(x / 10) * 10;
+  return {
+    rps,
+    half: rps / 2,
+    serverCapacity: capacity,
+    calmUtil: Math.round(avg(turns, "a", 1, from, (s) => s.busy / s.servers) * 100),
+    slowFrom: from,
+    slowFactor: fault.factor as number,
+    sickCapacity: sick,
+    sickWaitS: (b.queueLimit as number) / sick,
+    timeoutMs: lesson.designs[0]!.edges.e3!.policy!.timeoutUs / 1000,
+    // The first two seconds after B falls ill fill its queue: the shares are from then on.
+    served0: Math.round(servedShare(turns, from + 2, end) * 100),
+    aUtil0: Math.round(avg(turns, "a", from + 2, end, (s) => s.busy / s.servers) * 100),
+    bRps1: tens(avg(least, "b", from + 2, end, (s) => s.received) * perS(least)),
+    aRps1: tens(avg(least, "a", from + 2, end, (s) => s.received) * perS(least)),
+    served1: Math.round(servedShare(least, from + 2, end) * 100),
+  };
+}
+
 const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<string, number>> = {
   "why-apis-fall": apiFigures,
   "what-a-cache-does": cacheFigures,
@@ -1497,6 +1928,8 @@ const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<stri
   "what-a-queue-is-for": queueFigures,
   "why-saying-no-helps": shedFigures,
   "why-slow-hurts": slowFigures,
+  "why-scaling-lags": scaleFigures,
+  "what-a-balancer-decides": balanceFigures,
 };
 
 /**

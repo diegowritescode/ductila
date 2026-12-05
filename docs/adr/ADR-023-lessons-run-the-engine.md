@@ -125,3 +125,27 @@ Two more lessons with the same rules, each prepared for its level and ending the
   `lib/lessons.ts`, about 1,500 lines, and they stay in TypeScript: the type checker catches a missing
   language or field, and only Claude writes lessons so far. Split the file by lesson before it holds
   more, or move to a format when someone else writes them.
+
+## Amendment, 2026-12-05: lessons 7 and 8, in 2D only
+
+Two more lessons with the same rules, each prepared for its level and ending there. Claude wrote them.
+
+- **Lesson 7, "Why does autoscaling arrive late?"** (`why-scaling-lags`, level 7 `scale-out`). A launch
+  takes an API with two instances (about 400 requests per second) from 100 to 500 per second. Its
+  queue is short: full, it takes 0.75 s, less than the client waits, so 80 % is served for as long as
+  the launch lasts, not 0 % as in lesson 5. An autoscaler (2 to 6 instances, 70 %, 5 s to start)
+  notices the load at second 11 and its instances arrive at second 16: until then 84 % is served,
+  about as without it, then 100 %, and it settles at 4 instances. The window is the lesson.
+- **Lesson 8, "What does a load balancer decide?"** (`what-a-balancer-decides`, level 8
+  `uneven-backends`). Two servers that each manage about 1,000 per second share 300; at second 10
+  server B becomes ten times slower (a fault, as in lesson 6). Taking turns keeps sending it 150 per
+  second for a capacity of 100, and 50 % is served while A works at 16 %. Sending each request to
+  the server with the fewest in progress gives B about 30 per second and serves 100 %.
+- An autoscaled box now shows how many instances are up at that moment (`×6`), from the run; before a
+  run it shows none, as before. Lesson 7 needs the count on the object, as lesson 1 needed `×3`.
+- The player no longer assumes a lesson has an `api` node: only the city draws it, and lesson 8 has
+  servers instead.
+
+- `lib/lessons.ts` now holds eight lessons, about 1,900 lines, past the point the previous amendment
+  set for splitting it. The split, one file per lesson with no change in behavior, comes in its own
+  pull request before lesson 9, so that this one stays readable as content.

@@ -317,3 +317,72 @@ test.describe("lessons 5 and 6", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("lessons 7 and 8", () => {
+  test("lesson 7: a launch outgrows two instances, and the autoscaler's instances arrive seconds later", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/why-scaling-lags");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("¿Por qué el autoescalado llega tarde?");
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 10");
+    await next.click();
+    await expect(card).toContainText("La API corre 2 instancias que juntas atienden unos 400 por segundo");
+    await next.click();
+    await card.getByRole("button", { name: /Casi nada/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Unos 400 de cada 500: el 80 %");
+    await next.click();
+    await expect(title).toHaveText("Un techo fijo");
+    await expect(page.locator(".comp", { hasText: "API" })).toHaveClass(/hot/);
+    await next.click();
+    await expect(title).toHaveText("La pieza: el autoescalado");
+    await next.click();
+    await card.getByRole("button", { name: /Unos segundos después/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    // The autoscaled box shows how many instances are up once the scene has played.
+    await expect(card).toContainText("Llegan en el segundo 16");
+    await expect(page.locator(".comp", { hasText: "API" }).locator(".comp-inst")).toHaveText("×6", { timeout: 15_000 });
+    await next.click();
+    await expect(card).toContainText("se queda en 4");
+    await next.click();
+    await card.getByRole("button", { name: "Unos 12.000" }).click();
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el nivel 7" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/scale-out$/);
+    expect(errors).toEqual([]);
+  });
+
+  test("lesson 8: taking turns feeds a slow server half the traffic, and the fewest in progress moves it away", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/what-a-balancer-decides");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 10");
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "Balanceador", "Servidor A", "Servidor B"]);
+    await next.click();
+    await card.getByRole("button", { name: "Ya la conozco: saltar" }).click();
+    await expect(title).toHaveText("Dos servidores sanos");
+    await next.click();
+    await card.getByRole("button", { name: /Más o menos la mitad/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await expect(card).toContainText("Se atiende el 50 %");
+    await expect(page.locator(".comp", { hasText: "Servidor B" })).toHaveClass(/hot/);
+    await next.click();
+    await card.getByRole("button", { name: /al azar/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Mandar cada pedido al servidor con menos pedidos en curso");
+    await next.click();
+    await expect(title).toHaveText("La pieza: menos pedidos en curso");
+    await next.click();
+    await expect(card).toContainText("Se atiende el 100 %, con B igual de lento");
+    await next.click();
+    await card.getByRole("button", { name: "Más o menos un tercio" }).click();
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el nivel 8" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/uneven-backends$/);
+    expect(errors).toEqual([]);
+  });
+});

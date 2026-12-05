@@ -17,8 +17,11 @@ function Comp({ data, selected }: NodeProps<Node<CompData>>) {
   const util = finite ? Math.min(1, sample!.busy / sample!.servers) : 0;
   const limit = node.kind === "queue" ? node.capacityMessages : node.queueLimit;
   const qf = sample && limit > 0 ? Math.min(1, sample.queued / limit) : 0;
-  // A fixed number of instances, on the box: an autoscaled component changes it during the run.
-  const instances = typeof node.instances === "number" && !node.autoscale ? node.instances : 1;
+  // The number of instances, on the box. An autoscaled component changes it during the run: its box
+  // shows how many are up at that moment, and nothing before a run.
+  const instances = typeof node.instances !== "number" ? 1
+    : !node.autoscale ? node.instances
+    : finite && typeof node.concurrency === "number" ? Math.round(sample!.servers / node.concurrency) : 1;
   const state = sample ? (finite ? level(Math.max(util, qf > 0.5 ? 1 : 0)) : qf > 0.5 ? "hot" : "calm") : "idle";
   return (
     <div className={`comp ${state}${selected ? " selected" : ""}${node.kind === "source" ? " is-client" : ""}${dim ? " dim" : ""}`}>

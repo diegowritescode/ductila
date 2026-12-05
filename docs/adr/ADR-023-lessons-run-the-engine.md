@@ -161,3 +161,22 @@ imports inside the folder name their `.ts` file, because `lib/study.ts` and ther
 also loaded by plain Node (`scripts/study.mjs`). A new lesson is a new file and one line in
 `index.ts`.
 
+## Amendment, 2026-12-05: lessons 9 and 10, in 2D only
+
+The last two lessons for the ten levels, with the same rules. Claude wrote them. Each is one file in
+`lib/lessons/`, as the previous amendment set.
+
+- **Lesson 9, "Why does a queue fill up?"** (`why-a-queue-fills`, level 9 `endless-backlog`). 150
+  orders per second go to a queue and a worker finishes 100: the backlog grows by 50 every second and
+  the queue of 2,000 is full at about second 40 (the sum) and 42 (the run). From then on about 50 orders
+  per second are lost, 1,381 by second 70, while the client sees 100 % served. A second worker keeps
+  the queue under 10; a queue twice as big only fills at second 80.
+- **Lesson 10, "Why does an incident have more than one cause?"** (`why-incidents-compound`, level 10
+  `sale-day`). The level's shop: a sale outruns the mailer that each order waits for (5 % served
+  during the sale), the database slows down for three seconds in the middle, and retries at two
+  layers keep it under about 1,600 calls per second after the sale (0 % served). A queue for the
+  emails alone helps the sale (36 %) and not after it (0 %); with a retry budget too, the shop is back
+  at second 31. It is the first lesson with three designs, one per fix, and the transfer question is
+  the multiplication of retries across layers, (1 + 3) × (1 + 3) = 16.
+- Every level now has its lesson, each ending in it.
+

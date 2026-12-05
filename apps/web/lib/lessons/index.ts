@@ -13,11 +13,13 @@ import { lesson as whySayingNoHelps, shedFigures } from "./05-why-saying-no-help
 import { lesson as whySlowHurts, slowFigures } from "./06-why-slow-hurts.ts";
 import { lesson as whyScalingLags, scaleFigures } from "./07-why-scaling-lags.ts";
 import { lesson as whatABalancerDecides, balanceFigures } from "./08-what-a-balancer-decides.ts";
+import { lesson as whyAQueueFills, backlogFigures } from "./09-why-a-queue-fills.ts";
+import { lesson as whyIncidentsCompound, incidentFigures } from "./10-why-incidents-compound.ts";
 
 export * from "./model.ts";
-export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures };
+export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures };
 
-export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides];
+export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound];
 
 /** Each lesson's figures, by its id. */
 const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<string, number>> = {
@@ -29,6 +31,8 @@ const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<stri
   [whySlowHurts.id]: slowFigures,
   [whyScalingLags.id]: scaleFigures,
   [whatABalancerDecides.id]: balanceFigures,
+  [whyAQueueFills.id]: backlogFigures,
+  [whyIncidentsCompound.id]: incidentFigures,
 };
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null;

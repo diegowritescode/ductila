@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { messages, type Locale } from "@/lib/i18n";
-import { fill, lastSecond, lessonFigures, stepsFor, wordsFor, type Lesson, type Step, type Version } from "@/lib/lessons";
+import { fill, lastSecond, lessonFigures, stepsFor, versionFor, wordsFor, type Lesson, type Step, type Version } from "@/lib/lessons";
 import { useRuns } from "@/lib/useRuns";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
@@ -66,10 +66,10 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, version: a
   const figures = useMemo(() => (runs ? lessonFigures(lesson, runs) : null), [lesson, runs]);
   const say = (text: Record<Locale, string>) => fill(text[locale], figures ?? {}, locale);
 
-  // A browser that cannot draw the city gets the whole lesson in 2D, not half of each.
+  // A browser that cannot draw the city gets the whole lesson in 2D, not half of each; so does a lesson without a city.
   const [webgl, setWebgl] = useState(true);
   useEffect(() => setWebgl(hasWebGL()), []);
-  const version: Version = asked === "city" && webgl ? "city" : "2d";
+  const version: Version = webgl ? versionFor(lesson, asked) : "2d";
   const steps = useMemo(() => stepsFor(lesson, version), [lesson, version]);
 
   const [at, setAt] = useState(0);

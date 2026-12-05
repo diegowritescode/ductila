@@ -63,6 +63,13 @@ function Remeasure({ ids, hasStats, refitOnResize }: { ids: string[]; hasStats: 
     window.addEventListener("resize", refit);
     return () => { clearTimeout(timer); window.removeEventListener("resize", refit); };
   }, [refitOnResize, flow]);
+  // The numbers make every box taller: such a diagram fits again when they appear or go, or the last box in a
+  // column falls out of the frame. The editor keeps the view the player chose.
+  useEffect(() => {
+    if (!refitOnResize) return;
+    const timer = setTimeout(() => { void flow.fitView({ padding: 0.15 }); }, 60);
+    return () => clearTimeout(timer);
+  }, [hasStats, refitOnResize, flow]);
   return null;
 }
 

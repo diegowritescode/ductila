@@ -117,3 +117,55 @@ test.describe("lesson 1", () => {
     expect((await request.get("/es/learn/no-such-lesson")).status()).toBe(404);
   });
 });
+
+test.describe("lesson 2", () => {
+  test("a visitor watches a cache take the database's load, fills it cold, and ends in level 2", async ({ page }) => {
+    const errors = watchErrors(page);
+    // In 2D only until the test decides (E-12): asking for the city shows the diagram.
+    await page.goto("/es/learn/what-a-cache-does?v=city");
+    await expect(page).toHaveTitle(/¿Qué hace una cache\?/);
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 10");
+    await expect(page.locator(".city")).toHaveCount(0);
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API", "Base de datos"]);
+    await next.click();
+    await expect(title).toHaveText("La pieza: la base de datos");
+    await expect(card).toContainText("un techo de unas 333 lecturas por segundo");
+    await next.click();
+
+    // Every read goes to the database, which falls short; the API does not.
+    await expect(title).toHaveText("Cada lectura va a la base de datos");
+    await expect(card).toContainText("solo se atiende el 66 %");
+    await expect(page.locator(".comp", { hasText: "Base de datos" })).toHaveClass(/hot/);
+    await next.click();
+
+    await expect(next).toBeDisabled();
+    await card.getByRole("button", { name: /Dos instancias más de la API/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Guardar en memoria");
+    await next.click();
+    // The new piece, which a learner who knows it can skip.
+    await expect(title).toHaveText("La pieza: la cache");
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API", "Cache", "Base de datos"]);
+    await next.click();
+
+    await card.getByRole("button", { name: /con errores hasta que la cache se llena/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await expect(card).toContainText("Los errores paran a los 5 segundos");
+    await next.click();
+    await expect(card).toContainText("A la base de datos le llegan unas 100 lecturas por segundo");
+    await expect(card).toContainText("se atiende el 100 %");
+    await next.click();
+
+    await expect(title).toHaveText("Ahora tú");
+    await card.getByRole("button", { name: "150", exact: true }).click();
+    await next.click();
+    await expect(title).toHaveText("Lo que te llevas");
+    await expect(card.locator(".lesson-points li")).toHaveCount(3);
+    await card.getByRole("link", { name: "Ahora prueba el nivel 2" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/read-cache$/);
+    expect(errors).toEqual([]);
+  });
+});

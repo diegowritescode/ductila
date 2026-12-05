@@ -73,7 +73,9 @@ export function watchErrors(page: Page, allow: RegExp[] = []): string[] {
   // notification in one frame. The browser delivers the rest in the next frame; nothing is lost.
   const always = [/^Failed to fetch RSC payload for .* Falling back to browser navigation/, /^ResizeObserver loop completed with undelivered notifications/, /[?&]_rsc=\w+ due to access control checks\.$/, /\/api\/auth\/get-session due to access control checks\.$/];
   const add = (text: string) => { if (![...always, ...allow].some((a) => a.test(text))) errors.push(text); };
-  page.on("pageerror", (e) => add(e.message));
+  // Playwright's own script checks what a click will hit. In WebKit it can throw while the page is laying itself
+  // out, and the page reports that as its own error. It is the test tool's, not the app's.
+  page.on("pageerror", (e) => { if (!/\bexpectHitTarget\b/.test(e.stack ?? "")) add(e.message); });
   page.on("console", (m) => { if (m.type() === "error") add(m.text()); });
   return errors;
 }

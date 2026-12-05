@@ -121,10 +121,10 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, version: a
   const answered = step.kind === "predict" ? answers[step.id] : undefined;
   const canGoOn = step.kind !== "predict" || answered !== undefined;
 
-  if (error) return <main className="lesson"><p className="bad" role="alert">{L.failed} {error}</p></main>;
+  if (error) return <main className="lesson-page"><p className="bad" role="alert">{L.failed} {error}</p></main>;
 
   return (
-    <main className="lesson">
+    <main className="lesson-page">
       <div className="lesson-scene">
         <div className="lesson-scene-head">
           <span className="eyebrow">{lesson.designLabels[scene.design]?.[locale]}</span>

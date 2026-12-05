@@ -35,6 +35,10 @@ test.describe("playing", () => {
     expect((await brief.locator("h2").boundingBox())!.y).toBeGreaterThanOrEqual(textBottom);
     await solveLevelOne(page);
     await expect(page.locator(".card.lesson")).toBeVisible();
+    // The card keeps the side column's width, title above its text (a page style once leaked into it).
+    const card = (await page.locator(".card.lesson").boundingBox())!, side = (await page.locator(".side").boundingBox())!;
+    expect(card.x + card.width).toBeLessThanOrEqual(side.x + side.width + 1);
+    expect((await page.locator(".card.lesson h2").boundingBox())!.width).toBeGreaterThan(card.width / 2);
 
     await page.goto("/es");
     await expect(page.locator(".board .count")).toHaveText("1 de 16 resueltos");

@@ -2,12 +2,12 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { NodeSample } from "@strukt/engine";
 import { messages, type Locale } from "@/lib/i18n";
-import { fill, lessonFigures, type Lesson, type Step } from "@/lib/lessons";
+import { fill, lastSecond, lessonFigures, stepsFor, wordsFor, type Lesson, type Step, type Version } from "@/lib/lessons";
 import { useRuns } from "@/lib/useRuns";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
+const CityScene = dynamic(() => import("./lesson-city/CityScene"), { ssr: false });
 
 const SAMPLE_US = 100_000;
 const PER_S = 1_000_000 / SAMPLE_US;
@@ -43,7 +43,16 @@ const NARROW = "(max-width: 600px)";
 const subscribeNarrow = (on: () => void) => { const m = window.matchMedia(NARROW); m.addEventListener("change", on); return () => m.removeEventListener("change", on); };
 
 /** A lesson (E-12): one step at a time over a scene that the engine runs in the browser. */
-export default function LessonPlayer({ lesson, locale, practiceLevel }: { lesson: Lesson; locale: Locale; practiceLevel: number }) {
+function hasWebGL() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+export default function LessonPlayer({ lesson, locale, practiceLevel, version: asked }: { lesson: Lesson; locale: Locale; practiceLevel: number; version: Version }) {
   const t = messages[locale];
   const L = t.lessonPlayer;
   const specs = useMemo(() => lesson.designs.map((model) => ({ model, seed: lesson.run.seed, endUs: lesson.run.endS * 1_000_000, sampleUs: SAMPLE_US })), [lesson]);
@@ -51,10 +60,21 @@ export default function LessonPlayer({ lesson, locale, practiceLevel }: { lesson
   const figures = useMemo(() => (runs ? lessonFigures(lesson, runs) : null), [lesson, runs]);
   const say = (text: Record<Locale, string>) => fill(text[locale], figures ?? {}, locale);
 
+  // A browser that cannot draw the city gets the whole lesson in 2D, not half of each.
+  const [webgl, setWebgl] = useState(true);
+  useEffect(() => setWebgl(hasWebGL()), []);
+  const version: Version = asked === "city" && webgl ? "city" : "2d";
+  const steps = useMemo(() => stepsFor(lesson, version), [lesson, version]);
+
   const [at, setAt] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const step: Step = lesson.steps[at]!;
+  const step: Step = steps[Math.min(at, steps.length - 1)]!;
   const scene = step.scene;
+  const words = wordsFor(step, version);
+  // What draws the scene: the maquette, the maquette flattening into the diagram, or the diagram.
+  const view = version === "2d" || scene.diagram ? "diagram" : scene.morph ? "morph" : "city";
+  const [flat, setFlat] = useState(false);
+  useEffect(() => setFlat(false), [step.id]);
 
   // The scene: the step's design with its names in the page language, and the run's samples at the current tick.
   const docs = useMemo(() => lesson.designs.map((d) => ({
@@ -73,28 +93,27 @@ export default function LessonPlayer({ lesson, locale, practiceLevel }: { lesson
   const from = clamp(Math.round(scene.from * PER_S));
   const to = clamp(Math.round(scene.to * PER_S) - 1);
   const { tick, playing, replay } = usePlayback(`${step.id}:${run ? "ready" : "waiting"}`, from, to, !!scene.play && run !== null);
-  // Each box shows the last second, not the last tenth: a tenth of a second is noisy, and the text quotes averages.
-  const samples = useMemo(() => {
-    if (!run || scene.bare || !run.samples[tick]) return null;
-    const rows = run.samples.slice(Math.max(0, tick - PER_S + 1), tick + 1);
-    const out: Record<string, NodeSample> = {};
-    run.nodes.forEach((n, i) => {
-      const mean = (f: (s: NodeSample) => number) => rows.reduce((sum, row) => sum + f(row[i]!), 0) / rows.length;
-      out[n.id] = { busy: mean((s) => s.busy), queued: mean((s) => s.queued), servers: run.samples[tick]![i]!.servers, received: mean((s) => s.received), rejected: mean((s) => s.rejected) };
-    });
-    return out;
-  }, [run, tick, scene.bare]);
+  const samples = useMemo(() => (run && !scene.bare ? lastSecond(run, tick) : null), [run, tick, scene.bare]);
+  const api = lesson.designs[scene.design]!.nodes.api!;
+  const cityText = useMemo(() => ({
+    client: lesson.names.client![locale], square: L.city.square, api: lesson.names.api![locale], house: L.city.house,
+    rate: (n: number) => `${n} ${L.perSecond}`, state: L.city.state, rejected: (n: number) => `${n} ${L.rejectedPerSecond}`, description: L.city.description,
+  }), [lesson, locale, L]);
 
-  // A new step moves the focus to its title, so a screen reader reads it and the keyboard starts there.
+  // A new step moves the focus to its title, so a screen reader reads it and the keyboard starts there. The page
+  // goes back to the top instead of to the title: on a phone the scene is above the text, and it must be seen.
   const title = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  useEffect(() => { if (moved.current) title.current?.focus(); moved.current = true; }, [at]);
-  useEffect(() => { window.scrollTo({ top: 0 }); }, []);
+  useEffect(() => {
+    if (moved.current) title.current?.focus({ preventScroll: true });
+    moved.current = true;
+    window.scrollTo({ top: 0 });
+  }, [at]);
 
-  const go = (i: number) => setAt(Math.max(0, Math.min(lesson.steps.length - 1, i)));
+  const go = (i: number) => setAt(Math.max(0, Math.min(steps.length - 1, i)));
   const skipPrimers = () => {
     let i = at;
-    while (lesson.steps[i]?.kind === "slide" && (lesson.steps[i] as { primer?: true }).primer) i++;
+    while (steps[i]?.kind === "slide" && (steps[i] as { primer?: true }).primer) i++;
     go(i);
   };
   const restart = () => { setAnswers({}); go(0); };
@@ -102,10 +121,10 @@ export default function LessonPlayer({ lesson, locale, practiceLevel }: { lesson
   const answered = step.kind === "predict" ? answers[step.id] : undefined;
   const canGoOn = step.kind !== "predict" || answered !== undefined;
 
-  if (error) return <main className="lesson"><p className="bad" role="alert">{L.failed} {error}</p></main>;
+  if (error) return <main className="lesson-page"><p className="bad" role="alert">{L.failed} {error}</p></main>;
 
   return (
-    <main className="lesson">
+    <main className="lesson-page">
       <div className="lesson-scene">
         <div className="lesson-scene-head">
           <span className="eyebrow">{lesson.designLabels[scene.design]?.[locale]}</span>
@@ -113,11 +132,21 @@ export default function LessonPlayer({ lesson, locale, practiceLevel }: { lesson
             <span className="clock">{L.second(Math.min(lesson.run.endS, Math.round((tick + 1) / PER_S)), lesson.run.endS)}</span>
           )}
         </div>
-        <div className="canvas lesson-canvas">
-          <Canvas
-            key={narrow ? "column" : "row"} doc={docs[scene.design]!} positions={layout} samples={samples} locked={[]} selected={null}
-            t={boxText} readOnly focus={scene.focus} vertical={narrow}
-          />
+        <div className={`canvas lesson-canvas${view !== "diagram" ? " is-city" : ""}`}>
+          {view !== "diagram" && run && (
+            <CityScene
+              run={run} instances={api.instances} slots={api.concurrency} queueLimit={api.queueLimit} tick={tick} playing={playing} speed={2}
+              focus={scene.focus} flatten={view === "morph"} onFlat={() => setFlat(true)} vertical={narrow} text={cityText}
+            />
+          )}
+          {(view === "diagram" || flat) && (
+            <div className={view === "morph" ? "lesson-overlay" : "lesson-diagram"}>
+              <Canvas
+                key={narrow ? "column" : "row"} doc={docs[scene.design]!} positions={layout} samples={samples} locked={[]} selected={null}
+                t={boxText} readOnly focus={scene.focus} vertical={narrow}
+              />
+            </div>
+          )}
         </div>
         {scene.play && run && (
           <div className="lesson-scene-foot">
@@ -129,18 +158,18 @@ export default function LessonPlayer({ lesson, locale, practiceLevel }: { lesson
       <section className="lesson-step card" aria-live="polite">
         <div className="lesson-meta">
           <span className="eyebrow">{L.eyebrow(lesson.order)}</span>
-          <span className="eyebrow">{L.step(at + 1, lesson.steps.length)}</span>
+          <span className="eyebrow">{L.step(at + 1, steps.length)}</span>
         </div>
         <div className="lesson-dots" aria-hidden="true">
-          {lesson.steps.map((s, i) => <i key={s.id} className={i < at ? "done" : i === at ? "now" : ""} />)}
+          {steps.map((s, i) => <i key={s.id} className={i < at ? "done" : i === at ? "now" : ""} />)}
         </div>
-        <h1 ref={title} tabIndex={-1}>{say(step.title)}</h1>
+        <h1 ref={title} tabIndex={-1}>{say(words.title)}</h1>
 
         {!figures ? (
           <p className="muted">{L.preparing}</p>
         ) : (
           <>
-            {(step.kind === "slide" || step.kind === "watch") && <p>{say(step.body)}</p>}
+            {words.body && <p>{say(words.body)}</p>}
 
             {step.kind === "predict" && (
               <>

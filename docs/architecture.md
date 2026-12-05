@@ -167,7 +167,7 @@ the contract between the editor, the engine, the server and stored data.
 | `packages/replay` | Replays | Envelope, `verifyReplay`, `reproduceReplay` on the archived engine, link codec with size limits ([ADR-008](adr/ADR-008-replay-y-versionado.md)). |
 | `packages/lab` | Strukt Lab | Experiments defined once for the real bench and the engine, raw runs, analysis, published summaries; section 8 ([ADR-015](adr/ADR-015-supuestos-visibles.md)). |
 | `apps/web/app` | Routes | Pages under `[locale]`, API routes under `api/`, the embed frame under `embed/`, sitemap, robots, link preview pictures ([ADR-012](adr/ADR-012-i18n.md), [ADR-017](adr/ADR-017-embed-licenciable.md)). |
-| `apps/web/components` | Interface | `Play` (editor page), `Canvas` (React Flow), `IsoView` (three.js), `Compare`, `ReplayView`, `Board`, `AuthForm`, `LessonPlayer`, `landing/` ([ADR-014](adr/ADR-014-vistas-isometrica-y-2d.md), [ADR-015](adr/ADR-015-supuestos-visibles.md), [ADR-023](adr/ADR-023-lessons-run-the-engine.md)). |
+| `apps/web/components` | Interface | `Play` (editor page), `Canvas` (React Flow), `IsoView` (three.js), `Compare`, `ReplayView`, `Board`, `AuthForm`, `LessonPlayer`, `lesson-city/` (the maquette of the city version), `landing/` ([ADR-014](adr/ADR-014-vistas-isometrica-y-2d.md), [ADR-015](adr/ADR-015-supuestos-visibles.md), [ADR-023](adr/ADR-023-lessons-run-the-engine.md)). |
 | `apps/web/lib` | Client logic and text | `sim.worker.ts`, `useSim`, `useCompare`, `useRuns`, `progress.ts`, `consent.ts`, `telemetry.ts`, `i18n.ts`, `landing-figures.ts`, `lessons.ts` ([ADR-009](adr/ADR-009-worker-sin-memoria-compartida.md), [ADR-012](adr/ADR-012-i18n.md), [ADR-016](adr/ADR-016-telemetria-y-privacidad.md), [ADR-023](adr/ADR-023-lessons-run-the-engine.md)). |
 | `apps/web/lib/server` | Server only | `env.ts`, `db.ts` (pool and app schema), `auth.ts` (Better Auth), `session.ts` (`whoAmI`, personal organization), `stored.ts`, `embed.ts` (licences), `events.ts` ([ADR-011](adr/ADR-011-multi-tenant.md), [ADR-017](adr/ADR-017-embed-licenciable.md)). |
 | `apps/web/public/player.js` | Embeddable element | Defines `<ductila-player>`, which opens a sandboxed frame on `/embed/...` ([ADR-017](adr/ADR-017-embed-licenciable.md)). |
@@ -204,7 +204,7 @@ in [`next.config.mjs`](../apps/web/next.config.mjs)).
 | `/` | Redirects to `/es` or `/en` from `Accept-Language`, Spanish by default ([`page.tsx`](../apps/web/app/page.tsx)) |
 | `/[locale]` | Signed out with accounts on: the landing page. Signed in, or accounts off: the board ([`page.tsx`](../apps/web/app/[locale]/page.tsx)) |
 | `/[locale]/play/[id]` | Signed out with accounts on: `LevelGate` (title, brief, goal, way in). Otherwise: `Play` |
-| `/[locale]/learn/[id]` | A lesson (`LessonPlayer`), open without an account; reachable only by its link while E-12 runs: no link in the site, not in the sitemap, `noindex` ([ADR-023](adr/ADR-023-lessons-run-the-engine.md)) |
+| `/[locale]/learn/[id]` | A lesson (`LessonPlayer`), in 2D or, with `?v=city`, in the city; open without an account; reachable only by its link while E-12 runs: no link in the site, not in the sitemap, `noindex` ([ADR-023](adr/ADR-023-lessons-run-the-engine.md)) |
 | `/[locale]/login`, `/[locale]/register` | `AuthPage` with `AuthForm`; `?next=` is checked by `safeNext` ([`next-path.ts`](../apps/web/lib/next-path.ts)) |
 | `/[locale]/replay` | A replay carried in the address fragment, which the server never sees |
 | `/[locale]/r/[id]` | A stored replay, public, with its own link preview picture |

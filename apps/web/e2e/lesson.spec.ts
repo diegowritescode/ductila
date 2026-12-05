@@ -59,6 +59,58 @@ test.describe("lesson 1", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the city version shows a maquette, then flattens it into the diagram for the last question", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/why-apis-fall?v=city");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 12");
+    await expect(page.locator(".city canvas")).toBeVisible();
+    await next.click();
+    // The pieces are introduced as the maquette shows them, with their numbers on them.
+    await expect(card.getByRole("heading", { level: 1 })).toHaveText("La pieza: el cliente, una plaza");
+    await expect(page.locator(".city-label.client")).toContainText("la plaza");
+    await expect(page.locator(".city-label.client")).toContainText("pedidos/s");
+    await next.click();
+    await expect(page.locator(".city-label.api")).toContainText("casa de 1 piso = 1 instancia");
+    await next.click();
+    await next.click();
+    await card.getByRole("button", { name: /La cola se llena/ }).click();
+    await next.click();
+    await expect(card).toContainText("Todas las ventanas están encendidas");
+    await expect(page.locator(".city-label.api")).toHaveClass(/hot/);
+    await next.click();
+    await next.click();
+    await card.getByRole("button", { name: /Tres instancias/ }).click();
+    await next.click();
+    await expect(page.locator(".city-label.api")).toContainText("edificio de 3 pisos = 3 instancias");
+    await next.click();
+    // The maquette flattens and the diagram takes its place, in the same arrangement.
+    await expect(card.getByRole("heading", { level: 1 })).toHaveText("De la maqueta al diagrama");
+    await expect(page.locator(".lesson-overlay .comp-name")).toHaveText(["Cliente", "API"]);
+    await next.click();
+    // The question that transfers is asked on the diagram, as in the 2D version.
+    await expect(card.getByRole("heading", { level: 1 })).toHaveText("Ahora tú");
+    await expect(page.locator(".city")).toHaveCount(0);
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("a browser that cannot draw the city gets the whole lesson in 2D", async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+        return kind.startsWith("webgl") ? null : (real as (...a: unknown[]) => unknown).call(this, kind, ...rest);
+      } as typeof real;
+    });
+    await page.goto("/es/learn/why-apis-fall?v=city");
+    const card = page.locator(".lesson-step");
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 11");
+    await card.getByRole("button", { name: "Continuar" }).click();
+    await expect(card.getByRole("heading", { level: 1 })).toHaveText("La pieza: el cliente");
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API"]);
+  });
+
   test("speaks English, and an unknown lesson is not found", async ({ page, request }) => {
     await page.goto("/en/learn/why-apis-fall");
     await expect(page.locator(".lesson-step").getByRole("heading", { level: 1 })).toHaveText("Why does an API go down?");

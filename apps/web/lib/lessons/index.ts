@@ -15,11 +15,14 @@ import { lesson as whyScalingLags, scaleFigures } from "./07-why-scaling-lags.ts
 import { lesson as whatABalancerDecides, balanceFigures } from "./08-what-a-balancer-decides.ts";
 import { lesson as whyAQueueFills, backlogFigures } from "./09-why-a-queue-fills.ts";
 import { lesson as whyIncidentsCompound, incidentFigures } from "./10-why-incidents-compound.ts";
+import { lesson as whatHappenedAtSquare, squareFigures } from "./11-what-happened-at-square.ts";
+import { lesson as whatHappenedAtHeroku, herokuFigures } from "./12-what-happened-at-heroku.ts";
+import { lesson as whatHappenedAtSlack, slackFigures } from "./13-what-happened-at-slack.ts";
 
 export * from "./model.ts";
-export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures };
+export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures };
 
-export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound];
+export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound, whatHappenedAtSquare, whatHappenedAtHeroku, whatHappenedAtSlack];
 
 /** Each lesson's figures, by its id. */
 const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<string, number>> = {
@@ -33,6 +36,9 @@ const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<stri
   [whatABalancerDecides.id]: balanceFigures,
   [whyAQueueFills.id]: backlogFigures,
   [whyIncidentsCompound.id]: incidentFigures,
+  [whatHappenedAtSquare.id]: squareFigures,
+  [whatHappenedAtHeroku.id]: herokuFigures,
+  [whatHappenedAtSlack.id]: slackFigures,
 };
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null;

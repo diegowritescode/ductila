@@ -58,7 +58,7 @@ function hasWebGL() {
  */
 export interface LessonStudy { onAnswer: (a: { step: string; choice: string; ms: number }) => void; onFinish: (shown: Version) => void; finishLabel: string }
 
-export default function LessonPlayer({ lesson, locale, practiceLevel, version: asked, study }: { lesson: Lesson; locale: Locale; practiceLevel: number; version: Version; study?: LessonStudy }) {
+export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKind = "level", version: asked, study }: { lesson: Lesson; locale: Locale; practiceLevel: number; practiceKind?: string; version: Version; study?: LessonStudy }) {
   const t = messages[locale];
   const L = t.lessonPlayer;
   const specs = useMemo(() => lesson.designs.map((model) => ({ model, seed: lesson.run.seed, endUs: lesson.run.endS * 1_000_000, sampleUs: SAMPLE_US, ...(lesson.run.faults ? { faults: lesson.run.faults } : {}) })), [lesson]);
@@ -219,7 +219,7 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, version: a
                 <div className="cta">
                   {study ? <button type="button" className="primary big" onClick={() => study.onFinish(version)}>{study.finishLabel}</button> : (
                     <>
-                      <Link className="button primary big" href={`/${locale}/play/${step.practice}`}>{L.practice(practiceLevel)}</Link>
+                      <Link className="button primary big" href={`/${locale}/play/${step.practice}`}>{L.practice(practiceLevel, practiceKind)}</Link>
                       <button type="button" className="big" onClick={restart}>{L.restart}</button>
                     </>
                   )}

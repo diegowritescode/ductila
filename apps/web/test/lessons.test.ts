@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -364,5 +364,76 @@ describe("lesson 10: why an incident has more than one cause", () => {
     expect(end.kind === "end" && end.practice).toBe("sale-day");
     expect(allScenarios().find((s) => s.id === "sale-day")!.order).toBe(lesson.order);
   });
+});
+
+// The incidents' lessons end in an incident, numbered within its own track.
+const practises = (lesson: (typeof LESSONS)[number], id: string) => {
+  const end = lesson.steps.at(-1)!;
+  expect(end.kind === "end" && end.practice).toBe(id);
+  expect(allScenarios().find((s) => s.id === id)!.kind).toBe("incident");
+};
+
+describe("lesson 11: what happened at Square in 2017", () => {
+  const lesson = LESSONS.find((l) => l.order === 11)!;
+  const runs = runAll(lesson);
+  const f = squareFigures(lesson, runs);
+
+  it("stays down after five slow seconds with ten retries at once, and comes back with a budget", () => {
+    expect(f).toEqual({
+      rps: 180, storeCapacity: 400, storeQueue: 400, timeoutMs: 150, retries: 10, attempts: 11, calmUtil: 45,
+      slowFrom: 10, slowUntil: 15, slowS: 5, slowFactor: 4, storeAfter: 2000, ampX: 11, afterFrom: 30, after0: 0,
+      fixRetries: 2, budgetPct: 10, backAt: 17, after1: 100,
+    });
+    // What the text claims in words: the store gets far more than it can do though it is fast again.
+    expect(f.storeAfter).toBeGreaterThan(f.storeCapacity);
+    expect(f.backAt - f.slowUntil).toBeLessThanOrEqual(3);
+    // The store's box at the end of that scene reads about what the text says.
+    const end = lesson.steps.find((s) => s.id === "after")!.scene.to;
+    const store = lastSecond(runs[0]!, end * 10 - 1)!.store!;
+    expect(Math.abs(store.received * 10 - f.storeAfter) / f.storeAfter).toBeLessThan(0.1);
+  });
+
+  it("practises its incident", () => practises(lesson, "square-2017"));
+});
+
+describe("lesson 12: what happened at Heroku in 2013", () => {
+  const lesson = LESSONS.find((l) => l.order === 12)!;
+  const runs = runAll(lesson);
+  const f = herokuFigures(lesson, runs);
+
+  it("makes one request in a hundred wait with capacity to spare, and less with either way out", () => {
+    expect(f).toEqual({ rps: 36, dynos: 3, serviceMs: 50, util0: 61, served0: 100, p50a: 79, p99a: 435, p99x: 9, showS: 42, p99b: 212, conc: 3, p99c: 163 });
+    // What the text claims in words: capacity to spare; both ways out cut the p99, the dynos unchanged in number.
+    expect(f.util0).toBeLessThan(70);
+    expect(f.p99b).toBeLessThan(f.p99a / 2);
+    expect(f.p99c).toBeLessThan(f.p99a / 2);
+    expect(lesson.designs.every((d) => Object.values(d.nodes).filter((n) => n.kind === "service").length === f.dynos)).toBe(true);
+    // The moment the text points at: one dyno full with a queue while another is idle most of that second.
+    const moment = lastSecond(runs[0]!, f.showS * 10 - 1)!;
+    const dynos = Object.values(lesson.designs[0]!.nodes).filter((n) => n.kind === "service").map((n) => moment[n.id]!);
+    expect(dynos.some((d) => d.busy / d.servers >= 0.95 && d.queued >= 1)).toBe(true);
+    expect(dynos.some((d) => d.busy / d.servers <= 0.5 && d.queued < 0.1)).toBe(true);
+  });
+
+  it("practises its incident", () => practises(lesson, "heroku-2013"));
+});
+
+describe("lesson 13: what happened at Slack in 2021", () => {
+  const lesson = LESSONS.find((l) => l.order === 13)!;
+  const runs = runAll(lesson);
+  const f = slackFigures(lesson, runs);
+
+  it("serves almost nothing until the new servers are ready, and nearly everything with the minimum raised before", () => {
+    expect(f).toEqual({
+      calmRps: 60, mondayRps: 400, mondayFrom: 10, minInst: 1, maxInst: 8, perInstance: 100, maxCapacity: 800,
+      provisionS: 15, timeoutS: 1, orderS: 11, arriveS: 26, served0: 2, fixMin: 6, fixCapacity: 600, served1: 99,
+    });
+    // What the text claims in words: the maximum is enough; the raised minimum serves Monday at once.
+    expect(f.maxCapacity).toBeGreaterThan(f.mondayRps);
+    expect(f.fixCapacity).toBeGreaterThan(f.mondayRps);
+    expect(f.arriveS - f.orderS).toBe(f.provisionS);
+  });
+
+  it("practises its incident", () => practises(lesson, "slack-2021"));
 });
 

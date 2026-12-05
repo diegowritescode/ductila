@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { RunResult } from "@strukt/engine";
+import type { Fault, RunResult } from "@strukt/engine";
 import type { RunRequest, RunResponse } from "./sim.worker";
 
-export interface RunSpec { model: unknown; seed: number; endUs: number; sampleUs: number }
+export interface RunSpec { model: unknown; seed: number; endUs: number; sampleUs: number; faults?: Fault[] }
 
 /**
  * Runs a fixed list of models once, off the main thread, and returns their results in the same

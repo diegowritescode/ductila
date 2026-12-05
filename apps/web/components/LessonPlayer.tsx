@@ -61,7 +61,7 @@ export interface LessonStudy { onAnswer: (a: { step: string; choice: string; ms:
 export default function LessonPlayer({ lesson, locale, practiceLevel, version: asked, study }: { lesson: Lesson; locale: Locale; practiceLevel: number; version: Version; study?: LessonStudy }) {
   const t = messages[locale];
   const L = t.lessonPlayer;
-  const specs = useMemo(() => lesson.designs.map((model) => ({ model, seed: lesson.run.seed, endUs: lesson.run.endS * 1_000_000, sampleUs: SAMPLE_US })), [lesson]);
+  const specs = useMemo(() => lesson.designs.map((model) => ({ model, seed: lesson.run.seed, endUs: lesson.run.endS * 1_000_000, sampleUs: SAMPLE_US, ...(lesson.run.faults ? { faults: lesson.run.faults } : {}) })), [lesson]);
   const { runs, error } = useRuns(lesson.id, specs);
   const figures = useMemo(() => (runs ? lessonFigures(lesson, runs) : null), [lesson, runs]);
   const say = (text: Record<Locale, string>) => fill(text[locale], figures ?? {}, locale);

@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
 const runAll = (lesson: (typeof LESSONS)[number]) => lesson.designs.map((d) => {
   const m = loadModel(d);
   if (!m.ok) throw new Error(`lesson design ${d.id}: ${m.issues[0]?.code}`);
-  return simulate(m.model, { seed: lesson.run.seed, endUs: lesson.run.endS * 1_000_000, sampleUs: 100_000 });
+  return simulate(m.model, { seed: lesson.run.seed, endUs: lesson.run.endS * 1_000_000, sampleUs: 100_000, ...(lesson.run.faults ? { faults: lesson.run.faults } : {}) });
 });
 
 /** Every text of a step, in both languages and in both versions. */
@@ -194,5 +194,61 @@ describe("lesson 4: what a queue is for", () => {
     const end = lesson.steps.at(-1)!;
     expect(end.kind === "end" && end.practice).toBe("async-queue");
     expect(allScenarios().find((s) => s.id === "async-queue")!.order).toBe(lesson.order);
+  });
+});
+
+describe("lesson 5: why saying no helps", () => {
+  const lesson = LESSONS.find((l) => l.order === 5)!;
+  const runs = runAll(lesson);
+  const f = shedFigures(lesson, runs);
+
+  it("serves nobody in the flood with a long queue, and some with a limit at the gateway", () => {
+    expect(f).toEqual({
+      calmRps: 200, floodRps: 1500, floodFrom: 10, floodS: 20, dbCapacity: 400, dbQueue: 3000, timeoutMs: 800,
+      queueWaitS: 7.5, floodServed0: 0, apiUtil0: 17, recoverS0: 15,
+      limit: 350, shedRps: 1150, floodServed1: 24, recoverS1: 0,
+    });
+    // What the text claims in words: the queue holds more than the caller waits; the limit is under the ceiling.
+    expect(f.queueWaitS * 1000).toBeGreaterThan(f.timeoutMs);
+    expect(f.limit).toBeLessThan(f.dbCapacity);
+    expect(f.apiUtil0).toBeLessThan(50);
+    // The long queue fills; with the limit it stays short.
+    const db = (r: number) => runs[r]!.nodes.findIndex((n) => n.id === "db");
+    expect(Math.max(...runs[0]!.samples.map((row) => row[db(0)]!.queued))).toBe(f.dbQueue);
+    expect(Math.max(...runs[1]!.samples.slice((f.floodFrom + 8) * 10).map((row) => row[db(1)]!.queued))).toBeLessThan(50);
+  });
+
+  it("practises the level it prepares for", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("load-shedding");
+    expect(allScenarios().find((s) => s.id === "load-shedding")!.order).toBe(lesson.order);
+  });
+});
+
+describe("lesson 6: why a slow dependency takes everything down", () => {
+  const lesson = LESSONS.find((l) => l.order === 6)!;
+  const runs = runAll(lesson);
+  const f = slowFigures(lesson, runs);
+
+  it("fails the requests that never pay while the API waits, and serves them with a short timeout and a breaker", () => {
+    expect(f).toEqual({
+      rps: 200, payOneIn: 5, payRps: 40, apiConcurrency: 60, payMs: 50,
+      slowFrom: 10, slowUntil: 40, slowFactor: 100, slowS: 5, timeoutS: 2, slotsHeld: 80,
+      served0: 22, apiUtil0: 100, dbUtil0: 3,
+      fixTimeoutMs: 300, breakerFailures: 5, breakerOpenS: 2, served1: 81, after1: 100,
+    });
+    // What the text claims in words: the payments need more slots than there are; with the fix, at least
+    // every request that does not pay is served; the database is nearly idle while everything fails.
+    expect(f.slotsHeld).toBeGreaterThan(f.apiConcurrency);
+    expect(f.served0).toBeLessThan(100 - 100 / f.payOneIn);
+    expect(f.served1).toBeGreaterThanOrEqual(100 - 100 / f.payOneIn);
+    expect(f.dbUtil0).toBeLessThan(10);
+    expect(lesson.run.faults).toHaveLength(1);
+  });
+
+  it("practises the level it prepares for", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("slow-dependency");
+    expect(allScenarios().find((s) => s.id === "slow-dependency")!.order).toBe(lesson.order);
   });
 });

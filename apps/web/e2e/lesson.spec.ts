@@ -242,3 +242,78 @@ test.describe("lessons 3 and 4", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("lessons 5 and 6", () => {
+  test("lesson 5: a flood leaves the database working for nobody, and a limit at the gateway serves some", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/why-saying-no-helps");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("¿Por qué ayuda decir que no?");
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 10");
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "Entrada", "API", "Base de datos"]);
+    await next.click();
+    await expect(title).toHaveText("La pieza: la entrada");
+    await next.click();
+    await expect(card).toContainText("tiene una cola larga, de 3.000 puestos");
+    await next.click();
+    await card.getByRole("button", { name: /Casi nada/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    // The database is busy and nothing it finishes is still awaited.
+    await expect(title).toHaveText("Trabajar para nadie");
+    await expect(card).toContainText("se atiende el 0 %");
+    await expect(page.locator(".comp", { hasText: "Base de datos" })).toHaveClass(/hot/);
+    await next.click();
+    await expect(card).toContainText("tarda 15 segundos en vaciarla");
+    await next.click();
+    await card.getByRole("button", { name: /Más instancias de la API/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Que la entrada deje pasar como mucho 350 por segundo");
+    await next.click();
+    await expect(card).toContainText("rechaza unos 1.150 pedidos por segundo");
+    await expect(card).toContainText("se atiende el 24 %");
+    await next.click();
+    await card.getByRole("button", { name: /Unos 8 segundos/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el nivel 5" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/load-shedding$/);
+    expect(errors).toEqual([]);
+  });
+
+  test("lesson 6: a slow provider takes down the requests that never pay, and a breaker protects them", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/why-slow-hurts");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 10");
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API", "Base de datos", "Pagos"]);
+    await next.click();
+    await expect(card).toContainText("Uno de cada 5 pedidos lo necesita");
+    await next.click();
+    await next.click();
+    await card.getByRole("button", { name: /Nada: no llaman al proveedor/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Fallan casi todos también");
+    await next.click();
+    // The API is full of waits; the database has nearly nothing to do.
+    await expect(title).toHaveText("Todos esperan a los pagos");
+    await expect(card).toContainText("se atiende el 22 %");
+    await expect(page.locator(".comp", { hasText: "API" })).toHaveClass(/hot/);
+    await next.click();
+    await card.getByRole("button", { name: /Esperar al proveedor como mucho 300 ms/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await expect(title).toHaveText("La pieza: un circuit breaker");
+    await next.click();
+    await expect(card).toContainText("se atiende el 81 %");
+    await expect(card).toContainText("se atiende el 100 %");
+    await next.click();
+    await card.getByRole("button", { name: "150: más de los que hay" }).click();
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el nivel 6" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/slow-dependency$/);
+    expect(errors).toEqual([]);
+  });
+});

@@ -84,3 +84,20 @@ and the errors while the cache is still empty. Claude wrote the script, with the
   the city's. If the city wins, lesson 2 gets its maquette (the database as an archive on foundations,
   the cache as a stall by the door, as E-12 section 8 has them) and its `city` words.
 - The text is still in TypeScript. Two lessons fit; at three or four, a file format is worth weighing again.
+
+## Amendment, 2026-12-05: lessons 3 and 4, in 2D only
+
+Two more lessons with the same rules, each prepared for its level and ending there. Claude wrote them.
+
+- **Lesson 3, "Why doesn't the outage end with the spike?"** (`why-outages-stay`, level 3 `retry-storm`).
+  An API retries each failed call to the database at once, up to three times. A ten-second spike fills
+  the database's queue and the retries bring it about four times the clients' traffic. After the spike
+  it still gets about 1,100 calls per second for a ceiling of 400, and nothing is served: each call
+  waits in the full queue longer than the API waits for it. This is the collapse that E-12 says stays
+  down (section 7). A retry budget of 10 % lets the database drain and recover 7 seconds after the spike.
+- **Lesson 4, "What is a queue for?"** (`what-a-queue-is-for`, level 4 `async-queue`). A shop confirms
+  each purchase only after its email is sent, and fails with the mailer in a sale. A message queue
+  takes the emails and the shop answers in 2 ms. The cost is shown and computed: the backlog of about
+  2,000 emails empties at what goes out minus what keeps coming in, about 40 seconds.
+- "Requests" are "pedidos" in the Spanish of lessons 1 to 3. Lesson 4 says "compras" for the shop's
+  purchases, so that the word does not mean two things in one lesson.

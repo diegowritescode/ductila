@@ -169,3 +169,76 @@ test.describe("lesson 2", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("lessons 3 and 4", () => {
+  test("lesson 3: the outage outlives the spike with retries at once, and a budget ends it", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/why-outages-stay");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("¿Por qué la caída no termina con el pico?");
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 10");
+    await next.click();
+    await card.getByRole("button", { name: "Ya la conozco: saltar" }).click();
+    await expect(title).toHaveText("Un día normal");
+    await next.click();
+    await card.getByRole("button", { name: /Se recupera sola/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Sigue caída");
+    await next.click();
+    await expect(card).toContainText("le llegan unas 2.500 llamadas por segundo, 4 veces lo que mandan los clientes");
+    await next.click();
+    // The spike is over and nothing is served: the database works on calls nobody waits for.
+    await expect(title).toHaveText("El pico terminó. La caída, no");
+    await expect(card).toContainText("se atiende el 0 %");
+    await expect(page.locator(".comp", { hasText: "Base de datos" })).toHaveClass(/hot/);
+    await next.click();
+    await card.getByRole("button", { name: /Un presupuesto/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await expect(card).toContainText("se recupera 7 segundos después del pico");
+    await next.click();
+    await card.getByRole("button", { name: "4.000", exact: true }).click();
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el nivel 3" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/retry-storm$/);
+    expect(errors).toEqual([]);
+  });
+
+  test("lesson 4: the shop fails waiting for the mailer, a queue holds the sale, and the backlog takes its time", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/what-a-queue-is-for");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 12");
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API", "Correos"]);
+    await next.click();
+    await expect(card).toContainText("un techo de 100 correos por segundo");
+    await next.click();
+    await next.click();
+    await card.getByRole("button", { name: /Fallan casi todas/ }).click();
+    await next.click();
+    await expect(card).toContainText("solo sale el 5 % de las compras");
+    await next.click();
+    await card.getByRole("button", { name: /Dejar el correo en una cola/ }).click();
+    await next.click();
+    await expect(title).toHaveText("La pieza: una cola de mensajes");
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API", "Correos por enviar", "Correos"]);
+    await next.click();
+    await expect(card).toContainText("sale el 100 %");
+    await expect(card).toContainText("tiene unos 2.000 correos");
+    await next.click();
+    // The sum, before the scene shows it.
+    await card.getByRole("button", { name: "Unos 20 segundos" }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Unos 40 segundos");
+    await next.click();
+    await expect(card).toContainText("La cola se vacía unos 39 segundos después de la oferta");
+    await next.click();
+    await card.getByRole("button", { name: /factura en PDF/ }).click();
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el nivel 4" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/async-queue$/);
+    expect(errors).toEqual([]);
+  });
+});

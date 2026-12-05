@@ -22,7 +22,7 @@ cambias y la vuelves a correr hasta que aguante. En el navegador, con cifras que
 [Arquitectura](docs/architecture.md) · [Decisiones](docs/adr/README.md) ·
 [Resultados del Lab](packages/lab/README.md) · [Read in English](README.md)
 
-<img src="docs/assets/readme/landing.jpg" alt="La página de inicio de Ductila: «Design systems that bend without breaking», junto a una maqueta 3D de una ciudad de clientes que envían solicitudes por una vía hacia una API" width="100%" />
+<img src="docs/assets/readme/social-preview.png" alt="Ductila: «Design systems that bend without breaking». Al lado, la escena 3D del nivel 1 rompiéndose bajo carga, el veredicto de esa corrida («It did not hold») y la comparación que prueba el arreglo con el mismo tráfico" width="100%" />
 
 </div>
 

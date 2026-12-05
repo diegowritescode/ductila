@@ -4,6 +4,8 @@ const nextConfig = {
   transpilePackages: ["@strukt/detmath", "@strukt/model", "@strukt/engine", "@strukt/engine-archive", "@strukt/report", "@strukt/scenarios", "@strukt/replay", "@strukt/lab"],
   // Linting runs from the repo root (`pnpm lint`); the app gets its own rules in a later change.
   eslint: { ignoreDuringBuilds: true },
+  // No "X-Powered-By: Next.js" on every response: it tells a stranger what to look up, and helps nobody.
+  poweredByHeader: false,
   async headers() {
     const common = [
       { key: "X-Content-Type-Options", value: "nosniff" },

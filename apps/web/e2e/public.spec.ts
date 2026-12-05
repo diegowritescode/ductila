@@ -107,6 +107,12 @@ test.describe("public pages", () => {
     expect(await head(page, 'meta[name="robots"]')).toContain("noindex");
   });
 
+  test("no response says what it is built with", async ({ request }) => {
+    for (const path of ["/es", "/api/health", "/robots.txt", "/embed/es"]) {
+      expect((await request.get(path)).headers()["x-powered-by"], path).toBeUndefined();
+    }
+  });
+
   test("sign-in and replays are never offered to search engines", async ({ page }) => {
     for (const path of ["/es/login", "/es/register", "/es/replay"]) {
       await page.goto(path);

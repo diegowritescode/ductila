@@ -40,6 +40,7 @@ Set in [`next.config.mjs`](../apps/web/next.config.mjs). There is no `middleware
 | `X-Robots-Tag` | `noindex, nofollow` | every path until `ALLOW_INDEXING=1`; `/embed/...` always |
 | `Cache-Control` | `public, max-age=3600` | `/player.js` |
 | `Cache-Control` | `no-store` | JSON answers built with `json()` ([`session.ts`](../apps/web/lib/server/session.ts)) |
+| `X-Powered-By` | not sent (`poweredByHeader: false`), since 2026-12-05 | nowhere; [`public.spec.ts`](../apps/web/e2e/public.spec.ts) checks a page, an API route, `robots.txt` and the player |
 | `Strict-Transport-Security` | `max-age=63072000` | added by Traefik's middleware `ductila-headers` (`stsSeconds=63072000`, labels in [`deploy/compose.yml`](../deploy/compose.yml)), not by the app. Vercel added the same value before the move (seen on the live site on 2026-12-04) |
 
 The framing rules are tested in "only the player can be framed: the app itself refuses"

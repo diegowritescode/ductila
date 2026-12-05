@@ -196,6 +196,7 @@ What the build does, from [apps/web/next.config.mjs](../apps/web/next.config.mjs
   `frame-ancestors 'none'` on every page except `/embed/...`, which allows any frame
   ([ADR-017](adr/ADR-017-embed-licenciable.md)); `X-Robots-Tag: noindex, nofollow` on every page
   unless `ALLOW_INDEXING=1`, and on `/embed/...` always; one hour of cache for `/player.js`.
+- **Hides the framework.** `poweredByHeader: false`: no `X-Powered-By: Next.js` on any response.
   Next computes these headers when it builds, so `ALLOW_INDEXING` is a build argument of the
   image: `deploy.sh` passes it from `deploy/.env` and tags the image `<commit>-indexed` when it is
   `1`, so changing it builds a new image (runbook 8.6).

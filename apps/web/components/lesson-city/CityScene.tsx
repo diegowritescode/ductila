@@ -269,6 +269,8 @@ export default function CityScene(props: Props) {
       ro.disconnect();
       disposeAll(scene);
       renderer.dispose();
+      // Hand the WebGL context back now, not when the canvas is collected: browsers keep only a few alive.
+      renderer.forceContextLoss();
       el.innerHTML = "";
     };
   }, []);

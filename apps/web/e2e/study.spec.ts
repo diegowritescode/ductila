@@ -6,7 +6,8 @@ import { watchErrors } from "./helpers";
 test.use({ reducedMotion: "reduce" });
 // A reload while the next part's code is still loading: Firefox reports each script and worker it cut
 // short as an error, in more than one wording (from the page, or from Playwright's own worker hook).
-const RELOAD = [/NS_BINDING_ABORTED/];
+// WebKit reports each code chunk it cut short as a NetworkError that says only "Load failed".
+const RELOAD = [/NS_BINDING_ABORTED/, /^Load failed$/];
 
 async function stored(code: string) {
   const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });

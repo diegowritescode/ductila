@@ -16,6 +16,9 @@ experiments
 artifacts
 brand
 tools
+# Text only: a change to it must not rebuild the image.
+**/*.md
+LICENSE
 test-results
 playwright-report
 apps/web/e2e/.*

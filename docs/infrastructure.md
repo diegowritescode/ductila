@@ -174,7 +174,7 @@ flowchart LR
 | Install | `pnpm fetch` from the lockfile into a build cache (`ductila-pnpm`), then `pnpm install --frozen-lockfile --offline` | Dockerfile; `packageManager: pnpm@9.12.0` in [package.json](../package.json) |
 | Build command | `pnpm --filter @strukt/web build`, which is `next build` | Dockerfile, [apps/web/package.json](../apps/web/package.json) |
 | What the image keeps | the repository after the build, with production dependencies only (reinstalled after the build) and no `.next/cache` | Dockerfile |
-| What the build never sees | `node_modules` and `.next` anywhere; at the repository root, `.git`, `.github`, `.vercel`, `.ci-local`, `deploy`, `docs`, `experiments`, `artifacts`, `brand`, `tools` and test output; in any folder, `.env` and `.env.*` except `.env.example` | [.dockerignore](../.dockerignore) |
+| What the build never sees | `node_modules` and `.next` anywhere; at the repository root, `.git`, `.github`, `.vercel`, `.ci-local`, `deploy`, `docs`, `experiments`, `artifacts`, `brand`, `tools`, `LICENSE` and test output; in any folder, Markdown files, and `.env` and `.env.*` except `.env.example` (so a change to text alone does not rebuild the image) | [.dockerignore](../.dockerignore) |
 | Process | `next start` in `/app/apps/web`, as the user `node`; the files belong to root, so the app cannot change them | Dockerfile |
 | Run-time settings | `NODE_ENV=production`, `PORT=3000`, `HOSTNAME=0.0.0.0`, `NEXT_TELEMETRY_DISABLED=1` | Dockerfile |
 | Health check | `wget` on `http://127.0.0.1:3000/api/health` every 30 s, 5 s timeout, 3 retries, 20 s start period | Dockerfile |

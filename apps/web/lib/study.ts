@@ -76,8 +76,8 @@ export const QUIZ: QuizQuestion[] = [
 ];
 
 /**
- * The criteria E-12 fixed before measuring (section 9), as numbers. Proposed by Claude, to be confirmed
- * by Diego before the first session (E-12, section 11). Only finished sessions that were shown the
+ * The criteria E-12 fixed before measuring (section 9), as numbers. Proposed by Claude and approved by
+ * Diego on 2026-12-05, before the first session (E-12, section 11); they do not change after it. Only finished sessions that were shown the
  * version they were given count: a browser without WebGL sees the city version in 2D.
  */
 export const CRITERIA = {

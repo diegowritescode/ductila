@@ -5,7 +5,7 @@
   que se aplana en el diagrama antes de la pregunta de transferencia; sin enlace en el sitio
   ([ADR-023](../adr/ADR-023-lessons-run-the-engine.md)). Construida la prueba (paso 3) en
   `/es/study/e12` ([ADR-025](../adr/ADR-025-the-e12-study-in-the-product.md)); su protocolo y los
-  umbrales de los criterios están en la sección 11. Falta que Diego confirme los umbrales y reclute.
+  umbrales de los criterios, aprobados por Diego el 2026-12-05, están en la sección 11. Falta reclutar.
 - **Decide:** Diego. El análisis es de Claude, con la evidencia verificada por un agente de investigación.
 - **Exploración de estilo:** [experiments/e12-city](../../experiments/e12-city/) (página en
   `artifacts/experiments/e12-ciudad.html`, generada con `node gen.ts && node build.mjs`).
@@ -220,8 +220,8 @@ como la pieza en lo que la lección enseña.
 ## 11. Protocolo de la prueba
 
 Construido el 2026-12-05 ([ADR-025](../adr/ADR-025-the-e12-study-in-the-product.md)). Los umbrales
-de abajo son la propuesta de Claude. **Diego los confirma o los cambia antes de la primera sesión**;
-después de esa sesión no se tocan.
+de abajo los propuso Claude y **Diego los aprobó el 2026-12-05** ("sí, aprobado todo"), antes de la
+primera sesión. Desde ahí no se tocan.
 
 ### Qué hace cada persona
 
@@ -261,7 +261,7 @@ Una sesión de la versión ciudad que se vio en 2D (navegador sin WebGL) queda f
 
 ### Criterios, en números
 
-| Criterio de la sección 9 | Umbral propuesto |
+| Criterio de la sección 9 | Umbral |
 |---|---|
 | Mínimo para decir algo | 5 sesiones terminadas por versión |
 | La ciudad **no es peor en transferencia** | La parte que resuelve el nivel con la ciudad es, como mucho, 10 puntos menor que con 2D |

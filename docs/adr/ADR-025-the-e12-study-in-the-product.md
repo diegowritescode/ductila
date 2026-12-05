@@ -3,8 +3,8 @@
 - **Status:** Accepted (2026-12-05)
 - **Decided by:** Diego asked to go on with the next large block after the level flow. E-12 (section 9)
   had already set the test: one version per person, a level solved in 2D, three comprehension
-  questions and one of preference. Claude designed the instrumentation. The numeric thresholds of
-  the criteria are Claude's proposal; Diego confirms them before the first session
+  questions and one of preference. Claude designed the instrumentation and proposed the numeric
+  thresholds of the criteria; Diego approved all of it ("sí, aprobado todo") before the first session
   ([E-12, section 11](../experiments/E-12-ciudad-y-lecciones.md#11-protocolo-de-la-prueba)).
 - **Related:** [E-12](../experiments/E-12-ciudad-y-lecciones.md), [ADR-008](ADR-008-replay-y-versionado.md),
   [ADR-016](ADR-016-telemetria-y-privacidad.md), [ADR-023](ADR-023-lessons-run-the-engine.md),

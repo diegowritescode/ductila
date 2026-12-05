@@ -288,6 +288,8 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H25 | Lesson 2, "What does a cache do?", in 2D only (ADR-023 amendment): a database that falls short, a cache that takes its load, the cold start; figures per lesson | merged, #54, 2026-12-05 |
 | H26 | Lessons 3 and 4 in 2D (ADR-023 amendment): the outage that outlives a spike, and what a message queue is for | merged, #55, 2026-12-05 |
 | H27 | No `X-Powered-By` header; the e2e allowance for WebKit's cut-short RSC prefetches accepts ids with a hyphen; the hydration error #418 seen once at H12 not reproduced in 30 stress runs and 39 eight-reload sweeps | merged, #56, 2026-12-05 |
+| H28 | Local CI removes its throwaway Postgres with its data volume, which had been left behind on every run and filled the disk | merged, #57, 2026-12-05 |
+| H29 | Lessons 5 and 6 in 2D (ADR-023 amendment): turning the excess away at the gateway, and a slow outside service with a timeout and a circuit breaker; lessons can carry engine faults | on branch `h29/lessons-5-6`, not merged |
 
 ## Where the old things are
 

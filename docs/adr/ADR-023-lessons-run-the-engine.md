@@ -101,3 +101,27 @@ Two more lessons with the same rules, each prepared for its level and ending the
   2,000 emails empties at what goes out minus what keeps coming in, about 40 seconds.
 - "Requests" are "pedidos" in the Spanish of lessons 1 to 3. Lesson 4 says "compras" for the shop's
   purchases, so that the word does not mean two things in one lesson.
+
+## Amendment, 2026-12-05: lessons 5 and 6, in 2D only
+
+Two more lessons with the same rules, each prepared for its level and ending there. Claude wrote them.
+
+- **Lesson 5, "Why does saying no help?"** (`why-saying-no-helps`, level 5 `load-shedding`). A flood of
+  1,500 requests per second for 20 seconds reaches a database that serves about 400, behind a queue of
+  3,000 places. Each request waits about 7.5 s in the full queue while the API waits 800 ms, so 0 % is
+  served while the database works at 100 %, and it takes 15 seconds after the flood to empty the queue.
+  A limit of 350 per second at the gateway turns about 1,150 per second away in a millisecond: 24 % is
+  served during the flood, and everything comes back as soon as it ends.
+- **Lesson 6, "Why does a slow dependency take everything down?"** (`why-slow-hurts`, level 6
+  `slow-dependency`). One request in five calls an outside payment provider. The provider becomes 100
+  times slower for 30 seconds, and the API waits for it up to 2 s: the payments would need 80 of the
+  API's 60 slots, so 22 % is served, of the requests that never pay as well, while the database works
+  at 3 %. A 300 ms timeout and a circuit breaker (open for 2 s after 5 failures in a row) serve 81 %,
+  every request that does not pay.
+- Lesson 6 is the first with a fault: `run.faults` takes the engine's faults, and the worker, the player
+  and the tests pass them to every design of the lesson, so both designs face the same slow provider.
+
+- The second amendment said to weigh a file format again at three or four lessons. Six now live in
+  `lib/lessons.ts`, about 1,500 lines, and they stay in TypeScript: the type checker catches a missing
+  language or field, and only Claude writes lessons so far. Split the file by lesson before it holds
+  more, or move to a format when someone else writes them.

@@ -5,6 +5,7 @@ import { messages, type Locale } from "@/lib/i18n";
 import { useProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
 import { site, type TrackKind } from "@/lib/site-text";
+import { Stars } from "./LevelGuide";
 
 export interface BoardItem { id: string; kind: TrackKind; order: number; title: string; brief: string }
 const KINDS: TrackKind[] = ["level", "incident", "challenge", "sandbox"];
@@ -79,12 +80,18 @@ export default function Board({ items, locale }: { items: BoardItem[]; locale: L
           <ol className="cards">
             {of(k).map((i) => {
               const state = solved(i) ? "solved" : progress[i.id] && k !== "sandbox" ? "started" : "new";
+              const stars = progress[i.id]?.stars;
               return (
                 <li key={i.id}>
                   <Link href={`/${locale}/play/${i.id}`} className={`level-card ${state}`}>
                     <span className="card-top">
                       <span className="num">{String(i.order).padStart(2, "0")}</span>
-                      {k !== "sandbox" && <span className={`state ${state}`}>{state === "solved" ? "✓ " : ""}{t.state[state]}</span>}
+                      {k !== "sandbox" && (
+                        <span className="card-state">
+                          {state === "solved" && stars ? <Stars n={stars} label={m.guide.stars(stars)} /> : null}
+                          <span className={`state ${state}`}>{state === "solved" ? "✓ " : ""}{t.state[state]}</span>
+                        </span>
+                      )}
                     </span>
                     <strong>{i.title}</strong>
                     <span className="brief">{i.brief}</span>

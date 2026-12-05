@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ModelDoc } from "./doc";
 
-export interface LevelProgress { passed: boolean; everPassed: boolean; design: ModelDoc; scenarioVersion: number }
+/** `stars`: the best a solved level got, 1 to 3, by the hints seen before solving it (ADR-024). */
+export interface LevelProgress { passed: boolean; everPassed: boolean; design: ModelDoc; scenarioVersion: number; stars?: number }
 export type Progress = Record<string, LevelProgress>;
 
 const KEY = "ductila.progress.v1";
@@ -27,12 +28,16 @@ export function useProgress(signedIn: boolean) {
     setProgress(local);
     if (!signedIn) { setLoaded(true); return; }
     let cancelled = false;
-    fetch("/api/progress").then((r) => (r.ok ? r.json() : null)).then((data: { progress: { scenarioId: string; scenarioVersion: number; passed: boolean; everPassed: boolean; design: ModelDoc }[] } | null) => {
+    fetch("/api/progress").then((r) => (r.ok ? r.json() : null)).then((data: { progress: { scenarioId: string; scenarioVersion: number; passed: boolean; everPassed: boolean; design: ModelDoc; stars: number | null }[] } | null) => {
       if (cancelled) return;
       if (data) {
         // The server's copy wins for levels it knows; local-only levels are kept and uploaded on their next run.
         const merged: Progress = { ...local };
-        for (const p of data.progress) merged[p.scenarioId] = { passed: p.passed, everPassed: p.everPassed, design: p.design, scenarioVersion: p.scenarioVersion };
+        for (const p of data.progress) {
+          // Stars earned in this browser before signing in are not lost: the best of the two is kept.
+          const stars = Math.max(p.stars ?? 0, local[p.scenarioId]?.stars ?? 0);
+          merged[p.scenarioId] = { passed: p.passed, everPassed: p.everPassed, design: p.design, scenarioVersion: p.scenarioVersion, ...(stars ? { stars } : {}) };
+        }
         setProgress(merged);
         writeLocal(merged);
       }
@@ -41,13 +46,15 @@ export function useProgress(signedIn: boolean) {
     return () => { cancelled = true; };
   }, [signedIn]);
 
-  const save = useCallback((scenarioId: string, scenarioVersion: number, design: ModelDoc, passed: boolean) => {
+  /** `stars` only with a run that solved the level; the best one is kept. */
+  const save = useCallback((scenarioId: string, scenarioVersion: number, design: ModelDoc, passed: boolean, stars?: number) => {
     setProgress((prev) => {
-      const next = { ...prev, [scenarioId]: { passed, everPassed: passed || (prev[scenarioId]?.everPassed ?? false), design, scenarioVersion } };
+      const best = Math.max(prev[scenarioId]?.stars ?? 0, passed ? (stars ?? 0) : 0);
+      const next = { ...prev, [scenarioId]: { passed, everPassed: passed || (prev[scenarioId]?.everPassed ?? false), design, scenarioVersion, ...(best ? { stars: best } : {}) } };
       writeLocal(next);
       return next;
     });
-    if (signedIn) void fetch("/api/progress", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenarioId, design }) }).catch(() => {});
+    if (signedIn) void fetch("/api/progress", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenarioId, design, ...(passed && stars ? { stars } : {}) }) }).catch(() => {});
   }, [signedIn]);
 
   return { progress, loaded, save };

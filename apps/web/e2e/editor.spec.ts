@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { expect } from "@playwright/test";
-import { openLevel, select, test, watchErrors } from "./helpers";
+import { openLevel, openTools, select, test, watchErrors } from "./helpers";
 
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 /** Moves the focus out of any field, so keys go to the page. */
@@ -71,6 +71,7 @@ test.describe("the editor: keyboard and files", () => {
     await openLevel(page, "saturation");
     await select(page, "API");
     await page.locator("#node-inst").fill("2");
+    await openTools(page);
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Exportar JSON" }).click();
     const file = info.outputPath("saturation.json");
@@ -103,8 +104,9 @@ test.describe("the editor: keyboard and files", () => {
     expect(errors).toEqual([]);
   });
 
-  test("the shortcuts are listed where the design is edited", async ({ page }) => {
+  test("the shortcuts are listed with the design's file, under more tools", async ({ page }) => {
     await openLevel(page, "saturation");
+    await openTools(page);
     await page.locator(".shortcuts summary").click();
     await expect(page.locator(".shortcuts dl div")).toHaveCount(6);
   });

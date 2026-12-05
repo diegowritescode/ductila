@@ -92,6 +92,27 @@ describe("the server is the authority", () => {
   });
 });
 
+describe("stars", () => {
+  it("keeps the stars sent with a design the server finds solves the level, and only the best", async () => {
+    expect((await body(await save(passing, { stars: 2 }))).stars).toBe(2);
+    expect((await body(await save(passing, { stars: 1 }))).stars).toBe(2);
+    expect((await body(await save(passing, { stars: 3 }))).stars).toBe(3);
+    // A later failure, like a later solve with fewer stars, does not take them away.
+    expect((await body(await save(failing))).stars).toBe(3);
+    expect((await body(await GET())).progress[0]).toMatchObject({ passed: false, everPassed: true, stars: 3 });
+  });
+
+  it("ignores stars sent with a design that does not solve the level", async () => {
+    state.cookie = await signIn("dora@example.com");
+    expect((await body(await save(failing, { stars: 3 }))).stars).toBeNull();
+    expect((await body(await GET())).progress[0].stars).toBeNull();
+  });
+
+  it("refuses stars that are not 1, 2 or 3", async () => {
+    for (const stars of [0, 4, 2.5, "3", null]) expect((await save(passing, { stars })).status).toBe(400);
+  });
+});
+
 describe("organizations", () => {
   it("keeps each user's progress apart", async () => {
     await save(passing);

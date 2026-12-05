@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { newAccount, openLevel, solveLevelOne, test, watchErrors } from "./helpers";
+import { newAccount, openLevel, openTools, solveLevelOne, test, watchErrors } from "./helpers";
 
 /** Every analytics request the page makes, from now on. */
 function watchEvents(page: Page): { name: string; anonId: string; props: Record<string, unknown> }[] {
@@ -8,7 +8,8 @@ function watchEvents(page: Page): { name: string; anonId: string; props: Record<
   return sent;
 }
 const compare = async (page: Page) => {
-  await page.locator(".compare").getByRole("button", { name: "Comparar A con B" }).click();
+  await openTools(page);
+  await page.locator(".compare").getByRole("button", { name: "Comparar", exact: true }).click();
   await expect(page.locator(".compare .cmp-verdict")).toBeVisible();
 };
 
@@ -25,6 +26,7 @@ test.describe("usage measurement", () => {
     await expect(page.locator(".consent")).toBeVisible();
     await compare(page);
     await solveLevelOne(page);
+    await openTools(page);
     await page.getByRole("button", { name: "Crear link" }).click();
     await expect(page.locator("#share-link")).toBeVisible();
 
@@ -51,6 +53,7 @@ test.describe("usage measurement", () => {
     await compare(page);
     expect((await stored).status()).toBe(204);
     await solveLevelOne(page);
+    await openTools(page);
     await page.getByRole("button", { name: "Crear link" }).click();
     await expect(page.locator("#share-link")).toBeVisible();
     await expect.poll(() => sent.map((e) => e.name)).toEqual(["comparisonRun", "scenarioCompleted", "replayShared"]);

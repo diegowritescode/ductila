@@ -14,6 +14,13 @@ export async function run(page: Page) {
   await expect(page.locator(".verdict.pass, .verdict.fail")).toBeVisible();
 }
 
+/** Unfolds "More tools" on a level's page: comparing, sharing, the design review, export and import. */
+export async function openTools(page: Page) {
+  const tools = page.locator("details.tools");
+  if ((await tools.getAttribute("open")) === null) await tools.locator(":scope > summary").click();
+  await expect(tools).toHaveAttribute("open", "");
+}
+
 /** Selects a component on the canvas by its name. */
 export const select = (page: Page, name: string) => page.locator(".comp-name", { hasText: name }).click();
 

@@ -412,30 +412,30 @@ authority on the verdict ([ADR-008](adr/ADR-008-replay-y-versionado.md)).
 | Method and path | Who | Body | Answers |
 |---|---|---|---|
 | `GET /api/progress` | signed in | none | 200, 401, 503 |
-| `PUT /api/progress` | signed in, same origin | `{scenarioId, design}`, at most 256 KiB of text | 200, 400, 401, 403, 404, 503 |
+| `PUT /api/progress` | signed in, same origin | `{scenarioId, design, stars?}`, at most 256 KiB of text | 200, 400, 401, 403, 404, 503 |
 
 **`GET /api/progress`** returns one entry per scenario the user saved, from the user's own
 organization (`where org_id = $1 and user_id = $2`):
 
 ```json
 {"progress": [{"scenarioId": "saturation", "scenarioVersion": 1, "passed": true,
-  "everPassed": true, "design": {"...": "the design as last saved"},
+  "everPassed": true, "design": {"...": "the design as last saved"}, "stars": 2,
   "updatedAt": "2026-12-04T15:02:11.000Z"}]}
 ```
 
 The browser merges it with its `localStorage` copy; the server's entry wins for the levels it knows
 ([`lib/progress.ts`](../apps/web/lib/progress.ts)).
 
-**`PUT /api/progress`** takes `{"scenarioId": "<id>", "design": {...}}`. `scenarioId` must be a
-string and `design` an object; any other field (a claimed `passed`, `everPassed` or `fingerprint`)
-is ignored. The route checks the origin (403) before the session (401). Then it runs
+**`PUT /api/progress`** takes `{"scenarioId": "<id>", "design": {...}, "stars": 3}`. `scenarioId`
+must be a string and `design` an object; `stars`, if present, an integer from 1 to 3 (400
+otherwise). Any other field (a claimed `passed`, `everPassed` or `fingerprint`) is ignored. The route checks the origin (403) before the session (401). Then it runs
 `checkSubmission(scenario, startModel, design)` from `@strukt/scenarios` on the current engine:
 the design is loaded and validated by the Zod schema of `@strukt/model`
 ([`validate.ts`](../packages/model/src/validate.ts)), the scenario's limits are applied, and the
 scenario is simulated. It stores its own result and answers:
 
 ```json
-{"passed": false, "fingerprint": "0123456789abcdef"}
+{"passed": false, "fingerprint": "0123456789abcdef", "stars": null}
 ```
 
 - `passed` is the server's verdict. `ever_passed` becomes true the first time a design passes and
@@ -444,6 +444,10 @@ scenario is simulated. It stores its own result and answers:
   model. Such a design is still stored, with `passed: false`, and the answer is 200.
 - The design is stored exactly as sent, with the engine version and scenario version it was judged
   on ([database.md](database.md#progress)).
+- `stars` is the player's own count (3 without hints, 2 with one, 1 with more), so the server takes
+  it as sent, but stores it only when its own run passes, and keeps the best one. The answer gives
+  the stars stored after this save, `null` if there are none
+  ([ADR-024](adr/ADR-024-level-flow-and-stars.md)).
 
 Tests: [`progress.test.ts`](../apps/web/test/progress.test.ts) (12), including "records its own
 verdict, whatever the client claims" and "keeps each user's progress apart";

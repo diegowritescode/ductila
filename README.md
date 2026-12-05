@@ -34,7 +34,7 @@ circuit breaker, backoff with a budget), run it, and the engine tells you whethe
 objective, with the requests served, the latency and where the queue built up.
 
 The point is the comparison, not the prediction. Two designs get exactly the same traffic and the
-same random numbers, over several seeds, so "B is better" means B is better, not luckier. Every
+same random numbers, over several seeds, so "yours is better" means yours is better, not luckier. Every
 figure says the engine version and the assumptions it rests on.
 
 | What there is | What it teaches | Where |
@@ -43,7 +43,7 @@ figure says the engine version and the assumptions it rests on.
 | 3 real incidents | Simplified models of failures that a company described in public | `/play/<incident>` |
 | 3 interview challenges | Classic system design questions, as designs that must hold under variations | `/play/<challenge>` |
 | A sandbox | 5 working designs to load, break and compare freely | `/play/<template>` |
-| Compare | A against B with the same traffic, over 5 seeds | in every scenario |
+| Compare | Your design against the starting one, with the same traffic, over 5 seeds | in every scenario |
 | Replays | A short link that re-runs the exact same simulation for anyone, signed in or not | `/r/<id>` |
 | Embed | The replay player on another site, with attribution or a licence | `/embed/...` |
 | Strukt Lab | The engine against a real system, published whether they agree or not | [`/lab`](https://ductila.deviego.xyz/en/lab) |
@@ -79,11 +79,11 @@ run it again and refuse one that was tampered with.
     <td valign="top"><img src="docs/assets/readme/board.jpg" width="430" alt="The board of levels: «Your levels, 0 of 16 solved», the next level to play, and cards for levels 1 to 8" /><br/><sub><b>The board.</b> What to play next, progress, and one tab per kind of scenario.</sub></td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/assets/readme/level.jpg" width="430" alt="Level 1 in the 2D editor: a client sends 1,230 calls per second to an API whose queue is full; the verdict says «It did not hold»" /><br/><sub><b>A level.</b> The starting design fails: 82.6 % served against a goal of 99 %.</sub></td>
+    <td valign="top"><img src="docs/assets/readme/level.jpg" width="430" alt="Level 1 in the 2D editor: a client sends 1,230 calls per second to an API whose queue is full; beside it the guide, at step 1 of 4, says «As it is, it does not hold», and the verdict «It did not hold»" /><br/><sub><b>A level.</b> The starting design fails: 82.6 % served against a goal of 99 %. The guide says what to do next.</sub></td>
     <td valign="top"><img src="docs/assets/readme/isometric.jpg" width="430" alt="The same level in the isometric view after the fix, with the verdict «It held»" /><br/><sub><b>The isometric view.</b> The same model as a maquette; a second instance and it holds.</sub></td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/assets/readme/compare.jpg" width="205" alt="The comparison panel: «B is better: the current design», it wins on 5 of 5 seeds, 82.9 % against 100.0 % served" /> <img src="docs/assets/readme/landing-phone.jpg" width="205" alt="The landing page on a phone" /><br/><sub><b>Compare, and the phone.</b> A and B get the same traffic; the landing page on a 390 px screen.</sub></td>
+    <td valign="top"><img src="docs/assets/readme/compare.jpg" width="205" alt="The comparison panel: «Yours is better», it wins in 5 of 5 variations, 82.9 % against 100.0 % served" /> <img src="docs/assets/readme/landing-phone.jpg" width="205" alt="The landing page on a phone" /><br/><sub><b>Compare, and the phone.</b> The starting design and yours get the same traffic; the landing page on a 390 px screen.</sub></td>
     <td valign="top"><img src="docs/assets/readme/lab.jpg" width="430" alt="The Lab page: «Lab: the engine against a real system», with the method and the first experiment" /><br/><sub><b>Strukt Lab.</b> Each experiment runs on real processes over HTTP and in the engine, with the same parameters.</sub></td>
   </tr>
 </table>

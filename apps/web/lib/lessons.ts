@@ -101,6 +101,38 @@ const shopDesign = (cache: boolean): ModelDoc => ({
     : { e1: { id: "e1", from: "client", to: "api", mode: "sync" }, e2: { id: "e2", from: "api", to: "db", mode: "sync", policy: { timeoutUs: 800_000 } } },
 });
 
+// Lesson 3: an API retries its calls to the database at once, up to three times. A spike overloads the
+// database, the retries multiply its load, and it stays down after the spike; a retry budget lets it recover.
+const RETRY_PHASES = [{ fromUs: 0, rps: 280 }, { fromUs: 10 * S, rps: 600 }, { fromUs: 20 * S, rps: 280 }];
+const retryDesign = (budget: boolean): ModelDoc => ({
+  schemaVersion: 1, id: `lesson-3-${budget ? "budget" : "retries"}`, name: "Lesson 3",
+  nodes: {
+    client: { id: "client", name: "Client", kind: "source", phases: RETRY_PHASES, policy: { timeoutUs: 1 * S } },
+    api: { id: "api", name: "API", kind: "service", instances: 4, concurrency: 100, queueLimit: 2000, service: { dist: "lognormal", meanUs: 2000, cv: 0.5 } },
+    db: { id: "db", name: "Database", kind: "database", instances: 1, concurrency: 20, queueLimit: 800, service: { dist: "lognormal", meanUs: 50000, cv: 0.7 } },
+  },
+  edges: {
+    e1: { id: "e1", from: "client", to: "api", mode: "sync" },
+    e2: { id: "e2", from: "api", to: "db", mode: "sync", policy: { timeoutUs: 500_000, maxRetries: 3, ...(budget ? { budgetRatio: 0.1 } : {}) } },
+  },
+});
+
+// Lesson 4: a shop confirms each purchase only after the confirmation email is sent. A sale outruns the
+// mailer and the purchases fail with it; a queue takes the emails and the shop answers at once.
+const SALE = [{ fromUs: 0, rps: 50 }, { fromUs: 10 * S, rps: 300 }, { fromUs: 20 * S, rps: 50 }];
+const mailDesign = (queue: boolean): ModelDoc => ({
+  schemaVersion: 1, id: `lesson-4-${queue ? "queue" : "sync"}`, name: "Lesson 4",
+  nodes: {
+    client: { id: "client", name: "Client", kind: "source", phases: SALE, policy: { timeoutUs: 2 * S } },
+    api: { id: "api", name: "API", kind: "service", instances: 1, concurrency: 500, queueLimit: 500, service: { dist: "const", meanUs: 2000 } },
+    ...(queue ? { q: { id: "q", name: "Emails", kind: "queue", capacityMessages: 10_000 } } : {}),
+    mailer: { id: "mailer", name: "Mailer", kind: "worker", instances: 1, concurrency: 10, queueLimit: 100, service: { dist: "const", meanUs: 100_000 } },
+  },
+  edges: queue
+    ? { e1: { id: "e1", from: "client", to: "api", mode: "sync" }, e2: { id: "e2", from: "api", to: "q", mode: "async" }, e3: { id: "e3", from: "q", to: "mailer", mode: "async" } }
+    : { e1: { id: "e1", from: "client", to: "api", mode: "sync" }, e2: { id: "e2", from: "api", to: "mailer", mode: "sync", policy: { timeoutUs: 1 * S } } },
+});
+
 export const LESSONS: Lesson[] = [
   {
     id: "why-apis-fall",
@@ -485,6 +517,359 @@ export const LESSONS: Lesson[] = [
       },
     ],
   },
+  {
+    id: "why-outages-stay",
+    order: 3,
+    title: { en: "Why doesn't the outage end with the spike?", es: "¿Por qué la caída no termina con el pico?" },
+    summary: {
+      en: "Watch retries turn a short spike into an outage that outlives it, and a retry budget let the system recover.",
+      es: "Mira cómo los reintentos convierten un pico corto en una caída que lo sobrevive, y cómo un presupuesto de reintentos deja que el sistema se recupere.",
+    },
+    designs: [retryDesign(false), retryDesign(true)],
+    designLabels: [{ en: "Retries at once", es: "Reintentos inmediatos" }, { en: "Retries with a budget", es: "Reintentos con presupuesto" }],
+    names: { client: { en: "Client", es: "Cliente" }, api: { en: "API", es: "API" }, db: { en: "Database", es: "Base de datos" } },
+    layout: { client: { x: 0, y: 0 }, api: { x: 270, y: 0 }, db: { x: 540, y: 0 } },
+    run: { seed: 7, endS: 40 },
+    steps: [
+      {
+        kind: "slide", id: "intro",
+        title: { en: "Why doesn't the outage end with the spike?", es: "¿Por qué la caída no termina con el pico?" },
+        body: {
+          en: "In lesson 1 the API fell short during a spike and recovered when it passed. Sometimes a system does not recover: the spike ends and the outage goes on. In this lesson you watch how that happens, and what lets it recover. It takes about five minutes.",
+          es: "En la lección 1 la API se quedó corta durante un pico y se recuperó cuando pasó. A veces un sistema no se recupera: el pico termina y la caída sigue. En esta lección ves cómo pasa eso, y qué lo deja recuperarse. Toma unos cinco minutos.",
+        },
+        scene: { design: 0, from: 0, to: 0, bare: true },
+      },
+      {
+        kind: "slide", id: "primer-retry", primer: true,
+        title: { en: "The piece: a retry", es: "La pieza: un reintento" },
+        body: {
+          en: "When a call to the database fails, or takes longer than {timeoutMs} ms, the API stops waiting and tries again: here up to {retries} more times, at once. With a one-off failure that helps, because the next try usually works. Each request can then reach the database up to {attempts} times.",
+          es: "Cuando una llamada a la base de datos falla, o tarda más de {timeoutMs} ms, la API deja de esperar y la intenta otra vez: aquí hasta {retries} veces más, de inmediato. Con una falla suelta eso ayuda, porque el siguiente intento suele salir bien. Así, cada pedido puede llegar a la base de datos hasta {attempts} veces.",
+        },
+        scene: { design: 0, from: 0, to: 0, bare: true, focus: ["api", "db"] },
+      },
+      {
+        kind: "watch", id: "calm",
+        title: { en: "A normal day", es: "Un día normal" },
+        body: {
+          en: "{calmRps} requests per second arrive. The database can do about {dbCapacity} and works at {calmUtil} %. Almost nothing fails, so almost nothing is retried.",
+          es: "Llegan {calmRps} pedidos por segundo. La base de datos puede con unos {dbCapacity} y trabaja al {calmUtil} %. Casi nada falla, así que casi nada se reintenta.",
+        },
+        scene: { design: 0, from: 0, to: 10, play: true },
+      },
+      {
+        kind: "predict", id: "predict-spike",
+        title: { en: "A short spike", es: "Un pico corto" },
+        question: {
+          en: "At second {spikeFrom}, {spikeRps} requests per second arrive for {spikeS} seconds, more than the database's {dbCapacity}. Then they are {calmRps} again. What happens when the spike ends?",
+          es: "En el segundo {spikeFrom} llegan {spikeRps} pedidos por segundo durante {spikeS} segundos, más que los {dbCapacity} de la base de datos. Después vuelven a ser {calmRps}. ¿Qué pasa cuando termina el pico?",
+        },
+        choices: [
+          {
+            id: "recovers",
+            text: { en: "It recovers by itself, like the API in lesson 1.", es: "Se recupera sola, como la API de la lección 1." },
+            why: {
+              en: "That is what anyone would expect, but the retries prevent it: every call that fails comes back up to {retries} more times.",
+              es: "Es lo que cualquiera esperaría, pero los reintentos lo impiden: cada llamada que falla vuelve hasta {retries} veces más.",
+            },
+          },
+          {
+            id: "stays", correct: true,
+            text: { en: "It stays down, even though traffic is back to normal.", es: "Sigue caída, aunque el tráfico ya volvió a lo normal." },
+            why: {
+              en: "Yes. During the spike the calls fail and are retried, so the database gets several times the traffic. When the spike ends, the retries are still there.",
+              es: "Eso. Durante el pico las llamadas fallan y se reintentan, así que la base de datos recibe varias veces el tráfico. Cuando el pico termina, los reintentos siguen ahí.",
+            },
+          },
+          {
+            id: "slower",
+            text: { en: "It answers everything, only slower, until the spike passes.", es: "Responde todo, solo que más lento, hasta que pasa el pico." },
+            why: {
+              en: "It cannot answer everything: more arrives than its ceiling of {dbCapacity}. What goes over piles up in its queue, and the calls that wait there fail.",
+              es: "No puede responder todo: llega más que su techo de {dbCapacity}. Lo que sobra se acumula en su cola, y las llamadas que esperan ahí fallan.",
+            },
+          },
+        ],
+        scene: { design: 0, from: 0, to: 10 },
+      },
+      {
+        kind: "watch", id: "storm",
+        title: { en: "The retries pile on", es: "Los reintentos se suman" },
+        body: {
+          en: "The database fills its queue. Its calls take longer than {timeoutMs} ms, fail, and the API retries them: about {stormCalls} calls per second reach it, {stormX} times what the clients send.",
+          es: "La base de datos llena su cola. Sus llamadas tardan más de {timeoutMs} ms, fallan, y la API las reintenta: le llegan unas {stormCalls} llamadas por segundo, {stormX} veces lo que mandan los clientes.",
+        },
+        scene: { design: 0, from: 10, to: 20, play: true, focus: ["db"] },
+      },
+      {
+        kind: "watch", id: "after",
+        title: { en: "The spike is over. The outage is not", es: "El pico terminó. La caída, no" },
+        body: {
+          en: "The clients send {calmRps} per second again, but about {afterCalls} calls per second still reach the database, above its ceiling of {dbCapacity}, and {afterServed} % is served. Worse: with its queue full, each call waits about {queueWaitS} s, and the API stops waiting after {timeoutMs} ms. The database works at 100 % on calls nobody is waiting for anymore.",
+          es: "Los clientes vuelven a mandar {calmRps} por segundo, pero a la base de datos le siguen llegando unas {afterCalls} llamadas por segundo, más que su techo de {dbCapacity}, y se atiende el {afterServed} %. Peor: con la cola llena, cada llamada espera unos {queueWaitS} s, y la API deja de esperar a los {timeoutMs} ms. La base de datos trabaja al 100 % en llamadas que ya nadie espera.",
+        },
+        scene: { design: 0, from: 20, to: 40, play: true, focus: ["db"] },
+      },
+      {
+        kind: "predict", id: "predict-fix",
+        title: { en: "What gets it out?", es: "¿Qué la saca de la caída?" },
+        question: {
+          en: "The database cannot grow. Which change lets the system recover after the spike?",
+          es: "La base de datos no puede crecer. ¿Qué cambio deja que el sistema se recupere después del pico?",
+        },
+        choices: [
+          {
+            id: "backoff",
+            text: { en: "Wait a little between retries (backoff).", es: "Esperar un poco entre reintentos (backoff)." },
+            why: {
+              en: "It puts the retries off but does not cut how many there are: each failing call still reaches the database {attempts} times. It helps together with something else, not alone.",
+              es: "Aplaza los reintentos, pero no reduce cuántos son: cada llamada que falla sigue llegando {attempts} veces a la base de datos. Ayuda junto con otra cosa, no sola.",
+            },
+          },
+          {
+            id: "budget", correct: true,
+            text: { en: "A budget: retries may be at most {budgetPct} % of the calls.", es: "Un presupuesto: los reintentos pueden ser como mucho el {budgetPct} % de las llamadas." },
+            why: {
+              en: "Yes. With a cap, the retries no longer multiply the load: the database gets about what the clients send, drains its queue and answers in time again.",
+              es: "Eso. Con tope, los reintentos ya no multiplican la carga: la base de datos recibe más o menos lo que mandan los clientes, vacía su cola y vuelve a responder a tiempo.",
+            },
+          },
+          {
+            id: "more-retries",
+            text: { en: "More retries, up to 5, so more requests get through.", es: "Más reintentos, hasta 5, para que salgan más pedidos." },
+            why: {
+              en: "It makes things worse: each failing call would reach the database 6 times instead of {attempts}.",
+              es: "Empeora: cada llamada que falla llegaría 6 veces a la base de datos en vez de {attempts}.",
+            },
+          },
+        ],
+        scene: { design: 0, from: 20, to: 40 },
+      },
+      {
+        kind: "watch", id: "fixed",
+        title: { en: "With a retry budget", es: "Con un presupuesto de reintentos" },
+        body: {
+          en: "With a budget of {budgetPct} %, the same spike overloads the database, but when it ends about {fixedAfterCalls} calls per second reach it. It drains its queue and recovers {recoverS} seconds after the spike. From second {fixedFrom} on, {fixedServed} % is served.",
+          es: "Con un presupuesto del {budgetPct} %, el mismo pico satura la base de datos, pero cuando termina le llegan unas {fixedAfterCalls} llamadas por segundo. Vacía su cola y se recupera {recoverS} segundos después del pico. Desde el segundo {fixedFrom} se atiende el {fixedServed} %.",
+        },
+        scene: { design: 1, from: 10, to: 40, play: true, focus: ["db"] },
+      },
+      {
+        kind: "predict", id: "transfer",
+        title: { en: "Now you", es: "Ahora tú" },
+        question: {
+          en: "An API gets 1,000 requests per second and retries each failed call up to 3 times, at once. The service it calls is down and every call fails. How many calls per second reach that service?",
+          es: "Una API recibe 1.000 pedidos por segundo y reintenta cada llamada que falla hasta 3 veces, de inmediato. El servicio al que llama está caído y todo falla. ¿Cuántas llamadas por segundo le llegan a ese servicio?",
+        },
+        choices: [
+          { id: "one", text: { en: "1,000", es: "1.000" }, why: { en: "That is only the first try. Each one that fails comes back 3 more times: 4,000 per second.", es: "Ese es solo el primer intento. Cada uno que falla vuelve 3 veces más: 4.000 por segundo." } },
+          { id: "three", text: { en: "3,000", es: "3.000" }, why: { en: "Those are the retries alone. With the first try, each request is 4 calls: 4,000 per second.", es: "Esos son solo los reintentos. Con el primer intento, cada pedido son 4 llamadas: 4.000 por segundo." } },
+          { id: "four", correct: true, text: { en: "4,000", es: "4.000" }, why: { en: "Yes: the first try plus 3 retries, 4 calls per request. 4,000 per second, against something that is already down.", es: "Eso: el primer intento más 3 reintentos, 4 llamadas por pedido. 4.000 por segundo, contra algo que ya está caído." } },
+        ],
+        scene: { design: 0, from: 0, to: 0, bare: true },
+      },
+      {
+        kind: "end", id: "end",
+        title: { en: "What you take away", es: "Lo que te llevas" },
+        points: [
+          { en: "A retry helps with a one-off failure. In an overload it multiplies the load just when the dependency is weakest.", es: "Un reintento ayuda con una falla suelta. En una sobrecarga, multiplica la carga justo cuando la dependencia está más débil." },
+          { en: "With its queue full, the dependency works for callers that stopped waiting, and stays down even when traffic is normal again.", es: "Con la cola llena, la dependencia trabaja para quien ya dejó de esperar, y sigue caída aunque el tráfico vuelva a lo normal." },
+          { en: "Backoff puts retries off; a budget caps them, and that is what lets the system drain and recover.", es: "El backoff aplaza los reintentos; un presupuesto les pone tope, y eso es lo que deja que el sistema se vacíe y se recupere." },
+        ],
+        practice: "retry-storm",
+        scene: { design: 1, from: 0, to: 40 },
+      },
+    ],
+  },
+  {
+    id: "what-a-queue-is-for",
+    order: 4,
+    title: { en: "What is a queue for?", es: "¿Para qué sirve una cola?" },
+    summary: {
+      en: "Watch a shop fail in a sale because it waits for an email, a queue fix it, and what the queue costs.",
+      es: "Mira una tienda fallar en una oferta porque espera a un correo, una cola arreglarlo, y lo que cuesta la cola.",
+    },
+    designs: [mailDesign(false), mailDesign(true)],
+    designLabels: [{ en: "The shop waits for the email", es: "La tienda espera al correo" }, { en: "The email goes to a queue", es: "El correo va a una cola" }],
+    names: { client: { en: "Client", es: "Cliente" }, api: { en: "API", es: "API" }, q: { en: "Emails", es: "Correos por enviar" }, mailer: { en: "Mailer", es: "Correos" } },
+    layout: { client: { x: 0, y: 0 }, api: { x: 230, y: 0 }, q: { x: 460, y: 0 }, mailer: { x: 690, y: 0 } },
+    run: { seed: 7, endS: 60 },
+    steps: [
+      {
+        kind: "slide", id: "intro",
+        title: { en: "What is a queue for?", es: "¿Para qué sirve una cola?" },
+        body: {
+          en: "When someone buys, the shop confirms the purchase and sends an email. If the confirmation waits for the email, the slowest service decides for everyone. In this lesson you watch a shop fail in a sale, a queue fix it, and what that costs. It takes about five minutes.",
+          es: "Cuando alguien compra, la tienda confirma la compra y le manda un correo. Si la confirmación espera al correo, el servicio más lento decide por todos. En esta lección ves una tienda fallar en una oferta, una cola arreglarlo, y lo que eso cuesta. Toma unos cinco minutos.",
+        },
+        scene: { design: 0, from: 0, to: 0, bare: true },
+      },
+      {
+        kind: "slide", id: "primer-mailer", primer: true,
+        title: { en: "The piece: the mailer", es: "La pieza: el servicio de correos" },
+        body: {
+          en: "The mailer sends up to {mailerConcurrency} emails at once, and each takes it {mailerMs} ms: a ceiling of {mailerCapacity} emails per second. Like any service it has a queue, here with room for {mailerQueue}. The API waits up to {timeoutS} s for each email; past that, it gives up and the purchase fails.",
+          es: "El servicio de correos envía hasta {mailerConcurrency} correos a la vez, y cada uno le toma {mailerMs} ms: un techo de {mailerCapacity} correos por segundo. Como cualquier servicio, tiene una cola, aquí con {mailerQueue} puestos. La API espera hasta {timeoutS} s por cada correo; pasado eso, se rinde y la compra falla.",
+        },
+        scene: { design: 0, from: 0, to: 0, bare: true, focus: ["mailer"] },
+      },
+      {
+        kind: "watch", id: "calm",
+        title: { en: "A normal day", es: "Un día normal" },
+        body: {
+          en: "{calmRps} purchases per second arrive. The API confirms each one after its email is sent; at {calmRps} per second the mailer has room to spare, and every purchase goes through.",
+          es: "Llegan {calmRps} compras por segundo. La API confirma cada una después de que sale su correo; con {calmRps} por segundo, al servicio de correos le sobra, y todas las compras salen.",
+        },
+        scene: { design: 0, from: 0, to: 10, play: true },
+      },
+      {
+        kind: "predict", id: "predict-sale",
+        title: { en: "The sale", es: "La oferta" },
+        question: {
+          en: "At second {saleFrom}, a sale begins: {spikeRps} purchases per second for {saleS} seconds, three times what the mailer can send. What happens to the purchases?",
+          es: "En el segundo {saleFrom} empieza una oferta: {spikeRps} compras por segundo durante {saleS} segundos, el triple de lo que el servicio de correos puede enviar. ¿Qué pasa con las compras?",
+        },
+        choices: [
+          {
+            id: "slower",
+            text: { en: "They all go through, only slower.", es: "Salen todas, solo que más lento." },
+            why: {
+              en: "There is not enough: {mailerCapacity} emails per second go out and {spikeRps} arrive. The mailer's queue fills in a second, and the purchases waiting on it run out of time.",
+              es: "No alcanza: salen {mailerCapacity} correos por segundo y llegan {spikeRps}. La cola del servicio de correos se llena en un segundo, y las compras que esperan se quedan sin tiempo.",
+            },
+          },
+          {
+            id: "fail", correct: true,
+            text: { en: "Almost all of them fail, though buying does not need the email.", es: "Fallan casi todas, aunque comprar no necesita el correo." },
+            why: {
+              en: "Yes. The API waits for the email; when the mailer falls short, the purchase fails with it.",
+              es: "Eso. La API espera al correo; cuando el servicio de correos no da abasto, la compra falla con él.",
+            },
+          },
+          {
+            id: "faster",
+            text: { en: "The mailer works faster to keep up.", es: "El servicio de correos trabaja más rápido para alcanzar." },
+            why: {
+              en: "A service does not speed up with the load: it stays at {mailerCapacity} per second, its ceiling.",
+              es: "Un servicio no acelera con la carga: sigue en {mailerCapacity} por segundo, su techo.",
+            },
+          },
+        ],
+        scene: { design: 0, from: 0, to: 10 },
+      },
+      {
+        kind: "watch", id: "sale",
+        title: { en: "The shop fails with the mailer", es: "La tienda falla con el correo" },
+        body: {
+          en: "The mailer's queue is full ({mailerQueue}). Each email waits there longer than the {timeoutS} s the API will wait, so even the emails that do go out arrive too late: during the sale only {spikeServed0} % of the purchases go through.",
+          es: "La cola del servicio de correos está llena ({mailerQueue}). Cada correo espera ahí más que los {timeoutS} s que la API está dispuesta a esperar, así que hasta los correos que sí salen llegan tarde: durante la oferta solo sale el {spikeServed0} % de las compras.",
+        },
+        scene: { design: 0, from: 10, to: 22, play: true, focus: ["mailer"] },
+      },
+      {
+        kind: "predict", id: "predict-fix",
+        title: { en: "What helps?", es: "¿Qué ayuda?" },
+        question: {
+          en: "The person buying does not need the email to have left before seeing “purchase confirmed”. The mailer cannot change. Which change helps?",
+          es: "Quien compra no necesita que el correo haya salido para ver “compra confirmada”. El servicio de correos no puede cambiar. ¿Qué cambio ayuda?",
+        },
+        choices: [
+          {
+            id: "wait-longer",
+            text: { en: "Have the API wait longer, 5 seconds.", es: "Que la API espere más, 5 segundos." },
+            why: {
+              en: "{spikeRps} come in and {mailerCapacity} go out: the queue fills all the same, and whoever buys waits 5 seconds for nothing.",
+              es: "Entran {spikeRps} y salen {mailerCapacity}: la cola se llena igual, y quien compra espera 5 segundos para nada.",
+            },
+          },
+          {
+            id: "queue", correct: true,
+            text: { en: "Leave the email in a queue and confirm the purchase at once.", es: "Dejar el correo en una cola y confirmar la compra enseguida." },
+            why: {
+              en: "Yes. The API no longer waits for the email: it leaves it in the queue and answers. The mailer sends them at its own pace.",
+              es: "Eso. La API ya no espera al correo: lo deja en la cola y responde. El servicio de correos los envía a su ritmo.",
+            },
+          },
+          {
+            id: "more-api",
+            text: { en: "More instances of the API.", es: "Más instancias de la API." },
+            why: {
+              en: "What falls short is the mailer: more instances of the API would send it the same emails.",
+              es: "El que no da abasto es el servicio de correos: más instancias de la API le mandarían los mismos correos.",
+            },
+          },
+        ],
+        scene: { design: 0, from: 10, to: 22 },
+      },
+      {
+        kind: "slide", id: "primer-queue", primer: true,
+        title: { en: "The piece: a message queue", es: "La pieza: una cola de mensajes" },
+        body: {
+          en: "A message queue keeps work to be done, here the emails to send, with room for {queueCapacity}. Whoever leaves a message does not wait for it: they leave it and go on. On the other side, the mailer takes the next one each time it is free. That is the difference from a service's queue: there, whoever arrives waits for the answer.",
+          es: "Una cola de mensajes guarda trabajo por hacer, aquí los correos por enviar, con lugar para {queueCapacity}. Quien deja un mensaje no lo espera: lo deja y sigue. Del otro lado, el servicio de correos toma el siguiente cada vez que se libera. Esa es la diferencia con la cola de un servicio: ahí, quien llega espera la respuesta.",
+        },
+        scene: { design: 1, from: 0, to: 0, bare: true, focus: ["q"] },
+      },
+      {
+        kind: "watch", id: "fixed",
+        title: { en: "With a queue", es: "Con una cola" },
+        body: {
+          en: "With the queue, the API confirms each purchase in about {apiMs} ms, and {served1} % go through. During the sale the queue grows by about {growRps} emails per second: {spikeRps} come in and {mailerCapacity} go out. When the sale ends it holds about {backlog} emails.",
+          es: "Con la cola, la API confirma cada compra en unos {apiMs} ms, y sale el {served1} %. Durante la oferta la cola crece unos {growRps} correos por segundo: entran {spikeRps} y salen {mailerCapacity}. Cuando termina la oferta tiene unos {backlog} correos.",
+        },
+        scene: { design: 1, from: 10, to: 20, play: true, focus: ["q"] },
+      },
+      {
+        kind: "predict", id: "predict-drain",
+        title: { en: "How long until it empties?", es: "¿Cuánto tarda en vaciarse?" },
+        question: {
+          en: "The sale ended with about {backlog} emails in the queue. {calmRps} per second still come in, and {mailerCapacity} go out. How long until the queue is empty?",
+          es: "La oferta terminó con unos {backlog} correos en la cola. Siguen entrando {calmRps} por segundo, y salen {mailerCapacity}. ¿Cuánto tarda en vaciarse?",
+        },
+        choices: [
+          { id: "naive", text: { en: "About {naiveS} seconds", es: "Unos {naiveS} segundos" }, why: { en: "That would be if nothing else came in. {calmRps} per second still arrive, so it empties at {mailerCapacity} − {calmRps} per second.", es: "Eso sería si no entrara nada más. Siguen llegando {calmRps} por segundo, así que se vacía a {mailerCapacity} − {calmRps} por segundo." } },
+          { id: "net", correct: true, text: { en: "About {drainCalc} seconds", es: "Unos {drainCalc} segundos" }, why: { en: "Yes: it empties at what goes out minus what keeps coming in, {mailerCapacity} − {calmRps} per second. {backlog} at that pace takes about {drainCalc} seconds.", es: "Eso: se vacía a lo que sale menos lo que sigue entrando, {mailerCapacity} − {calmRps} por segundo. {backlog} a ese ritmo tardan unos {drainCalc} segundos." } },
+          { id: "never", text: { en: "It never empties", es: "No se vacía nunca" }, why: { en: "It does: more goes out ({mailerCapacity}) than comes in ({calmRps}). It would never empty only if as much came in as goes out.", es: "Sí se vacía: sale más ({mailerCapacity}) de lo que entra ({calmRps}). Solo no se vaciaría si entrara tanto como sale." } },
+        ],
+        scene: { design: 1, from: 10, to: 20 },
+      },
+      {
+        kind: "watch", id: "drain",
+        title: { en: "The cost: the delay", es: "El costo: la demora" },
+        body: {
+          en: "The queue empties about {drainS} seconds after the sale, as the sum said. The last emails of the sale leave that long after their purchase. That is the cost of a queue: the delay. For an email it is fine; for something the person needs to see at once, it is not.",
+          es: "La cola se vacía unos {drainS} segundos después de la oferta, como daba la cuenta. Los últimos correos de la oferta salen ese tiempo después de su compra. Ese es el costo de una cola: la demora. Para un correo está bien; para algo que la persona necesita ver al momento, no.",
+        },
+        scene: { design: 1, from: 20, to: 60, play: true, focus: ["q"] },
+      },
+      {
+        kind: "predict", id: "transfer",
+        title: { en: "Now you", es: "Ahora tú" },
+        question: {
+          en: "In the same shop, which of these jobs can go to a queue, so the purchase is confirmed without waiting for it?",
+          es: "En la misma tienda, ¿cuál de estos trabajos puede ir a una cola, para confirmar la compra sin esperarlo?",
+        },
+        choices: [
+          { id: "charge", text: { en: "Charging the card", es: "Cobrar la tarjeta" }, why: { en: "The shop must know the charge went through before it confirms: whoever buys needs that result now.", es: "La tienda tiene que saber que el cobro salió antes de confirmar: quien compra necesita ese resultado ya." } },
+          { id: "invoice", correct: true, text: { en: "Making the PDF invoice and emailing it", es: "Hacer la factura en PDF y mandarla por correo" }, why: { en: "Yes: nobody needs it in the same second. It can wait in a queue while the purchase is confirmed.", es: "Eso: nadie la necesita en el mismo segundo. Puede esperar en una cola mientras la compra se confirma." } },
+          { id: "stock", text: { en: "Checking there is stock left", es: "Revisar que quede inventario" }, why: { en: "If there is none, the purchase cannot be confirmed: the answer is needed before replying.", es: "Si no queda, la compra no se puede confirmar: la respuesta hace falta antes de responder." } },
+        ],
+        scene: { design: 1, from: 0, to: 0, bare: true },
+      },
+      {
+        kind: "end", id: "end",
+        title: { en: "What you take away", es: "Lo que te llevas" },
+        points: [
+          { en: "If the caller does not need the result at once, leave the work in a queue and answer.", es: "Si quien llama no necesita el resultado al momento, deja el trabajo en una cola y responde." },
+          { en: "The queue absorbs the spike; the consumer empties it at its own pace, no faster.", es: "La cola absorbe el pico; el consumidor la vacía a su ritmo, no más rápido." },
+          { en: "The cost is the delay: a backlog empties at what goes out minus what keeps coming in.", es: "El costo es la demora: un atraso se vacía a lo que sale menos lo que sigue entrando." },
+        ],
+        practice: "async-queue",
+        scene: { design: 1, from: 0, to: 60 },
+      },
+    ],
+  },
 ];
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null;
@@ -606,13 +991,89 @@ export function cacheFigures(lesson: Lesson, runs: RunResult[]) {
   };
 }
 
+/** The numbers lesson 3's text quotes, computed from its two runs (retries at once, retries with a budget). */
+export function retryFigures(lesson: Lesson, runs: RunResult[]) {
+  const [storm, budget] = runs as [RunResult, RunResult];
+  const db = lesson.designs[0]!.nodes.db!;
+  const policy = lesson.designs[0]!.edges.e2!.policy!;
+  const phases = lesson.designs[0]!.nodes.client!.phases as { fromUs: number; rps: number }[];
+  const end = lesson.run.endS, spikeEnd = phases[2]!.fromUs / 1_000_000;
+  const capacity = Math.round((db.instances * db.concurrency * 1_000_000) / db.service.meanUs);
+  const calls = (run: RunResult, from: number, to: number) => avg(run, "db", from, to, (s) => s.received) * (1_000_000 / run.sampleUs);
+  const round = (x: number, to: number) => Math.round(x / to) * to;
+  // The first second after the spike in which nearly everything that arrives is served again.
+  const perW = 1_000_000 / budget.windowUs;
+  const back = budget.windows.findIndex((w, i) => i >= spikeEnd * perW && w.ok >= 0.9 * w.arrivals);
+  const stormCalls = round(calls(storm, phases[1]!.fromUs / 1_000_000 + 2, spikeEnd), 100);
+  return {
+    calmRps: phases[0]!.rps,
+    spikeRps: phases[1]!.rps,
+    spikeFrom: phases[1]!.fromUs / 1_000_000,
+    spikeS: spikeEnd - phases[1]!.fromUs / 1_000_000,
+    dbCapacity: capacity,
+    calmUtil: Math.round(avg(storm, "db", 1, phases[1]!.fromUs / 1_000_000, (s) => s.busy / s.servers) * 100),
+    retries: policy.maxRetries as number,
+    attempts: (policy.maxRetries as number) + 1,
+    timeoutMs: policy.timeoutUs / 1000,
+    stormCalls,
+    stormX: Math.round(stormCalls / phases[1]!.rps),
+    afterCalls: round(calls(storm, spikeEnd + 5, end), 100),
+    afterServed: Math.round(servedShare(storm, spikeEnd + 5, end) * 100),
+    queueWaitS: (db.queueLimit as number) / capacity,
+    budgetPct: Math.round((lesson.designs[1]!.edges.e2!.policy!.budgetRatio as number) * 100),
+    fixedAfterCalls: round(calls(budget, spikeEnd + 10, end), 10),
+    recoverS: Math.round(back / perW - spikeEnd),
+    fixedFrom: spikeEnd + 10,
+    fixedServed: Math.round(servedShare(budget, spikeEnd + 10, end) * 100),
+  };
+}
+
+/** The numbers lesson 4's text quotes, computed from its two runs (the shop waits for the email, or leaves it in a queue). */
+export function queueFigures(lesson: Lesson, runs: RunResult[]) {
+  const [sync, queued] = runs as [RunResult, RunResult];
+  const mailer = lesson.designs[0]!.nodes.mailer!;
+  const phases = lesson.designs[0]!.nodes.client!.phases as { fromUs: number; rps: number }[];
+  const saleFrom = phases[1]!.fromUs / 1_000_000, saleEnd = phases[2]!.fromUs / 1_000_000;
+  const capacity = Math.round((mailer.instances * mailer.concurrency * 1_000_000) / mailer.service.meanUs);
+  const q = queued.nodes.findIndex((n) => n.id === "q");
+  const perS = 1_000_000 / queued.sampleUs;
+  const backlog = Math.round(queued.samples[saleEnd * perS - 1]![q]!.queued / 100) * 100;
+  // When the queue is empty again, counted from the end of the sale.
+  const empty = queued.samples.findIndex((row, i) => i >= saleEnd * perS && row[q]!.queued === 0);
+  return {
+    calmRps: phases[0]!.rps,
+    spikeRps: phases[1]!.rps,
+    saleFrom,
+    saleS: saleEnd - saleFrom,
+    mailerConcurrency: mailer.concurrency,
+    mailerMs: mailer.service.meanUs / 1000,
+    mailerCapacity: capacity,
+    mailerQueue: mailer.queueLimit as number,
+    timeoutS: lesson.designs[0]!.edges.e2!.policy!.timeoutUs / 1_000_000,
+    spikeServed0: Math.round(servedShare(sync, saleFrom, saleEnd) * 100),
+    queueCapacity: lesson.designs[1]!.nodes.q!.capacityMessages as number,
+    apiMs: Math.round(queued.latency.p50Us / 1000),
+    served1: Math.round(servedShare(queued, 0, lesson.run.endS) * 100),
+    growRps: phases[1]!.rps - capacity,
+    backlog,
+    naiveS: Math.round(backlog / capacity),
+    drainCalc: Math.round(backlog / (capacity - phases[0]!.rps)),
+    drainS: Math.round(empty / perS - saleEnd),
+  };
+}
+
 const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<string, number>> = {
   "why-apis-fall": apiFigures,
   "what-a-cache-does": cacheFigures,
+  "why-outages-stay": retryFigures,
+  "what-a-queue-is-for": queueFigures,
 };
 
-/** Fills {name} placeholders with the figures, written the way the locale writes numbers. */
+/**
+ * Fills {name} placeholders with the figures, written the way the locale writes numbers. A number and
+ * its "%" are kept on one line ("0 %" broke between the two).
+ */
 export function fill(text: string, figures: Record<string, number>, locale: Locale): string {
   const nf = new Intl.NumberFormat(locale === "es" ? "es-CO" : "en-US", { maximumFractionDigits: 1 });
-  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in figures ? nf.format(figures[k]!) : m));
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in figures ? nf.format(figures[k]!) : m)).replace(/(\d) %/g, "$1\u00a0%");
 }

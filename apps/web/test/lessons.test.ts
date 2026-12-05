@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
-import { apiFigures, cacheFigures, fill, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -79,6 +79,7 @@ describe("lesson 1: why an API goes down", () => {
     const tail = runs[0]!.windows.slice(-4);
     expect(tail.every((w) => w.failed === 0)).toBe(true);
     expect(fill("{capacity3}", f, "es")).toBe("1.333");
+    expect(fill("solo el {spikeServed1} %", f, "es")).toBe("solo el 46\u00a0%");
     expect(fill("{capacity3}", f, "en")).toBe("1,333");
   });
 
@@ -133,5 +134,65 @@ describe("lesson 2: what a cache does", () => {
     // The level's numbers are the same kind of trouble: more reads than the database serves.
     const level = allScenarios().find((s) => s.id === "read-cache")!;
     expect(level.order).toBe(lesson.order);
+  });
+});
+
+describe("lesson 3: why the outage does not end with the spike", () => {
+  const lesson = LESSONS.find((l) => l.order === 3)!;
+  const runs = runAll(lesson);
+  const f = retryFigures(lesson, runs);
+
+  it("stays down after the spike with retries at once, and recovers with a budget", () => {
+    expect(f).toEqual({
+      calmRps: 280, spikeRps: 600, spikeFrom: 10, spikeS: 10, dbCapacity: 400, calmUtil: 72,
+      retries: 3, attempts: 4, timeoutMs: 500, stormCalls: 2500, stormX: 4,
+      afterCalls: 1100, afterServed: 0, queueWaitS: 2,
+      budgetPct: 10, fixedAfterCalls: 270, recoverS: 7, fixedFrom: 30, fixedServed: 100,
+    });
+    // What the text claims in words: the calm fits, the spike does not, and after it the calls still exceed the
+    // ceiling with retries at once; with a budget they fall to about what the clients send.
+    expect(f.calmRps).toBeLessThan(f.dbCapacity);
+    expect(f.spikeRps).toBeGreaterThan(f.dbCapacity);
+    expect(f.afterCalls).toBeGreaterThan(f.dbCapacity);
+    expect(Math.abs(f.fixedAfterCalls - f.calmRps)).toBeLessThan(0.1 * f.calmRps);
+    // A call waits in the full queue longer than the API waits for it.
+    expect(f.queueWaitS * 1000).toBeGreaterThan(f.timeoutMs);
+    // Nothing is served until the end of the run with retries at once: the outage outlives the spike.
+    expect(runs[0]!.windows.slice(f.spikeFrom + f.spikeS).every((w) => w.ok < 0.05 * w.arrivals)).toBe(true);
+  });
+
+  it("practises the level it prepares for", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("retry-storm");
+    expect(allScenarios().find((s) => s.id === "retry-storm")!.order).toBe(lesson.order);
+  });
+});
+
+describe("lesson 4: what a queue is for", () => {
+  const lesson = LESSONS.find((l) => l.order === 4)!;
+  const runs = runAll(lesson);
+  const f = queueFigures(lesson, runs);
+
+  it("fails in the sale while it waits for the email, and holds with a queue that empties as the sum says", () => {
+    expect(f).toEqual({
+      calmRps: 50, spikeRps: 300, saleFrom: 10, saleS: 10,
+      mailerConcurrency: 10, mailerMs: 100, mailerCapacity: 100, mailerQueue: 100, timeoutS: 1,
+      spikeServed0: 5, queueCapacity: 10000, apiMs: 2, served1: 100,
+      growRps: 200, backlog: 2000, naiveS: 20, drainCalc: 40, drainS: 39,
+    });
+    // What the text claims in words: the sale is three times the mailer, and the queue empties when the sum says.
+    expect(f.spikeRps).toBe(3 * f.mailerCapacity);
+    expect(Math.abs(f.drainS - f.drainCalc)).toBeLessThanOrEqual(2);
+    // The two answers of the drain question with a number give different numbers.
+    expect(new Set([f.naiveS, f.drainCalc]).size).toBe(2);
+    // A queue that never fills: no email is lost.
+    const q = runs[1]!.nodes.findIndex((n) => n.id === "q");
+    expect(Math.max(...runs[1]!.samples.map((row) => row[q]!.queued))).toBeLessThan(f.queueCapacity);
+  });
+
+  it("practises the level it prepares for", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("async-queue");
+    expect(allScenarios().find((s) => s.id === "async-queue")!.order).toBe(lesson.order);
   });
 });

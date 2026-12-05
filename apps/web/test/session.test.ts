@@ -10,6 +10,12 @@ describe("sameOrigin", () => {
     expect(sameOrigin(req("not a url"))).toBe(false);
     expect(sameOrigin(req())).toBe(false);
   });
+  it("goes by the Host header behind a proxy, whose request URL is the app's own address", () => {
+    const proxied = (origin: string) => new Request("http://localhost:3000/api/progress", { method: "PUT", headers: { origin, host: "ductila.example" } });
+    expect(sameOrigin(proxied("https://ductila.example"))).toBe(true);
+    expect(sameOrigin(proxied("http://localhost:3000"))).toBe(false);
+    expect(sameOrigin(proxied("https://evil.example"))).toBe(false);
+  });
 });
 
 describe("readJson", () => {

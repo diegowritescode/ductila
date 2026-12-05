@@ -56,11 +56,15 @@ export async function sessionEmail(): Promise<string | null> {
   return session?.user.email ?? null;
 }
 
-/** Mutating requests must come from our own pages. */
+/**
+ * Mutating requests must come from our own pages: the Origin's host is the host the request was sent
+ * to. Behind the server's proxy `req.url` carries the app's own address (`next start` on port 3000),
+ * not the public one, so the Host header decides; the URL is only the fallback.
+ */
 export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
   if (!origin) return false;
-  try { return new URL(origin).host === new URL(req.url).host; } catch { return false; }
+  try { return new URL(origin).host === (req.headers.get("host") ?? new URL(req.url).host); } catch { return false; }
 }
 
 export const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });

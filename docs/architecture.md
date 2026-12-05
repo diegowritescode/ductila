@@ -10,9 +10,11 @@ are in section 3 of [05-mvp.md](05-mvp.md).
 
 > Checked against commit `793b72f` (2026-12-04) and ADRs up to ADR-022. Written from the code: when
 > this page and the code disagree, the code is right and this page is wrong. That commit includes
-> password sign-in and the board of levels (`cb9853d`) and the new landing page (`d809a8c`); at the
-> time of writing both are on a branch and not yet merged to `main`. Live at
-> `https://ductila.deviego.xyz`. Search engines are kept out until the launch switch
+> password sign-in and the board of levels (`cb9853d`) and the new landing page (`d809a8c`), both
+> merged to `main` in pull request #41. What this page says about hosting was checked again against
+> commit `0245b0b` on branch `h16/self-host`: production moved from Vercel and Neon to the owner's
+> server on 2026-12-05. Live
+> at `https://ductila.deviego.xyz`. Search engines are kept out until the launch switch
 > (`ALLOW_INDEXING=1`) is set.
 
 ## System at a glance
@@ -31,7 +33,7 @@ flowchart TB
         RP["Replay player<br/>ReplayView, also inside the embed frame"]
         LS[("localStorage<br/>progress, consent, random id")]
     end
-    subgraph Vercel["Vercel: Next.js 15 server, apps/web"]
+    subgraph Server["web container on the owner's server: Next.js 15, next start, apps/web"]
         PG["Pages by locale<br/>/es and /en"]
         API["API routes<br/>auth, progress, replays,<br/>events, health, lab"]
         OG["Link preview pictures<br/>opengraph-image.tsx"]
@@ -39,7 +41,7 @@ flowchart TB
         SV["Engine on the server<br/>checkSubmission, reproduceReplay"]
     end
     ARC["Engine archive<br/>packages/engine-archive<br/>frozen 0.3.0 to 0.9.0"]
-    DB[("Neon Postgres<br/>Better Auth tables, org,<br/>progress, replay, event")]
+    DB[("Postgres 17, its own container<br/>Better Auth tables, org,<br/>progress, replay, event")]
     GH["GitHub OAuth<br/>optional"]
     LAB["Strukt Lab results<br/>packages/lab/results"]
     V & P --> UI
@@ -62,7 +64,9 @@ The engine runs in two places from the same source: in a Web Worker for instant 
 the server's API routes, which re-run every design before they store a result or a replay
 ([ADR-008](adr/ADR-008-replay-y-versionado.md)). Dashed arrows are loaded on demand or optional.
 Without `DATABASE_URL` and `BETTER_AUTH_SECRET` the server keeps only the pages: accounts, saved
-progress and short links are off ([`env.ts`](../apps/web/lib/server/env.ts)).
+progress and short links are off ([`env.ts`](../apps/web/lib/server/env.ts)). In production the
+server is one container behind the server's Traefik, and Postgres is a second container on the same
+machine, on a network only the app reaches ([infrastructure.md](infrastructure.md)).
 
 ## 1. Problem it solves
 
@@ -189,7 +193,9 @@ flowchart LR
 
 ## 5. The web app
 
-Next.js 15 with the App Router and React 19, deployed on Vercel with root directory `apps/web`.
+Next.js 15 with the App Router and React 19. In production it runs as one `next start` process,
+in a Docker image built from the repository root ([`Dockerfile`](../Dockerfile)), on the owner's
+server ([infrastructure.md](infrastructure.md)).
 The core packages ship TypeScript source and Next compiles them with the app (`transpilePackages`
 in [`next.config.mjs`](../apps/web/next.config.mjs)).
 
@@ -256,14 +262,15 @@ replays are rows in Postgres.
 ## 6. Accounts and progress
 
 Accounts exist only when `DATABASE_URL` and `BETTER_AUTH_SECRET` are set (`backendEnabled`). In
-production the database is Neon Postgres, reached from Vercel.
+production the database is Postgres 17 in a container on the same server as the app, reachable only
+from it ([infrastructure.md](infrastructure.md), section 4).
 
 - **Sign-in** (`cb9853d`): Better Auth ([`auth.ts`](../apps/web/lib/server/auth.ts)) with an email
   and a password (8 to 128 characters, signed in on creation), and GitHub when both of its keys are
   set. The emailed sign-in link of earlier versions is gone. No email is sent: password reset and
   address checks wait for an email provider, so a password account is never joined to a GitHub
   sign-in with the same address. Attempts are rate limited in the database, 100 per 60 seconds, so
-  the count survives Vercel's short-lived processes. All of it is served by
+  the count survives a restart or a deploy of the `next start` process. All of it is served by
   [`/api/auth/[...all]`](../apps/web/app/api/auth/[...all]/route.ts), which answers `503
   backendDisabled` when accounts are off.
 - **An account is required to play** when accounts are on: a signed-out visitor sees the landing

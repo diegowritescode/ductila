@@ -139,8 +139,8 @@ la corrida, así que el servidor puede correrlo de nuevo y rechazar uno alterado
 ![Framer Motion](https://img.shields.io/badge/Framer_Motion_12-0055FF?style=flat-square&logo=framer&logoColor=white)
 ![Zod](https://img.shields.io/badge/Zod_4-3E67B1?style=flat-square&logo=zod&logoColor=white)
 ![Better Auth](https://img.shields.io/badge/Better_Auth-000000?style=flat-square)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL_(Neon)-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest_2-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm_9-F69220?style=flat-square&logo=pnpm&logoColor=white)
@@ -159,6 +159,7 @@ packages/replay        El sobre del replay y su huella
 packages/report        Veredictos, comparaciones y la revisión del diseño
 packages/lab           Strukt Lab: experimentos contra un sistema real y sus resultados
 tools                  CI local, corridas doradas en tres navegadores, el archivo del motor
+deploy                 Docker Compose y los scripts que corren producción en el servidor propio
 brand                  Logo, símbolo y los archivos que los construyen
 docs                   Arquitectura, flujos, API, base de datos, operación, seguridad, decisiones, historia
 experiments            Prototipos desechables de la planeación (E-3, E-4, E-9), no son código del producto

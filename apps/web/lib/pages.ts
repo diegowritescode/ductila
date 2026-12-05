@@ -123,7 +123,7 @@ export const pages: Record<Locale, PagesText> = {
         {
           title: "Who processes the data",
           items: [
-            "Vercel hosts the site and Neon hosts the database, both in the United States.",
+            "The site and its database run on a server Ductila rents from Hostinger, in the United States.",
             "GitHub, only if you choose to sign in with it.",
             "No advertising or third-party analytics service receives anything.",
           ],
@@ -244,7 +244,7 @@ export const pages: Record<Locale, PagesText> = {
         {
           title: "Quién trata los datos",
           items: [
-            "Vercel aloja el sitio y Neon aloja la base de datos, ambos en Estados Unidos.",
+            "El sitio y su base de datos corren en un servidor que Ductila alquila a Hostinger, en Estados Unidos.",
             "GitHub, solo si eliges entrar con GitHub.",
             "Ningún servicio de publicidad ni de analítica de terceros recibe nada.",
           ],

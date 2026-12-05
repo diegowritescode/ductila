@@ -1,7 +1,8 @@
 # Ductila flows
 
 Each flow below is drawn from the code as it is. Visitor = someone who is not signed in. Player =
-someone signed in. Server = the Next.js app on Vercel: its pages and its API routes under
+someone signed in. Server = the Next.js app, in production one container on the owner's server
+([infrastructure.md](infrastructure.md)): its pages and its API routes under
 [`apps/web/app/api`](../apps/web/app/api). Worker = the Web Worker in the browser that runs the
 engine ([`sim.worker.ts`](../apps/web/lib/sim.worker.ts)). Viewer = anyone who opens a shared
 replay, signed in or not. Embedding site = another site's page that loads `player.js`. How the
@@ -9,8 +10,9 @@ parts fit together is in [architecture.md](architecture.md).
 
 > Checked against commit `793b72f` (2026-12-04) and ADRs up to ADR-022. Written from the code: when
 > this page and the code disagree, the code is right and this page is wrong. That commit includes
-> password sign-in and the board of levels (`cb9853d`) and the new landing page (`d809a8c`); at the
-> time of writing both are on a branch and not yet merged to `main`.
+> password sign-in and the board of levels (`cb9853d`) and the new landing page (`d809a8c`), both
+> merged to `main` in pull request #41. Since 2026-12-05 the server is the Next.js app on the
+> owner's server (pull request #45); before, it ran on Vercel.
 
 The flows assume accounts are on (`DATABASE_URL` and `BETTER_AUTH_SECRET` set), as in production.
 Every API request that writes must carry an `Origin` of the same host or gets `403` (`sameOrigin`

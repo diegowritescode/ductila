@@ -6,11 +6,11 @@ configuration or operation updates these files in the same commit, and every pag
 it was checked against.
 
 > Status on 2026-12-04: production at `https://ductila.deviego.xyz` runs `main` (pull requests up to
-> #40): engine 0.9.0, the 16 scenarios and 5 sandbox templates, compare, replays with short links,
-> the isometric view, accounts, the embed and Strukt Lab, on Vercel with a Neon Postgres database.
-> On branches, not merged yet: password sign-in, the board of levels and the new landing page
-> (`h12/home-auth`), and this documentation (`h13/docs`). Production needs the migration for the
-> `rateLimit` table before `h12` is deployed ([runbook](infrastructure.md)).
+> #44): engine 0.9.0, the 16 scenarios and 5 sandbox templates, compare, replays with short links,
+> the isometric view, accounts with a password or GitHub, the board of levels, the landing page, the
+> embed and Strukt Lab. Pull request #45 (`h16/self-host`) moved production from Vercel and Neon to
+> the owner's server on 2026-12-05: one Docker image behind the server's Traefik, with Postgres in
+> its own container ([infrastructure.md](infrastructure.md), [deploy/README.md](../deploy/README.md)).
 
 | I want to | Read |
 |---|---|
@@ -19,7 +19,7 @@ it was checked against.
 | Follow a level, a comparison, a shared replay or an embed step by step | [flows.md](flows.md) |
 | Call the API or change it | [api.md](api.md) |
 | Know every table and who writes it | [database.md](database.md) |
-| Deploy, migrate, roll back or run the checks | [infrastructure.md](infrastructure.md) |
+| Deploy, migrate, roll back or run the checks | [infrastructure.md](infrastructure.md); the commands for the server: [deploy/README.md](../deploy/README.md) |
 | See what is protected and how, and what is weak | [security.md](security.md) |
 | Work on the code: layout, where a change goes, conventions | [repository.md](repository.md) |
 | Know why something is the way it is, and who decided it | [adr/](adr/README.md): 22 records, ADR-001 to ADR-022 |
@@ -29,7 +29,8 @@ it was checked against.
 | Use the logo | [brand/README.md](../brand/README.md) |
 
 Each part has its own README: [apps/web](../apps/web/README.md), [packages](../packages/README.md),
-[packages/lab](../packages/lab/README.md), [tools](../tools/README.md), [brand](../brand/README.md).
+[packages/lab](../packages/lab/README.md), [tools](../tools/README.md),
+[deploy](../deploy/README.md), [brand](../brand/README.md).
 
 The planning documents (`00` to `05`, `research/`, `experiments/`) and ADR-001 to ADR-018 are in
 Spanish and describe what was thought then; they are not rewritten. Where the product went another

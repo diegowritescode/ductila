@@ -3,8 +3,9 @@
 How the monorepo is organised, the conventions every change follows, and how to run it locally.
 Operation and deploys: [infrastructure.md](infrastructure.md). Decisions: [adr/](adr/README.md).
 
-> Checked against commit `793b72f` (2026-12-04). When this page and the code disagree, the code is
-> right.
+> Checked against commit `793b72f` (2026-12-04); the layout, the ignored files and the deploy steps
+> were checked again against commit `0245b0b` on branch `h16/self-host`. When this page and the code
+> disagree, the code is right.
 
 ## Layout
 
@@ -40,18 +41,24 @@ strukt/                       codename; the product is Ductila (ADR-001: one Typ
 │   ├── archive/freeze.mjs    pnpm engine:freeze (ADR-008)
 │   ├── golden/               pnpm golden:browsers: pinned cases in three browsers (ADR-010)
 │   └── ci/local.mjs          pnpm ci:local: every check; result as the status ci/local (ADR-021)
+├── deploy/                   production on the owner's server: compose.yml, deploy.sh, ship.sh
+│                             (pnpm ship), backup.sh; the runbook is deploy/README.md
 ├── brand/                    logo files, the three proposals, build-brand.mjs, design system
 ├── docs/                     this documentation; planning 00 to 05, research/, experiments/; adr/
 ├── artifacts/                HTML twins of planning documents 01 to 05, of two experiment
 │                             documents and of the brand personality proposals
 ├── experiments/              throwaway prototypes of E-3, E-4 and E-9; not product code
-└── .github/workflows/        ci.yml (by hand only since 185f412), e4-determinism.yml
+├── .github/workflows/        ci.yml (by hand only since 185f412), e4-determinism.yml
+├── Dockerfile                the production image: builds apps/web, runs next start as user node
+└── .dockerignore             what the image build leaves out
 ```
 
 Ignored: `node_modules`, `dist`, `apps/web/.next`, `*.tsbuildinfo`, every `.env*` except
-`.env.example`, `.vercel` (the Vercel link), `.ci-local/` (logs of `pnpm ci:local`),
-`apps/web/e2e/.*` (server log, report, traces), `test-results`, `playwright-report`
-([.gitignore](../.gitignore), [apps/web/.gitignore](../apps/web/.gitignore)).
+`.env.example` (so `deploy/.env` on the server too), `*.log` (so `deploy/history.log`),
+`deploy/neon.url` (the old database's connection string, read once on the server), `.vercel` (the
+Vercel link), `.ci-local/` (logs of `pnpm ci:local`), `apps/web/e2e/.*` (server log, report,
+traces), `test-results`, `playwright-report` ([.gitignore](../.gitignore),
+[apps/web/.gitignore](../apps/web/.gitignore)).
 
 ## Where a change goes
 
@@ -62,8 +69,8 @@ Ignored: `node_modules`, `dist`, `apps/web/.next`, `*.tsbuildinfo`, every `.env*
 | The scenario format | `SCENARIO_SCHEMA_VERSION` in `packages/scenarios/src/schema.ts`; the format is still a draft (ADR-007) |
 | A scenario (`packages/scenarios/library/*.json`) | its `version` when its outcome changes (level 10 is at 2, `ab966df`); text in English and Spanish; a reference solution. [scenarios.test.ts](../packages/scenarios/src/scenarios.test.ts) proves the starting design fails and the solution passes, that both languages are complete, and that the design review finds the cause |
 | A route under `apps/web/app/api/` | a test in `apps/web/test/`, [api.md](api.md); an e2e test when a page depends on it |
-| A table or column | `APP_SCHEMA` in `apps/web/lib/server/db.ts` (or the better-auth options in `auth.ts`), so `scripts/migrate.mjs` creates it; the truncate list in `test/setup.ts`; the table list in `app/api/health/route.ts` if the app needs it; a production migration before the deploy (runbook 8.2); [database.md](database.md) |
-| A setting | `apps/web/lib/server/env.ts`, `.env.example`, the test settings in `playwright.config.ts` and `test/setup.ts`, [infrastructure.md](infrastructure.md) section 5 |
+| A table or column | `APP_SCHEMA` in `apps/web/lib/server/db.ts` (or the better-auth options in `auth.ts`), so `scripts/migrate.mjs` creates it; the truncate list in `test/setup.ts`; the table list in `app/api/health/route.ts` if the app needs it; nothing for production, where every deploy migrates (runbook 8.2); [database.md](database.md) |
+| A setting | `apps/web/lib/server/env.ts`, `.env.example`, the test settings in `playwright.config.ts` and `test/setup.ts`, `deploy/compose.yml` and `deploy/.env.example` (the app sees only what compose passes), [infrastructure.md](infrastructure.md) section 5 |
 | User-facing text | both locales: `lib/i18n.ts`, `lib/site-text.ts`, `lib/pages.ts`, `components/landing/text.ts`; scenario text inside the scenario (ADR-012) |
 | A figure on the landing page | nothing by hand: it is computed in `lib/landing-figures.ts`. Update the pinned values in [apps/web/test/landing.test.ts](../apps/web/test/landing.test.ts) and say why in the commit |
 | An analytics event | `apps/web/lib/telemetry.ts`, with its declared purpose; the privacy page lists it from there (ADR-016) |
@@ -106,7 +113,8 @@ that matter. One logical change per commit.
 **Branches and pull requests.** One branch per piece of a milestone, named `hNN/topic`
 (`h10/engine-db`, `h11/brand`), and `fix/topic` for a fix on its own (`fix/health-schema`). Each
 branch becomes one pull request, checked with `pnpm ci:local` and merged by the owner with a merge
-commit. A merge to `main` deploys ([infrastructure.md](infrastructure.md), runbook 8.1).
+commit. A merge to `main` does not deploy to the server: the owner runs `pnpm ship` afterwards
+([infrastructure.md](infrastructure.md), runbook 8.1).
 
 **Decisions and docs.** A change that moves behaviour, schema, configuration or operation updates
 the affected documents in the same commit. Every document says what commit it was checked against
@@ -115,9 +123,9 @@ and that the code wins when they disagree; a document that falls behind says so 
 
 ## Run it locally
 
-Prerequisites: Node 24 (the version the workflow and Strukt Lab use; the root asks for `>=22`, and
-`migrate.mjs` runs TypeScript files directly), pnpm 9.12.0, Docker for Postgres and `pnpm ci:local`,
-and the Playwright browsers for end-to-end and golden runs.
+Prerequisites: Node 24 (the version the workflow, Strukt Lab and the production image use; the
+root asks for `>=22`, and `migrate.mjs` runs TypeScript files directly), pnpm 9.12.0, Docker for
+Postgres and `pnpm ci:local`, and the Playwright browsers for end-to-end and golden runs.
 
 ```bash
 pnpm install

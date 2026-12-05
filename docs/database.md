@@ -528,8 +528,8 @@ schema meanwhile.
 
 To run the migration without a deploy, follow runbook 8.2 in [infrastructure.md](infrastructure.md).
 The first deploy on the server copied the Neon database's schema `public` into the new one, once,
-before the migration ([deploy/README.md](../deploy/README.md#first-setup-and-the-move-from-vercel),
-step 3). On 2026-12-05 it used `pg_dump` 18, because Neon ran Postgres 18, and the restore into
+before the migration (the procedure is `deploy/README.md` at `b0ee3b5`; `deploy.sh` no longer has
+the copy). On 2026-12-05 it used `pg_dump` 18, because Neon ran Postgres 18, and the restore into
 Postgres 17 passed: 1 user, 1 account and 2 sessions, no progress, replays or events. The migration
 after it had nothing to create. The procedure for Neon (the Vercel CLI and Neon's unpooled
 connection string) is this page at commit `c5df53d`.

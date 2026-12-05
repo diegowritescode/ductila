@@ -1,10 +1,7 @@
 /* Server configuration from environment variables. Nothing here reaches the browser. */
-/** On Vercel the public address comes from the platform, so BETTER_AUTH_URL is only needed for a custom domain. */
+/** The public address: production's compose file builds BETTER_AUTH_URL from SITE_HOST. */
 function publicUrl(): string {
-  if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
-  if (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return "http://localhost:3000";
+  return process.env.BETTER_AUTH_URL || "http://localhost:3000";
 }
 
 export const env = {

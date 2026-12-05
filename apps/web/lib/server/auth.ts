@@ -16,7 +16,7 @@ export const auth = betterAuth({
   baseURL: env.baseUrl,
   emailAndPassword: { enabled: true, minPasswordLength: MIN_PASSWORD, maxPasswordLength: 128, autoSignIn: true },
   socialProviders: githubEnabled ? { github: { clientId: env.githubId, clientSecret: env.githubSecret } } : {},
-  // Counted in the database: the app runs as many short-lived processes, and a count in memory would start over in each.
+  // Counted in the database: a count in memory would start over with every restart and every deploy.
   rateLimit: { enabled: authRateLimit, storage: "database", window: 60, max: 100 },
   plugins: [nextCookies()],
 });

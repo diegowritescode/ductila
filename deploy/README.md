@@ -113,9 +113,9 @@ docker compose start web
 The backups stay on the server. Copying them off the server, encrypted, is not set up yet (zyrcle's
 `deploy/offsite.sh` on the same server does it and can be copied).
 
-## First setup, and the move from Vercel
+## First setup
 
-Done once, in this order. Until step 5 the public site keeps running on Vercel.
+Done once per server, in this order.
 
 1. **Clone and prepare the variables** (on the server):
 
@@ -126,25 +126,12 @@ Done once, in this order. Until step 5 the public site keeps running on Vercel.
    ```
 
 2. **GitHub sign-in.** In the GitHub OAuth App of Ductila (callback
-   `https://ductila.deviego.xyz/api/auth/callback/github`, unchanged), generate a new client secret.
-   Write `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` into `deploy/.env` on the server, by hand:
-   the secret never goes through a chat or the repository. Also copy any optional variable the
-   Vercel project has (`PRIVACY_CONTACT`, `DUCTILA_EMBED_LICENCES`).
+   `https://ductila.deviego.xyz/api/auth/callback/github`), generate a new client secret. Write
+   `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` into `deploy/.env` on the server, by hand: the
+   secret never goes through a chat or the repository. Set the optional variables there too
+   (`PRIVACY_CONTACT`, `DUCTILA_EMBED_LICENCES`).
 
-3. **The old data.** In the Neon console, copy the database's **direct** connection string (the host
-   without `-pooler`) and save it on the server:
-
-   ```bash
-   nano ~/apps/ductila/deploy/neon.url    # paste, save
-   chmod 600 ~/apps/ductila/deploy/neon.url
-   ```
-
-   The first deploy copies that database's schema `public` (the app's tables; Neon's own schema
-   stays behind) into the new one, in one transaction, and deletes the
-   file. It refuses when the new database already has tables. What is written on Vercel after
-   this copy and before step 5 is not carried over.
-
-4. **First deploy and test** (from your machine):
+3. **First deploy and test** (from your machine):
 
    ```bash
    pnpm ship <commit>
@@ -153,11 +140,11 @@ Done once, in this order. Until step 5 the public site keeps running on Vercel.
 
    `-k` because Traefik cannot get the certificate until the domain points at the server.
 
-5. **DNS** (Hostinger, zone `deviego.xyz`): delete the CNAME `ductila`, add an A record `ductila`
-   → `2.25.188.131`, TTL 300. Do not touch `*` or `@`.
+4. **DNS** (Hostinger, zone `deviego.xyz`): an A record `ductila` → the server's address, TTL 300.
+   Do not touch `*` or `@`.
 
-6. **Certificate.** When `dig +short ductila.deviego.xyz @1.1.1.1` answers `2.25.188.131`, make
-   Traefik ask Let's Encrypt again, then check:
+5. **Certificate.** When `dig +short ductila.deviego.xyz @1.1.1.1` answers the server's address,
+   make Traefik ask Let's Encrypt again, then check:
 
    ```bash
    ssh aitera-vps 'cd ~/apps/ductila/deploy && docker compose up -d --force-recreate web'
@@ -166,9 +153,9 @@ Done once, in this order. Until step 5 the public site keeps running on Vercel.
 
    Then sign in with GitHub, solve a level and reload: the progress must still be there.
 
-7. **Vercel.** In the Vercel project: remove the domain `ductila.deviego.xyz` and disconnect the Git
-   repository, so merges stop building there. Keep the project and the Neon database for a week as
-   a way back (point the CNAME at Vercel again; data written on the server meanwhile would stay on
-   the server). Then delete both.
+6. **Backups.** Add the cron line from [Backups](#backups).
 
-8. **Backups.** Add the cron line from [Backups](#backups).
+The move from Vercel and Neon on 2026-12-05 followed these steps with two more: a one-time copy of
+the Neon database by the first deploy, and the shutdown of the Vercel project after a week kept as a
+way back. Both are done; the owner deleted the Vercel project and the Neon database on 2026-12-05.
+That procedure is this file at `b0ee3b5` (`git show b0ee3b5:deploy/README.md`).

@@ -139,8 +139,11 @@ accounts from one address.
 
 No route sets CORS headers or answers `OPTIONS`, so a page on another origin cannot read any answer.
 The routes that change data (`PUT /api/progress`, `POST /api/replays`, `POST` and
-`DELETE /api/events`) also require an `Origin` header whose host equals the request's host
-(`sameOrigin` in [`session.ts`](../apps/web/lib/server/session.ts), tested in
+`DELETE /api/events`) also require an `Origin` header whose host equals the request's host: the
+`Host` header, because behind the server's Traefik the request URL carries the app's own address
+(`next start` on port 3000). From the move to the server until pull request #46, the check compared
+with that URL and refused every write with `403` (`sameOrigin` in
+[`session.ts`](../apps/web/lib/server/session.ts), tested in
 [`session.test.ts`](../apps/web/test/session.test.ts)). better-auth applies its own origin check to
 `/api/auth/*`; the end-to-end helper sends `origin` when it signs up for that reason
 ([`e2e/helpers.ts`](../apps/web/e2e/helpers.ts)).

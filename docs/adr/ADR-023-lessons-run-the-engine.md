@@ -149,3 +149,15 @@ Two more lessons with the same rules, each prepared for its level and ending the
 - `lib/lessons.ts` now holds eight lessons, about 1,900 lines, past the point the previous amendment
   set for splitting it. The split, one file per lesson with no change in behavior, comes in its own
   pull request before lesson 9, so that this one stays readable as content.
+
+## Amendment, 2026-12-05: one file per lesson
+
+`apps/web/lib/lessons.ts` became the folder [`apps/web/lib/lessons/`](../../apps/web/lib/lessons/), with
+no change in behavior: one file per lesson (`01-why-apis-fall.ts` to `08-what-a-balancer-decides.ts`)
+with its designs, its script and its figures function; `model.ts` with the types and what the
+figures share (`S`, `CITY`, `avg`, `servedShare`); `index.ts` with the list in order, the figures by
+lesson id, `fill` and what the player needs. Imports from `@/lib/lessons` are unchanged. Relative
+imports inside the folder name their `.ts` file, because `lib/study.ts` and therefore the folder are
+also loaded by plain Node (`scripts/study.mjs`). A new lesson is a new file and one line in
+`index.ts`.
+

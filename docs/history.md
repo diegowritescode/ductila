@@ -291,6 +291,7 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H28 | Local CI removes its throwaway Postgres with its data volume, which had been left behind on every run and filled the disk | merged, #57, 2026-12-05 |
 | H29 | Lessons 5 and 6 in 2D (ADR-023 amendment): turning the excess away at the gateway, and a slow outside service with a timeout and a circuit breaker; lessons can carry engine faults | merged, #58, 2026-12-05 |
 | H30 | Lessons 7 and 8 in 2D (ADR-023 amendment): the window before autoscaled instances arrive, and a load balancer that takes turns with a slow server; an autoscaled box shows its live instance count | on branch `h30/lessons-7-8`, not merged |
+| H31 | `lib/lessons.ts` split into one file per lesson, no change in behavior (ADR-023 amendment) | on branch `h31/split-lessons`, not merged |
 
 ## Where the old things are
 

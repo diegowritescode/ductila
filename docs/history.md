@@ -285,7 +285,7 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H22 | Lesson 1 in the city: the maquette, flattening into the diagram | merged, #51, 2026-12-05 |
 | H23 | The level page as one thread: a guide with four steps, stars by hints, "Next", the comparison renamed (Starting and Yours) and folded with the other tools (ADR-024) | merged, #52, 2026-12-05 |
 | H24 | The E-12 study in the product: consent, lesson 1 in a balanced version, three questions, level 1, a preference; anonymous; criteria as numbers and a report script (ADR-025). Fixes the city reading one tenth ahead | merged, #53, 2026-12-05 |
-| H25 | Lesson 2, "What does a cache do?", in 2D only (ADR-023 amendment): a database that falls short, a cache that takes its load, the cold start; figures per lesson | on branch `h25/lesson-2`, not merged |
+| H25 | Lesson 2, "What does a cache do?", in 2D only (ADR-023 amendment): a database that falls short, a cache that takes its load, the cold start; figures per lesson | merged, #54, 2026-12-05 |
 | H26 | Lessons 3 and 4 in 2D (ADR-023 amendment): the outage that outlives a spike, and what a message queue is for | on branch `h26/lessons-3-4`, not merged |
 
 ## Where the old things are

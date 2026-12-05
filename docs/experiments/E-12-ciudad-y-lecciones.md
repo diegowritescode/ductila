@@ -1,8 +1,9 @@
 # E-12 · Lecciones y ciudad: análisis en frío
 
-- **Estado:** decidido el rumbo, 2026-12-04 (sección 0). Construida la lección 1 en su versión 2D
-  (paso 2 del plan, primera mitad): `/es/learn/why-apis-fall`, sin enlace en el sitio
-  ([ADR-023](../adr/ADR-023-lessons-run-the-engine.md)). Faltan la versión en ciudad y la prueba.
+- **Estado:** decidido el rumbo, 2026-12-04 (sección 0). Construida la lección 1 en sus dos versiones
+  (paso 2 del plan): `/es/learn/why-apis-fall` en 2D y `/es/learn/why-apis-fall?v=city` en la maqueta,
+  que se aplana en el diagrama antes de la pregunta de transferencia; sin enlace en el sitio
+  ([ADR-023](../adr/ADR-023-lessons-run-the-engine.md)). Falta la prueba (paso 3).
 - **Decide:** Diego. El análisis es de Claude, con la evidencia verificada por un agente de investigación.
 - **Exploración de estilo:** [experiments/e12-city](../../experiments/e12-city/) (página en
   `artifacts/experiments/e12-ciudad.html`, generada con `node gen.ts && node build.mjs`).

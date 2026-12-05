@@ -10,4 +10,5 @@ node build.mjs    # bundles three.js and the page into artifacts/experiments/e12
 ```
 
 Every moving thing comes from the engine run: utilisation, queue length, arrivals and rejections per tenth
-of a second. Not product code: nothing here is imported by the app.
+of a second. Not product code: nothing here is imported by the app. The maquette style was ported to
+`apps/web/components/lesson-city/` for the city version of lesson 1 (ADR-023).

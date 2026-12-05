@@ -116,6 +116,12 @@ const en = {
     pick: "Pick an answer to continue.", right: "Right.", notQuite: "Not quite.", answer: "The answer:",
     practice: (n: number): string => `Now try level ${n}`, restart: "Start again",
     perSecond: "requests/s", rejectedPerSecond: "rejected/s",
+    city: {
+      square: "the square",
+      house: (floors: number): string => (floors === 1 ? "a house of 1 floor = 1 instance" : `a building of ${floors} floors = ${floors} instances`),
+      state: (usePct: number, queued: number, limit: number): string => `use ${usePct} % · queue ${queued} of ${limit}`,
+      description: "A model of the scene: people walk from a square across a bridge to the API, a house whose lit windows are requests being served. Those who find the queue full walk back. The step's text gives the numbers.",
+    },
   },
   kinds: { source: "Client", cdn: "CDN", loadBalancer: "Load balancer", gateway: "Gateway", service: "Service", worker: "Worker", database: "Database", cache: "Cache", queue: "Queue", external: "External" },
   issues: {
@@ -234,6 +240,12 @@ const es: typeof en = {
     pick: "Elige una respuesta para continuar.", right: "Correcto.", notQuite: "No exactamente.", answer: "La respuesta:",
     practice: (n) => `Ahora prueba el nivel ${n}`, restart: "Empezar de nuevo",
     perSecond: "pedidos/s", rejectedPerSecond: "rechazados/s",
+    city: {
+      square: "la plaza",
+      house: (floors) => (floors === 1 ? "casa de 1 piso = 1 instancia" : `edificio de ${floors} pisos = ${floors} instancias`),
+      state: (usePct, queued, limit) => `uso ${usePct} % · cola ${queued} de ${limit}`,
+      description: "Una maqueta de la escena: la gente camina desde una plaza por un puente hasta la API, una casa cuyas ventanas encendidas son pedidos en atención. Quien encuentra la cola llena se devuelve. El texto del paso da los números.",
+    },
   },
   kinds: { source: "Cliente", cdn: "CDN", loadBalancer: "Balanceador", gateway: "Gateway", service: "Servicio", worker: "Worker", database: "Base de datos", cache: "Cache", queue: "Cola", external: "Externo" },
   issues: {

@@ -41,12 +41,28 @@ does not stand for a variable; the end in the 2D diagram.
 - **The route is `/[locale]/learn/[id]`**, open without an account because it saves nothing. While
   E-12 runs it is reachable only by its link: no link to it in the site, not in the sitemap, and
   `noindex`.
+- **Two versions, one script** (added with the city version). `?v=city` opens the city version;
+  without it, the 2D one. Both ask the same predictions in the same order. A step can belong to one
+  version only (`only`), and can say different words in the city (`city`), where the maquette needs
+  them ("each window is a request it serves at once"). The city version draws the scene as the
+  maquette Diego chose in E-12 ([`components/lesson-city`](../../apps/web/components/lesson-city/),
+  ported from [`experiments/e12-city`](../../experiments/e12-city/)), from the same runs and with the
+  same average of the last second. Its flow runs left to right, as in the diagram. One step flattens
+  it: the camera turns to look from above, the buildings lie down, and the diagram fades in over it
+  in the same arrangement (top to bottom on a narrow screen, as the diagram there). Every step after
+  that one is on the diagram, the question that transfers included, so both versions are assessed on
+  the same picture. A browser without WebGL gets the whole lesson in 2D.
 
 ## Consequences
 - A change to the engine that moves a figure fails a test before a learner reads a false number.
 - Nothing is measured yet. The test of E-12 needs a version assigned to each person and the
   predictions recorded, with consent; that comes with its own change and updates
   [ADR-016](ADR-016-telemetria-y-privacidad.md).
-- The city version keeps the steps and the script; only the scene changes.
+- The city version keeps the steps and the script; only the scene and a few words change. A test
+  checks that both versions ask the same questions and that nothing after the flattening is in the
+  city.
+- Each figure that walks stands for 40 requests per second and each figure in the queue for 2
+  (`CITY` in `lessons.ts`). The text says so, and quotes those numbers from the same constant the
+  scene uses.
 - The lesson text lives in TypeScript, not in scenario files. That is enough for one lesson; with
   more lessons, a file format like the scenarios' may be worth it.

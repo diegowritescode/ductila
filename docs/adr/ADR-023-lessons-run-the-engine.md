@@ -73,8 +73,9 @@ Lesson 2, "What does a cache do?" (`/es/learn/what-a-cache-does`), prepares leve
 a database that serves fewer reads than arrive, a cache in front of it that answers the repeated ones,
 and the errors while the cache is still empty. Claude wrote the script, with the same rules as lesson 1.
 
-- **Each lesson brings its own figures.** A `Lesson` has a `figures` function (`apiFigures` for
-  lesson 1, `cacheFigures` for lesson 2); `lessonFigures` calls it. A test that runs on every lesson
+- **Each lesson brings its own figures.** `lessonFigures` looks up the lesson's function by its id
+  (`apiFigures` for lesson 1, `cacheFigures` for lesson 2). The function is not a field of `Lesson`,
+  because the lesson goes from the server page to the player as plain data. A test that runs on every lesson
   checks that each text is in both languages with every placeholder filled, that each prediction has
   one right answer, and that the lesson ends in a real level. Each lesson's own test pins its figures.
 - **2D only, until the test decides.** E-12 says the other lessons take the form the test picks

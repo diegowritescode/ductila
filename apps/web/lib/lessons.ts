@@ -68,8 +68,6 @@ export interface Lesson {
   layout: Record<string, { x: number; y: number }>;
   run: { seed: number; endS: number };
   steps: Step[];
-  /** The numbers the text quotes, computed from the runs of `designs`, in order. */
-  figures: (lesson: Lesson, runs: RunResult[]) => Record<string, number>;
   /** It has its city version too (E-12). Without it, `?v=city` shows the 2D one. */
   city?: true;
 }
@@ -117,7 +115,6 @@ export const LESSONS: Lesson[] = [
     names: { client: { en: "Client", es: "Cliente" }, api: { en: "API", es: "API" } },
     layout: { client: { x: 0, y: 0 }, api: { x: 270, y: 0 } },
     run: { seed: 7, endS: 32 },
-    figures: apiFigures,
     city: true,
     steps: [
       {
@@ -334,9 +331,8 @@ export const LESSONS: Lesson[] = [
     designs: [shopDesign(false), shopDesign(true)],
     designLabels: [{ en: "Without a cache", es: "Sin cache" }, { en: "With a cache", es: "Con cache" }],
     names: { client: { en: "Client", es: "Cliente" }, api: { en: "API", es: "API" }, cache: { en: "Cache", es: "Cache" }, db: { en: "Database", es: "Base de datos" } },
-    layout: { client: { x: 0, y: 0 }, api: { x: 270, y: 0 }, cache: { x: 540, y: 0 }, db: { x: 810, y: 0 } },
+    layout: { client: { x: 0, y: 0 }, api: { x: 230, y: 0 }, cache: { x: 460, y: 0 }, db: { x: 690, y: 0 } },
     run: { seed: 7, endS: 30 },
-    figures: cacheFigures,
     steps: [
       {
         kind: "slide", id: "intro",
@@ -538,8 +534,15 @@ export function servedShare(run: RunResult, fromS: number, toS: number): number 
   return ws.reduce((s, w) => s + w.ok, 0) / Math.max(1, ws.reduce((s, w) => s + w.arrivals, 0));
 }
 
-/** The numbers a lesson's text quotes, computed from its runs. */
-export const lessonFigures = (lesson: Lesson, runs: RunResult[]) => lesson.figures(lesson, runs);
+/**
+ * The numbers a lesson's text quotes, computed from the runs of its designs, in order. Kept out of
+ * `Lesson` itself: a lesson goes from the server page to the player as plain data.
+ */
+export function lessonFigures(lesson: Lesson, runs: RunResult[]): Record<string, number> {
+  const figures = FIGURES[lesson.id];
+  if (!figures) throw new Error(`lesson ${lesson.id} has no figures`);
+  return figures(lesson, runs);
+}
 
 /** The numbers lesson 1's text quotes, computed from its two runs (one instance, three instances). */
 export function apiFigures(lesson: Lesson, runs: RunResult[]) {
@@ -602,6 +605,11 @@ export function cacheFigures(lesson: Lesson, runs: RunResult[]) {
     warmServed: Math.round(servedShare(cached, 15, lesson.run.endS) * 100),
   };
 }
+
+const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<string, number>> = {
+  "why-apis-fall": apiFigures,
+  "what-a-cache-does": cacheFigures,
+};
 
 /** Fills {name} placeholders with the figures, written the way the locale writes numbers. */
 export function fill(text: string, figures: Record<string, number>, locale: Locale): string {

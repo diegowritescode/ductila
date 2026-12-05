@@ -68,6 +68,22 @@ ssh aitera-vps 'tail -5 ~/apps/ductila/deploy/history.log'
 `/api/health` answers `{"ok":true,"accounts":true,"database":"ready",…}` when the database is
 reachable and migrated.
 
+## The E-12 study
+
+The study's answers ([ADR-025](../docs/adr/ADR-025-the-e12-study-in-the-product.md),
+[E-12, section 11](../docs/experiments/E-12-ciudad-y-lecciones.md#11-protocolo-de-la-prueba)) are
+read with `scripts/study.mjs`, run in the `migrate` container, which has the image and the database:
+
+```bash
+ssh aitera-vps 'cd ~/apps/ductila/deploy && docker compose --profile ops run --rm migrate node scripts/study.mjs report'
+ssh aitera-vps 'cd ~/apps/ductila/deploy && docker compose --profile ops run --rm migrate node scripts/study.mjs csv' > e12.csv
+ssh aitera-vps 'cd ~/apps/ductila/deploy && docker compose --profile ops run --rm migrate node scripts/study.mjs delete K7P2QX'
+```
+
+`report` prints each version and stratum and what the criteria say; `csv` one line per session;
+`delete` removes the answers of the person who was shown that code. Node prints a warning about the
+module type of `db.ts` first; it is harmless, as in the migration.
+
 ## Backups
 
 `deploy.sh` backs up before every migration, and cron backs up every night:

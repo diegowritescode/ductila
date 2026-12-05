@@ -278,6 +278,8 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
       el.removeEventListener("pointercancel", onUp);
       disposeTree(scene);
       renderer.dispose();
+      // Hand the WebGL context back now, not when the canvas is collected: browsers keep only a few alive.
+      renderer.forceContextLoss();
       renderer.domElement.remove();
       labelHost.replaceChildren();
       stage.current = null;

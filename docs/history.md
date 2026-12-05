@@ -283,7 +283,8 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H16 | Production on the owner's server: one Docker image behind Traefik, Postgres in a container, `pnpm ship`, backups | pull request #45; live on the server since 2026-12-05 |
 | H21 | Lesson player and lesson 1 in 2D (E-12, ADR-023), reachable only by its link | merged, #50, 2026-12-05 |
 | H22 | Lesson 1 in the city: the maquette, flattening into the diagram | merged, #51, 2026-12-05 |
-| H23 | The level page as one thread: a guide with four steps, stars by hints, "Next", the comparison renamed (Starting and Yours) and folded with the other tools (ADR-024) | on branch `h23/level-flow` |
+| H23 | The level page as one thread: a guide with four steps, stars by hints, "Next", the comparison renamed (Starting and Yours) and folded with the other tools (ADR-024) | merged, #52, 2026-12-05 |
+| H24 | The E-12 study in the product: consent, lesson 1 in a balanced version, three questions, level 1, a preference; anonymous; criteria as numbers and a report script (ADR-025). Fixes the city reading one tenth ahead | on branch `h24/e12-test` |
 
 ## Where the old things are
 

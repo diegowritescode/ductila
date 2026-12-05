@@ -121,6 +121,15 @@ export const pages: Record<Locale, PagesText> = {
           ],
         },
         {
+          title: "In the lessons study, only if you take part",
+          intro: "A test reached only by a link we send to the people who take part, to decide how lessons are made. It asks for your consent and that you are 18 or older before it stores anything.",
+          items: [
+            "How much you have programmed, the version of the lesson you got, your answers, the last design you ran in its level, how many runs and hints it took, and how long each part took.",
+            "Not your name, email, account, IP address or browser. At the end you get a code; send it to us and we delete your answers.",
+            "The answers are deleted 12 months after the test, or sooner when the analysis is done, and are used for this study only.",
+          ],
+        },
+        {
           title: "Who processes the data",
           items: [
             "The site and its database run on a server Ductila rents from Hostinger, in the United States.",
@@ -239,6 +248,15 @@ export const pages: Record<Locale, PagesText> = {
             "Los replays que guardas para tener un link corto. Cualquiera que tenga el link puede abrirlos.",
             "Una cookie de sesión, necesaria para mantenerte dentro. No se usa para nada más.",
             "Tus diseños y replays se usan para prestarte el servicio y para nada más.",
+          ],
+        },
+        {
+          title: "En el estudio de las lecciones, solo si participas",
+          intro: "Una prueba a la que solo se llega con un link que enviamos a quienes participan, para decidir cómo se hacen las lecciones. Pide tu consentimiento y que tengas 18 años o más antes de guardar nada.",
+          items: [
+            "Cuánto has programado, la versión de la lección que te tocó, tus respuestas, el último diseño que corriste en su nivel, cuántas corridas y pistas te tomó, y cuánto tardó cada parte.",
+            "No tu nombre, correo, cuenta, dirección IP ni navegador. Al final recibes un código; envíanoslo y borramos tus respuestas.",
+            "Las respuestas se borran 12 meses después de la prueba, o antes si el análisis termina, y solo se usan para este estudio.",
           ],
         },
         {

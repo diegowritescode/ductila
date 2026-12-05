@@ -3,7 +3,9 @@
 - **Estado:** decidido el rumbo, 2026-12-04 (sección 0). Construida la lección 1 en sus dos versiones
   (paso 2 del plan): `/es/learn/why-apis-fall` en 2D y `/es/learn/why-apis-fall?v=city` en la maqueta,
   que se aplana en el diagrama antes de la pregunta de transferencia; sin enlace en el sitio
-  ([ADR-023](../adr/ADR-023-lessons-run-the-engine.md)). Falta la prueba (paso 3).
+  ([ADR-023](../adr/ADR-023-lessons-run-the-engine.md)). Construida la prueba (paso 3) en
+  `/es/study/e12` ([ADR-025](../adr/ADR-025-the-e12-study-in-the-product.md)); su protocolo y los
+  umbrales de los criterios, aprobados por Diego el 2026-12-05, están en la sección 11. Falta reclutar.
 - **Decide:** Diego. El análisis es de Claude, con la evidencia verificada por un agente de investigación.
 - **Exploración de estilo:** [experiments/e12-city](../../experiments/e12-city/) (página en
   `artifacts/experiments/e12-ciudad.html`, generada con `node gen.ts && node build.mjs`).
@@ -214,3 +216,78 @@ como la pieza en lo que la lección enseña.
   249.
 - Competencia: Server Survival (github.com/pshenok/server-survival), k8sgames, Uptime (Steam),
   Cloudcraft.
+
+## 11. Protocolo de la prueba
+
+Construido el 2026-12-05 ([ADR-025](../adr/ADR-025-the-e12-study-in-the-product.md)). Los umbrales
+de abajo los propuso Claude y **Diego los aprobó el 2026-12-05** ("sí, aprobado todo"), antes de la
+primera sesión. Desde ahí no se tocan.
+
+### Qué hace cada persona
+
+Un link: `https://ductila.deviego.xyz/es/study/e12` (`/en/study/e12` en inglés). Sin cuenta, unos
+20 minutos, mejor en un computador: el nivel es un editor y en un teléfono queda apretado.
+
+1. Lee qué se registra y qué no, dice cuánto ha programado y marca dos casillas: tener 18 años o más
+   y aceptar participar. Nada se guarda antes.
+2. Ve la lección 1 en la versión que le asigna el servidor. Contesta sus tres predicciones.
+3. Contesta tres preguntas de comprensión, sin ver si acertó: capacidad a partir de concurrencia y
+   tiempo de servicio, qué hace una cola cuando llega más de lo que se atiende, y qué cambio ayuda a un
+   servicio saturado. Cada una tiene "No estoy seguro", que cuenta como error.
+4. Resuelve el nivel 1 en el editor 2D, con la guía y las pistas de siempre (transferencia). Si no
+   puede, sigue sin resolverlo.
+5. Ve el mismo momento de la lección en las dos versiones y dice con cuál prefiere aprender.
+
+Al final recibe un código de seis caracteres. Con ese código se borran sus respuestas.
+
+### Cómo se asigna la versión
+
+Por estrato, a la versión con menos sesiones; un empate, al azar. Los estratos son los de la sección
+0: **empieza** (nunca ha programado, está aprendiendo, o trabaja hace menos de 2 años) y **sabe**
+(trabaja hace 2 años o más). Así cada estrato queda partido casi por mitades sin que Diego asigne a
+mano.
+
+### Qué se mide
+
+| Medida | Cómo |
+|---|---|
+| Transferencia | Si resuelve el nivel 1. Lo decide el servidor corriendo el último diseño |
+| Comprensión | Aciertos en las tres preguntas (0 a 3), calculados en el servidor |
+| Predicciones | Aciertos en las tres predicciones de la lección, con el tiempo de cada una |
+| Esfuerzo | Corridas, pistas, estrellas y segundos en el nivel; segundos en la lección y en las preguntas |
+| Preferencia | Diagrama, ciudad o "me da igual" |
+
+Una sesión de la versión ciudad que se vio en 2D (navegador sin WebGL) queda fuera del análisis.
+
+### Criterios, en números
+
+| Criterio de la sección 9 | Umbral |
+|---|---|
+| Mínimo para decir algo | 5 sesiones terminadas por versión |
+| La ciudad **no es peor en transferencia** | La parte que resuelve el nivel con la ciudad es, como mucho, 10 puntos menor que con 2D |
+| La ciudad **mejora la comprensión de quien empieza** | En el estrato "empieza", la media de la ciudad en las tres preguntas supera a la de 2D por 0,5 o más |
+| **Ninguna versión ayuda** a resolver el nivel | Menos de la mitad de todas las personas lo resuelve |
+
+Con 10 a 20 personas estos números describen, no prueban: una persona mueve 10 puntos con 10 por
+versión. Por eso el umbral de transferencia es una tolerancia y no una diferencia que haya que ganar.
+Las decisiones siguen la sección 9: la ciudad se queda si cumple las dos primeras; si es peor en
+transferencia, las lecciones van en 2D; si ninguna ayuda, se revisa el guion.
+
+### Cómo correr una sesión
+
+- Mandar el link, o sentarse al lado con el link abierto. Si Diego observa, no ayuda durante la
+  lección ni en las preguntas; en el nivel tampoco, salvo que la persona quiera rendirse, y entonces le
+  señala el botón "No logro resolverlo: seguir".
+- Pedir el código al final si se quieren cruzar notas de la conversación con los datos.
+- Un mismo navegador retoma la sesión donde iba. Para que otra persona use el mismo computador,
+  abrir una ventana privada.
+
+### Cómo leer los resultados
+
+En el servidor, desde la carpeta del despliegue ([deploy/README.md](../../deploy/README.md#the-e-12-study)):
+
+- `report`: cada versión y cada estrato, y qué dicen los criterios.
+- `csv`: una línea por sesión, para una hoja de cálculo.
+- `delete <CÓDIGO>`: borra las respuestas de una persona que lo pide.
+
+Las sesiones se borran solas a los 12 meses.

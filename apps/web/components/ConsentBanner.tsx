@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useBackend } from "@/lib/backend";
 import { useConsent } from "@/lib/consent";
 import { messages, type Locale } from "@/lib/i18n";
@@ -12,7 +13,9 @@ export default function ConsentBanner({ locale }: { locale: Locale }) {
   const t = messages[locale];
   const { telemetry } = useBackend();
   const { consent, ready, choose } = useConsent();
-  if (!telemetry || !ready || consent !== null) return null;
+  // The study asks for its own consent and measures nothing else: a second question there would confuse (ADR-025).
+  const inStudy = /^\/[a-z]{2}\/study\//.test(usePathname() ?? "");
+  if (!telemetry || !ready || consent !== null || inStudy) return null;
   return (
     <aside className="consent" aria-label={t.consentTitle}>
       <p><strong>{t.consentTitle}</strong> {t.consentText} <Link href={`/${locale}/privacy`}>{t.consentMore}</Link></p>

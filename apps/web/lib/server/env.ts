@@ -23,6 +23,8 @@ export const env = {
 export const backendEnabled = env.databaseUrl !== "" && env.authSecret !== "";
 /** Analytics events need only the database. They are stored only for visitors who consent (ADR-016). */
 export const telemetryEnabled = env.databaseUrl !== "";
+/** The E-12 study needs only the database: its participants have no account (ADR-025). */
+export const studyEnabled = env.databaseUrl !== "";
 export const githubEnabled = env.githubId !== "" && env.githubSecret !== "";
 /** Whether an email provider is configured. Nothing sends email yet: password reset and address checks wait for it. */
 export const emailEnabled = env.resendKey !== "" && env.emailFrom !== "";

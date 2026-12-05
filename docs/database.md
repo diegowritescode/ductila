@@ -3,10 +3,10 @@
 This page describes Ductila's PostgreSQL database: every table, the code that writes and reads each
 one, the rules the schema enforces, and how the schema is created and changed. It describes the
 schema as [`apps/web/scripts/migrate.mjs`](../apps/web/scripts/migrate.mjs) leaves it at this
-commit: **10 tables**. better-auth creates five from its configuration (`user`, `session`,
-`account`, `verification`, `rateLimit`); the application creates five from `APP_SCHEMA` in
+commit: **11 tables**. better-auth creates five from its configuration (`user`, `session`,
+`account`, `verification`, `rateLimit`); the application creates six from `APP_SCHEMA` in
 [`lib/server/db.ts`](../apps/web/lib/server/db.ts) (`org`, `org_member`, `progress`, `replay`,
-`event`). The script runs no SQL files and keeps no migration history table.
+`event`, `study_session`). The script runs no SQL files and keeps no migration history table.
 
 > Checked against commit `793b72f` (2026-12-04); what this page says about production was checked
 > again against commit `0245b0b` on branch `h16/self-host`. Written from the code: when this page
@@ -112,6 +112,7 @@ server before `next start` ([`playwright.config.ts`](../apps/web/playwright.conf
 | Table | What deletes rows |
 |---|---|
 | `event` | `purgeOldEvents` ([`lib/server/events.ts`](../apps/web/lib/server/events.ts)) deletes events older than 365 days (`RETENTION_DAYS` in [`lib/telemetry.ts`](../apps/web/lib/telemetry.ts)). It runs after about 2 in 100 stored events, not on a schedule. `DELETE /api/events` deletes one browser's events |
+| `study_session` | `POST /api/study` deletes sessions older than 12 months (`STUDY_RETENTION_MONTHS` in [`lib/study.ts`](../apps/web/lib/study.ts)) on about 1 in 20 new sessions. `node scripts/study.mjs delete <CODE>` deletes one person's session on request ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)) |
 | `rateLimit` | better-auth deletes rows older than its longest window (60 s here) when a key's window restarts |
 | `session` | Sign-out deletes the row. An expired session is deleted when it is presented again |
 | `verification` | better-auth; the application runs no cleanup |
@@ -196,9 +197,18 @@ erDiagram
         text anon_id
         jsonb props
     }
+    study_session {
+        text token PK
+        text code UK
+        text version
+        text experience
+        jsonb lesson
+        jsonb quiz
+        jsonb transfer
+    }
 ```
 
-`verification`, `rateLimit` and `event` stand alone: no foreign key points to or from them.
+`verification`, `rateLimit`, `event` and `study_session` stand alone: no foreign key points to or from them.
 
 ## 3. Tables
 
@@ -440,6 +450,36 @@ Deleted by `DELETE /api/events` and `purgeOldEvents`.
 **Read by:** no application code. The north metric, comparisons run per week, is a query run by
 hand ([`apps/web/README.md`](../apps/web/README.md), "Usage measurement").
 
+### 3.5 Studies
+
+#### `study_session`
+
+One person's session of the E-12 study ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)):
+stored only after they say they are 18 or older and agree to take part, and anonymous on purpose. No
+organization, user, address or browser. Like `event`, it exists whenever `DATABASE_URL` is set.
+
+| Column | Type | Null | Meaning |
+|---|---|---|---|
+| `token` | text | no | Primary key. 18 random bytes in base64url, kept in the person's browser; authorizes the session's updates. |
+| `code` | text | no | Unique. Six characters without 0, 1, I or O, shown at the end; how the person asks for deletion. |
+| `study` | text | no | `e12`. |
+| `version` | text | no | `2d` or `city` (`check`), assigned by the server. |
+| `experience` | text | no | `none`, `learning`, `junior` or `senior`, as the person answered. |
+| `locale` | text | no | `es` or `en`. |
+| `lesson` | jsonb | yes | `{rendered, answers: [{step, choice, correct, ms}], correct, total, seconds}`; `correct` worked out by the server. |
+| `quiz` | jsonb | yes | `{answers, score, seconds}`; `score` (0 to 3) counted by the server. |
+| `transfer` | jsonb | yes | `{solved, runs, hints, seconds, stars}`; `solved` is the server's run of `design`. |
+| `design` | jsonb | yes | The last design run in the level, as sent. |
+| `preference` | text | yes | `2d`, `city` or `same`. Set last. |
+| `created_at`, `updated_at` | timestamptz | no | Default `now()`; `updated_at` on every part. |
+| `finished_at` | timestamptz | yes | Set with the preference; after it, the row does not change. |
+
+- `study_session_pkey`; `study_session_code_key` (unique); `study_session_balance` on
+  `(study, experience, version)`, for the count that balances the versions.
+
+**Written by:** `POST` and `PATCH /api/study` ([`study/route.ts`](../apps/web/app/api/study/route.ts)).
+**Read by:** [`scripts/study.mjs`](../apps/web/scripts/study.mjs) (`report`, `csv`), run by hand.
+
 ## 4. Data that must never be stored
 
 - **In `event`: an IP address, a user agent, a design, an email or an account.** "stores the event
@@ -447,6 +487,10 @@ hand ([`apps/web/README.md`](../apps/web/README.md), "Usage measurement").
   and that the table's columns are exactly `anon_id`, `created_at`, `id`, `locale`, `name`, `props`,
   `version` ([`events.test.ts`](../apps/web/test/events.test.ts)). A new column there needs a change
   to ADR-016's promise and to the privacy page first.
+- **In `study_session`: a name, an email, an account, an IP address, a user agent or free text.**
+  "stores nothing else about the person" checks that the table's columns are exactly the ones above
+  ([`study.test.ts`](../apps/web/test/study.test.ts)). The study asks no free-text question, so
+  nobody can type their name into it.
 - **A password.** Only better-auth's scrypt hash, in `account.password`.
 - **A verdict the browser computed.** `progress.passed`, `progress.fingerprint` and every stored
   replay come from the server's own run ([ADR-008](adr/ADR-008-replay-y-versionado.md)).

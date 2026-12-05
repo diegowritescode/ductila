@@ -34,3 +34,15 @@ node brand/build-brand.mjs <tools>
 ```
 
 The drawings are in `build-brand.mjs`. Running it rewrites every file here and the two copies in `apps/web`.
+
+## Social preview
+
+`docs/assets/readme/social-preview.png` (1280 × 640) is composed from real screens of the app in
+`docs/assets/readme`: the landing's 3D scene of level 1 breaking, the verdict of that run and the
+comparison that proves the fix.
+
+```bash
+node brand/social-preview.mjs        # uses the repository's Playwright
+```
+
+GitHub does not read it from the repository: upload it by hand in Settings, General, Social preview.

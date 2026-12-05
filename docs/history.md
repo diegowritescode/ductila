@@ -281,6 +281,7 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H12 | Password sign-in, an account to play, the board of levels, the landing page | on branch `h12/home-auth`, not merged |
 | H13 | Documentation, ADR-019 to ADR-022, license | on branch `h13/docs`, not merged |
 | H16 | Production on the owner's server: one Docker image behind Traefik, Postgres in a container, `pnpm ship`, backups | pull request #45; live on the server since 2026-12-05 |
+| H21 | Lesson player and lesson 1 in 2D (E-12, ADR-023), reachable only by its link | on branch `h21/lesson-player` |
 
 ## Where the old things are
 

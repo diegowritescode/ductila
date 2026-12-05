@@ -13,14 +13,14 @@ Operation and deploys: [infrastructure.md](infrastructure.md). Decisions: [adr/]
 strukt/                       codename; the product is Ductila (ADR-001: one TypeScript monorepo)
 ├── apps/
 │   └── web/                  Next.js 15 app, React 19; the only part that is deployed
-│       ├── app/[locale]/     pages in en and es: home, play/<id>, replay, r/<id>, lab, model,
-│       │                     privacy, login, register (ADR-012)
+│       ├── app/[locale]/     pages in en and es: home, play/<id>, learn/<id>, replay, r/<id>, lab,
+│       │                     model, privacy, login, register (ADR-012)
 │       ├── app/api/          route handlers: auth, events, health, lab, progress, replays
 │       ├── app/embed/        pages the embeddable player frames (ADR-017)
-│       ├── components/       canvas, isometric view, inspector, compare, board; landing/ for the
-│       │                     signed-out home page
-│       ├── lib/              interface text, hooks, sim.worker.ts (the engine in a Web Worker,
-│       │   │                 ADR-009)
+│       ├── components/       canvas, isometric view, inspector, compare, board, lesson player;
+│       │                     landing/ for the signed-out home page
+│       ├── lib/              interface text, hooks, lessons, sim.worker.ts (the engine in a Web
+│       │   │                 Worker, ADR-009)
 │       │   └── server/       settings, database pool and schema, sign-in, sessions, embed licences
 │       ├── scripts/          migrate.mjs: creates or updates every table
 │       ├── test/             API route tests against Postgres (Vitest)

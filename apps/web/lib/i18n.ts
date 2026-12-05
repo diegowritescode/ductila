@@ -108,6 +108,15 @@ const en = {
     randomRoutingToSmallServers: (v: V) => `Sends each call to one of ${v.targets} servers at random, and each serves one or two calls at a time. A call can wait behind another while other servers are free.`,
   },
   assumptions: (seed: number, engine: string) => `Assumptions: seed ${seed} · engine ${engine} · values are illustrative: use them to compare, not to predict.`,
+  lessonPlayer: {
+    eyebrow: (n: number): string => `Lesson ${n}`, step: (i: number, n: number): string => `Step ${i} of ${n}`,
+    next: "Continue", back: "Back", skip: "I know it: skip", replay: "Watch again",
+    second: (s: number, total: number): string => `Second ${s} of ${total}`,
+    preparing: "Preparing the lesson: the engine is running its scenes…", failed: "The lesson could not run its scenes.",
+    pick: "Pick an answer to continue.", right: "Right.", notQuite: "Not quite.", answer: "The answer:",
+    practice: (n: number): string => `Now try level ${n}`, restart: "Start again",
+    perSecond: "requests/s", rejectedPerSecond: "rejected/s",
+  },
   kinds: { source: "Client", cdn: "CDN", loadBalancer: "Load balancer", gateway: "Gateway", service: "Service", worker: "Worker", database: "Database", cache: "Cache", queue: "Queue", external: "External" },
   issues: {
     schema: "A value is missing or has the wrong type", unsupportedVersion: "Unsupported version", idMismatch: "Internal id mismatch", edgeEndpointMissing: "A connection points to a component that does not exist",
@@ -217,6 +226,15 @@ const es: typeof en = {
     randomRoutingToSmallServers: (v) => `Envía cada llamada a uno de ${v.targets} servidores al azar, y cada uno atiende una o dos llamadas a la vez. Una llamada puede esperar detrás de otra mientras otros servidores están libres.`,
   },
   assumptions: (seed, engine) => `Supuestos: semilla ${seed} · motor ${engine} · los valores son ilustrativos: sirven para comparar, no para predecir.`,
+  lessonPlayer: {
+    eyebrow: (n) => `Lección ${n}`, step: (i, n) => `Paso ${i} de ${n}`,
+    next: "Continuar", back: "Atrás", skip: "Ya la conozco: saltar", replay: "Ver otra vez",
+    second: (s, total) => `Segundo ${s} de ${total}`,
+    preparing: "Preparando la lección: el motor está corriendo sus escenas…", failed: "La lección no pudo correr sus escenas.",
+    pick: "Elige una respuesta para continuar.", right: "Correcto.", notQuite: "No exactamente.", answer: "La respuesta:",
+    practice: (n) => `Ahora prueba el nivel ${n}`, restart: "Empezar de nuevo",
+    perSecond: "pedidos/s", rejectedPerSecond: "rechazados/s",
+  },
   kinds: { source: "Cliente", cdn: "CDN", loadBalancer: "Balanceador", gateway: "Gateway", service: "Servicio", worker: "Worker", database: "Base de datos", cache: "Cache", queue: "Cola", external: "Externo" },
   issues: {
     schema: "Falta un valor o tiene el tipo equivocado", unsupportedVersion: "Versión no soportada", idMismatch: "Identificador interno inconsistente", edgeEndpointMissing: "Una conexión apunta a un componente que no existe",

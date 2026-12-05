@@ -51,5 +51,6 @@ from ADR-019 on are in English ([ADR-020](ADR-020-documentation-in-the-repositor
 | [020](ADR-020-documentation-in-the-repository.md) | Documentation lives in the repository and changes with the code | accepted 2026-12-04 | Diego asked for it and chose the languages; Claude proposed the structure |
 | [021](ADR-021-checks-run-locally.md) | The checks run on the owner's machine, not on GitHub Actions | accepted 2026-12-03, recorded 2026-12-04 | Diego |
 | [022](ADR-022-accounts-with-a-password.md) | Accounts with an email and a password, and an account to play | accepted 2026-12-03, recorded 2026-12-04 | Diego asked for it; Claude designed it |
+| [023](ADR-023-lessons-run-the-engine.md) | Lessons run the real engine and quote its numbers | accepted 2026-12-04 | Diego approved the plan; Claude designed it |
 
 Later decisions get the next number when they are taken.

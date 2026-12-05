@@ -1,0 +1,52 @@
+# ADR-023 · Lessons run the real engine and quote its numbers
+
+- **Status:** Accepted (2026-12-04)
+- **Decided by:** Diego approved the plan ("si, vamos con ese plan please"): first the lesson player
+  and lesson 1 in 2D, then the city version, then the test. Claude designed it.
+- **Related:** [E-12](../experiments/E-12-ciudad-y-lecciones.md), [ADR-009](ADR-009-worker-sin-memoria-compartida.md),
+  [ADR-014](ADR-014-vistas-isometrica-y-2d.md), [ADR-015](ADR-015-supuestos-visibles.md)
+
+## Context
+E-12 decided that lessons are for people who are starting, and that lesson 1 ("Why does an API go
+down?") is built in the product in two versions: one only in the 2D diagram, one in the city that
+ends in the 2D diagram. People then try one version each, and a level solved in 2D decides. The
+script must be right before the style is compared, so the 2D version comes first.
+
+The lesson rules from E-12, section 8: short steps; an introduction to each new piece that can be
+skipped; a prediction before each reveal; labels and numbers on the objects; nothing on screen that
+does not stand for a variable; the end in the 2D diagram.
+
+## Decision
+- **A lesson is data** in [`apps/web/lib/lessons.ts`](../../apps/web/lib/lessons.ts): one or more
+  designs in the model format, a seed and a length, and steps. A step is one of four kinds:
+  - `slide`: text over a still scene. With `primer`, it introduces a piece and can be skipped.
+  - `watch`: plays a stretch of a run.
+  - `predict`: a question with choices, exactly one right, each with its reason. The lesson waits
+    for an answer, then shows the reason for the choice made and, if it was wrong, the right one.
+  - `end`: what to take away, and a link to the level that practises it.
+- **The engine runs the scenes in the browser**, in the same worker as the levels (a `runModel`
+  message in [`sim.worker.ts`](../../apps/web/lib/sim.worker.ts), started by
+  [`useRuns`](../../apps/web/lib/useRuns.ts)). Nothing is recorded in advance.
+- **The text quotes the runs.** Every number in it is a placeholder (`{capacity1}`) that
+  `lessonFigures` fills from the runs, written the way the locale writes numbers.
+  [`test/lessons.test.ts`](../../apps/web/test/lessons.test.ts) runs the same scenes and pins the
+  figures, and checks the claims the words make ("more than twice the ceiling", "three instances
+  hold the spike"). This is ADR-015 applied to lessons: no number without its source.
+- **The scene is the editor's canvas, read-only** (`Canvas` with `readOnly`). The components a step
+  is about stand out and the rest are dimmed. Each box shows the average of the last second, not of
+  the last tenth, because the text quotes averages. A stretch plays at twice real time and can be
+  watched again; with reduced motion it shows its end. On a narrow screen the calls flow down, so the
+  boxes stay readable. A box now shows its number of instances (`×3`) everywhere, not only in
+  lessons: the fix of lesson 1 has to be visible on the object.
+- **The route is `/[locale]/learn/[id]`**, open without an account because it saves nothing. While
+  E-12 runs it is reachable only by its link: no link to it in the site, not in the sitemap, and
+  `noindex`.
+
+## Consequences
+- A change to the engine that moves a figure fails a test before a learner reads a false number.
+- Nothing is measured yet. The test of E-12 needs a version assigned to each person and the
+  predictions recorded, with consent; that comes with its own change and updates
+  [ADR-016](ADR-016-telemetria-y-privacidad.md).
+- The city version keeps the steps and the script; only the scene changes.
+- The lesson text lives in TypeScript, not in scenario files. That is enough for one lesson; with
+  more lessons, a file format like the scenarios' may be worth it.

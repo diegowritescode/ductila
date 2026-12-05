@@ -71,7 +71,34 @@ button.danger { color: var(--bad); border-color: var(--bad); align-self: flex-st
 .assumptions { font-size: 12px; color: var(--muted); }
 .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
-.card.lesson { border-color: var(--ok); }
+/* The level's thread (LevelGuide): four steps, what to do now, and the stars once solved. */
+.guide { border: 1.5px solid var(--pri); gap: 10px; }
+.guide[data-phase="done"] { border-color: var(--ok); }
+.guide h3 { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.25; }
+.guide p { margin: 0; }
+.guide > button { align-self: flex-start; }
+.guide-steps { list-style: none; margin: 0 0 2px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.guide-steps li { display: flex; flex-direction: column; gap: 3px; padding-top: 6px; border-top: 3px solid var(--line); font-size: 11.5px; line-height: 1.25; color: var(--muted); }
+.guide-steps li.done { border-top-color: var(--ok); }
+.guide-steps li.now { border-top-color: var(--copper); color: var(--ink); font-weight: 600; }
+.guide-steps .n { font-variant-numeric: tabular-nums; font-weight: 600; }
+.guide-steps li.done .n { color: var(--ok); }
+.guide-done { display: flex; flex-direction: column; gap: 10px; }
+.guide-done .cta .button { flex: 1 1 auto; }
+.guide-hint { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.guide-hint p { font-size: 12.5px; }
+.stars { display: inline-flex; gap: 2px; line-height: 1; }
+.stars i { font-style: normal; font-size: 30px; color: var(--line); }
+.stars i.on { color: var(--copper); }
+.takeaway { padding: 8px 12px; border-left: 3px solid var(--ok); background: var(--bg); border-radius: 0 6px 6px 0; }
+.takeaway h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+/* What a player does not need to get through a level, folded. */
+.tools > summary { cursor: pointer; list-style: none; padding: 10px 16px; border: 1px dashed var(--line); border-radius: 10px; background: var(--surface); font-weight: 600; }
+.tools > summary::-webkit-details-marker { display: none; }
+.tools > summary::before { content: "▸ "; color: var(--muted); }
+.tools[open] > summary::before { content: "▾ "; }
+.tools[open] > * + * { margin-top: 12px; }
+.tools > p { padding: 0 6px; font-size: 13px; }
 .share { display: flex; gap: 6px; }
 .share input { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-size: 12px; }
 .badge { display: inline-block; padding: 3px 10px; border-radius: 6px; border: 1.5px solid var(--line); font-size: 13.5px; }
@@ -331,6 +358,8 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 .level-card.solved .num { color: var(--ok); }
 .level-card strong { font-size: 17px; font-weight: 600; line-height: 1.25; }
 .level-card .go { margin-top: auto; padding-top: 4px; }
+.card-state { display: flex; align-items: center; gap: 8px; }
+.card-state .stars i { font-size: 15px; }
 .state { font-size: 12px; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
 .state.solved { color: var(--ok); border-color: var(--ok); } .state.started { color: var(--ink); border-color: var(--copper); }
 @media (max-width: 860px) { .board-head { grid-template-columns: minmax(0, 1fr); } }

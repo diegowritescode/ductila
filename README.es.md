@@ -35,8 +35,8 @@ dice si ahora cumple el objetivo, con las solicitudes atendidas, la latencia y d
 cola.
 
 Lo que importa es la comparación, no la predicción. Dos diseños reciben exactamente el mismo
-tráfico y los mismos números aleatorios, en varias semillas, así que "B es mejor" quiere decir que
-B es mejor, no que tuvo más suerte. Cada cifra dice la versión del motor y los supuestos en que se
+tráfico y los mismos números aleatorios, en varias semillas, así que "el tuyo es mejor" quiere decir que
+el tuyo es mejor, no que tuvo más suerte. Cada cifra dice la versión del motor y los supuestos en que se
 apoya.
 
 | Qué hay | Qué enseña | Dónde |
@@ -45,7 +45,7 @@ apoya.
 | 3 incidentes reales | Modelos simplificados de fallas que una empresa contó en público | `/play/<incidente>` |
 | 3 retos de entrevista | Preguntas clásicas de diseño de sistemas, como diseños que deben aguantar variaciones | `/play/<reto>` |
 | Un sandbox | 5 diseños que funcionan, para cargar, romper y comparar libremente | `/play/<plantilla>` |
-| Comparar | A contra B con el mismo tráfico, en 5 semillas | en cada escenario |
+| Comparar | Tu diseño contra el inicial con el mismo tráfico, en 5 semillas | en cada escenario |
 | Replays | Un link corto que vuelve a correr exactamente la misma simulación para cualquiera, con o sin cuenta | `/r/<id>` |
 | Embed | El reproductor de replays en otro sitio, con atribución o con licencia | `/embed/...` |
 | Strukt Lab | El motor frente a un sistema real, publicado coincida o no | [`/lab`](https://ductila.deviego.xyz/es/lab) |
@@ -81,11 +81,11 @@ la corrida, así que el servidor puede correrlo de nuevo y rechazar uno alterado
     <td valign="top"><img src="docs/assets/readme/board.jpg" width="430" alt="El tablero de niveles: «Your levels, 0 of 16 solved», el siguiente nivel y tarjetas de los niveles 1 a 8" /><br/><sub><b>El tablero.</b> Qué jugar después, el progreso y una pestaña por tipo de escenario.</sub></td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/assets/readme/level.jpg" width="430" alt="El nivel 1 en el editor 2D: un cliente envía 1.230 llamadas por segundo a una API con la cola llena; el veredicto dice «It did not hold»" /><br/><sub><b>Un nivel.</b> El diseño inicial falla: 82,6 % atendido frente a una meta de 99 %.</sub></td>
+    <td valign="top"><img src="docs/assets/readme/level.jpg" width="430" alt="El nivel 1 en el editor 2D: un cliente envía 1.230 llamadas por segundo a una API con la cola llena; al lado, la guía, en el paso 1 de 4, dice «As it is, it does not hold», y el veredicto «It did not hold»" /><br/><sub><b>Un nivel.</b> El diseño inicial falla: 82,6 % atendido frente a una meta de 99 %. La guía dice qué hacer después.</sub></td>
     <td valign="top"><img src="docs/assets/readme/isometric.jpg" width="430" alt="El mismo nivel en la vista isométrica después del arreglo, con el veredicto «It held»" /><br/><sub><b>La vista isométrica.</b> El mismo modelo como maqueta; una segunda instancia y aguanta.</sub></td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/assets/readme/compare.jpg" width="205" alt="El panel de comparación: «B is better: the current design», gana en 5 de 5 semillas, 82,9 % frente a 100,0 % atendido" /> <img src="docs/assets/readme/landing-phone.jpg" width="205" alt="La página de inicio en un teléfono" /><br/><sub><b>Comparar, y el teléfono.</b> A y B reciben el mismo tráfico; la página de inicio en una pantalla de 390 px.</sub></td>
+    <td valign="top"><img src="docs/assets/readme/compare.jpg" width="205" alt="El panel de comparación: «Yours is better», gana en 5 de 5 variaciones, 82,9 % frente a 100,0 % atendido" /> <img src="docs/assets/readme/landing-phone.jpg" width="205" alt="La página de inicio en un teléfono" /><br/><sub><b>Comparar, y el teléfono.</b> El diseño inicial y el tuyo reciben el mismo tráfico; la página de inicio en una pantalla de 390 px.</sub></td>
     <td valign="top"><img src="docs/assets/readme/lab.jpg" width="430" alt="La página del Lab: «Lab: the engine against a real system», con el método y el primer experimento" /><br/><sub><b>Strukt Lab.</b> Cada experimento corre en procesos reales por HTTP y en el motor, con los mismos parámetros.</sub></td>
   </tr>
 </table>

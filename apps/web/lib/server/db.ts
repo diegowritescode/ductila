@@ -37,6 +37,8 @@ create table if not exists progress (
   updated_at timestamptz not null default now(),
   primary key (org_id, user_id, scenario_id)
 );
+-- Added with the level flow (ADR-024): the best stars a solved level got. Older rows stay null.
+alter table progress add column if not exists stars smallint check (stars between 1 and 3);
 create table if not exists replay (
   id text primary key,
   org_id text not null references org(id) on delete cascade,

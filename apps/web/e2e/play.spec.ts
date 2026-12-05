@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { openLevel, run, select, solveLevelOne, test, watchErrors } from "./helpers";
+import { openLevel, openTools, run, select, solveLevelOne, test, watchErrors } from "./helpers";
 
 test.describe("playing", () => {
   test("the home page of someone signed in lists everything to play, one tab per kind, in both languages", async ({ page }) => {
@@ -34,21 +34,74 @@ test.describe("playing", () => {
     const textBottom = await brief.locator("p").first().evaluate((el) => el.getBoundingClientRect().bottom);
     expect((await brief.locator("h2").boundingBox())!.y).toBeGreaterThanOrEqual(textBottom);
     await solveLevelOne(page);
-    await expect(page.locator(".card.lesson")).toBeVisible();
-    // The card keeps the side column's width, title above its text (a page style once leaked into it).
-    const card = (await page.locator(".card.lesson").boundingBox())!, side = (await page.locator(".side").boundingBox())!;
+    const guide = page.locator(".guide");
+    await expect(guide.locator(".takeaway")).toBeVisible();
+    // The card keeps the side column's width, title above its text (a page style once leaked into the old one).
+    const card = (await guide.boundingBox())!, side = (await page.locator(".side").boundingBox())!;
     expect(card.x + card.width).toBeLessThanOrEqual(side.x + side.width + 1);
-    expect((await page.locator(".card.lesson h2").boundingBox())!.width).toBeGreaterThan(card.width / 2);
+    expect((await guide.locator(".takeaway h4").boundingBox())!.width).toBeGreaterThan(card.width / 2);
 
     await page.goto("/es");
     await expect(page.locator(".board .count")).toHaveText("1 de 16 resueltos");
     await expect(page.getByRole("tab", { name: /Niveles/ })).toContainText("1/10");
     await expect(page.locator(".level-card.solved")).toHaveCount(1);
+    await expect(page.locator(".level-card.solved .stars i.on")).toHaveCount(3);
     // The next thing to play is now level 2.
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/read-cache");
-    // Coming back, the saved design is restored and runs again.
+    // Coming back, the saved design is restored and runs again, and the guide shows the stars it got.
     await page.goto("/es/play/saturation");
     await expect(page.locator(".verdict.pass")).toBeVisible();
+    await expect(guide).toHaveAttribute("data-phase", "done");
+    await expect(guide).toContainText("Tu mejor resultado aquí: 3 de 3.");
+    expect(errors).toEqual([]);
+  });
+
+  test("the guide leads through the level one step at a time, a hint costs a star, and Next opens the next level", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openLevel(page, "saturation");
+    const guide = page.locator(".guide");
+    const step = guide.locator('.guide-steps li[aria-current="step"]');
+    // 1: the failure. Nothing to run yet, one button to go on.
+    await expect(guide).toHaveAttribute("data-phase", "watch");
+    await expect(step).toContainText("Mira cómo falla");
+    await guide.getByRole("button", { name: "Entendido: a cambiarlo" }).click();
+    // 2: change the design. The guide offers to run only once there is a change.
+    await expect(guide).toHaveAttribute("data-phase", "change");
+    await expect(guide.getByRole("button", { name: "Correr" })).toHaveCount(0);
+    await select(page, "API");
+    await page.locator("#node-inst").fill("2");
+    await page.locator("#node-inst").fill("1");
+    await expect(guide).toHaveAttribute("data-phase", "change");
+    // A hint before solving: two stars at most.
+    await guide.getByRole("button", { name: "Ver una pista (te quedarían 2 estrellas)" }).click();
+    await expect(guide.locator("ol.hints li")).toHaveCount(1);
+    await expect(guide.getByRole("button", { name: /te quedaría 1 estrella/ })).toBeVisible();
+    // 3: run it from the guide.
+    await page.locator("#node-inst").fill("2");
+    await expect(guide).toHaveAttribute("data-phase", "run");
+    await guide.getByRole("button", { name: "Correr" }).click();
+    // 4: the result.
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    await expect(guide).toHaveAttribute("data-phase", "done");
+    await expect(guide.locator(".stars i.on")).toHaveCount(2);
+    await expect(guide).toContainText("2 de 3 estrellas · Con una pista.");
+    // Breaking it again sends the guide back to step 2 with the reason in the verdict.
+    await page.locator("#node-inst").fill("1");
+    await expect(guide).toHaveAttribute("data-phase", "run");
+    await guide.getByRole("button", { name: "Correr" }).click();
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await expect(guide).toHaveAttribute("data-phase", "retry");
+    await expect(step).toContainText("Cambia el diseño");
+    await page.locator("#node-inst").fill("2");
+    await guide.getByRole("button", { name: "Correr" }).click();
+    await expect(guide).toHaveAttribute("data-phase", "done");
+
+    await guide.getByRole("link", { name: /^Siguiente: Nivel 2/ }).click();
+    await expect(page).toHaveURL(/\/es\/play\/read-cache$/);
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await expect(page.locator(".guide")).toHaveAttribute("data-phase", "watch");
+    await page.goto("/es");
+    await expect(page.locator(".level-card.solved .stars i.on")).toHaveCount(2);
     expect(errors).toEqual([]);
   });
 
@@ -63,15 +116,18 @@ test.describe("playing", () => {
   test("comparing shows that the fix is better on the same traffic", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "saturation");
+    await openTools(page);
     const card = page.locator(".compare");
-    await card.getByRole("button", { name: "Comparar A con B" }).click();
+    await card.getByRole("button", { name: "Comparar", exact: true }).click();
     await expect(card.locator(".cmp-verdict")).toHaveText("Sin diferencia clara");
 
     await select(page, "API");
     await page.locator("#node-inst").fill("2");
     await expect(card.locator(".cmp-result.stale")).toBeVisible();
-    await card.getByRole("button", { name: "Comparar A con B" }).click();
-    await expect(card.locator(".cmp-verdict")).toHaveText("B es mejor: el diseño actual");
+    await card.getByRole("button", { name: "Comparar", exact: true }).click();
+    await expect(card.locator(".cmp-verdict")).toHaveText("El tuyo es mejor");
+    await expect(card.locator("thead")).toContainText("Inicial");
+    await expect(card.locator("thead")).toContainText("Tuyo");
     await expect(card.locator(".cmp-result.stale")).toHaveCount(0);
     await expect(card.locator("tbody tr").first()).toContainText("0 / 5");
     await expect(card.locator("tbody tr").first()).toContainText("5 / 5");
@@ -154,6 +210,7 @@ test.describe("playing", () => {
   test("the design review is asked for, names the cause, and follows the design as it changes", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "square-2017");
+    await openTools(page);
     const card = page.locator(".findings");
     // Nothing is given away until the player asks.
     await expect(card.locator("li")).toHaveCount(0);
@@ -175,6 +232,7 @@ test.describe("playing", () => {
   test("the design review also says what the shape of the design implies, apart from the warnings", async ({ page }) => {
     await page.goto("/es/play/sandbox-microservices");
     await expect(page.locator(".verdict.pass")).toBeVisible();
+    await openTools(page);
     const card = page.locator(".findings");
     await card.getByRole("button", { name: "Mostrar lo que dice el diseño" }).click();
     // Every request goes through the gateway; the catalog database is four waits away.

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openLevel, PASSWORD, register, signIn, solveLevelOne, watchErrors } from "./helpers";
+import { openLevel, openTools, PASSWORD, register, signIn, solveLevelOne, watchErrors } from "./helpers";
 
 // A new address for every run, so the test never depends on what an earlier run left in the database.
 const email = `e2e-${Date.now()}@example.com`;
@@ -28,6 +28,7 @@ test.describe("accounts", () => {
     await register(page, email);
     await openLevel(page, "saturation");
     await solveLevelOne(page);
+    await openTools(page);
     await page.getByRole("button", { name: "Crear link" }).click();
     const link = await page.locator("#share-link").inputValue();
     expect(link).toMatch(/\/es\/r\/[A-Za-z0-9]{10}$/);

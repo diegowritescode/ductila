@@ -1,0 +1,89 @@
+"use client";
+import Link from "next/link";
+import type { Messages } from "@/lib/i18n";
+
+/** Where the player is in a level: the four steps of the thread, and the two ways step 2 is reached. */
+export type GuidePhase = "watch" | "change" | "retry" | "run" | "done";
+const STEP: Record<GuidePhase, number> = { watch: 0, change: 1, retry: 1, run: 2, done: 3 };
+
+/** Stars for a level solved after seeing `hints` hints: three without any, two with one, one with more. */
+export const starsFor = (hints: number) => (hints <= 0 ? 3 : hints === 1 ? 2 : 1);
+
+export function Stars({ n, label }: { n: number; label: string }) {
+  return <span className="stars" role="img" aria-label={label}>{[1, 2, 3].map((i) => <i key={i} className={i <= n ? "on" : ""}>★</i>)}</span>;
+}
+
+interface Props {
+  phase: GuidePhase;
+  running: boolean;
+  onAck: () => void;
+  onRun: () => void;
+  hints: string[];
+  shown: number;
+  onHint: () => void;
+  /** Stars of the run that solved it in this visit, and the best this player has here (a design solved before shows only that). */
+  earned: number | null;
+  best: number | null;
+  takeaway?: string;
+  next: { href: string; label: string; title: string } | null;
+  board: string;
+  t: Messages;
+}
+
+/**
+ * The thread of a level, in one card: see it fail, change the design, run it, result. It says what to do
+ * now and offers one button for it; when the level is solved it gives the stars and the next level.
+ */
+export default function LevelGuide({ phase, running, onAck, onRun, hints, shown, onHint, earned, best, takeaway, next, board, t }: Props) {
+  const g = t.guide;
+  const step = STEP[phase];
+  const title = { watch: g.watchTitle, change: g.changeTitle, retry: g.retryTitle, run: g.runTitle, done: g.doneTitle }[phase];
+  const body = { watch: g.watchBody, change: g.changeBody, retry: g.retryBody, run: g.runBody, done: null }[phase];
+  const canHint = phase !== "done" && shown < hints.length;
+  return (
+    <section className="card guide" data-phase={phase} aria-labelledby="guide-title">
+      <ol className="guide-steps">
+        {g.steps.map((s, i) => (
+          <li key={s} className={i < step ? "done" : i === step ? "now" : ""} aria-current={i === step ? "step" : undefined}>
+            <span className="n" aria-hidden="true">{i < step ? "✓" : i + 1}</span>{s}
+          </li>
+        ))}
+      </ol>
+      <p className="eyebrow">{g.stepOf(step + 1, g.steps.length)}</p>
+      <h3 id="guide-title" aria-live="polite">{title}</h3>
+      {body && <p>{body}</p>}
+      {shown > 0 && phase !== "done" && <ol className="hints">{hints.slice(0, shown).map((h) => <li key={h}>{h}</li>)}</ol>}
+
+      {phase === "watch" && <button type="button" className="primary" onClick={onAck}>{g.watchNext}</button>}
+      {phase === "run" && <button type="button" className="primary" disabled={running} onClick={onRun}>{running ? t.running : t.run}</button>}
+
+      {phase === "done" && (
+        <div className="guide-done">
+          {earned !== null ? (
+            <>
+              <Stars n={earned} label={g.stars(earned)} />
+              <p><strong>{g.stars(earned)}</strong> · {g.starsWhy(shown)}{best !== null && best > earned ? ` ${g.best(best)}` : ""}</p>
+            </>
+          ) : best !== null && (
+            <>
+              <Stars n={best} label={g.stars(best)} />
+              <p>{g.best(best)}</p>
+            </>
+          )}
+          {takeaway && <div className="takeaway"><h4>{t.lesson}</h4><p>{takeaway}</p></div>}
+          <div className="cta">
+            {next ? <Link className="button primary big" href={next.href}>{g.next(next.label, next.title)} →</Link> : null}
+            <Link className={next ? "button" : "button primary big"} href={board}>{g.toBoard}</Link>
+          </div>
+        </div>
+      )}
+
+      {canHint && (
+        <div className="guide-hint">
+          <button type="button" onClick={onHint}>{g.hint(starsFor(shown + 1))}</button>
+          {shown === 0 && <p className="muted">{g.starsRule}</p>}
+        </div>
+      )}
+    </section>
+  );
+}

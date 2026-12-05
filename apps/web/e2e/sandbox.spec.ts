@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { PASSWORD, run, select, test, watchErrors } from "./helpers";
+import { openTools, PASSWORD, run, select, test, watchErrors } from "./helpers";
 
 /** Opens a sandbox template and waits for its first run, which holds: a template is a working design. */
 async function openTemplate(page: import("@playwright/test").Page, id: string) {
@@ -17,7 +17,8 @@ test.describe("sandbox", () => {
     await expect(page.locator(".play-head .eyebrow")).toHaveText("Plantilla 1");
     await expect(page.getByRole("heading", { name: "Lienzo libre" })).toBeVisible();
     await expect(page.locator("ol.hints li")).toHaveCount(3);
-    await expect(page.locator(".card.lesson")).toHaveCount(0);
+    // Nothing to solve: no level guide, no stars.
+    await expect(page.locator(".guide")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
@@ -51,6 +52,8 @@ test.describe("sandbox", () => {
     // The selected component shows what happened to it in the run.
     await select(page, "Base de datos");
     await expect(page.locator("#total-rejected")).not.toHaveText("0");
+
+    await openTools(page);
 
     await page.getByRole("button", { name: "Crear link" }).click();
     const link = await page.locator("#share-link").inputValue();
@@ -89,6 +92,8 @@ test.describe("sandbox", () => {
     await page.locator("#fault-0-to").fill("40");
     await run(page);
     await expect(page.locator(".verdict.fail")).toBeVisible();
+
+    await openTools(page);
 
     await page.getByRole("button", { name: "Crear link" }).click();
     const link = await page.locator("#share-link").inputValue();

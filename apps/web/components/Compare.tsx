@@ -13,8 +13,9 @@ const pct = (v: number) => `${(v * 100).toFixed(1)} %`;
 const ms = (us: number) => `${Math.round(us / 1000)} ms`;
 
 /**
- * A against B on the same traffic. A is the level's starting design until the player pins another one;
- * B is the design on the canvas. Both run on the same seeds, so the difference comes from the design.
+ * The player's design against another on the same traffic: the level's starting design, or one the player
+ * kept as the reference. Both run on the same seeds, so the difference comes from the design. In the code
+ * the other design is A and the player's is B; on screen they are "Starting" (or "Reference") and "Yours".
  */
 export default function Compare({ scenario, start, current, locale, t }: Props) {
   const [pinned, setPinned] = useState<ModelDoc | null>(null);
@@ -23,6 +24,7 @@ export default function Compare({ scenario, start, current, locale, t }: Props) 
   const a = pinned ?? start;
   const key = JSON.stringify([a, current]);
   const nameA = pinned ? t.cmpPinned : t.cmpStart;
+  const colA = pinned ? t.cmpColPinned : t.cmpColStart;
   const go = () => { setCompared(key); compare(a, current); };
   const stale = data !== null && compared !== key;
   const c = data?.comparison;
@@ -47,18 +49,18 @@ export default function Compare({ scenario, start, current, locale, t }: Props) 
       {c && data && (
         <div className={stale ? "cmp-result stale" : "cmp-result"}>
           {stale && <p className="muted">{t.cmpStale}</p>}
-          <p className={`cmp-verdict ${c.verdict}`}><strong>{c.verdict === "bBetter" ? t.cmpBBetter(t.cmpCurrent) : c.verdict === "aBetter" ? t.cmpABetter(nameA) : t.cmpNoDifference}</strong></p>
+          <p className={`cmp-verdict ${c.verdict}`}><strong>{c.verdict === "bBetter" ? t.cmpBBetter : c.verdict === "aBetter" ? t.cmpABetter(nameA) : t.cmpNoDifference}</strong></p>
           <p className="muted">{c.verdict === "noClearDifference" ? t.cmpWins(c.aWins, c.bWins, c.seeds.length) : t.cmpDecided(Math.max(c.aWins, c.bWins), c.seeds.length, t.cmpBy[c.decidedBy])}</p>
           <table>
-            <thead><tr><th scope="col" /><th scope="col">A · {nameA}</th><th scope="col">B · {t.cmpCurrent}</th></tr></thead>
+            <thead><tr><th scope="col" /><th scope="col">{colA}</th><th scope="col">{t.cmpColYours}</th></tr></thead>
             <tbody>
               <tr><th scope="row">{t.cmpPasses}</th><td>{c.a.passes} / {c.seeds.length}</td><td>{c.b.passes} / {c.seeds.length}</td></tr>
               <tr><th scope="row">{t.cmpServed}</th><td>{pct(c.a.successRatio)}</td><td>{pct(c.b.successRatio)}</td></tr>
               <tr><th scope="row">{t.cmpP99}</th><td>{c.a.p99Us > 0 ? ms(c.a.p99Us) : "–"}</td><td>{c.b.p99Us > 0 ? ms(c.b.p99Us) : "–"}</td></tr>
             </tbody>
           </table>
-          {(data.limits.a > 0 || data.limits.b > 0) && <p className="bad">{t.cmpLimits([data.limits.a > 0 ? "A" : "", data.limits.b > 0 ? "B" : ""].filter(Boolean).join(", "))}</p>}
-          <Overlay series={data.series} scenario={scenario} t={t} />
+          {(data.limits.a > 0 || data.limits.b > 0) && <p className="bad">{t.cmpLimits([data.limits.a > 0 ? colA : "", data.limits.b > 0 ? t.cmpColYours : ""].filter(Boolean).join(", "))}</p>}
+          <Overlay series={data.series} scenario={scenario} t={t} names={[colA, t.cmpColYours]} />
           <PerSeed diffs={c.successRatioDiff} seeds={c.seeds} t={t} />
           <p className="assumptions">{t.cmpNote(COMPARE_SEEDS, c.engineVersion)}</p>
         </div>
@@ -67,7 +69,7 @@ export default function Compare({ scenario, start, current, locale, t }: Props) 
   );
 }
 
-function Overlay({ series, scenario, t }: { series: NonNullable<ReturnType<typeof useCompare>["data"]>["series"]; scenario: Scenario; t: Messages }) {
+function Overlay({ series, scenario, t, names }: { series: NonNullable<ReturnType<typeof useCompare>["data"]>["series"]; scenario: Scenario; t: Messages; names: [string, string] }) {
   const W = 420, H = 150, L = 34, R = 6, T = 8, B = 20;
   const n = series.arrivals.length;
   const max = Math.max(1, ...series.arrivals, ...series.a, ...series.b);
@@ -88,12 +90,12 @@ function Overlay({ series, scenario, t }: { series: NonNullable<ReturnType<typeo
         <path className="served-a" d={line(series.a)} />
         <path className="served" d={line(series.b)} />
       </svg>
-      <div className="legend"><span><i className="sw arrivals" />{t.arrivals}</span><span><i className="sw served-a" />A</span><span><i className="sw served" />B</span></div>
+      <div className="legend"><span><i className="sw arrivals" />{t.arrivals}</span><span><i className="sw served-a" />{names[0]}</span><span><i className="sw served" />{names[1]}</span></div>
     </figure>
   );
 }
 
-/** One mark per seed: how many points of served requests B gains or loses against A on the same traffic. */
+/** One mark per seed: how many points of served requests the player's design gains or loses on the same traffic. */
 function PerSeed({ diffs, seeds, t }: { diffs: number[]; seeds: number[]; t: Messages }) {
   return (
     <div className="cmp-seeds">

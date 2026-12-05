@@ -182,6 +182,7 @@ erDiagram
         text scenario_id PK
         boolean ever_passed
         jsonb design
+        smallint stars
     }
     replay {
         text id PK
@@ -378,6 +379,7 @@ route runs the design again before it writes ([ADR-008](adr/ADR-008-replay-y-ver
 | `fingerprint` | text | yes | 16 hex characters of the last run; null when nothing was simulated (a design that is not a valid model). |
 | `design` | jsonb | no | The last design, exactly as the browser sent it (up to 256 KiB of request text). |
 | `updated_at` | timestamptz | no | Default `now()`; set to `now()` on every save. |
+| `stars` | smallint | yes | The best stars a solved level got, 1 to 3 (`check (stars between 1 and 3)`), by the hints the player saw ([ADR-024](adr/ADR-024-level-flow-and-stars.md)). Kept with `greatest(progress.stars, excluded.stars)`; set only from a save whose design the server found passes. Null until then, and in rows saved before the column existed. Added by an `alter table ... add column if not exists` line in `APP_SCHEMA`. |
 
 - `progress_pkey` on `(org_id, user_id, scenario_id)`: one row per user and scenario.
 
@@ -448,6 +450,8 @@ hand ([`apps/web/README.md`](../apps/web/README.md), "Usage measurement").
 - **A password.** Only better-auth's scrypt hash, in `account.password`.
 - **A verdict the browser computed.** `progress.passed`, `progress.fingerprint` and every stored
   replay come from the server's own run ([ADR-008](adr/ADR-008-replay-y-versionado.md)).
+  `progress.stars` is the one value the browser decides (it counts the hints it showed), and it is
+  stored only next to a verdict of the server's that passes ([ADR-024](adr/ADR-024-level-flow-and-stars.md)).
 
 ## 5. How to run migrations
 

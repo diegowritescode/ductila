@@ -19,6 +19,7 @@ import Compare from "./Compare";
 import Faults from "./Faults";
 import Findings from "./Findings";
 import Inspector from "./Inspector";
+import LevelGuide, { starsFor, type GuidePhase } from "./LevelGuide";
 import { Chart, NodeTotals, Verdict } from "./Results";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
@@ -34,7 +35,10 @@ function embedSnippet(link: string, locale: string): string {
   return `<script src="${url.origin}/player.js" async></script>\n<ductila-player ${what} lang="${locale}"></ductila-player>`;
 }
 
-export default function Play({ scenario: base, locale }: { scenario: Scenario; locale: Locale }) {
+/** The level after this one, for the guide's "Next" button. */
+export interface NextLevel { href: string; label: string; title: string }
+
+export default function Play({ scenario: base, locale, next = null }: { scenario: Scenario; locale: Locale; next?: NextLevel | null }) {
   const t = messages[locale];
   const text = base.text[locale];
   // A sandbox template runs with the faults the player injects. Any other scenario keeps its own.
@@ -50,6 +54,11 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
   const [positions, setPositions] = useState(() => ({ ...autoLayout(start), ...(start.layout ?? {}) }));
   const [selected, setSelected] = useState<Selection>(null);
   const [hints, setHints] = useState(0);
+  // The level's thread (LevelGuide): the player has looked at the failure, has run a design in this visit,
+  // and the stars of the last run that solved it.
+  const [ack, setAck] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [earned, setEarned] = useState<number | null>(null);
   const [layoutKey, setLayoutKey] = useState(0);
   const [view, setView] = useState<"2d" | "iso">("2d");
   // Isometric view: after "Connect", the next two structures clicked become a connection.
@@ -67,15 +76,18 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
   const savedRef = useRef(progress[scenario.id]);
   savedRef.current = progress[scenario.id];
   const pendingSave = useRef(false);
-  const submit = (d: ModelDoc) => { setSubmitted(d); setRan(scenario); setShare(null); pendingSave.current = true; run(d); };
+  const submit = (d: ModelDoc) => { setSubmitted(d); setRan(scenario); setShare(null); setAsked(true); pendingSave.current = true; run(d); };
   // Save once the result of a run the player asked for arrives.
   useEffect(() => {
     if (!pendingSave.current || running || !result) return;
     pendingSave.current = false;
     // Solved for the first time in this browser. A sandbox has nothing to solve.
     if (result.pass && !sandbox && !savedRef.current?.everPassed) track("scenarioCompleted", { scenarioId: scenario.id }, locale);
-    save(scenario.id, scenario.version, submitted, result.pass);
-  }, [result, running, save, scenario.id, scenario.version, submitted, sandbox, locale]);
+    // Stars go with the hints seen before this run (ADR-024).
+    const stars = result.pass && !sandbox ? starsFor(hints) : undefined;
+    if (stars) setEarned(stars);
+    save(scenario.id, scenario.version, submitted, result.pass, stars);
+  }, [result, running, save, scenario.id, scenario.version, submitted, sandbox, locale, hints]);
   useEffect(() => {
     if (!first.current || !loaded || pending) return;
     first.current = false;
@@ -215,6 +227,15 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Where the player is in the level. The design on the canvas differs from the one that ran: run it first.
+  const dirty = useMemo(() => JSON.stringify(doc) !== JSON.stringify(submitted), [doc, submitted]);
+  const phase: GuidePhase =
+    result?.pass && !dirty && !running ? "done"
+    : dirty || (running && asked) ? "run"
+    : !ack && !asked ? "watch"
+    : asked && (error !== null || (result !== null && !result.pass)) ? "retry"
+    : "change";
+
   const reset = () => { setFaults([]); setDoc(structuredClone(start)); setPositions({ ...autoLayout(start), ...(start.layout ?? {}) }); setSelected(null); setLayoutKey((k) => k + 1); };
 
   // The client and locked components stay: the key does what the inspector's button would.
@@ -275,44 +296,55 @@ export default function Play({ scenario: base, locale }: { scenario: Scenario; l
               <p className="muted">{t.sourceNote}</p>
             </section>
           )}
-          <Verdict result={result} error={error} t={t} />
-          {result?.run && (
-            <section className="card">
-              <h2>{t.share}</h2>
-              {share ? (
-                <div className="share">
-                  <input id="share-link" type="text" readOnly value={share} aria-label={t.shareLink} onFocus={(e) => e.currentTarget.select()} />
-                  <button type="button" onClick={copy}>{copied ? t.copied : t.copyLink}</button>
-                </div>
-              ) : <button type="button" onClick={makeLink}>{t.makeLink}</button>}
-              {share && <details className="embed-code"><summary>{t.embedShow}</summary><textarea id="embed-code" readOnly rows={4} aria-label={t.embedCode} value={embedSnippet(share, locale)} onFocus={(e) => e.currentTarget.select()} /></details>}
-              <p className="muted">{t.shareNote}</p>
-            </section>
+          {!sandbox && (
+            <LevelGuide phase={phase} running={running} onAck={() => setAck(true)} onRun={() => submit(doc)}
+              hints={text.hints} shown={hints} onHint={() => setHints((h) => h + 1)} earned={earned} best={progress[scenario.id]?.stars ?? null}
+              takeaway={text.lesson} next={next} board={`/${locale}`} t={t} />
           )}
-          {result?.pass && text.lesson && <section className="card lesson"><h2>{t.lesson}</h2><p>{text.lesson}</p></section>}
+          <Verdict result={result} error={error} t={t} />
           <section className="card">
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}
               locked={selNode ? locked.includes(selNode.id) : false} traffic={sandbox} zones={sandbox} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
             {selNode && <NodeTotals result={result} id={String(selNode.id)} t={t} />}
-            <div className="row file-row">
-              <button type="button" onClick={exportJson}>{t.exportJson}</button>
-              <label className="button" htmlFor="import-json">{t.importJson}</label>
-              <input id="import-json" className="visually-hidden" type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importJson(f); }} />
-            </div>
-            {importError && <p className="bad" role="alert">{importError}</p>}
-            <details className="shortcuts"><summary>{t.shortcuts}</summary><dl>{t.shortcutList.map(([key, what]) => <div key={key}><dt><kbd>{key}</kbd></dt><dd>{what}</dd></div>)}</dl></details>
           </section>
           {sandbox && <Faults faults={faults} doc={doc} endUs={base.run.endUs} t={t} onChange={setFaults} />}
-          <Compare scenario={scenario} start={start} current={doc} locale={locale} t={t} />
-          <Findings doc={doc} t={t} onSelect={setSelected} />
-          {text.hints.length > 0 && (
+          {sandbox && text.hints.length > 0 && (
             <section className="card">
-              <h2>{sandbox ? t.ideas : t.hints}</h2>
-              <ol className="hints">{text.hints.slice(0, sandbox ? text.hints.length : hints).map((h) => <li key={h}>{h}</li>)}</ol>
-              {!sandbox && hints < text.hints.length && <button type="button" onClick={() => setHints((h) => h + 1)}>{t.showHint}</button>}
+              <h2>{t.ideas}</h2>
+              <ol className="hints">{text.hints.map((h) => <li key={h}>{h}</li>)}</ol>
             </section>
           )}
+          {/* Everything a player does not need to get through the level, folded away. */}
+          <details className="tools">
+            <summary>{t.tools}</summary>
+            <p className="muted">{t.toolsNote}</p>
+            <Compare scenario={scenario} start={start} current={doc} locale={locale} t={t} />
+            {result?.run && (
+              <section className="card">
+                <h2>{t.share}</h2>
+                {share ? (
+                  <div className="share">
+                    <input id="share-link" type="text" readOnly value={share} aria-label={t.shareLink} onFocus={(e) => e.currentTarget.select()} />
+                    <button type="button" onClick={copy}>{copied ? t.copied : t.copyLink}</button>
+                  </div>
+                ) : <button type="button" onClick={makeLink}>{t.makeLink}</button>}
+                {share && <details className="embed-code"><summary>{t.embedShow}</summary><textarea id="embed-code" readOnly rows={4} aria-label={t.embedCode} value={embedSnippet(share, locale)} onFocus={(e) => e.currentTarget.select()} /></details>}
+                <p className="muted">{t.shareNote}</p>
+              </section>
+            )}
+            <Findings doc={doc} t={t} onSelect={setSelected} />
+            <section className="card">
+              <h2>{t.designFile}</h2>
+              <div className="row file-row">
+                <button type="button" onClick={exportJson}>{t.exportJson}</button>
+                <label className="button" htmlFor="import-json">{t.importJson}</label>
+                <input id="import-json" className="visually-hidden" type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importJson(f); }} />
+              </div>
+              {importError && <p className="bad" role="alert">{importError}</p>}
+              <details className="shortcuts"><summary>{t.shortcuts}</summary><dl>{t.shortcutList.map(([key, what]) => <div key={key}><dt><kbd>{key}</kbd></dt><dd>{what}</dd></div>)}</dl></details>
+            </section>
+          </details>
         </aside>
       </div>
     </main>

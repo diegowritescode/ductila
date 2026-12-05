@@ -25,5 +25,10 @@ export default async function PlayPage({ params }: { params: Promise<{ locale: s
   if (!scenario) notFound();
   // With accounts on, a level is played by someone signed in. A visitor still reads what the level is about.
   if (backendEnabled && (await (await import("@/lib/server/session")).sessionEmail()) === null) return <LevelGate scenario={scenario} locale={locale} />;
-  return <Play scenario={scenario} locale={locale} />;
+  // The next thing to solve in the board's order: the next level, and after the last one the first incident, and so on.
+  const all = allScenarios().filter((s) => s.kind !== "sandbox");
+  const after = scenario.kind === "sandbox" ? undefined : all[all.findIndex((s) => s.id === scenario.id) + 1];
+  const t = messages[locale];
+  const next = after ? { href: `/${locale}/play/${after.id}`, label: `${t.trackLabel(after.kind)} ${after.order}`, title: after.text[locale].title } : null;
+  return <Play scenario={scenario} locale={locale} next={next} />;
 }

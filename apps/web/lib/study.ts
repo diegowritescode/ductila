@@ -5,7 +5,7 @@
  * It imports with relative paths and file extensions: scripts/study.mjs loads it under plain Node.
  */
 import type { Locale } from "./i18n";
-import { lessonById, VERSIONS, type Text, type Version } from "./lessons.ts";
+import { lessonById, VERSIONS, type Text, type Version } from "./lessons/index.ts";
 
 export const STUDY_ID = "e12";
 export const STUDY_LESSON = "why-apis-fall";

@@ -1,0 +1,87 @@
+/*
+ * The lessons, in order, and what the player needs from them. Each lesson is one file: its designs,
+ * its script and the numbers its text quotes (ADR-023). What they share is in model.ts.
+ */
+import type { NodeSample, RunResult } from "@strukt/engine";
+import type { Locale } from "../i18n";
+import type { Lesson, Step, Text, Version } from "./model.ts";
+import { lesson as whyApisFall, apiFigures } from "./01-why-apis-fall.ts";
+import { lesson as whatACacheDoes, cacheFigures } from "./02-what-a-cache-does.ts";
+import { lesson as whyOutagesStay, retryFigures } from "./03-why-outages-stay.ts";
+import { lesson as whatAQueueIsFor, queueFigures } from "./04-what-a-queue-is-for.ts";
+import { lesson as whySayingNoHelps, shedFigures } from "./05-why-saying-no-helps.ts";
+import { lesson as whySlowHurts, slowFigures } from "./06-why-slow-hurts.ts";
+import { lesson as whyScalingLags, scaleFigures } from "./07-why-scaling-lags.ts";
+import { lesson as whatABalancerDecides, balanceFigures } from "./08-what-a-balancer-decides.ts";
+
+export * from "./model.ts";
+export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures };
+
+export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides];
+
+/** Each lesson's figures, by its id. */
+const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<string, number>> = {
+  [whyApisFall.id]: apiFigures,
+  [whatACacheDoes.id]: cacheFigures,
+  [whyOutagesStay.id]: retryFigures,
+  [whatAQueueIsFor.id]: queueFigures,
+  [whySayingNoHelps.id]: shedFigures,
+  [whySlowHurts.id]: slowFigures,
+  [whyScalingLags.id]: scaleFigures,
+  [whatABalancerDecides.id]: balanceFigures,
+};
+
+export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null;
+
+/** The version a lesson can show: the city only where it has one. */
+export const versionFor = (lesson: Lesson, asked: Version): Version => (asked === "city" && lesson.city ? "city" : "2d");
+
+/** The steps a version shows, in order. */
+export const stepsFor = (lesson: Lesson, version: Version) => lesson.steps.filter((s) => !s.only || s.only === version);
+
+/** A step's title and body as a version says them. */
+export function wordsFor(step: Step, version: Version): { title: Text; body?: Text } {
+  const body = step.kind === "slide" || step.kind === "watch" ? step.body : undefined;
+  if (version !== "city" || !step.city) return { title: step.title, body };
+  return { title: step.city.title ?? step.title, body: step.city.body ?? body };
+}
+
+/**
+ * What each component did over the last second up to `tick`: a tenth of a second is noisy, and the
+ * text quotes averages. The scenes show this, in the diagram and in the city alike.
+ */
+/**
+ * What each component did over the last second up to `tick`: a tenth of a second is noisy, and the
+ * text quotes averages. The scenes show this, in the diagram and in the city alike.
+ */
+export function lastSecond(run: RunResult, tick: number): Record<string, NodeSample> | null {
+  const now = run.samples[tick];
+  if (!now) return null;
+  const per = 1_000_000 / run.sampleUs;
+  const rows = run.samples.slice(Math.max(0, tick - per + 1), tick + 1);
+  const out: Record<string, NodeSample> = {};
+  run.nodes.forEach((n, i) => {
+    const mean = (f: (s: NodeSample) => number) => rows.reduce((sum, row) => sum + f(row[i]!), 0) / rows.length;
+    out[n.id] = { busy: mean((s) => s.busy), queued: mean((s) => s.queued), servers: now[i]!.servers, received: mean((s) => s.received), rejected: mean((s) => s.rejected) };
+  });
+  return out;
+}
+
+/**
+ * The numbers a lesson's text quotes, computed from the runs of its designs, in order. Kept out of
+ * `Lesson` itself: a lesson goes from the server page to the player as plain data.
+ */
+export function lessonFigures(lesson: Lesson, runs: RunResult[]): Record<string, number> {
+  const figures = FIGURES[lesson.id];
+  if (!figures) throw new Error(`lesson ${lesson.id} has no figures`);
+  return figures(lesson, runs);
+}
+
+/**
+ * Fills {name} placeholders with the figures, written the way the locale writes numbers. A number and
+ * its "%" are kept on one line ("0 %" broke between the two).
+ */
+export function fill(text: string, figures: Record<string, number>, locale: Locale): string {
+  const nf = new Intl.NumberFormat(locale === "es" ? "es-CO" : "en-US", { maximumFractionDigits: 1 });
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in figures ? nf.format(figures[k]!) : m)).replace(/(\d) %/g, "$1\u00a0%");
+}

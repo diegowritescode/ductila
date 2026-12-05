@@ -4,6 +4,8 @@ import { watchErrors } from "./helpers";
 
 /* The E-12 study (ADR-025): no account, one part after the other, every part saved on the server. */
 test.use({ reducedMotion: "reduce" });
+// A reload while the next part's code is still loading: Firefox reports each script it cut short as an error.
+const RELOAD = [/^"NS_BINDING_ABORTED: "/];
 
 async function stored(code: string) {
   const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
@@ -49,8 +51,12 @@ async function quiz(page: Page) {
 }
 
 test.describe("the E-12 study", () => {
+  // These run near the end in WebKit, where the browser has slowed down after some 190 tests (as in
+  // telemetry.spec.ts): one click there once took the whole 90 s. Alone, they pass in 2 s.
+  test.slow(({ browserName }) => browserName === "webkit", "WebKit has slowed down by the end of the run");
+
   test("a person goes through the four parts without an account, and the server keeps what each part measured", async ({ page }) => {
-    const errors = watchErrors(page);
+    const errors = watchErrors(page, RELOAD);
     await begin(page);
     await lesson(page);
     await quiz(page);
@@ -89,7 +95,7 @@ test.describe("the E-12 study", () => {
   });
 
   test("a reload goes on where it was, and the level can be left unsolved", async ({ page }) => {
-    const errors = watchErrors(page);
+    const errors = watchErrors(page, RELOAD);
     await begin(page);
     await lesson(page);
     // Once a part is saved, the next one is where a reload lands.

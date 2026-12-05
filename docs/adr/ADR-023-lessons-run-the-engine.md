@@ -180,3 +180,39 @@ The last two lessons for the ten levels, with the same rules. Claude wrote them.
   the multiplication of retries across layers, (1 + 3) × (1 + 3) = 16.
 - Every level now has its lesson, each ending in it.
 
+
+## Amendment, 2026-12-05: three lessons for the incidents, in 2D only
+
+One lesson for each of the three incident scenarios, with the same rules and format as the lessons
+for the levels. Claude wrote them. Each tells a public incident in a simplified model, shows the
+change that ended it and ends in the incident's scenario. Each is one file in `lib/lessons/`.
+
+- **Lesson 11, "What happened at Square in 2017?"** (`what-happened-at-square`, incident 1
+  `square-2017`). A session store that serves about 400 reads per second becomes four times slower
+  from second 10 to 15. The login service retries each read at once, up to ten times. The store
+  still gets about 2,000 reads per second when it is fast again, 11 times what the clients ask for,
+  and 0 % of logins go through from second 30 on. With at most two retries, a wait and a budget of
+  10 %, logins are back at second 17 and 100 % go through.
+- **Lesson 12, "What happened at Heroku in 2013?"** (`what-happened-at-heroku`, incident 2
+  `heroku-2013`). A router sends 36 requests per second at random to three dynos that serve one
+  request at a time, about 61 % busy. Everything is served, and still one request in a hundred takes
+  435 ms or more, nine times a request's 50 ms. A router that picks the dyno with the fewest in
+  progress brings it to 212 ms; dynos that serve three at once, still at random, to 163 ms, which is
+  what Heroku recommended. The scenario has six dynos; the lesson has three. In two columns, the
+  router's arrows to the second column passed behind the first and seemed to join dynos to each
+  other, and on a phone a single column of more than three becomes a row too small to read. The
+  random scene ends at second 42, a moment when one dyno has a queue of four while another works
+  30 % of the time; the text points at it and a test checks it.
+- **Lesson 13, "What happened at Slack in 2021?"** (`what-happened-at-slack`, incident 3
+  `slack-2021`). A web tier shrunk for the holidays to one server, with an autoscaler up to eight
+  that need 15 seconds each to be ready, gets 400 requests per second at second 10. The autoscaler
+  orders servers at second 11 and they are ready at second 26; until then 2 % is served. With the
+  minimum raised to six before Monday, 99 % is served in the same seconds. A slide says what Slack's
+  report lists in that direction, and that the real outage also had a saturated network.
+- The end of an incident's lesson says "Ahora prueba el incidente N" ("Now try incident N"):
+  `LessonPlayer` takes the kind of the scenario it practises (`practiceKind`), and the number is the
+  scenario's order within its kind.
+- Arrivals vary from one second to the next, and a box shows the last second. A scene whose text
+  quotes a rate ends on a second whose box reads close to it: lesson 11's scenes end at second 30,
+  where the store's box reads within 10 % of the 2,000 in the text, and a test checks it.
+- The incident lessons are not linked from the site either, as the others, while E-12 runs.

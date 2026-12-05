@@ -26,5 +26,5 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
   const end = lesson.steps.find((s) => s.kind === "end");
   const level = allScenarios().find((s) => end?.kind === "end" && s.id === end.practice);
   if (!level) notFound();
-  return <LessonPlayer lesson={lesson} locale={locale} practiceLevel={level.order} version={isVersion(v) ? v : "2d"} />;
+  return <LessonPlayer lesson={lesson} locale={locale} practiceLevel={level.order} practiceKind={level.kind} version={isVersion(v) ? v : "2d"} />;
 }

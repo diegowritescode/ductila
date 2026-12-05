@@ -10,6 +10,7 @@ The web application (Next.js 15, App Router). How it fits with the rest: [docs/a
   - Compare: the design on the canvas (B) against the starting design or one the player pinned (A), on the same five seeds. It shows which is better and what decided it, a table, the served requests of both over time, and the difference per seed. It runs in its own worker.
   - Design review: warnings found by reading the design, without running it (`findings` in `@strukt/report`). The player asks for them, because in a level they can give away part of the answer. Each one names the component or connection, gives its numbers, and selects it when clicked.
   - Timeline and chart: requests arriving and served per second, with the measured window shaded.
+- `/es/learn/<id>`: a lesson (E-12, ADR-023), open without an account and reachable only by its link for now: lesson 1 is `/es/learn/why-apis-fall`. One step at a time beside a read-only canvas; the engine runs the scenes in a worker, and every number in the text comes from those runs (`lib/lessons.ts`, pinned by `test/lessons.test.ts`). Each prediction waits for an answer before the scene shows what happens.
 
 Run it from the repo root:
 

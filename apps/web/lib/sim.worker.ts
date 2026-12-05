@@ -1,6 +1,6 @@
 /* Runs submissions and replays off the main thread: one worker, no shared memory (ADR-009). */
 import { checkSubmission, limitViolations, loadScenario, type CheckResult, type Scenario } from "@strukt/scenarios";
-import { compile, CompileError, simulate } from "@strukt/engine";
+import { compile, CompileError, simulate, type RunResult } from "@strukt/engine";
 import { compare, type Comparison } from "@strukt/report";
 import { loadModel, type Model } from "@strukt/model";
 import { reproduceReplay, type Envelope, type ReplayStatus } from "@strukt/replay";
@@ -18,6 +18,10 @@ export interface CompareData {
   limits: { a: number; b: number };
 }
 export type CompareResponse = { id: number; ok: true; data: CompareData } | { id: number; ok: false; error: string; side: "a" | "b" | null };
+
+/** One model, run as it is: the scenes of a lesson, which have no level to check. */
+export interface RunRequest { id: number; runModel: true; model: unknown; seed: number; endUs: number; sampleUs: number }
+export type RunResponse = { id: number; ok: true; run: RunResult } | { id: number; ok: false; error: string };
 
 type Loaded = { ok: true; model: Model } | { ok: false; error: string };
 function load(doc: unknown): Loaded {
@@ -48,8 +52,18 @@ function runCompare(s: Scenario, start: Model, req: CompareRequest): CompareResp
   };
 }
 
-self.onmessage = async (ev: MessageEvent<SimRequest | CompareRequest>) => {
-  const post = (m: SimResponse | CompareResponse) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
+self.onmessage = async (ev: MessageEvent<SimRequest | CompareRequest | RunRequest>) => {
+  const post = (m: SimResponse | CompareResponse | RunResponse) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
+  if ("runModel" in ev.data) {
+    const { id, model, seed, endUs, sampleUs } = ev.data;
+    try {
+      const m = load(model);
+      post(m.ok ? { id, ok: true, run: simulate(m.model, { seed, endUs, sampleUs }) } : { id, ok: false, error: m.error });
+    } catch (e) {
+      post({ id, ok: false, error: e instanceof Error ? e.message : String(e) });
+    }
+    return;
+  }
   if ("compare" in ev.data) {
     const req = ev.data;
     try {

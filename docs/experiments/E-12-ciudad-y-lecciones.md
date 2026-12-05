@@ -1,6 +1,8 @@
 # E-12 · Lecciones y ciudad: análisis en frío
 
-- **Estado:** decidido el rumbo, 2026-12-04 (sección 0). Nada está construido en el producto todavía.
+- **Estado:** decidido el rumbo, 2026-12-04 (sección 0). Construida la lección 1 en su versión 2D
+  (paso 2 del plan, primera mitad): `/es/learn/why-apis-fall`, sin enlace en el sitio
+  ([ADR-023](../adr/ADR-023-lessons-run-the-engine.md)). Faltan la versión en ciudad y la prueba.
 - **Decide:** Diego. El análisis es de Claude, con la evidencia verificada por un agente de investigación.
 - **Exploración de estilo:** [experiments/e12-city](../../experiments/e12-city/) (página en
   `artifacts/experiments/e12-ciudad.html`, generada con `node gen.ts && node build.mjs`).
@@ -164,7 +166,7 @@ como la pieza en lo que la lección enseña.
 1. **Estilo.** Diego mira la exploración y elige dirección (A o B), con los criterios de la página.
 2. **Lección 1 en dos versiones.** "¿Por qué se cae una API?": la casa de un piso con 1.000 personas,
    después tres pisos. Mismo guion, mismas predicciones; una versión en la ciudad que termina en el 2D,
-   otra solo en 2D. En una rama, con vista previa de Vercel.
+   otra solo en 2D. En producción, sin enlace en el sitio (el servidor propio no tiene vistas previas).
 3. **Prueba con personas (E-3 rediseñado).** De 10 a 20 personas, la mitad con poca experiencia. Cada
    una ve una versión y luego resuelve un nivel nuevo **en el diagrama 2D** (transferencia), más tres
    preguntas de comprensión y una de preferencia.

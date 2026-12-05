@@ -386,3 +386,76 @@ test.describe("lessons 7 and 8", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("lessons 9 and 10", () => {
+  test("lesson 9: a queue hides a worker that falls behind until orders vanish, and a second worker ends it", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/why-a-queue-fills");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("¿Por qué se llena una cola?");
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 9");
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API", "Pedidos", "Worker"]);
+    await next.click();
+    await card.getByRole("button", { name: "Ya la conozco: saltar" }).click();
+    await expect(card).toContainText("así que la cola crece 50 cada segundo");
+    await next.click();
+    await card.getByRole("button", { name: /A los 13 segundos/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: A los 40 segundos");
+    await next.click();
+    // Orders are lost while the client still sees everything served.
+    await expect(title).toHaveText("Desaparecen pedidos");
+    await expect(card).toContainText("el cliente sigue viendo el 100 % atendido");
+    // Every box says "pedidos/s": find the queue by its name.
+    await expect(page.locator(".comp", { has: page.locator(".comp-name", { hasText: /^Pedidos$/ }) })).toHaveClass(/hot/, { timeout: 30_000 });
+    await next.click();
+    await card.getByRole("button", { name: "Un segundo worker." }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await expect(card).toContainText("no se pierde ninguno");
+    await next.click();
+    await card.getByRole("button", { name: "En más o menos una hora" }).click();
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el nivel 9" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/endless-backlog$/);
+    expect(errors).toEqual([]);
+  });
+
+  test("lesson 10: a sale takes the shop down twice over, and only both fixes bring it back", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/why-incidents-compound");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 11");
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API", "Base de datos", "Correos"]);
+    await next.click();
+    await next.click();
+    await card.getByRole("button", { name: "La base de datos." }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: El servicio de correos, y con él cada pedido");
+    await next.click();
+    await expect(card).toContainText("durante la oferta se atiende el 5 %");
+    await next.click();
+    await expect(title).toHaveText("Terminó la oferta. La caída, no");
+    await expect(card).toContainText("unas 1.600 llamadas por segundo para un techo de 400");
+    await next.click();
+    await card.getByRole("button", { name: /La oferta va mejor/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    // The queue is on the diagram now, and the shop is still down after the sale.
+    await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API", "Base de datos", "Correos por enviar", "Correos"]);
+    await expect(card).toContainText("después de la oferta se atiende el 0 %, como antes");
+    await next.click();
+    await card.getByRole("button", { name: /Menos reintentos/ }).click();
+    await next.click();
+    await expect(card).toContainText("la tienda vuelve en el segundo 31");
+    await next.click();
+    await card.getByRole("button", { name: "16", exact: true }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el nivel 10" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/sale-day$/);
+    expect(errors).toEqual([]);
+  });
+});

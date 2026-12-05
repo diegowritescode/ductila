@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -307,6 +307,62 @@ describe("lesson 8: what a load balancer decides", () => {
     const end = lesson.steps.at(-1)!;
     expect(end.kind === "end" && end.practice).toBe("uneven-backends");
     expect(allScenarios().find((s) => s.id === "uneven-backends")!.order).toBe(lesson.order);
+  });
+});
+
+describe("lesson 9: why a queue fills up", () => {
+  const lesson = LESSONS.find((l) => l.order === 9)!;
+  const runs = runAll(lesson);
+  const f = backlogFigures(lesson, runs);
+
+  it("hides a worker that falls behind until the queue is full, and loses nothing with a second worker", () => {
+    expect(f).toEqual({
+      rps: 150, workerConcurrency: 10, workerMs: 100, workerRate: 100, growth: 50, queueCap: 2000,
+      fillS: 40, wrongS: 13, bigFillS: 80, served0: 100, fullAt: 42, lostRps: 50, lost: 1381, endS: 70,
+      workerRate2: 200, maxQueued1: 7, lost1: 0,
+    });
+    // What the text claims in words: nothing fails on screen while orders are lost; the queue is full
+    // about when the sum says; two workers finish more than arrives.
+    expect(f.served0).toBe(100);
+    expect(f.lost).toBeGreaterThan(0);
+    expect(Math.abs(f.fullAt - f.fillS)).toBeLessThanOrEqual(3);
+    expect(f.lostRps).toBe(f.growth);
+    expect(f.workerRate2).toBeGreaterThan(f.rps);
+  });
+
+  it("practises the level it prepares for", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("endless-backlog");
+    expect(allScenarios().find((s) => s.id === "endless-backlog")!.order).toBe(lesson.order);
+  });
+});
+
+describe("lesson 10: why an incident has more than one cause", () => {
+  const lesson = LESSONS.find((l) => l.order === 10)!;
+  const runs = runAll(lesson);
+  const f = incidentFigures(lesson, runs);
+
+  it("stays down after the sale with one fix, and comes back only with both", () => {
+    expect(f).toEqual({
+      calmRps: 100, saleRps: 300, saleFrom: 15, saleUntil: 30, saleS: 15, dbCapacity: 400,
+      mailerCapacity: 150, mailerShort: 150, retries: 3, apiMs: 2, slowFrom: 20, slowS: 3, slowFactor: 3,
+      sale0: 5, after0: 0, dbAfter0: 1600, sale1: 36, after1: 0, budgetPct: 10, sale2: 36, after2: 100, backAt: 31,
+    });
+    // What the text claims in words: the mailer gives way, not the database; the queue alone helps the
+    // sale and not after it, "as before"; both bring the shop back right after the sale.
+    expect(f.mailerCapacity).toBeLessThan(f.saleRps);
+    expect(f.dbCapacity).toBeGreaterThan(f.saleRps);
+    expect(f.sale1).toBeGreaterThan(f.sale0);
+    expect(f.after1).toBe(f.after0);
+    expect(f.dbAfter0).toBeGreaterThan(f.dbCapacity);
+    expect(f.after2).toBeGreaterThanOrEqual(97);
+    expect(f.backAt - f.saleUntil).toBeLessThanOrEqual(2);
+  });
+
+  it("practises the level it prepares for", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("sale-day");
+    expect(allScenarios().find((s) => s.id === "sale-day")!.order).toBe(lesson.order);
   });
 });
 

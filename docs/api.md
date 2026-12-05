@@ -8,8 +8,7 @@ error shapes, the limits, and the few pages that answer like endpoints.
 > against commit `0245b0b` on branch `h16/self-host`. Written from the code: when this page and the
 > code disagree, the code is right. Password sign-in and the board of levels (commit `cb9853d`,
 > [ADR-022](adr/ADR-022-accounts-with-a-password.md)) were merged to `main` in pull request #41.
-> Production moves from Vercel to the owner's server ([infrastructure.md](infrastructure.md)); until
-> that move runs, Vercel still serves the public site.
+> Production moved from Vercel to the owner's server on 2026-12-05 ([infrastructure.md](infrastructure.md)).
 
 This page was written from the route files
 ([`auth`](<../apps/web/app/api/auth/[...all]/route.ts>),

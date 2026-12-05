@@ -97,7 +97,7 @@ The command builds the app, creates the tables and starts the server on port 431
 
 ## Deploying
 
-Production runs this app as one Docker image, built from the repository's [`Dockerfile`](../../Dockerfile), with its own Postgres, on the owner's server behind the server's Traefik. A merge to `main` deploys nothing: `pnpm ship [commit]`, from the repository root, builds the image on the server, backs up the database, runs `scripts/migrate.mjs` and starts the app. The commands are in [deploy/README.md](../../deploy/README.md); the settings, runbooks and risks are in [docs/infrastructure.md](../../docs/infrastructure.md). Until the move described there runs, the public site is still on Vercel with a Neon database.
+Production runs this app as one Docker image, built from the repository's [`Dockerfile`](../../Dockerfile), with its own Postgres, on the owner's server behind the server's Traefik. A merge to `main` deploys nothing: `pnpm ship [commit]`, from the repository root, builds the image on the server, backs up the database, runs `scripts/migrate.mjs` and starts the app. The commands are in [deploy/README.md](../../deploy/README.md); the settings, runbooks and risks are in [docs/infrastructure.md](../../docs/infrastructure.md). Until 2026-12-05 production ran on Vercel with a Neon database.
 
 On the server, accounts are always on: `deploy/deploy.sh` generates `BETTER_AUTH_SECRET` and Compose builds `DATABASE_URL`. After a deploy, open `/api/health`. It says whether accounts are on, whether the database answers and is migrated, and which ways to sign in are configured.
 

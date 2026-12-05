@@ -10,9 +10,8 @@ tables are in [database.md](database.md); the decisions are
 > Checked against commit `793b72f` (2026-12-04); what this page says about hosting was checked again
 > against commit `0245b0b` on branch `h16/self-host`. Written from the code: when this page and the
 > code disagree, the code is right. Password sign-in and the board of levels (commit `cb9853d`) were
-> merged to `main` in pull request #41. Production moves from Vercel and Neon to the owner's server
-> ([infrastructure.md](infrastructure.md)); until that move runs, the public site is still served by
-> Vercel with the Neon database.
+> merged to `main` in pull request #41. Production moved from Vercel and Neon to the owner's server
+> on 2026-12-05 ([infrastructure.md](infrastructure.md)).
 
 ## What matters most
 
@@ -24,7 +23,7 @@ tables are in [database.md](database.md); the decisions are
 | The embed's white label | Showing the player without the attribution on a site without a licence | A licence is a key and a list of domains in `DUCTILA_EMBED_LICENCES`, checked against the host of the `Referer` the browser sends for the frame (`isLicensed` in [`embed.ts`](../apps/web/lib/server/embed.ts)); a domain matches exactly or, with `*.`, as a subdomain; look-alikes such as `evilacme.example`, `acme.example.evil.test` and `acme.example@evil.test` stay public, and so do a malformed setting, a key under 8 characters and a missing `Referer` ([`embed.test.ts`](../apps/web/test/embed.test.ts), [`embed.spec.ts`](../apps/web/e2e/embed.spec.ts)); the run happens in a frame the host page cannot reach (ADR-017) |
 | Usage events | Following a visitor across visits, or tying events to a person | Nothing is sent before a yes; Global Privacy Control is a no in the page and again on the server (`Sec-GPC`); an event carries a random id made in the browser and never an IP address, user agent, account or design ("stores the event and nothing about who sent it", [`events.test.ts`](../apps/web/test/events.test.ts)); events are deleted after 365 days, and one browser's events on request (ADR-016) |
 | Search visibility | Getting pre-launch pages, accounts or visitors' replays into search results | Until `ALLOW_INDEXING=1`, every page answers `X-Robots-Tag: noindex, nofollow` and `robots.txt` says `Disallow: /`; after it, `robots.txt` still keeps out `/api/`, `/embed/`, sign-in, register and replays, and those pages carry `noindex` ([`next.config.mjs`](../apps/web/next.config.mjs), [`robots.ts`](../apps/web/app/robots.ts), [`public.spec.ts`](../apps/web/e2e/public.spec.ts)) |
-| Secrets | Forging session cookies (`BETTER_AUTH_SECRET`), reading or changing every table (`DATABASE_URL`), acting as the GitHub app (`GITHUB_CLIENT_SECRET`) | Held in `deploy/.env` on the server only, mode 600 and ignored by git: [`deploy.sh`](../deploy/deploy.sh) generates `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` there and they never leave it, and the GitHub secret is written there by hand ([`deploy/README.md`](../deploy/README.md)); until the move, the Vercel project holds them. The database publishes no port: only the containers on its internal network reach it ([`compose.yml`](../deploy/compose.yml)). Secrets are read only in [`lib/server/env.ts`](../apps/web/lib/server/env.ts), and no variable uses the `NEXT_PUBLIC_` prefix that would send it to the browser; `/api/health` reports only on/off flags; `.env.*` files are ignored by git ([`.gitignore`](../.gitignore)) |
+| Secrets | Forging session cookies (`BETTER_AUTH_SECRET`), reading or changing every table (`DATABASE_URL`), acting as the GitHub app (`GITHUB_CLIENT_SECRET`) | Held in `deploy/.env` on the server only, mode 600 and ignored by git: [`deploy.sh`](../deploy/deploy.sh) generates `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` there and they never leave it, and the GitHub secret is written there by hand ([`deploy/README.md`](../deploy/README.md)). The old Vercel project still holds the values of the old site until it is deleted. The database publishes no port: only the containers on its internal network reach it ([`compose.yml`](../deploy/compose.yml)). Secrets are read only in [`lib/server/env.ts`](../apps/web/lib/server/env.ts), and no variable uses the `NEXT_PUBLIC_` prefix that would send it to the browser; `/api/health` reports only on/off flags; `.env.*` files are ignored by git ([`.gitignore`](../.gitignore)) |
 | Server capacity | Flooding sign-ins, stored replays or events | The auth limits above, 100 requests per 60 seconds on the other auth routes, 60 replays per user per hour, 300 events per browser id per hour, and body limits of 2,048 characters (events) and 256 KiB (progress, replays) |
 
 ## Headers and browser protections
@@ -67,8 +66,8 @@ is not sent on a framed request from another site. No route sends CORS headers. 
   server the header comes from Traefik, which has no trusted forwarded-headers configuration: it
   replaces any `X-Forwarded-For` a client sends with the client's own address, one address. So
   better-auth should count per visitor, and a client should not be able to pick its own bucket.
-  Traefik's configuration is not in this repository, and this is to be checked on the live site
-  after the move; it has not been observed yet.
+  Traefik's configuration is not in this repository, and this has not been checked on the live
+  site yet.
 - **Signed-in accounts can spend server time.** `PUT /api/progress` has no rate limit and simulates
   every design; `POST /api/replays` verifies before it counts the hourly limit.
 - **The reference solution reaches the browser.** The play page passes the whole scenario to the
@@ -91,11 +90,10 @@ is not sent on a framed request from another site. No route sends CORS headers. 
   ([database.md](database.md#6-differences-and-open-questions-found-while-writing-this)).
 - **One server.** The app and its database run on one VPS in the United States
   ([`lib/pages.ts`](../apps/web/lib/pages.ts)), shared with the owner's other projects, behind a
-  Traefik that belongs to another of his stacks ([infrastructure.md](infrastructure.md)). The
+  Traefik that belongs to another of the owner's stacks ([infrastructure.md](infrastructure.md)). The
   backups ([`deploy/backup.sh`](../deploy/backup.sh)) stay on the same server: no copy leaves it
   yet, so losing the server loses the data and its backups together.
-- **Hosting plan, until the move.** The Vercel project that still serves the site is on the Hobby
-  plan (the owner's choice; not recorded in the repository), which Vercel limits to non-commercial
-  use. It stops mattering once Vercel is gone.
+- **Hosting plan.** No longer a constraint: the site left Vercel, whose Hobby plan is limited to
+  non-commercial use, on 2026-12-05. The server's own plan is not recorded in the repository.
 - **Checks run on one machine** ([ADR-021](adr/ADR-021-checks-run-locally.md)). `pnpm ci:local`
   runs no dependency audit and no secret scan.

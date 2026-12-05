@@ -12,9 +12,8 @@ commit: **10 tables**. better-auth creates five from its configuration (`user`, 
 > again against commit `0245b0b` on branch `h16/self-host`. Written from the code: when this page
 > and the code disagree, the code is right. Password sign-in and the board of levels (commit
 > `cb9853d`, [ADR-022](adr/ADR-022-accounts-with-a-password.md)) were merged to `main` in pull
-> request #41; the `rateLimit` table is new in that commit. Production moves from Neon to a Postgres
-> container on the owner's server ([infrastructure.md](infrastructure.md), section 4). Until that
-> move runs, the public site still uses the Neon database.
+> request #41; the `rateLimit` table is new in that commit. Production moved from Neon to a Postgres
+> container on the owner's server on 2026-12-05 ([infrastructure.md](infrastructure.md), section 4).
 
 Column types, defaults and indexes below are as Postgres reports them for a database migrated by
 this commit (the API test database, which [`test/setup.ts`](../apps/web/test/setup.ts) migrates
@@ -36,8 +35,8 @@ with the same two steps as the script). The routes that use the tables are in [a
 - PostgreSQL 17. Production runs `postgres:17-alpine`, pinned by digest, in a container next to
   the app on the owner's server ([`deploy/compose.yml`](../deploy/compose.yml)); the privacy page
   says the site and its database run on a server Ductila rents from Hostinger, in the United States
-  ([`lib/pages.ts`](../apps/web/lib/pages.ts)). Until the move runs, production uses Neon, whose
-  version is not recorded in the repository. Development and tests use a local
+  ([`lib/pages.ts`](../apps/web/lib/pages.ts)). Until 2026-12-05 production used Neon, which ran
+  Postgres 18 (the copy reported it). Development and tests use a local
   `postgres:17-alpine` container ([`apps/web/README.md`](../apps/web/README.md); `pnpm ci:local`
   starts its own, [`tools/ci/local.mjs`](../tools/ci/local.mjs)).
 - The server talks to it with node-postgres (`pg` 8.23.1): one `Pool` per server process, at most
@@ -480,10 +479,12 @@ schema meanwhile.
    exist ([api.md, section 3.2](api.md#32-health)).
 
 To run the migration without a deploy, follow runbook 8.2 in [infrastructure.md](infrastructure.md).
-The first deploy on the server also copies the Neon database into the new one, once, before the
-migration ([deploy/README.md](../deploy/README.md#first-setup-and-the-move-from-vercel), step 3).
-Until the move runs, production is still the Neon database; the procedure for it (the Vercel CLI and
-Neon's unpooled connection string) is this page at commit `c5df53d`.
+The first deploy on the server copied the Neon database's schema `public` into the new one, once,
+before the migration ([deploy/README.md](../deploy/README.md#first-setup-and-the-move-from-vercel),
+step 3). On 2026-12-05 it used `pg_dump` 18, because Neon ran Postgres 18, and the restore into
+Postgres 17 passed: 1 user, 1 account and 2 sessions, no progress, replays or events. The migration
+after it had nothing to create. The procedure for Neon (the Vercel CLI and Neon's unpooled
+connection string) is this page at commit `c5df53d`.
 
 ## 6. Differences and open questions found while writing this
 

@@ -11,8 +11,8 @@ parts fit together is in [architecture.md](architecture.md).
 > Checked against commit `793b72f` (2026-12-04) and ADRs up to ADR-022. Written from the code: when
 > this page and the code disagree, the code is right and this page is wrong. That commit includes
 > password sign-in and the board of levels (`cb9853d`) and the new landing page (`d809a8c`), both
-> merged to `main` in pull request #41. Until the move to the owner's server on branch
-> `h16/self-host` runs, the server is the Next.js app on Vercel.
+> merged to `main` in pull request #41. Since 2026-12-05 the server is the Next.js app on the
+> owner's server (pull request #45); before, it ran on Vercel.
 
 The flows assume accounts are on (`DATABASE_URL` and `BETTER_AUTH_SECRET` set), as in production.
 Every API request that writes must carry an `Origin` of the same host or gets `403` (`sameOrigin`

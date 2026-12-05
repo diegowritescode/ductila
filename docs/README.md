@@ -8,10 +8,9 @@ it was checked against.
 > Status on 2026-12-04: production at `https://ductila.deviego.xyz` runs `main` (pull requests up to
 > #44): engine 0.9.0, the 16 scenarios and 5 sandbox templates, compare, replays with short links,
 > the isometric view, accounts with a password or GitHub, the board of levels, the landing page, the
-> embed and Strukt Lab, still on Vercel with a Neon Postgres database. Branch `h16/self-host`, not
-> merged, moves production to the owner's server: one Docker image behind the server's Traefik, with
-> Postgres in its own container. The move itself is pending ([infrastructure.md](infrastructure.md),
-> [deploy/README.md](../deploy/README.md)).
+> embed and Strukt Lab. Pull request #45 (`h16/self-host`) moved production from Vercel and Neon to
+> the owner's server on 2026-12-05: one Docker image behind the server's Traefik, with Postgres in
+> its own container ([infrastructure.md](infrastructure.md), [deploy/README.md](../deploy/README.md)).
 
 | I want to | Read |
 |---|---|

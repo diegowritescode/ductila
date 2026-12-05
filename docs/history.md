@@ -18,7 +18,7 @@ timeline
     2026-12-01 : Founder context : Phases A, B and C approved : Naming session and interview scripts
     2026-12-02 : Phases D and E approved with 18 ADRs : First commit, H0 experiments E-4, E-9, E-3 : Ductila chosen as the public name : H1 to H5 - engine, report, scenarios, web app, replays, accounts : H6 - first deploy on Vercel and Neon : H7 and H8 - compare, incidents, end-to-end tests, engine archive, embeddable player, public pages
     2026-12-03 : H9 - challenges, sandbox, telemetry, Strukt Lab v1, editor : H10 - engine 0.4.0 to 0.8.0 : H11 - engine 0.9.0, three browsers, link previews, the logo : GitHub Actions refused, checks moved to the owner's Mac : H12 starts - password sign-in and a board of levels
-    2026-12-04 : H12 - the landing page : H13 - documentation and ADR-019 to ADR-022 : H16 - production on the owner's server, on a branch
+    2026-12-04 : H12 - the landing page : H13 - documentation and ADR-019 to ADR-022 : H16 - production moves to the owner's server (live 2026-12-05)
 ```
 
 ## Before the repository: the idea
@@ -49,8 +49,8 @@ Materials mapped to languages ("Python = madera") were part of the first idea
   research reports in [research/](research/).
 - **Phase C** ([03-soluciones.md](03-soluciones.md), approved 2026-12-01). A planned answer to each
   weakness: critical ones went from 1 to 0 and high ones from 18 to 1, which the founder accepted.
-  He chose option (a) in the seven founder decisions DF-1 to DF-7, among them renaming before any
-  public presence (DF-1) and an engine of his own after auditing Breakscale (DF-4).
+  The owner chose option (a) in the seven founder decisions DF-1 to DF-7, among them renaming before any
+  public presence (DF-1) and Ductila's own engine after auditing Breakscale (DF-4).
 - **Also that day.** Interview and survey scripts for the first wave
   ([guiones-entrevistas.md](experiments/guiones-entrevistas.md)) and a naming session that reviewed
   87 names ([naming.md](experiments/naming.md)).
@@ -213,7 +213,7 @@ From 01:05 UTC on 2026-12-04 (20:05 here) every GitHub Actions job was refused b
 "recent account payments have failed or your spending limit needs to be increased". The last run
 that passed had started at 23:49 UTC; the two after it failed in the web build. The owner decided
 not to pay for minutes on a private repository. `185f412` (20:36) added `pnpm ci:local`, which
-runs every check on his Mac and in a Linux arm64 container and writes the commit status
+runs every check on the owner's Mac and in a Linux arm64 container and writes the commit status
 `ci/local`; the workflow now runs only by hand. `xvfb-run` hung in the container before starting
 the command, and the golden run needs no screen, so `c1f1f85` (21:06) dropped it. The first
 `ci/local` status, on `c1f1f85`, reads "6 checks passed on macOS and Linux, 5 min". Pull request
@@ -238,7 +238,7 @@ the command, and the golden run needs no screen, so `c1f1f85` (21:06) dropped it
 
 ## 2026-12-04: the documentation (H13)
 
-The owner asked for the repository to follow the documentation standard of his other repositories.
+The owner asked for the repository to follow the documentation standard of the owner's other repositories.
 ADR-018 (open formats, proprietary engine) was never accepted and is superseded by
 [ADR-019](adr/ADR-019-proprietary-license.md): a proprietary license for the whole repository.
 [ADR-020](adr/ADR-020-documentation-in-the-repository.md) makes documentation part of the code; the
@@ -247,15 +247,16 @@ old planning index moved to [planning.md](planning.md). Branch `h13/docs`, not m
 ## 2026-12-04: production moves to the owner's server (H16)
 
 Production leaves Vercel and Neon for the owner's server: a Hostinger VPS in the United States that
-already runs his other projects behind one Traefik. The web app becomes one Docker image that runs
+already runs the owner's other projects behind one Traefik. The web app becomes one Docker image that runs
 `next start` ([Dockerfile](../Dockerfile)), next to its own Postgres 17 in a compose project
 ([deploy/compose.yml](../deploy/compose.yml)). Deploys stop being automatic: `pnpm ship` deploys a
 commit from the owner's machine, and every deploy backs up the database before it migrates it. A
 rollback ships an earlier commit; the images of the last three deploys stay on the server. The first
 deploy copies the Neon database once ([deploy/README.md](../deploy/README.md)). The privacy page now
-says the site and its database run on a server rented from Hostinger. Branch `h16/self-host`, not
-merged. The move itself has not run, so Vercel still serves the site
-([infrastructure.md](infrastructure.md)).
+says the site and its database run on a server rented from Hostinger. The move ran on 2026-12-05,
+pull request #45 ([infrastructure.md](infrastructure.md)): the first deploy (`3fbf542`, 00:12 UTC)
+copied the Neon database (1 user, 1 account), the DNS record became an A record to the server, and
+Traefik got a Let's Encrypt certificate. Vercel and Neon stay a week as a way back.
 
 ## Milestones at a glance
 
@@ -279,7 +280,7 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H11 | Faults on the chart, engine 0.8.1 and 0.9.0 (USL), three browsers, link previews, the logo, local checks | merged, #34 to #40, 2026-12-03 |
 | H12 | Password sign-in, an account to play, the board of levels, the landing page | on branch `h12/home-auth`, not merged |
 | H13 | Documentation, ADR-019 to ADR-022, license | on branch `h13/docs`, not merged |
-| H16 | Production on the owner's server: one Docker image behind Traefik, Postgres in a container, `pnpm ship`, backups | on branch `h16/self-host`, not merged; the move has not run |
+| H16 | Production on the owner's server: one Docker image behind Traefik, Postgres in a container, `pnpm ship`, backups | pull request #45; live on the server since 2026-12-05 |
 
 ## Where the old things are
 

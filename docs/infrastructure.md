@@ -6,15 +6,15 @@ settings it needs, and how to operate it. It is written for the engineer who kee
 > Checked against commit `0245b0b` (2026-12-04) on branch `h16/self-host`, which adds the deployment
 > files ([Dockerfile](../Dockerfile), [.dockerignore](../.dockerignore),
 > [deploy/](../deploy/README.md)) to `main` at `c5df53d` (pull requests up to #44), and the decision
-> records up to ADR-022. **The move to the owner's server is pending.** This page describes
-> production as those files set it up. Until the steps in "First setup, and the move from Vercel"
-> ([deploy/README.md](../deploy/README.md#first-setup-and-the-move-from-vercel)) run, the public
-> site is still served by Vercel with the Neon database, and every merge to `main` still deploys
-> there: Vercel deployed `c5df53d` on 2026-12-04 at 23:22 UTC (its `Vercel` commit status). The
-> Vercel runbooks of that period are this page at `c5df53d` (`git show
-> c5df53d:docs/infrastructure.md`). After the move, the Vercel project and the Neon database are
-> kept for a week as a way back, then deleted. None of what follows has been observed on the live
-> site yet. Every statement comes from a file in this repository or from GitHub's records of it
+> records up to ADR-022. **Production moved to the owner's server on 2026-12-05.** The first deploy
+> (`3fbf542`, 00:12 UTC, `deploy/history.log` on the server) copied the Neon database, and the DNS
+> record `ductila` became an A record to the server the same night; Traefik then got a Let's
+> Encrypt certificate. Until that night the site ran on Vercel with the Neon database: Vercel last
+> deployed `c5df53d`, on 2026-12-04 at 23:22 UTC (its `Vercel` commit status), and the runbooks of
+> that period are this page at `c5df53d` (`git show c5df53d:docs/infrastructure.md`). The Vercel
+> project and the Neon database are kept for a week as a way back, then deleted (step 7 of the
+> move, [deploy/README.md](../deploy/README.md#first-setup-and-the-move-from-vercel)). What was
+> observed on the live site is marked as such. Every statement comes from a file in this repository or from GitHub's records of it
 > (commit statuses, workflow runs). When something is not in the repository, this document says so.
 > When this page and the code disagree, the code is right.
 
@@ -56,7 +56,7 @@ records the move to the owner's server either.
 | buildx builder | `ductila-builder`, a BuildKit builder in its own container that [deploy.sh](../deploy/deploy.sh) creates the first time. It builds the image with 1 core and 3 GB, so the other apps on the server keep a core. |
 | `deploy/.env` | The variables of production, on the server only (mode 600, ignored by git). [deploy/.env.example](../deploy/.env.example) lists them. |
 | `deploy/history.log` | One line per deploy on the server: time (UTC), commit, user. The last three lines decide which images stay. |
-| Vercel, Neon | The hosting platform and the hosted Postgres that serve Ductila until the move. Neon offers a pooled and a direct connection string; the one-time copy to the server uses the direct one (section 4). |
+| Vercel, Neon | The hosting platform and the hosted Postgres that served Ductila until 2026-12-05, kept for a week as a way back. Neon offers a pooled and a direct connection string; the one-time copy to the server uses the direct one (section 4). |
 | better-auth | The sign-in library ([apps/web/lib/server/auth.ts](../apps/web/lib/server/auth.ts)). It owns the tables `user`, `session`, `account`, `verification` and `rateLimit`. |
 | OAuth App | A GitHub application that lets a person sign in with GitHub. It has one callback address. |
 | Commit status | A label GitHub shows on a commit and its pull request, with a state (pending, success, failure). The local checks write `ci/local`. Vercel writes `Vercel` until its Git connection is removed (step 7 of the move). |
@@ -106,9 +106,11 @@ every `.env` file out of the image, in any folder, except `.env.example`.
 
 ### 2.3 Production
 
-- **Status.** The move from Vercel is pending (see the note at the top). Until it runs, production
-  is the Vercel project with root `apps/web` and the Neon database that have served the site since
-  pull request #11 ([history.md](history.md)).
+- **Status.** Production runs on the server since 2026-12-05 (see the note at the top). Before,
+  it was the Vercel project with root `apps/web` and the Neon database that served the site from
+  pull request #11 ([history.md](history.md)). Observed after the move: `/api/health` answered
+  `{"ok":true,"accounts":true,"database":"ready","email":false,"github":true}`, with
+  `Strict-Transport-Security: max-age=63072000` and `X-Robots-Tag: noindex, nofollow`.
 - **Host.** The server `aitera-vps`, a Hostinger VPS in the United States with 2 cores and 8 GB of
   memory, shared with the owner's other projects ([deploy/README.md](../deploy/README.md)). The
   privacy page says the site and its database run on a server Ductila rents from Hostinger, in the
@@ -252,8 +254,8 @@ backup, from the server's crontab (section 4).
 ## 5. Environment variables
 
 Names and purpose only. Production's values live in `deploy/.env` on the server (mode 600, never
-in git); each developer's live in `apps/web/.env.local`. Until the move, the Vercel project holds
-the values the public site uses. The app sees only the variables
+in git); each developer's live in `apps/web/.env.local`. The Vercel project still holds the
+values of the old site until it is deleted. The app sees only the variables
 [compose.yml](../deploy/compose.yml) passes to it: a new setting must be added there and to
 [deploy/.env.example](../deploy/.env.example). "Production" says what production needs.
 
@@ -271,7 +273,7 @@ the values the public site uses. The app sees only the variables
 | `ALLOW_INDEXING` | [next.config.mjs](../apps/web/next.config.mjs), [site.ts](../apps/web/lib/site.ts) | The launch switch: exactly `1` lets search engines in | **Must stay empty** until the owner decides (runbook 8.6) |
 | `DUCTILA_EMBED_LICENCES` | [embed.ts](../apps/web/lib/server/embed.ts) | JSON list of embed licences, `[{"key","domains"}]`; malformed entries are dropped | Optional; copied from the Vercel project by hand |
 | `DUCTILA_AUTH_RATE_LIMIT` | env.ts | `off` turns off the count of sign-in attempts | **Must not be set**: only the tests use it, and compose.yml does not pass it |
-| `VERCEL_ENV`, `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_URL` | env.ts | The public address when `BETTER_AUTH_URL` is unset | Never used on the server; set by Vercel until the move |
+| `VERCEL_ENV`, `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_URL` | env.ts | The public address when `BETTER_AUTH_URL` is unset | Never used on the server; set by Vercel |
 | `DUCTILA_BUILD_CPUS` | deploy.sh | Cores the image build may use (default 1). An environment variable of the `deploy.sh` process; `ship.sh` does not pass it | Default |
 | `DUCTILA_SSH_HOST` | ship.sh | The SSH host to deploy to (default `aitera-vps`, from the owner's `~/.ssh/config`) | Default |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS` | backup.sh | Where backups go (default `~/backups/ductila`) and for how many days (default 14) | Defaults |
@@ -289,9 +291,9 @@ the sign-in link.
   builds `BETTER_AUTH_URL` from it, so the Vercel fallbacks in
   [env.ts](../apps/web/lib/server/env.ts) (`VERCEL_PROJECT_PRODUCTION_URL`, then `VERCEL_URL`) are
   never used on the server.
-- **DNS.** The zone `deviego.xyz` is at Hostinger. Until the move, `ductila` is a CNAME to Vercel.
-  Step 5 of the move deletes it and adds an A record `ductila` → `2.25.188.131`, TTL 300, without
-  touching `*` or `@` ([deploy/README.md](../deploy/README.md#first-setup-and-the-move-from-vercel)).
+- **DNS.** The zone `deviego.xyz` is at Hostinger. `ductila` is an A record → `2.25.188.131`,
+  TTL 300, since 2026-12-05 (Hostinger's servers and the public resolvers 1.1.1.1, 8.8.8.8 and
+  9.9.9.9 answered it that night). Before, it was a CNAME to Vercel. `*` and `@` were not touched ([deploy/README.md](../deploy/README.md#first-setup-and-the-move-from-vercel)).
   The rest of the zone is not in the repository.
 - **Certificate.** Traefik asks Let's Encrypt (resolver `le`) for the certificate. It cannot get one
   until the name points at the server, which is why step 6 of the move recreates `web` after DNS

@@ -12,8 +12,8 @@ are in section 3 of [05-mvp.md](05-mvp.md).
 > this page and the code disagree, the code is right and this page is wrong. That commit includes
 > password sign-in and the board of levels (`cb9853d`) and the new landing page (`d809a8c`), both
 > merged to `main` in pull request #41. What this page says about hosting was checked again against
-> commit `0245b0b` on branch `h16/self-host`: production moves from Vercel and Neon to the owner's
-> server, and until that move runs the public site is still on Vercel with the Neon database. Live
+> commit `0245b0b` on branch `h16/self-host`: production moved from Vercel and Neon to the owner's
+> server on 2026-12-05. Live
 > at `https://ductila.deviego.xyz`. Search engines are kept out until the launch switch
 > (`ALLOW_INDEXING=1`) is set.
 

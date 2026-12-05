@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -252,3 +252,61 @@ describe("lesson 6: why a slow dependency takes everything down", () => {
     expect(allScenarios().find((s) => s.id === "slow-dependency")!.order).toBe(lesson.order);
   });
 });
+
+describe("lesson 7: why autoscaling arrives late", () => {
+  const lesson = LESSONS.find((l) => l.order === 7)!;
+  const runs = runAll(lesson);
+  const f = scaleFigures(lesson, runs);
+
+  it("serves what two instances can, and everything only once the new instances have started", () => {
+    expect(f).toEqual({
+      calmRps: 100, launchRps: 500, launchFrom: 10, instances: 2, capacity: 400, queue: 300, queueWaitS: 0.75,
+      calmUtil: 23, fixedServed: 80, rejectedRps: 100,
+      targetPct: 70, provisionS: 5, minInst: 2, maxInst: 6, maxCapacity: 1200,
+      orderS: 11, arriveS: 16, windowS: 6, added: 4, windowServed: 84, afterServed: 100,
+      settled: 4, settledCapacity: 800, settledUtil: 63,
+    });
+    // What the text claims in words: the full queue takes less than the client waits; two instances
+    // serve what they can of the launch; during the window it is about as without autoscaling.
+    expect(f.queueWaitS).toBeLessThan(1);
+    expect(f.fixedServed).toBe(Math.round((f.capacity / f.launchRps) * 100));
+    expect(Math.abs(f.windowServed - f.fixedServed)).toBeLessThanOrEqual(5);
+    expect(f.maxCapacity).toBeGreaterThan(f.launchRps);
+    expect(f.settled).toBeLessThan(f.minInst + f.added);
+    expect(f.settledUtil).toBeLessThan(f.targetPct);
+  });
+
+  it("practises the level it prepares for", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("scale-out");
+    expect(allScenarios().find((s) => s.id === "scale-out")!.order).toBe(lesson.order);
+  });
+});
+
+describe("lesson 8: what a load balancer decides", () => {
+  const lesson = LESSONS.find((l) => l.order === 8)!;
+  const runs = runAll(lesson);
+  const f = balanceFigures(lesson, runs);
+
+  it("serves half while taking turns with a slow server, and everything sending to the fewest in progress", () => {
+    expect(f).toEqual({
+      rps: 300, half: 150, serverCapacity: 1000, calmUtil: 15,
+      slowFrom: 10, slowFactor: 10, sickCapacity: 100, sickWaitS: 2, timeoutMs: 500,
+      served0: 50, aUtil0: 16, bRps1: 30, aRps1: 270, served1: 100,
+    });
+    // What the text claims in words: B gets more than it can do and waits longer than the balancer;
+    // A has room for all of it; with the fix, B gets what it manages.
+    expect(f.half).toBeGreaterThan(f.sickCapacity);
+    expect(f.sickWaitS * 1000).toBeGreaterThan(f.timeoutMs);
+    expect(f.serverCapacity).toBeGreaterThan(f.rps);
+    expect(f.bRps1).toBeLessThan(f.sickCapacity);
+    expect(f.aRps1 + f.bRps1).toBe(f.rps);
+  });
+
+  it("practises the level it prepares for", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("uneven-backends");
+    expect(allScenarios().find((s) => s.id === "uneven-backends")!.order).toBe(lesson.order);
+  });
+});
+

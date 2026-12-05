@@ -289,7 +289,8 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H26 | Lessons 3 and 4 in 2D (ADR-023 amendment): the outage that outlives a spike, and what a message queue is for | merged, #55, 2026-12-05 |
 | H27 | No `X-Powered-By` header; the e2e allowance for WebKit's cut-short RSC prefetches accepts ids with a hyphen; the hydration error #418 seen once at H12 not reproduced in 30 stress runs and 39 eight-reload sweeps | merged, #56, 2026-12-05 |
 | H28 | Local CI removes its throwaway Postgres with its data volume, which had been left behind on every run and filled the disk | merged, #57, 2026-12-05 |
-| H29 | Lessons 5 and 6 in 2D (ADR-023 amendment): turning the excess away at the gateway, and a slow outside service with a timeout and a circuit breaker; lessons can carry engine faults | on branch `h29/lessons-5-6`, not merged |
+| H29 | Lessons 5 and 6 in 2D (ADR-023 amendment): turning the excess away at the gateway, and a slow outside service with a timeout and a circuit breaker; lessons can carry engine faults | merged, #58, 2026-12-05 |
+| H30 | Lessons 7 and 8 in 2D (ADR-023 amendment): the window before autoscaled instances arrive, and a load balancer that takes turns with a slow server; an autoscaled box shows its live instance count | on branch `h30/lessons-7-8`, not merged |
 
 ## Where the old things are
 

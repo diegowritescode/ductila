@@ -64,6 +64,11 @@ button.danger { color: var(--bad); border-color: var(--bad); align-self: flex-st
 .iso-label span:empty { display: none; }
 .iso-label.hot { border-color: var(--warm); } .iso-label.down { border-color: var(--bad); }
 .iso-fallback { display: none; padding: 24px; color: var(--muted); }
+.iso-camera { position: absolute; right: 8px; bottom: 8px; z-index: 3; display: flex; gap: 4px; }
+.iso-camera button { min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.iso-camera button.glyph { font-size: 18px; line-height: 1; }
+.iso-camera button:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.iso[data-unsupported] .iso-camera { display: none; }
 .iso[data-unsupported] .iso-fallback { display: block; }
 .timeline { display: flex; gap: 10px; align-items: center; }
 .timeline input { flex: 1; min-width: 0; accent-color: var(--pri); }
@@ -233,7 +238,10 @@ button.danger { color: var(--bad); border-color: var(--bad); align-self: flex-st
 .card.source a { color: var(--pri); font-weight: 600; }
 
 /* Isometric view as an editor */
-.iso.editable { cursor: pointer; touch-action: none; }
+.iso { cursor: grab; }
+.iso.editable { touch-action: none; }
+.iso.editable[data-over] { cursor: pointer; }
+.iso[data-turning] { cursor: grabbing; }
 .iso.editable[data-dragging] { cursor: grabbing; }
 .iso.linking { cursor: crosshair; }
 button.iso-label { pointer-events: auto; cursor: pointer; font-family: inherit; color: inherit; }
@@ -241,15 +249,20 @@ button.iso-label { pointer-events: auto; cursor: pointer; font-family: inherit; 
 button.iso-label > * { pointer-events: none; }
 button.iso-label:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .iso-label.selected { border-color: var(--copper); box-shadow: 0 0 0 1px var(--copper); }
-/* Most labels show only the name, so the maquette is not covered in text. The figures come with the pointer, the
-   selection, the keyboard focus, or trouble (a hot or fallen component); a screen reader always gets them. */
-.iso-label:not(.compact) { z-index: 1; }
-.iso-label.compact { flex-direction: row; gap: 4px; padding: 1px 6px; }
-.iso-label.compact strong { font-size: 11.5px; }
-.iso-label.compact em { margin-top: 0; }
-.iso-label.compact span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.iso-label.compact:hover, .iso-label.compact:focus-visible { flex-direction: column; gap: 0; padding: 2px 8px; z-index: 2; }
-.iso-label.compact:hover span, .iso-label.compact:focus-visible span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+/* While a run plays a label is one line: the name, a use meter and the use (the queue only when there is one), so the
+   pieces can be compared at a glance. The whole card comes with the pointer, the selection, the keyboard focus, or
+   trouble. With the figures off ("names") only the name shows; a screen reader always gets the figures. */
+.iso-label:not(.compact):not(.names) { z-index: 1; }
+.iso-label.compact, .iso-label.names { flex-direction: row; align-items: center; gap: 6px; padding: 1px 6px; }
+.iso-label.compact strong, .iso-label.names strong { font-size: 11.5px; }
+.iso-label.compact em, .iso-label.names em { margin-top: 0; }
+.iso-label .meter { display: block; width: 26px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.iso-label .meter b { display: block; height: 100%; background: var(--ok); }
+.iso-label .meter.warm b { background: var(--warm); } .iso-label .meter.bad b { background: var(--bad); }
+.iso-label.names span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.iso-label.names:hover, .iso-label.names:focus-visible, .iso-label.compact:hover, .iso-label.compact:focus-visible { z-index: 2; }
+.iso-label.names:hover span, .iso-label.names:focus-visible span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+.iso-camera button[aria-pressed="true"] { background: var(--soft); border-color: var(--ink); }
 
 /* Static findings */
 .findings ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

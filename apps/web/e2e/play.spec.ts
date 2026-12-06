@@ -299,6 +299,40 @@ test.describe("playing", () => {
       await expect(page.locator(".verdict.fail")).toBeVisible();
     });
 
+    test("dragging the ground turns the board without touching the selection, and the view comes back", async ({ page }) => {
+      await iso(page);
+      await label(page, "API").click();
+      const before = (await label(page, "API").boundingBox())!;
+      const canvas = (await page.locator(".iso").boundingBox())!;
+      const y = canvas.y + canvas.height - 30;
+      await page.mouse.move(canvas.x + 40, y);
+      await page.mouse.down();
+      await page.mouse.move(canvas.x + 140, y, { steps: 5 });
+      await page.mouse.move(canvas.x + 240, y, { steps: 5 });
+      await page.mouse.up();
+      const turned = (await label(page, "API").boundingBox())!;
+      expect(Math.hypot(turned.x - before.x, turned.y - before.y)).toBeGreaterThan(20);
+      // Turning is not a click on the ground: the structure stays selected, and nothing moved in the design.
+      await expect(label(page, "API")).toHaveAttribute("aria-pressed", "true");
+      await page.getByRole("button", { name: "Vista inicial" }).click();
+      await expect.poll(async () => { const b = (await label(page, "API").boundingBox())!; return Math.round(Math.hypot(b.x - before.x, b.y - before.y)); }).toBeLessThan(3);
+    });
+
+    test("the camera buttons turn and zoom the board", async ({ page }) => {
+      await iso(page);
+      const spread = async () => {
+        const a = (await label(page, "Cliente").boundingBox())!, b = (await label(page, "API").boundingBox())!;
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      };
+      const start = await spread();
+      await page.getByRole("button", { name: "Acercar" }).click();
+      await page.getByRole("button", { name: "Acercar" }).click();
+      await expect.poll(spread).toBeGreaterThan(start * 1.4);
+      const before = (await label(page, "API").boundingBox())!;
+      await page.getByRole("button", { name: "Girar a la derecha" }).click();
+      await expect.poll(async () => { const b = (await label(page, "API").boundingBox())!; return Math.hypot(b.x - before.x, b.y - before.y); }).toBeGreaterThan(20);
+    });
+
     test("a component can be added and connected without leaving the view", async ({ page }) => {
       const errors = watchErrors(page);
       await iso(page);

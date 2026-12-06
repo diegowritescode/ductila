@@ -4,7 +4,8 @@
  * Each part stands for a quantity of the design or of the run: floors are instances, windows are requests
  * served at once and lit windows the busy ones, parcels on the racks are messages waiting, the items on the
  * kiosk's counter are the share of answers the cache keeps, and cracks are overload that lasts.
- * Pieces are built at the size of the lesson city; the view scales them down.
+ * Pieces are built at the size of the lesson city; the view scales them down. The view also turns, so the
+ * windows and cracks are on both sides: from any corner one face with them is in sight.
  */
 import * as THREE from "three";
 import type { Json } from "@/lib/doc";
@@ -17,10 +18,18 @@ const MAX_WINDOWS = 4;
 
 export interface Piece {
   group: THREE.Group;
-  windows?: Windows;
-  cracks?: Cracks;
+  windows: Windows[];
+  cracks: Cracks[];
   /** One parcel per slot on the racks; its `count` is how many are shown. */
   parcels?: THREE.InstancedMesh;
+}
+
+/** A copy of `parent`'s frame turned half a turn: what is built on its +x and +z faces lands on -x and -z. */
+function behind(parent: THREE.Object3D): THREE.Group {
+  const g = new THREE.Group();
+  g.rotation.y = Math.PI;
+  parent.add(g);
+  return g;
 }
 
 /** Database: an archive on a stepped base, columns in front. A flat attic, so it does not read as a house. */
@@ -37,8 +46,10 @@ function archive(kit: Kit, floors: number, slots: number): Piece {
   const front = new THREE.Group();
   front.position.z = -0.15;
   g.add(front);
-  const windows = new Windows(front, { w: w - 0.5, d: d - 0.6, floors, floorH: h / floors, slots, y0 });
-  const cracks = new Cracks(front, { w: w - 0.5, d: d - 0.6, h, y0, seed: 23 });
+  const back = behind(front);
+  const faces = { w: w - 0.5, d: d - 0.6, floors, floorH: h / floors, slots, y0 };
+  const windows = [new Windows(front, faces), new Windows(back, faces)];
+  const cracks = [new Cracks(front, { ...faces, h, seed: 23 }), new Cracks(back, { ...faces, h, seed: 29 })];
   return { group: g, windows, cracks };
 }
 
@@ -53,7 +64,7 @@ function kiosk(kit: Kit, kept: number): Piece {
   kit.box(g, 1.9, 0.62, 0.55, "wallCache", 0, 0.16, 0.55);
   const r = rng(5);
   for (let i = 0; i < 10; i++) if (i / 10 < kept) kit.box(g, 0.22, 0.16 + r() * 0.1, 0.24, "fill", -0.78 + (i % 5) * 0.39, 0.78, 0.43 + Math.floor(i / 5) * 0.27);
-  return { group: g };
+  return { group: g, windows: [], cracks: [] };
 }
 
 /**
@@ -82,7 +93,7 @@ function dock(kit: Kit): Piece {
   parcels.frustumCulled = false;
   g.add(parcels);
   kit.box(g, w + 0.3, 0.12, 0.4, "roof", 0, 0.3, d / 2 + 0.3);
-  return { group: g, parcels };
+  return { group: g, windows: [], cracks: [], parcels };
 }
 
 /** Worker: a workshop with a saw-tooth roof; lit bays are jobs in progress. */
@@ -93,8 +104,10 @@ function workshop(kit: Kit, slots: number): Piece {
   kit.box(g, w, h, d, "wallWorker", 0, y0);
   for (let i = 0; i < 3; i++) kit.gable(g, d, 0.75, w / 3, "roof", -w / 3 + i * (w / 3), y0 + h, 0).rotation.y = Math.PI / 2;
   kit.box(g, 0.3, 1.2, 0.3, "trim", w / 2 - 0.4, y0 + h, -d / 2 + 0.4);
-  const windows = new Windows(g, { w, d, floors: 1, floorH: h, slots, y0 });
-  const cracks = new Cracks(g, { w, d, h, y0, seed: 31 });
+  const back = behind(g);
+  const faces = { w, d, floors: 1, floorH: h, slots, y0 };
+  const windows = [new Windows(g, faces), new Windows(back, faces)];
+  const cracks = [new Cracks(g, { ...faces, h, seed: 31 }), new Cracks(back, { ...faces, h, seed: 37 })];
   return { group: g, windows, cracks };
 }
 
@@ -105,7 +118,7 @@ function roundabout(kit: Kit): Piece {
   kit.cyl(g, 0.9, 0.3, "plinth", 0, 0.12, 0, 32);
   kit.cyl(g, 0.25, 0.9, "roof", 0, 0.42, 0, 16);
   for (const a of [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3]) kit.box(g, 1.3, 0.1, 0.9, "road", Math.cos(a) * 2.4, 0, Math.sin(a) * 2.4).rotation.y = -a;
-  return { group: g };
+  return { group: g, windows: [], cracks: [] };
 }
 
 /** Gateway: toll booths at the entrance; the lowered arm turns calls back before they reach the city. */
@@ -120,7 +133,7 @@ function tollGate(kit: Kit): Piece {
   }
   kit.box(g, 3.6, 0.18, 0.5, "roof", 0, 1.35, 0);
   for (const x of [-1.75, 1.75]) kit.box(g, 0.15, 1.25, 0.15, "trim", x, 0.12, 0);
-  return { group: g };
+  return { group: g, windows: [], cracks: [] };
 }
 
 /** CDN: small branches near each neighbourhood, so answers do not cross the city. */
@@ -131,7 +144,7 @@ function branches(kit: Kit): Piece {
     kit.box(g, 0.8, 0.7, 0.8, i === 0 ? "wallCache" : "wall", x!, 0.12, z!);
     kit.box(g, 0.95, 0.1, 0.95, "roof", x!, 0.82, z!);
   });
-  return { group: g };
+  return { group: g, windows: [], cracks: [] };
 }
 
 /** External: a building in another city, across the water at the end of a pier. The pier is on its -x side. */
@@ -142,7 +155,7 @@ function external(kit: Kit): Piece {
   kit.box(g, 1.4, 2.2, 1.4, "wallExternal", 1.6, 0.2, 0);
   kit.box(g, 1.55, 0.14, 1.55, "roof", 1.6, 2.4, 0);
   kit.box(g, 3.2, 0.12, 0.7, "deck", -1.4, 0.12, 0);
-  return { group: g };
+  return { group: g, windows: [], cracks: [] };
 }
 
 /**
@@ -154,7 +167,7 @@ export function piece(node: Json, floors: number): Piece {
   const slots = Math.max(1, Math.min(MAX_WINDOWS, Math.round(Number(node.concurrency) || 1)));
   const up = Math.max(1, Math.min(MAX_FLOORS, Math.round(floors)));
   switch (node.kind) {
-    case "source": return { group: plaza(kit) };
+    case "source": return { group: plaza(kit), windows: [], cracks: [] };
     case "database": return archive(kit, Math.min(3, up), slots);
     case "cache": return kiosk(kit, Number(node.steadyHitRatio) || 0);
     case "queue": return dock(kit);
@@ -165,7 +178,11 @@ export function piece(node: Json, floors: number): Piece {
     case "external": return external(kit);
     default: {
       const b = service(kit, up, slots);
-      return { group: b.group, windows: b.windows, cracks: b.cracks };
+      // The lesson's building has them on the faces its camera sees; the other two get them here, with its measures.
+      const back = behind(b.group);
+      const windows = [b.windows, new Windows(back, { w: 3.2, d: 3.2, floors: up, floorH: 1.15, slots, y0: 0.18 })];
+      const cracks = [b.cracks, new Cracks(back, { w: 3.2, d: 3.2, h: up * 1.15, y0: 0.18, seed: 41 + up })];
+      return { group: b.group, windows, cracks };
     }
   }
 }

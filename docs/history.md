@@ -299,7 +299,8 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H36 | A private page with the E-12 answers (ADR-025 amendment): `/es/study/e12/results`, for accounts in the new table `study_admin`, granted with `pnpm study grant <email>`; a 404 for anyone else | merged, #65, 2026-12-05 |
 | H37 | An index of the lessons at `/es/learn` (ADR-023 amendment), not linked while E-12 runs: the lessons teach what the study measures, so the owner decided to link them when it ends | merged, #66, 2026-12-05 |
 | H38 | The E-12 study's level offers only the 2D view, as the protocol says, before the isometric view takes the maquette style (ADR-025 amendment) | merged, #67, 2026-12-05 |
-| H39 | The isometric view as the maquette chosen in E-12 (ADR-014 amendment): one piece per kind of component from the lesson city's kit, floors for instances, lit windows for requests in progress, parcels for messages waiting, bridges and walking figures for calls; a light board in both themes | on branch `h39/iso-maquette`, not merged |
+| H39 | The isometric view as the maquette chosen in E-12 (ADR-014 amendment): one piece per kind of component from the lesson city's kit, floors for instances, lit windows for requests in progress, parcels for messages waiting, bridges and walking figures for calls; a light board in both themes | merged, #68, 2026-12-05 |
+| H40 | The maquette turns and zooms (ADR-014 amendments): drag the ground, a sideways two-finger swipe, pinch or Ctrl + wheel, and corner buttons for the keyboard; windows and cracks on both sides of each piece; labels back to one line with a use meter while a run plays, and a "Figures" button for names only | on branch `h40/iso-camera`, not merged |
 
 ## Where the old things are
 

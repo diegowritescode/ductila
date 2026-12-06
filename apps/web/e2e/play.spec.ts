@@ -172,7 +172,9 @@ test.describe("playing", () => {
   });
 
   test("an incident opens with its case, starts the exercise, and the case can be read again", async ({ page }) => {
-    const errors = watchErrors(page);
+    // The test reloads and leaves pages while the editor's code may still be loading. Firefox reports each code
+    // chunk it cut short as an error (NS_BINDING_ABORTED); the page itself is not affected.
+    const errors = watchErrors(page, [/NS_BINDING_ABORTED/]);
     await page.goto("/es/play/square-2017");
     const kase = page.locator("section.case");
     await expect(kase).toContainText("Jueves 16 de marzo de 2017");
@@ -197,7 +199,6 @@ test.describe("playing", () => {
     // In English, and an exercise without a case opens on its workspace.
     await page.goto("/en/play/heroku-2013");
     await expect(kase).toContainText("February 2013");
-    // Leave only once the page has loaded what it needs: Firefox reports a load cut short as an error.
     await startCase(page);
     await expect(page.locator(".verdict.fail")).toBeVisible();
     await page.goto("/en/play/saturation");

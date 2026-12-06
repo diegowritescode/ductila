@@ -5,7 +5,9 @@
   que se aplana en el diagrama antes de la pregunta de transferencia; sin enlace en el sitio
   ([ADR-023](../adr/ADR-023-lessons-run-the-engine.md)). Construida la prueba (paso 3) en
   `/es/study/e12` ([ADR-025](../adr/ADR-025-the-e12-study-in-the-product.md)); su protocolo y los
-  umbrales de los criterios, aprobados por Diego el 2026-12-05, están en la sección 11. Falta reclutar.
+  umbrales de los criterios, aprobados por Diego el 2026-12-05, están en la sección 11. Falta reclutar:
+  cuántas personas, los mensajes y qué se haría con cada resultado están en
+  [E-12-reclutamiento.md](E-12-reclutamiento.md).
 - **Decide:** Diego. El análisis es de Claude, con la evidencia verificada por un agente de investigación.
 - **Exploración de estilo:** [experiments/e12-city](../../experiments/e12-city/) (página en
   `artifacts/experiments/e12-ciudad.html`, generada con `node gen.ts && node build.mjs`).

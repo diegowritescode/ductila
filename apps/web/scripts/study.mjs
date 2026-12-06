@@ -24,6 +24,11 @@ if (command === "report") {
   for (const v of ["2d", "city"]) line(`${v}`, s.byVersion[v]);
   for (const st of ["starting", "experienced"]) for (const v of ["2d", "city"]) line(`${st}, ${v}`, s.byStratum[st][v]);
   const say = { yes: "yes", no: "no", insufficient: `not enough yet (needs ${CRITERIA.minPerVersion} finished per version)` };
+  const m = s.missing;
+  const left = m.everyone["2d"] + m.everyone.city + m.starting["2d"] + m.starting.city;
+  console.log(left === 0
+    ? `\nEnough finished sessions for every criterion.`
+    : `\nStill missing before every criterion can answer: ${m.starting["2d"]} finished in 2d and ${m.starting.city} in city among those starting (the criteria on everyone need ${m.everyone["2d"]} and ${m.everyone.city}). The server splits each stratum by halves: about ${2 * Math.max(m.starting["2d"], m.starting.city)} more people starting who finish.`);
   console.log(`\nCriteria fixed before measuring (E-12, section 11):`);
   console.log(`- The city is not worse at transfer (solves at most ${pct(CRITERIA.transferMargin)} below 2D): ${say[s.criteria.transferNotWorse]}`);
   console.log(`- The city improves comprehension of whoever is starting (quiz at least ${CRITERIA.comprehensionGain} above): ${say[s.criteria.comprehensionBetterWhenStarting]}`);

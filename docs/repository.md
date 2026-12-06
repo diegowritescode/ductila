@@ -42,7 +42,7 @@ strukt/                       codename; the product is Ductila (ADR-001: one Typ
 │   ├── golden/               pnpm golden:browsers: pinned cases in three browsers (ADR-010)
 │   └── ci/local.mjs          pnpm ci:local: every check; result as the status ci/local (ADR-021)
 ├── deploy/                   production on the owner's server: compose.yml, deploy.sh, ship.sh
-│                             (pnpm ship), backup.sh; the runbook is deploy/README.md
+│                             (pnpm ship), study.sh (pnpm study), backup.sh; the runbook is deploy/README.md
 ├── brand/                    logo files, the three proposals, build-brand.mjs, design system
 ├── docs/                     this documentation; planning 00 to 05, research/, experiments/; adr/
 ├── artifacts/                HTML twins of planning documents 01 to 05, of two experiment

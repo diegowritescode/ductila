@@ -33,6 +33,7 @@ número.
 | [E-9 · Calibración contra un sistema real: resultados](experiments/E-9-resultados.md) | Hecho: el motor ordenó las cuatro políticas igual que el sistema real |
 | [E-3 · Vistas: prototipo y protocolo](experiments/E-3-protocolo.md) | Prototipo listo; falta la prueba con usuarios |
 | [E-12 · Lecciones y ciudad: análisis en frío](experiments/E-12-ciudad-y-lecciones.md) | Rumbo decidido: primer público quien empieza, lecciones, estilo maqueta; la ciudad se prueba contra 2D en la lección 1 |
+| [E-12 · Reclutamiento y después](experiments/E-12-reclutamiento.md) | Cuántas personas hacen falta (al menos 10 principiantes que terminen), el ensayo en producción, mensajes para reclutar, `pnpm study` y qué se haría con cada resultado |
 
 ## Decisiones del fundador
 

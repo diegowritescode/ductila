@@ -234,7 +234,8 @@ with three.js and an orthographic camera, as the maquette chosen in E-12 (one pi
 component in [`iso-pieces.ts`](../apps/web/components/iso-pieces.ts), built from the lesson city's
 kit): floors are instances, lit windows are requests in progress, parcels on a queue's racks are
 messages waiting, figures on the bridges are calls, cracks follow recent saturation and a structure
-tilts after sustained overload. Everything is derived
+tilts after sustained overload. The board turns and zooms (drag the ground, pinch, or the corner
+buttons). Everything is derived
 from the samples at the cursor, with no physics engine, so a replay always looks the same. Both
 views edit the design. Every figure carries its seed and engine version
 ([ADR-015](adr/ADR-015-supuestos-visibles.md)).

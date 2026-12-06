@@ -5,11 +5,14 @@
  * and figures walking them for the calls. Everything drawn is derived from the samples at the time cursor:
  * no physics engine and no state of its own, so a replay always looks the same.
  *
- * With the editing callbacks it is also an editor: click a structure or a beam to select it,
+ * With the editing callbacks it is also an editor: click a structure or a bridge to select it,
  * drag a structure to move it, and in linking mode click two structures to connect them.
  * Each structure's label is a button, so all of this works from the keyboard except dragging.
+ *
+ * The board can be turned and zoomed: drag the ground (or two fingers sideways on a touchpad) to turn it,
+ * pinch or Ctrl + wheel to zoom towards the pointer, and the buttons in the corner do the same from the keyboard.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import type { RunResult } from "@strukt/engine";
 import type { Messages } from "@/lib/i18n";
@@ -41,6 +44,12 @@ const FLOW_PER_EDGE = 24;
 const DECK_Y = 0.26 * PIECE; // the top of a bridge, where the figures walk
 const DRAG_START_PX = 5;
 const SUN = new THREE.Vector3(-14, 26, 10); // from the left and behind, so shadows fall where the camera sees them
+/** The camera's corner when the view opens: the classic isometric angle. */
+const HOME = { azimuth: Math.PI / 4, polar: Math.acos(1 / Math.sqrt(3)) };
+/** From almost straight above to low over the board, never under it. */
+const POLAR = { min: 0.12, max: 1.3 };
+const ZOOM = { min: 0.6, max: 5 };
+const TURN_S = 0.35;
 
 function cssVar(name: string): string { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888"; }
 
@@ -74,7 +83,16 @@ interface Built {
 }
 interface Beam { id: string; from: string; to: string; group: THREE.Group; deck: THREE.Mesh }
 interface World { built: Built[]; pos: Map<string, THREE.Vector3>; beams: Beam[]; flow: THREE.InstancedMesh; idsKey: string; kinds: Map<string, string> }
-interface Stage { el: HTMLDivElement; labelHost: HTMLDivElement; scene: THREE.Scene; cam: THREE.OrthographicCamera; sun: THREE.DirectionalLight; content: THREE.Group; pickColor: THREE.Color; world: World | null; hover: string | null; view: { center: THREE.Vector3; size: THREE.Vector3; height: number }; fit: () => void }
+interface Stage { el: HTMLDivElement; labelHost: HTMLDivElement; scene: THREE.Scene; cam: THREE.OrthographicCamera; sun: THREE.DirectionalLight; content: THREE.Group; pickColor: THREE.Color; world: World | null; hover: string | null;
+  /** Whether the labels carry the figures, or only the names (the "Figures" button). */
+  figures: boolean; view: { center: THREE.Vector3; size: THREE.Vector3; height: number };
+  /** Where the camera looks from, how close, and how far the zoom has moved the point it looks at. */
+  orbit: { azimuth: number; polar: number; zoom: number; pan: THREE.Vector3 };
+  /** Half the height of the view at zoom 1, measured to fit the board from the current corner. */
+  half: number;
+  /** Measures the view again (on resize, when components come or go, and on "reset view"); `place` only moves the camera. */
+  fit: () => void; place: () => void;
+}
 
 function disposeTree(root: THREE.Object3D) {
   root.traverse((o) => {
@@ -138,6 +156,10 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
   const editable = onSelect !== undefined;
 
   // A click on a structure: in linking mode it picks an end of the new connection; otherwise it selects.
+  // The camera buttons reach the view through this; the view sets it up when it starts.
+  const camera = useRef<{ turn: (dir: number) => void; zoom: (factor: number) => void; home: () => void }>({ turn: () => undefined, zoom: () => undefined, home: () => undefined });
+  const [figures, setFigures] = useState(true);
+  useEffect(() => { if (stage.current) stage.current.figures = figures; }, [figures]);
   const pick = useRef((id: string) => {
     const now = live.current;
     const kinds = stage.current?.world?.kinds;
@@ -177,60 +199,124 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
     const content = new THREE.Group();
     scene.add(content);
 
-    const st: Stage = { el, labelHost, scene, cam, sun, content, pickColor, world: null, hover: null, view: { center: new THREE.Vector3(), size: new THREE.Vector3(1, 0, 1), height: 1 }, fit: () => undefined };
+    const st: Stage = {
+      el, labelHost, scene, cam, sun, content, pickColor, world: null, hover: null, figures: true,
+      view: { center: new THREE.Vector3(), size: new THREE.Vector3(1, 0, 1), height: 1 },
+      orbit: { ...HOME, zoom: 1, pan: new THREE.Vector3() }, half: 5, fit: () => undefined, place: () => undefined,
+    };
+    st.place = () => {
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
+      const { center, height } = st.view;
+      const { azimuth: a, polar: p, zoom, pan } = st.orbit;
+      const target = new THREE.Vector3(center.x + pan.x, height * 0.4, center.z + pan.z);
+      cam.position.set(target.x + 40 * Math.sin(p) * Math.cos(a), target.y + 40 * Math.cos(p), target.z + 40 * Math.sin(p) * Math.sin(a));
+      cam.lookAt(target);
+      const aspect = w / h;
+      cam.left = -st.half * aspect; cam.right = st.half * aspect; cam.top = st.half; cam.bottom = -st.half;
+      cam.zoom = zoom;
+      cam.updateProjectionMatrix();
+    };
     st.fit = () => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w, h, false);
-      const aspect = w / h;
-      const { center, size, height } = st.view;
-      // Fit the board: the isometric projection of a w x d footprint is (w + d) / sqrt(2) wide and about
-      // 0.41 (w + d) tall, and a piece h tall rises about 0.82 h on screen. The labels need a little more above.
-      const plan = size.x + size.z + 4 * BOARD_MARGIN;
-      const half = Math.max((plan / Math.SQRT2 + 0.8) / (2 * aspect), (plan * 0.41 + height * 0.82 + 1.6) / 2);
-      cam.left = -half * aspect; cam.right = half * aspect; cam.top = half; cam.bottom = -half;
-      cam.position.set(center.x + 20, 20, center.z + 20);
-      cam.lookAt(center.x, height * 0.4, center.z);
-      cam.updateProjectionMatrix();
+      const { size, height } = st.view;
+      const { azimuth: a, polar: p } = st.orbit;
+      // Fit the board as seen from the camera's corner: a w x d footprint spans w|sin a| + d|cos a| across the
+      // screen and (w|cos a| + d|sin a|) cos p down it, and a piece h tall rises h sin p. The labels need a little more above.
+      const bw = size.x + 2 * BOARD_MARGIN, bd = size.z + 2 * BOARD_MARGIN;
+      const across = bw * Math.abs(Math.sin(a)) + bd * Math.abs(Math.cos(a));
+      const down = (bw * Math.abs(Math.cos(a)) + bd * Math.abs(Math.sin(a))) * Math.cos(p) + height * Math.sin(p);
+      st.half = Math.max((across + 0.8) / (2 * (w / h)), (down + 1.6) / 2);
+      st.place();
     };
     stage.current = st;
     const observer = new ResizeObserver(st.fit);
     observer.observe(el);
 
-    // Pointer: click selects, drag moves a structure over the ground.
+    // Pointer: click selects, drag moves a structure over the ground, drag the ground turns the board.
     const ray = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
     const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const hitPoint = new THREE.Vector3();
-    const aim = (ev: PointerEvent) => {
+    const aimAt = (x: number, y: number) => {
       const r = el.getBoundingClientRect();
-      ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+      ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, cam);
     };
-    let press: { id: string | null; edge: string | null; x: number; y: number; dx: number; dz: number; dragging: boolean } | null = null;
+    const aim = (ev: PointerEvent) => aimAt(ev.clientX, ev.clientY);
+    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+    /** Zooms by `factor`, keeping the point of the ground under (x, y) where it is. */
+    const zoomAt = (factor: number, x?: number, y?: number) => {
+      const o = st.orbit;
+      const before = x === undefined ? null : (aimAt(x, y!), ray.ray.intersectPlane(groundPlane, new THREE.Vector3()));
+      o.zoom = clamp(o.zoom * factor, ZOOM.min, ZOOM.max);
+      st.place();
+      if (!before) return;
+      aimAt(x!, y!);
+      const after = ray.ray.intersectPlane(groundPlane, new THREE.Vector3());
+      if (!after) return;
+      const { size } = st.view;
+      o.pan.add(before.sub(after));
+      o.pan.set(clamp(o.pan.x, -size.x / 2 - BOARD_MARGIN, size.x / 2 + BOARD_MARGIN), 0, clamp(o.pan.z, -size.z / 2 - BOARD_MARGIN, size.z / 2 + BOARD_MARGIN));
+      st.place();
+    };
+    let tween: { from: number; to: number; t: number } | null = null;
+    camera.current = {
+      turn: (dir) => { const from = tween ? tween.to : st.orbit.azimuth; tween = { from: st.orbit.azimuth, to: from + (dir * Math.PI) / 2, t: 0 }; },
+      zoom: (factor) => zoomAt(factor),
+      home: () => { tween = null; st.orbit = { ...HOME, zoom: 1, pan: new THREE.Vector3() }; st.fit(); },
+    };
+    type Press = { id: string | null; edge: string | null; x: number; y: number; dx: number; dz: number; dragging: boolean; azimuth: number; polar: number };
+    let press: Press | null = null;
+    // Two fingers on a touch screen pinch to zoom.
+    const fingers = new Map<number, { x: number; y: number }>();
+    let pinch: { gap: number; zoom: number } | null = null;
+    const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a!.x - b!.x, a!.y - b!.y); };
     const onDown = (ev: PointerEvent) => {
       const world = st.world;
-      if (!world || !live.current.onSelect || ev.button !== 0) return;
+      if (!world || ev.button !== 0 || (ev.target as HTMLElement).closest(".iso-camera")) return;
+      if (ev.pointerType === "touch") {
+        fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (fingers.size === 2) { press = null; delete el.dataset.turning; pinch = { gap: gap(), zoom: st.orbit.zoom }; return; }
+      }
       aim(ev);
-      const bodyHit = ray.intersectObjects(world.built.map((b) => b.hit), false)[0];
+      // Read-only, every drag turns the board; editing, a drag that starts on a structure moves it.
+      const editing = live.current.onSelect !== undefined;
+      const bodyHit = editing ? ray.intersectObjects(world.built.map((b) => b.hit), false)[0] : undefined;
       const id = bodyHit ? world.built.find((b) => b.hit === bodyHit.object)?.id ?? null : null;
-      const beamHit = id ? undefined : ray.intersectObjects(world.beams.map((b) => b.deck), false)[0];
+      const beamHit = id || !editing ? undefined : ray.intersectObjects(world.beams.map((b) => b.deck), false)[0];
       const edge = beamHit ? world.beams.find((b) => b.deck === beamHit.object)?.id ?? null : null;
       let dx = 0, dz = 0;
       if (id && ray.ray.intersectPlane(groundPlane, hitPoint)) { const p = world.pos.get(id)!; dx = p.x - hitPoint.x; dz = p.z - hitPoint.z; }
-      press = { id, edge, x: ev.clientX, y: ev.clientY, dx, dz, dragging: false };
+      press = { id, edge, x: ev.clientX, y: ev.clientY, dx, dz, dragging: false, azimuth: st.orbit.azimuth, polar: st.orbit.polar };
       el.setPointerCapture(ev.pointerId);
     };
     const onMovePointer = (ev: PointerEvent) => {
       const world = st.world;
+      if (fingers.has(ev.pointerId)) fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pinch && fingers.size === 2) { st.orbit.zoom = clamp(pinch.zoom * (gap() / pinch.gap), ZOOM.min, ZOOM.max); st.place(); return; }
       // The structure under the pointer shows its figures on its label.
       if (!press && world) {
         aim(ev);
         const over = ray.intersectObjects(world.built.map((b) => b.hit), false)[0];
         st.hover = over ? world.built.find((b) => b.hit === over.object)?.id ?? null : null;
+        if (st.hover) el.dataset.over = "true"; else delete el.dataset.over;
       }
-      if (!press || !press.id || !world || live.current.linking) return;
+      if (!press || !world) return;
       if (!press.dragging && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) < DRAG_START_PX) return;
+      if (!press.id) {
+        // Turning: sideways goes round the board, up and down tilts it.
+        press.dragging = true;
+        el.dataset.turning = "true";
+        tween = null;
+        st.orbit.azimuth = press.azimuth + (ev.clientX - press.x) * 0.008;
+        st.orbit.polar = clamp(press.polar - (ev.clientY - press.y) * 0.006, POLAR.min, POLAR.max);
+        st.place();
+        return;
+      }
+      if (live.current.linking) return;
       press.dragging = true;
       el.dataset.dragging = "true";
       aim(ev);
@@ -241,21 +327,39 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
       for (const beam of world.beams) if (beam.from === press.id || beam.to === press.id) layBeam(beam, world.pos);
     };
     const onUp = (ev: PointerEvent) => {
+      fingers.delete(ev.pointerId);
+      if (fingers.size < 2) pinch = null;
       const done = press;
       press = null;
       delete el.dataset.dragging;
+      delete el.dataset.turning;
       if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
       if (!done) return;
       const now = live.current;
       if (done.dragging && done.id) { const p = st.world?.pos.get(done.id); if (p) now.onMove?.(done.id, Math.round(p.x / SCALE), Math.round(p.z / SCALE)); return; }
+      // The board was turned: that is not a click on the ground, so the selection stays.
+      if (done.dragging) return;
       if (done.id) pick.current(done.id);
       else if (!now.linking) now.onSelect?.(done.edge ? { type: "edge", id: done.edge } : null);
+    };
+    // The wheel scrolls the page, except with Ctrl or Cmd (and a touchpad pinch, which the browser sends that way),
+    // which zooms. Two fingers sideways on a touchpad, or Shift with a wheel, turn the board.
+    const onWheel = (ev: WheelEvent) => {
+      const unit = ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 400 : 1;
+      if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); zoomAt(Math.exp(-ev.deltaY * unit * 0.01), ev.clientX, ev.clientY); return; }
+      const sideways = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.shiftKey ? ev.deltaY : 0;
+      if (!sideways) return;
+      ev.preventDefault();
+      tween = null;
+      st.orbit.azimuth -= sideways * unit * 0.004;
+      st.place();
     };
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointermove", onMovePointer);
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointercancel", onUp);
-    const onLeave = () => { st.hover = null; };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    const onLeave = () => { st.hover = null; delete el.dataset.over; };
     el.addEventListener("pointerleave", onLeave);
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -269,6 +373,13 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
       const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0;
       last = ts;
       if (moving && !reduce) phase = (phase + dt * 0.5) % 1;
+      if (tween) {
+        tween.t = reduce ? 1 : Math.min(1, tween.t + dt / TURN_S);
+        const e = tween.t * tween.t * (3 - 2 * tween.t);
+        st.orbit.azimuth = tween.from + (tween.to - tween.from) * e;
+        st.place();
+        if (tween.t >= 1) tween = null;
+      }
       if (world) {
         const row = r?.samples[k] ?? null;
         const index = new Map<string, number>();
@@ -287,12 +398,12 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
             const up = finite ? Math.max(1, Math.min(MAX_FLOORS, Math.round(s!.servers / b.perInstance))) : designFloors(b.node);
             if (up !== b.floors) mount(b, up, pickColor);
           }
-          b.piece.windows?.set(util);
+          for (const w of b.piece.windows) w.set(util);
           if (b.piece.parcels) b.piece.parcels.count = Math.round(qf * b.piece.parcels.instanceMatrix.count);
           // Cracks follow recent saturation and close when it eases. A sustained overload tilts the structure.
           const recent = r && i !== undefined ? stress(r, i, k, 20, b.limit) : 0;
           const sustained = r && i !== undefined ? stress(r, i, k, 60, b.limit) : 0;
-          b.piece.cracks?.set(recent);
+          for (const c of b.piece.cracks) c.set(recent);
           const tilt = Math.max(0, (sustained - 0.7) / 0.3);
           b.group.rotation.z = -0.14 * tilt;
           b.group.position.y = -0.25 * tilt;
@@ -302,15 +413,24 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
           v.copy(b.anchor).add(b.group.position).project(cam);
           const x = (v.x * 0.5 + 0.5) * el.clientWidth, y = (-v.y * 0.5 + 0.5) * el.clientHeight;
           b.label.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-          const stats = !s ? "" : finite ? `${tt.util} ${Math.round(util * 100)} %${b.limit > 0 ? ` · ${tt.queue} ${Math.round(s.queued)}` : ""}` : b.limit > 0 ? `${tt.queue} ${Math.round(s.queued)}` : `${Math.round(s.received * 10)} ${tt.calls}`;
+          const pct = Math.round(util * 100), queued = s ? Math.round(s.queued) : 0;
+          const full = !s ? "" : finite ? `${tt.util} ${pct} %${b.limit > 0 ? ` · ${tt.queue} ${queued}` : ""}` : b.limit > 0 ? `${tt.queue} ${queued}` : `${Math.round(s.received * 10)} ${tt.calls}`;
           const trouble = tilt > 0.5 ? "down" : recent > 0.5 ? "hot" : "";
+          // Open: the whole card. Compact: one line with a use meter, the queue only when there is one, so the
+          // pieces can be compared while the run plays. Names: the figures off (or no run yet), kept for screen readers.
           const open = trouble !== "" || chosen || st.hover === b.id;
-          const state = `${trouble}${chosen ? " selected" : ""}${open ? "" : " compact"}`;
-          if (b.label.dataset.text !== b.name + b.zone + stats + state) {
-            b.label.dataset.text = b.name + b.zone + stats + state;
+          const mode = open ? "" : st.figures && s ? " compact" : " names";
+          const stats = mode === " compact" && finite ? `${tt.util} ${pct} %${b.limit > 0 && queued > 0 ? ` · ${tt.queue} ${queued}` : ""}` : full;
+          const meter = mode === " compact" && finite ? (util >= 0.95 ? "bad" : util >= 0.7 ? "warm" : "ok") : "";
+          const state = `${trouble}${chosen ? " selected" : ""}${mode}`;
+          const key = b.name + b.zone + stats + state + meter;
+          if (b.label.dataset.text !== key) {
+            b.label.dataset.text = key;
             b.label.className = `iso-label ${state}`;
             if (b.label instanceof HTMLButtonElement) b.label.setAttribute("aria-pressed", chosen ? "true" : "false");
-            b.label.replaceChildren(Object.assign(document.createElement("strong"), { textContent: b.name }), Object.assign(document.createElement("span"), { textContent: stats }), ...(b.zone ? [Object.assign(document.createElement("em"), { textContent: b.zone, title: `${tt.zone} ${b.zone}` })] : []));
+            const bar = meter ? [Object.assign(document.createElement("i"), { className: `meter ${meter}` })] : [];
+            if (bar[0]) bar[0].appendChild(document.createElement("b")).style.width = `${pct}%`;
+            b.label.replaceChildren(Object.assign(document.createElement("strong"), { textContent: b.name }), ...bar, Object.assign(document.createElement("span"), { textContent: stats }), ...(b.zone ? [Object.assign(document.createElement("em"), { textContent: b.zone, title: `${tt.zone} ${b.zone}` })] : []));
           }
         }
 
@@ -351,6 +471,7 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
       el.removeEventListener("pointerleave", onLeave);
+      el.removeEventListener("wheel", onWheel);
       disposeTree(scene);
       renderer.dispose();
       // Hand the WebGL context back now, not when the canvas is collected: browsers keep only a few alive.
@@ -459,6 +580,14 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
   return (
     <div className={`iso${editable ? " editable" : ""}${linking ? " linking" : ""}`} ref={host}>
       <div className="iso-labels" ref={labels} aria-hidden={editable ? undefined : "true"} />
+      <div className="iso-camera" role="group" aria-label={t.isoCamera}>
+        <button type="button" onClick={() => camera.current.turn(-1)} aria-label={t.isoTurnLeft} title={t.isoTurnLeft} className="glyph">↺</button>
+        <button type="button" onClick={() => camera.current.turn(1)} aria-label={t.isoTurnRight} title={t.isoTurnRight} className="glyph">↻</button>
+        <button type="button" onClick={() => camera.current.zoom(1.25)} aria-label={t.isoZoomIn} title={t.isoZoomIn} className="glyph">+</button>
+        <button type="button" onClick={() => camera.current.zoom(0.8)} aria-label={t.isoZoomOut} title={t.isoZoomOut} className="glyph">−</button>
+        <button type="button" onClick={() => camera.current.home()}>{t.isoHome}</button>
+        <button type="button" aria-pressed={figures} onClick={() => setFigures((f) => !f)}>{t.isoFigures}</button>
+      </div>
       <p className="iso-fallback">{t.isoUnsupported}</p>
     </div>
   );

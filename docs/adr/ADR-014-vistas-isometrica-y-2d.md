@@ -51,3 +51,17 @@ E-3 (prueba A/B) y revisión de que ningún efecto tapa una métrica.
   - El tablero es claro en los dos temas, como la ciudad de la lección. La edición no cambia: clic para
     elegir, arrastrar para mover, "Conectar", y las etiquetas siguen siendo botones.
   - Sigue propuesto: la prueba E-3 de las dos vistas no se ha hecho.
+- **2026-12-05, la maqueta gira y se acerca (lo pidió Diego):** la cámara sigue siendo ortográfica, pero ya
+  no está fija en la esquina isométrica. Arrastrar el suelo la hace girar alrededor del tablero y cambia la
+  inclinación, de casi cenital a rasante, nunca por debajo. Dos dedos de lado en un touchpad, o Mayús con la
+  rueda, también la giran. Pellizcar, o Ctrl/Cmd con la rueda, acerca hacia el puntero; la rueda sola sigue
+  desplazando la página. En una pantalla táctil se pellizca con dos dedos. Los botones de la esquina (girar
+  90°, acercar, alejar, "Vista inicial") hacen lo mismo con el teclado. Las piezas tienen ventanas y grietas
+  en los dos lados, para que desde cualquier esquina se vean. Arrastrar una estructura sigue moviéndola, y
+  girar no cambia la selección ni el diseño.
+- **2026-12-05, las cifras vuelven a las etiquetas (lo pidió Diego):** con solo el nombre no se podía
+  comparar el uso de los componentes mientras corre, que es lo que se mira para resolver. Con una corrida,
+  cada etiqueta es una línea: el nombre, una barra de uso con el color del lienzo 2D (alto desde el 70 %,
+  crítico desde el 95 %) y "uso N %"; la cola solo cuando hay cola. La ficha completa sigue saliendo con el
+  puntero, la pieza elegida, el foco del teclado y las piezas con problemas. El botón "Cifras" las apaga
+  para mirar solo la maqueta.

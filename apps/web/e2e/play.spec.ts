@@ -197,6 +197,9 @@ test.describe("playing", () => {
     // In English, and an exercise without a case opens on its workspace.
     await page.goto("/en/play/heroku-2013");
     await expect(kase).toContainText("February 2013");
+    // Leave only once the page has loaded what it needs: Firefox reports a load cut short as an error.
+    await startCase(page);
+    await expect(page.locator(".verdict.fail")).toBeVisible();
     await page.goto("/en/play/saturation");
     await expect(page.locator(".verdict.fail")).toBeVisible();
     await expect(kase).toHaveCount(0);

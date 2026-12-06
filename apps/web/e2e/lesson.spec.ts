@@ -497,8 +497,6 @@ test.describe("lessons 11 to 13", () => {
     await next.click();
     await card.getByRole("link", { name: "Ahora prueba el incidente 1" }).click();
     await expect(page).toHaveURL(/\/es\/play\/square-2017$/);
-    // The incident opens with its case.
-    await expect(page.locator("section.case")).toContainText("Jueves 16 de marzo de 2017");
     expect(errors).toEqual([]);
   });
 

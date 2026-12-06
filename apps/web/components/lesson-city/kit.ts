@@ -1,17 +1,24 @@
 /*
  * The pieces of the lesson city, in the maquette style Diego chose in E-12 (style A): white card on a light
- * board, colour only where something happens. Ported from experiments/e12-city, keeping only what lesson 1
- * uses. Nothing is decoration: floors are instances, windows are requests served at once, lit windows are
- * busy slots, cracks are sustained overload, and they close when it passes.
+ * board, colour only where something happens. Ported from experiments/e12-city. Lesson 1 uses the pieces
+ * here; the editor's isometric view also builds the other kinds from this kit (`../iso-pieces.ts`). Nothing is
+ * decoration: floors are instances, windows are requests served at once, lit windows are busy slots, cracks
+ * are sustained overload, and they close when it passes.
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-type Part = "wall" | "roof" | "trim" | "plinth" | "deck" | "rail" | "ground";
+export type Part =
+  | "wall" | "roof" | "trim" | "plinth" | "deck" | "rail" | "ground"
+  | "wallDb" | "wallCache" | "wallWorker" | "wallExternal" | "road" | "water" | "fill" | "barrier";
 
 export const MAQUETTE = {
   bg: "#E9E5DD",
-  colors: { wall: 0xfbfaf7, roof: 0xe4ded3, trim: 0xd9d3c8, plinth: 0xe3ddd2, deck: 0xefe9df, rail: 0xc9c1b4, ground: 0xf3efe8 } as Record<Part, number>,
+  colors: {
+    wall: 0xfbfaf7, roof: 0xe4ded3, trim: 0xd9d3c8, plinth: 0xe3ddd2, deck: 0xefe9df, rail: 0xc9c1b4, ground: 0xf3efe8,
+    wallDb: 0xf3f0ea, wallCache: 0xfbfaf7, wallWorker: 0xf3f0ea, wallExternal: 0xe6e1d8, road: 0xe2dbcf, water: 0xc9d6d6,
+    fill: 0x0f3b46, barrier: 0xc0392b,
+  } as Record<Part, number>,
   edges: { color: 0x9a9286, opacity: 0.55 },
   winOff: 0xe4dfd6, winOn: 0x0f3b46, winHot: 0xc0392b,
   crack: 0x3b2a20,

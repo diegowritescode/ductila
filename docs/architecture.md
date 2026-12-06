@@ -167,7 +167,7 @@ the contract between the editor, the engine, the server and stored data.
 | `packages/replay` | Replays | Envelope, `verifyReplay`, `reproduceReplay` on the archived engine, link codec with size limits ([ADR-008](adr/ADR-008-replay-y-versionado.md)). |
 | `packages/lab` | Strukt Lab | Experiments defined once for the real bench and the engine, raw runs, analysis, published summaries; section 8 ([ADR-015](adr/ADR-015-supuestos-visibles.md)). |
 | `apps/web/app` | Routes | Pages under `[locale]`, API routes under `api/`, the embed frame under `embed/`, sitemap, robots, link preview pictures ([ADR-012](adr/ADR-012-i18n.md), [ADR-017](adr/ADR-017-embed-licenciable.md)). |
-| `apps/web/components` | Interface | `Play` (editor page), `LevelGuide` (the level's steps, hints and stars), `Canvas` (React Flow), `IsoView` (three.js), `Compare`, `ReplayView`, `Board`, `AuthForm`, `LessonPlayer`, `lesson-city/` (the maquette of the city version), `Study` (the E-12 study's parts), `landing/` ([ADR-014](adr/ADR-014-vistas-isometrica-y-2d.md), [ADR-015](adr/ADR-015-supuestos-visibles.md), [ADR-023](adr/ADR-023-lessons-run-the-engine.md), [ADR-024](adr/ADR-024-level-flow-and-stars.md), [ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)). |
+| `apps/web/components` | Interface | `Play` (editor page), `LevelGuide` (the level's steps, hints and stars), `Canvas` (React Flow), `IsoView` (three.js) with `iso-pieces` (its maquette pieces), `Compare`, `ReplayView`, `Board`, `AuthForm`, `LessonPlayer`, `lesson-city/` (the maquette of the city version, and the kit both maquettes share), `Study` (the E-12 study's parts), `landing/` ([ADR-014](adr/ADR-014-vistas-isometrica-y-2d.md), [ADR-015](adr/ADR-015-supuestos-visibles.md), [ADR-023](adr/ADR-023-lessons-run-the-engine.md), [ADR-024](adr/ADR-024-level-flow-and-stars.md), [ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)). |
 | `apps/web/lib` | Client logic and text | `sim.worker.ts`, `useSim`, `useCompare`, `useRuns`, `progress.ts`, `consent.ts`, `telemetry.ts`, `i18n.ts`, `landing-figures.ts`, `lessons/` (one file per lesson, `model.ts` with what they share, `index.ts` with the list and the figures), `study.ts` (the study's questions, parsers and criteria) ([ADR-009](adr/ADR-009-worker-sin-memoria-compartida.md), [ADR-012](adr/ADR-012-i18n.md), [ADR-016](adr/ADR-016-telemetria-y-privacidad.md), [ADR-023](adr/ADR-023-lessons-run-the-engine.md)). |
 | `apps/web/lib/server` | Server only | `env.ts`, `db.ts` (pool and app schema), `auth.ts` (Better Auth), `session.ts` (`whoAmI`, personal organization), `stored.ts`, `embed.ts` (licences), `events.ts` ([ADR-011](adr/ADR-011-multi-tenant.md), [ADR-017](adr/ADR-017-embed-licenciable.md)). |
 | `apps/web/public/player.js` | Embeddable element | Defines `<ductila-player>`, which opens a sandboxed frame on `/embed/...` ([ADR-017](adr/ADR-017-embed-licenciable.md)). |
@@ -230,8 +230,11 @@ A lesson starts one worker that runs its designs as they are, with no level to c
 **Two views of one run** ([ADR-014](adr/ADR-014-vistas-isometrica-y-2d.md), proposed until the E-3
 user test). `Canvas` draws the design with React Flow, coloured by utilization at the time cursor.
 `IsoView` ([`IsoView.tsx`](../apps/web/components/IsoView.tsx)) draws the same model and positions
-with three.js and an orthographic camera: colour is utilization, tanks fill with the queue, cracks
-follow recent saturation and a structure tilts after sustained overload. Everything is derived
+with three.js and an orthographic camera, as the maquette chosen in E-12 (one piece per kind of
+component in [`iso-pieces.ts`](../apps/web/components/iso-pieces.ts), built from the lesson city's
+kit): floors are instances, lit windows are requests in progress, parcels on a queue's racks are
+messages waiting, figures on the bridges are calls, cracks follow recent saturation and a structure
+tilts after sustained overload. Everything is derived
 from the samples at the cursor, with no physics engine, so a replay always looks the same. Both
 views edit the design. Every figure carries its seed and engine version
 ([ADR-015](adr/ADR-015-supuestos-visibles.md)).

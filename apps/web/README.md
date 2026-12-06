@@ -24,7 +24,7 @@ pnpm dev          # http://localhost:3000
 pnpm build:web    # production build
 ```
 
-  - Isometric view (three.js, orthographic camera): the same run drawn as structures. Colour is utilization, tanks and troughs fill with the queue, cracks follow recent saturation and close when it eases, a structure tilts after several seconds of sustained overload. Everything is derived from the samples at the time cursor, with no physics engine. It is also an editor: click a structure or a beam to select it, drag a structure to move it, add components from the toolbar, and use "Connect" to join two structures. Each structure's label is a button, so everything except dragging works from the keyboard.
+  - Isometric view (three.js, orthographic camera): the same run drawn as a maquette, one piece per kind of component (`components/iso-pieces.ts`, built from the lesson city's kit). Floors are instances, lit windows are requests in progress, parcels on a queue's racks are messages waiting, figures on the bridges are calls, cracks follow recent saturation and close when it eases, a structure tilts after several seconds of sustained overload. Everything is derived from the samples at the time cursor, with no physics engine. It is also an editor: click a structure or a bridge to select it, drag a structure to move it, add components from the toolbar, and use "Connect" to join two structures. Each structure's label is a button, so everything except dragging works from the keyboard.
 
 - `/es/replay#<data>`: a shared run. The link carries the design in its fragment; opening it runs the same simulation and shows whether the fingerprint matches the one recorded. "Open this design in the editor" loads it into the level.
 

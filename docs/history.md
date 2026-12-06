@@ -298,7 +298,8 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H35 | E-12 ready to recruit: rehearsed in production with two sessions, then deleted; `pnpm study` reads the study from the owner's machine and its report says how many finished sessions are missing; [E-12-reclutamiento.md](experiments/E-12-reclutamiento.md) with the count (at least 10 people starting who finish), messages and the plan for each result | merged, #64, 2026-12-05 |
 | H36 | A private page with the E-12 answers (ADR-025 amendment): `/es/study/e12/results`, for accounts in the new table `study_admin`, granted with `pnpm study grant <email>`; a 404 for anyone else | merged, #65, 2026-12-05 |
 | H37 | An index of the lessons at `/es/learn` (ADR-023 amendment), not linked while E-12 runs: the lessons teach what the study measures, so the owner decided to link them when it ends | merged, #66, 2026-12-05 |
-| H38 | The E-12 study's level offers only the 2D view, as the protocol says, before the isometric view takes the maquette style (ADR-025 amendment) | on branch `h38/study-2d-only`, not merged |
+| H38 | The E-12 study's level offers only the 2D view, as the protocol says, before the isometric view takes the maquette style (ADR-025 amendment) | merged, #67, 2026-12-05 |
+| H39 | The isometric view as the maquette chosen in E-12 (ADR-014 amendment): one piece per kind of component from the lesson city's kit, floors for instances, lit windows for requests in progress, parcels for messages waiting, bridges and walking figures for calls; a light board in both themes | on branch `h39/iso-maquette`, not merged |
 
 ## Where the old things are
 

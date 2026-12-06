@@ -23,3 +23,27 @@ La evidencia a favor del 3D en visualización de software es débil, la perspect
 
 ## Cómo se verifica
 E-3 (prueba A/B) y revisión de que ningún efecto tapa una métrica.
+
+## Enmiendas
+- **2026-12-05, estilo Maqueta (decidió Diego; Claude propuso qué pieza va con cada componente):** la
+  vista isométrica del editor deja las cajas de acero y toma el estilo que Diego eligió en el E-12
+  (estilo A, [E-12](../experiments/E-12-ciudad-y-lecciones.md)): un tablero claro, cartulina blanca y
+  color solo donde pasa algo. Diego decidió no esperar la prueba: la isométrica es identidad del editor,
+  no una forma de enseñar, y el E-12 no la mide. Para que no se cuele en la prueba, el nivel del estudio
+  ya no la ofrece ([ADR-025](ADR-025-the-e12-study-in-the-product.md)).
+  - Una pieza por tipo, en [`iso-pieces.ts`](../../apps/web/components/iso-pieces.ts), con el kit de la
+    ciudad de la lección 1: cliente = plaza, servicio = edificio, base de datos = archivo, caché =
+    quiosco, cola = muelle de carga, worker = taller, balanceador = glorieta, gateway = peaje, CDN =
+    sucursales, externo = edificio al otro lado del agua. Las conexiones son puentes (la asíncrona, una
+    pasarela angosta sin barandas) y las llamadas, figuras que los cruzan.
+  - Cambia cómo se codifican las cantidades. Ya no hay color de uso en todo el cuerpo. Un piso es una
+    instancia (en un servicio con autoescalado, las que están arriba en el cursor; como máximo 10 pisos),
+    y una ventana encendida es una petición en curso, en rojo desde el 97 % de uso. Los paquetes en los
+    estantes de una cola son sus mensajes esperando. El quiosco muestra en su mostrador la parte de las
+    respuestas que la caché guarda según el diseño. Las grietas y la inclinación siguen igual.
+  - Lo que se pierde: la glorieta, el peaje, las sucursales, la plaza, el quiosco y el externo no
+    tienen ventanas, y la base de datos y la caché ya no se llenan con su cola. Su estado queda en la
+    etiqueta, que sigue con la cifra y el borde de "caliente" o "caído", como pide la decisión.
+  - El tablero es claro en los dos temas, como la ciudad de la lección. La edición no cambia: clic para
+    elegir, arrastrar para mover, "Conectar", y las etiquetas siguen siendo botones.
+  - Sigue propuesto: la prueba E-3 de las dos vistas no se ha hecho.

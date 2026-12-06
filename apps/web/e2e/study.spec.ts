@@ -39,12 +39,20 @@ async function begin(page: Page) {
 /** Through the lesson, taking the first choice of each prediction, whatever the version. */
 async function lesson(page: Page) {
   const card = page.locator(".lesson-step");
+  const finish = card.getByRole("button", { name: "Seguir con las preguntas" });
+  const next = card.getByRole("button", { name: "Continuar", disabled: false });
+  const choice = card.locator(".lesson-choice:enabled").first();
   for (let i = 0; i < 20; i++) {
-    const finish = card.getByRole("button", { name: "Seguir con las preguntas" });
+    // Wait until the step can be acted on: "Continuar" stays off until the runs are in and, on a prediction,
+    // until a choice is made, so a look before the step has drawn its choices would miss them.
+    await expect(finish.or(next).or(choice).first()).toBeVisible();
     if (await finish.isVisible()) { await finish.click(); return; }
-    const choice = card.locator(".lesson-choice").first();
-    if (await choice.isVisible() && await choice.isEnabled()) await choice.click();
-    await card.getByRole("button", { name: "Continuar" }).click();
+    if (await choice.isVisible()) await choice.click();
+    // The next look waits for the next step: right after the click the old one can still be on screen.
+    const counter = card.locator(".lesson-meta .eyebrow").last();
+    const step = (await counter.textContent())!;
+    await next.click();
+    await expect(counter).not.toHaveText(step);
   }
   throw new Error("the lesson did not end");
 }

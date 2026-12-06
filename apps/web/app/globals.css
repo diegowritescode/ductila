@@ -241,6 +241,15 @@ button.iso-label { pointer-events: auto; cursor: pointer; font-family: inherit; 
 button.iso-label > * { pointer-events: none; }
 button.iso-label:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .iso-label.selected { border-color: var(--copper); box-shadow: 0 0 0 1px var(--copper); }
+/* Most labels show only the name, so the maquette is not covered in text. The figures come with the pointer, the
+   selection, the keyboard focus, or trouble (a hot or fallen component); a screen reader always gets them. */
+.iso-label:not(.compact) { z-index: 1; }
+.iso-label.compact { flex-direction: row; gap: 4px; padding: 1px 6px; }
+.iso-label.compact strong { font-size: 11.5px; }
+.iso-label.compact em { margin-top: 0; }
+.iso-label.compact span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.iso-label.compact:hover, .iso-label.compact:focus-visible { flex-direction: column; gap: 0; padding: 2px 8px; z-index: 2; }
+.iso-label.compact:hover span, .iso-label.compact:focus-visible span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 
 /* Static findings */
 .findings ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

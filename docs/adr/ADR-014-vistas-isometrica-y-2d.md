@@ -43,7 +43,11 @@ E-3 (prueba A/B) y revisión de que ningún efecto tapa una métrica.
     respuestas que la caché guarda según el diseño. Las grietas y la inclinación siguen igual.
   - Lo que se pierde: la glorieta, el peaje, las sucursales, la plaza, el quiosco y el externo no
     tienen ventanas, y la base de datos y la caché ya no se llenan con su cola. Su estado queda en la
-    etiqueta, que sigue con la cifra y el borde de "caliente" o "caído", como pide la decisión.
+    etiqueta: el borde de "caliente" o "caído", y la cifra a mano como pide la decisión.
+  - Las etiquetas muestran solo el nombre, para que la maqueta no quede tapada de texto (Diego lo pidió al
+    ver un diseño de diez componentes). Las cifras aparecen con el puntero sobre la pieza o su etiqueta, con
+    la pieza elegida, con el foco del teclado y en las piezas con problemas ("caliente" o "caída"). Un
+    lector de pantalla las recibe siempre.
   - El tablero es claro en los dos temas, como la ciudad de la lección. La edición no cambia: clic para
     elegir, arrastrar para mover, "Conectar", y las etiquetas siguen siendo botones.
   - Sigue propuesto: la prueba E-3 de las dos vistas no se ha hecho.

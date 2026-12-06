@@ -74,7 +74,7 @@ interface Built {
 }
 interface Beam { id: string; from: string; to: string; group: THREE.Group; deck: THREE.Mesh }
 interface World { built: Built[]; pos: Map<string, THREE.Vector3>; beams: Beam[]; flow: THREE.InstancedMesh; idsKey: string; kinds: Map<string, string> }
-interface Stage { el: HTMLDivElement; labelHost: HTMLDivElement; scene: THREE.Scene; cam: THREE.OrthographicCamera; sun: THREE.DirectionalLight; content: THREE.Group; pickColor: THREE.Color; world: World | null; view: { center: THREE.Vector3; size: THREE.Vector3; height: number }; fit: () => void }
+interface Stage { el: HTMLDivElement; labelHost: HTMLDivElement; scene: THREE.Scene; cam: THREE.OrthographicCamera; sun: THREE.DirectionalLight; content: THREE.Group; pickColor: THREE.Color; world: World | null; hover: string | null; view: { center: THREE.Vector3; size: THREE.Vector3; height: number }; fit: () => void }
 
 function disposeTree(root: THREE.Object3D) {
   root.traverse((o) => {
@@ -177,7 +177,7 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
     const content = new THREE.Group();
     scene.add(content);
 
-    const st: Stage = { el, labelHost, scene, cam, sun, content, pickColor, world: null, view: { center: new THREE.Vector3(), size: new THREE.Vector3(1, 0, 1), height: 1 }, fit: () => undefined };
+    const st: Stage = { el, labelHost, scene, cam, sun, content, pickColor, world: null, hover: null, view: { center: new THREE.Vector3(), size: new THREE.Vector3(1, 0, 1), height: 1 }, fit: () => undefined };
     st.fit = () => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
@@ -223,6 +223,12 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
     };
     const onMovePointer = (ev: PointerEvent) => {
       const world = st.world;
+      // The structure under the pointer shows its figures on its label.
+      if (!press && world) {
+        aim(ev);
+        const over = ray.intersectObjects(world.built.map((b) => b.hit), false)[0];
+        st.hover = over ? world.built.find((b) => b.hit === over.object)?.id ?? null : null;
+      }
       if (!press || !press.id || !world || live.current.linking) return;
       if (!press.dragging && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) < DRAG_START_PX) return;
       press.dragging = true;
@@ -249,6 +255,8 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
     el.addEventListener("pointermove", onMovePointer);
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointercancel", onUp);
+    const onLeave = () => { st.hover = null; };
+    el.addEventListener("pointerleave", onLeave);
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const deckColor = new THREE.Color(MAQUETTE.colors.deck);
@@ -295,7 +303,9 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
           const x = (v.x * 0.5 + 0.5) * el.clientWidth, y = (-v.y * 0.5 + 0.5) * el.clientHeight;
           b.label.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
           const stats = !s ? "" : finite ? `${tt.util} ${Math.round(util * 100)} %${b.limit > 0 ? ` · ${tt.queue} ${Math.round(s.queued)}` : ""}` : b.limit > 0 ? `${tt.queue} ${Math.round(s.queued)}` : `${Math.round(s.received * 10)} ${tt.calls}`;
-          const state = `${tilt > 0.5 ? "down" : recent > 0.5 ? "hot" : ""}${chosen ? " selected" : ""}`;
+          const trouble = tilt > 0.5 ? "down" : recent > 0.5 ? "hot" : "";
+          const open = trouble !== "" || chosen || st.hover === b.id;
+          const state = `${trouble}${chosen ? " selected" : ""}${open ? "" : " compact"}`;
           if (b.label.dataset.text !== b.name + b.zone + stats + state) {
             b.label.dataset.text = b.name + b.zone + stats + state;
             b.label.className = `iso-label ${state}`;
@@ -340,6 +350,7 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
       el.removeEventListener("pointermove", onMovePointer);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
+      el.removeEventListener("pointerleave", onLeave);
       disposeTree(scene);
       renderer.dispose();
       // Hand the WebGL context back now, not when the canvas is collected: browsers keep only a few alive.

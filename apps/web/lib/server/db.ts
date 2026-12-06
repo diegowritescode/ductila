@@ -83,4 +83,25 @@ create table if not exists event (
 );
 create index if not exists event_name_time on event(name, created_at);
 create index if not exists event_anon on event(anon_id, created_at);
+-- The waitlist experiment (ADR-026). A visit is a count: which message was drawn, the language, where the link
+-- came from. No identifier, no address, no browser.
+create table if not exists waitlist_visit (
+  id bigserial primary key,
+  variant text not null,
+  locale text not null,
+  ref text,
+  created_at timestamptz not null default now()
+);
+create index if not exists waitlist_visit_time on waitlist_visit(created_at);
+-- An address that agreed to hear when the exercise library opens, with the version of what it agreed to.
+-- \`assigned\` says whether the message was drawn at random or named by the link (a preview).
+create table if not exists waitlist_signup (
+  email text primary key,
+  variant text not null,
+  locale text not null,
+  ref text,
+  assigned text not null check (assigned in ('random', 'link')),
+  consent text not null,
+  created_at timestamptz not null default now()
+);
 `;

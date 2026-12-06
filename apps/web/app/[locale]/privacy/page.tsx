@@ -27,7 +27,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
     <main className="home prose">
       <header><h1>{text.title}</h1><p className="lede">{text.lede}</p></header>
       {text.sections.map((s) => (
-        <section key={s.title}>
+        <section key={s.title} id={s.id}>
           <h2>{s.title}</h2>
           {s.intro && <p>{s.intro}</p>}
           <ul>{s.items.map((item) => <li key={item}>{item}</li>)}</ul>

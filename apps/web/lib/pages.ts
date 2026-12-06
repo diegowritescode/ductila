@@ -2,7 +2,8 @@
 import type { Locale } from "./i18n";
 import type { EventName } from "./telemetry";
 
-interface Section { title: string; intro?: string; items: string[] }
+/** `id` gives the section an anchor other pages link to, like the waitlist's form. */
+interface Section { title: string; intro?: string; items: string[]; id?: string }
 
 export interface PagesText {
   home: {
@@ -127,6 +128,17 @@ export const pages: Record<Locale, PagesText> = {
             "How much you have programmed, the version of the lesson you got, your answers, the last design you ran in its level, how many runs and hints it took, and how long each part took.",
             "Not your name, email, account, IP address or browser. At the end you get a code; send it to us and we delete your answers.",
             "The answers are deleted 12 months after the test, or sooner when the analysis is done, and are used for this study only.",
+          ],
+        },
+        {
+          id: "waitlist",
+          title: "On the waitlist, only if you join",
+          intro: "A page reached by links we share, to learn which way of describing Ductila interests people. It asks for your authorization and that you are 18 or older before it stores your email.",
+          items: [
+            "Your email, the language, which of the page's messages you saw and, when the link carries it, where the link was shared (the name of a community, for example). Also the date and the version of the authorization you accepted.",
+            "What for: to tell you when the exercise library opens, to offer you early access and to learn which message interests people most. It is not sold or shared with anyone, and it is not used for advertising.",
+            "The page also counts how many times each message was shown, with no identifier, no cookie and nothing stored in your browser. That count is not personal data.",
+            "Your email is deleted when you ask, or 24 months after you joined.",
           ],
         },
         {
@@ -257,6 +269,17 @@ export const pages: Record<Locale, PagesText> = {
             "Cuánto has programado, la versión de la lección que te tocó, tus respuestas, el último diseño que corriste en su nivel, cuántas corridas y pistas te tomó, y cuánto tardó cada parte.",
             "No tu nombre, correo, cuenta, dirección IP ni navegador. Al final recibes un código; envíanoslo y borramos tus respuestas.",
             "Las respuestas se borran 12 meses después de la prueba, o antes si el análisis termina, y solo se usan para este estudio.",
+          ],
+        },
+        {
+          id: "waitlist",
+          title: "En la lista de espera, solo si te apuntas",
+          intro: "Una página a la que se llega por links que compartimos, para saber qué forma de contar Ductila le interesa a la gente. Pide tu autorización y que tengas 18 años o más antes de guardar tu correo.",
+          items: [
+            "Tu correo, el idioma, cuál de los mensajes de la página viste y, si el link lo trae, dónde se compartió (por ejemplo, el nombre de una comunidad). También la fecha y la versión de la autorización que aceptaste.",
+            "Para qué: avisarte cuando abra la biblioteca de ejercicios, ofrecerte acceso anticipado y saber qué mensaje le interesa más a la gente. No se vende ni se comparte con nadie, y no se usa para publicidad.",
+            "La página también cuenta cuántas veces se mostró cada mensaje, sin identificador, sin cookie y sin guardar nada en tu navegador. Ese conteo no es un dato personal.",
+            "Tu correo se borra cuando lo pidas, o 24 meses después de apuntarte.",
           ],
         },
         {

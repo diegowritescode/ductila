@@ -13,8 +13,9 @@ export default function ConsentBanner({ locale }: { locale: Locale }) {
   const t = messages[locale];
   const { telemetry } = useBackend();
   const { consent, ready, choose } = useConsent();
-  // The study asks for its own consent and measures nothing else: a second question there would confuse (ADR-025).
-  const inStudy = /^\/[a-z]{2}\/study\//.test(usePathname() ?? "");
+  // The study and the waitlist ask for their own consent and measure nothing else: a second question there
+  // would confuse (ADR-025, ADR-026).
+  const inStudy = /^\/[a-z]{2}\/(study\/|waitlist(\/|$))/.test(usePathname() ?? "");
   if (!telemetry || !ready || consent !== null || inStudy) return null;
   return (
     <aside className="consent" aria-label={t.consentTitle}>

@@ -455,6 +455,8 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 .gate { max-width: 720px; margin: 0 auto; padding: 36px 20px 72px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .gate h1 { font-size: clamp(28px, 4vw, 40px); }
 .gate .card { align-self: stretch; }
+.gate.with-case { max-width: 1180px; }
+.gate.with-case .card, .gate.with-case .gate-in { max-width: 720px; }
 .gate-in { align-self: stretch; margin-top: 10px; display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--surface); border: 1.5px solid var(--pri); border-radius: 14px; }
 .gate-in h2 { font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--ink); }
 

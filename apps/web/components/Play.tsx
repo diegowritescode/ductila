@@ -275,10 +275,13 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
       <div className="play-grid">
         <section className="stage" aria-label={t.design}>
           <div className="toolbar">
-            <div className="seg" role="group" aria-label={t.viewLabel}>
-              <button type="button" aria-pressed={view === "2d"} onClick={() => { setView("2d"); setLinking(false); }}>{t.view2d}</button>
-              <button type="button" aria-pressed={view === "iso"} onClick={() => setView("iso")}>{t.viewIso}</button>
-            </div>
+            {/* The study's level is solved on the 2D diagram (E-12, section 11): the isometric view is not offered there. */}
+            {!inStudy && (
+              <div className="seg" role="group" aria-label={t.viewLabel}>
+                <button type="button" aria-pressed={view === "2d"} onClick={() => { setView("2d"); setLinking(false); }}>{t.view2d}</button>
+                <button type="button" aria-pressed={view === "iso"} onClick={() => setView("iso")}>{t.viewIso}</button>
+              </div>
+            )}
             <span className="eyebrow">{t.addNode}</span>
             {allowed.map((k) => <button key={k} type="button" onClick={() => addNode(k)}>{t.kinds[k as keyof typeof t.kinds] ?? k}</button>)}
             {view === "iso" && <button type="button" aria-pressed={linking} onClick={() => setLinking((v) => !v)}>{t.isoLink}</button>}

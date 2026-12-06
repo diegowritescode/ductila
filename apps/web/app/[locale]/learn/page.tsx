@@ -27,12 +27,14 @@ export default async function LearnIndex({ params }: { params: Promise<{ locale:
   const card = (l: Lesson, loc: Locale) => {
     const s = practised(l);
     return (
+      // The whole card opens the lesson: the title's link covers it, and the city version's link sits above.
       <li key={l.id}>
         <span className="eyebrow">{t.lesson(l.order)}</span>
         <h3><Link href={`/${loc}/learn/${l.id}`}>{l.title[loc]}</Link></h3>
         <p>{l.summary[loc]}</p>
         <p className="muted">{t.ends(s.kind, s.order, s.text[loc].title)}</p>
-        {l.city && <p><Link href={`/${loc}/learn/${l.id}?v=city`}>{t.city}</Link></p>}
+        <p className="lesson-open" aria-hidden="true">{t.open} →</p>
+        {l.city && <p className="lesson-city"><Link href={`/${loc}/learn/${l.id}?v=city`}>{t.city}</Link></p>}
       </li>
     );
   };

@@ -140,9 +140,17 @@ button.link { background: none; border: none; border-radius: 0; padding: 0; colo
 .study-pref img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
 .study-pref figcaption { font-weight: 600; text-align: center; }
 .prose .lesson-index { list-style: none; margin: 0; padding: 0; max-width: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-.lesson-index li { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.lesson-index li { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.lesson-index li:hover { border-color: var(--pri); }
 .lesson-index h3 { font-size: 17px; margin: 0; }
-.lesson-index h3 a { color: var(--ink); }
+.lesson-index h3 a { color: var(--ink); text-decoration: none; }
+/* Every lesson is open, in any order: the whole card is its link, and says so. */
+.lesson-index h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.lesson-index h3 a:focus-visible { outline: none; }
+.lesson-index li:has(h3 a:focus-visible) { outline: 2px solid var(--copper); outline-offset: 2px; }
+.lesson-index .lesson-open { margin-top: auto; padding-top: 4px; color: var(--pri); font-weight: 600; }
+.lesson-index .lesson-city { position: relative; z-index: 1; }
+.lesson-index .lesson-city a { color: var(--pri); }
 .lesson-index p { margin: 0; font-size: 14px; }
 .panel-box { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .panel-meter { display: grid; grid-template-columns: 7ch 1fr 5ch; gap: 10px; align-items: center; font-size: 14px; }

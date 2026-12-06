@@ -217,6 +217,7 @@ const en = {
     lesson: (n: number): string => `Lesson ${n}`,
     ends: (kind: string, n: number, title: string): string => `${kind === "incident" ? "Ends in incident" : "Ends in level"} ${n}: ${title}`,
     city: "Also as a city",
+    open: "Open the lesson",
   },
   studyPanel: {
     title: "E-12: the answers",
@@ -450,6 +451,7 @@ const es: typeof en = {
     lesson: (n) => `Lección ${n}`,
     ends: (kind, n, title) => `${kind === "incident" ? "Termina en el incidente" : "Termina en el nivel"} ${n}: ${title}`,
     city: "También como ciudad",
+    open: "Abrir la lección",
   },
   studyPanel: {
     title: "E-12: las respuestas",

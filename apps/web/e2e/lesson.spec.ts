@@ -580,6 +580,11 @@ test.describe("the lessons' index", () => {
     // Only lesson 1 has a city version.
     await expect(page.getByRole("link", { name: "También como ciudad" })).toHaveCount(1);
     await expect(cards.first().getByRole("link", { name: "También como ciudad" })).toHaveAttribute("href", "/es/learn/why-apis-fall?v=city");
+    // Every lesson is open, whatever was solved: the whole card opens it.
+    await expect(cards.nth(1).locator(".lesson-open")).toHaveText("Abrir la lección →");
+    await cards.nth(1).locator("p").first().click();
+    await expect(page).toHaveURL(/\/es\/learn\/what-a-cache-does$/);
+    await page.goBack();
     await cards.nth(12).getByRole("heading").getByRole("link").click();
     await expect(page).toHaveURL(/\/es\/learn\/what-happened-at-slack$/);
     // Not linked while E-12 runs: neither the home page nor the sitemap points to a lesson or to the index.

@@ -204,8 +204,9 @@ test.describe("playing", () => {
 
   test("an incident opens with its case, starts the exercise, and the case can be read again", async ({ page }) => {
     // The test reloads and leaves pages while the editor's code may still be loading. Firefox reports each code
-    // chunk it cut short as an error (NS_BINDING_ABORTED); the page itself is not affected.
-    const errors = watchErrors(page, [/NS_BINDING_ABORTED/]);
+    // chunk it cut short as an error (NS_BINDING_ABORTED), and WebKit each request ("Load failed"); the page
+    // itself is not affected.
+    const errors = watchErrors(page, [/NS_BINDING_ABORTED/, /^Load failed$/]);
     await page.goto("/es/play/square-2017");
     const kase = page.locator("section.case");
     await expect(kase).toContainText("Jueves 16 de marzo de 2017");

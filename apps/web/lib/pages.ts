@@ -107,7 +107,7 @@ export const pages: Record<Locale, PagesText> = {
         {
           title: "Without an account",
           items: [
-            "Your progress, your designs and the cases you have read are saved in this browser (local storage). They do not leave it.",
+            "Your progress, your designs, your attempts at each level and the cases you have read are saved in this browser (local storage). They do not leave it.",
             "A link you share contains the design inside the link itself. It is not stored on the server.",
             "The hosting provider keeps technical request logs, as any web server does.",
           ],
@@ -249,7 +249,7 @@ export const pages: Record<Locale, PagesText> = {
         {
           title: "Sin cuenta",
           items: [
-            "Tu progreso, tus diseños y los casos que ya leíste se guardan en este navegador (almacenamiento local). No salen de él.",
+            "Tu progreso, tus diseños, tus intentos en cada nivel y los casos que ya leíste se guardan en este navegador (almacenamiento local). No salen de él.",
             "Un link que compartes lleva el diseño dentro del propio link. No se guarda en el servidor.",
             "El proveedor de alojamiento guarda registros técnicos de las solicitudes, como cualquier servidor web.",
           ],

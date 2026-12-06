@@ -107,6 +107,35 @@ test.describe("playing", () => {
     expect(errors).toEqual([]);
   });
 
+  test("every run is a numbered attempt that says what happened, and any one can be put back", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openLevel(page, "saturation");
+    const list = page.locator(".attempts");
+    // The run on opening was nobody's attempt.
+    await expect(list).toHaveCount(0);
+    await run(page);
+    await expect(list.locator("li")).toHaveCount(1);
+    await expect(list.locator("li").first()).toContainText(/Intento 1No aguantó: API se llenó en el segundo [\d,]+\./);
+    await solveLevelOne(page);
+    const items = list.locator("li");
+    await expect(items).toHaveCount(2);
+    // Newest first, with its stars once measured; the one on screen is marked.
+    await expect(items.first()).toContainText("Intento 2Pasa.");
+    await expect(items.first().locator(".stars i.on")).toHaveCount(3);
+    await expect(items.first()).toContainText("Es el que ves");
+    // Back to the first: its design is on the canvas and runs again, and no attempt is added.
+    await items.nth(1).getByRole("button", { name: "Volver a este" }).click();
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await expect(items).toHaveCount(2);
+    await expect(items.nth(1)).toContainText("Es el que ves");
+    await select(page, "API");
+    await expect(page.locator("#node-inst")).toHaveValue("1");
+    // They are kept in this browser.
+    await page.reload();
+    await expect(page.locator(".attempts li")).toHaveCount(2);
+    expect(errors).toEqual([]);
+  });
+
   test("a design over the level's limit is refused with a reason", async ({ page }) => {
     await openLevel(page, "saturation");
     await select(page, "API");

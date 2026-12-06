@@ -60,10 +60,6 @@ export function wordsFor(step: Step, version: Version): { title: Text; body?: Te
  * What each component did over the last second up to `tick`: a tenth of a second is noisy, and the
  * text quotes averages. The scenes show this, in the diagram and in the city alike.
  */
-/**
- * What each component did over the last second up to `tick`: a tenth of a second is noisy, and the
- * text quotes averages. The scenes show this, in the diagram and in the city alike.
- */
 export function lastSecond(run: RunResult, tick: number): Record<string, NodeSample> | null {
   const now = run.samples[tick];
   if (!now) return null;
@@ -72,7 +68,7 @@ export function lastSecond(run: RunResult, tick: number): Record<string, NodeSam
   const out: Record<string, NodeSample> = {};
   run.nodes.forEach((n, i) => {
     const mean = (f: (s: NodeSample) => number) => rows.reduce((sum, row) => sum + f(row[i]!), 0) / rows.length;
-    out[n.id] = { busy: mean((s) => s.busy), queued: mean((s) => s.queued), servers: now[i]!.servers, received: mean((s) => s.received), rejected: mean((s) => s.rejected) };
+    out[n.id] = { busy: mean((s) => s.busy), queued: mean((s) => s.queued), servers: now[i]!.servers, received: mean((s) => s.received), rejected: mean((s) => s.rejected), timeouts: mean((s) => s.timeouts ?? 0), retries: mean((s) => s.retries ?? 0) };
   });
   return out;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel, type Model } from "@strukt/model";
-import { MS, SEC, fanOutModel, retryStormModel, saturationModel } from "@strukt/engine/testkit";
+import { MS, SEC, fanOutModel, mustLoad, retryStormModel, saturationModel } from "@strukt/engine/testkit";
 import { breakPoint, compare, costUnits, designCost, evaluate, findings, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, surplus, trafficMargin, type Objective } from "./index.ts";
 
 /** After the spike ends, at least 95 % of requests must succeed. */
@@ -326,6 +326,54 @@ describe("break point", () => {
     expect(bp).not.toBeNull();
     expect(bp!.origin).toBeUndefined();
     expect(bp!.failingFromUs).toBe(0);
+  });
+
+  /** An API that waits 50 ms for a database with room for everything; from 5 s to 10 s the database is a hundred times slower. */
+  const waiting = (retries: number) => mustLoad({
+    schemaVersion: 1, id: "waiting", name: "Waiting",
+    nodes: {
+      client: { id: "client", name: "Client", kind: "source", phases: [{ fromUs: 0, rps: 100 }], policy: { timeoutUs: 3600 * SEC } },
+      api: { id: "api", name: "API", kind: "service", instances: 1, concurrency: 1000, queueLimit: 1000, service: { dist: "exp", meanUs: MS } },
+      db: { id: "db", name: "DB", kind: "database", instances: 1, concurrency: 10_000, queueLimit: 1000, service: { dist: "exp", meanUs: MS } },
+    },
+    edges: {
+      e1: { id: "e1", from: "client", to: "api", mode: "sync" },
+      e2: { id: "e2", from: "api", to: "db", mode: "sync", policy: { timeoutUs: 50 * MS, maxRetries: retries, backoffBaseUs: 10 * MS } },
+    },
+  });
+  const slowDb = [{ node: "db", kind: "slow" as const, atUs: 5 * SEC, untilUs: 10 * SEC, factor: 100 }];
+
+  it("when nothing fills up, the first component whose calls time out is where it broke, with its retries", () => {
+    const m = waiting(2);
+    const bp = breakPoint(m, sampled(m, 15 * SEC, slowDb), { faults: slowDb });
+    expect(bp?.origin).toMatchObject({ node: "api", cause: "timingOut" });
+    expect(bp!.origin!.atUs).toBeGreaterThanOrEqual(5 * SEC);
+    expect(bp!.origin!.atUs).toBeLessThan(6 * SEC);
+    expect(bp!.origin!.values.timeouts).toBeGreaterThan(0);
+    expect(bp!.origin!.values.retries).toBeGreaterThan(0);
+    // The clients' own timeouts are failed requests, not a component that gave way.
+    expect(bp!.spread).toEqual([]);
+    // Without retries the calls still time out, and none are retried.
+    expect(breakPoint(waiting(0), sampled(waiting(0), 15 * SEC, slowDb))!.origin!.values.retries).toBe(0);
+  });
+
+  it("a caller that starts timing out after the origin is part of the cascade, once", () => {
+    // The database has two slots: slowed down, it fills up first, and the API's calls to it time out after.
+    const m = waiting(2);
+    (m.nodes.db as { concurrency: number }).concurrency = 2;
+    const bp = breakPoint(m, sampled(m, 15 * SEC, slowDb), { faults: slowDb });
+    expect(bp?.origin).toMatchObject({ node: "db", cause: "saturated", fault: "slow" });
+    expect(bp!.spread.map((e) => `${e.node}:${e.cause}`)).toEqual(["api:timingOut"]);
+    expect(bp!.spread[0]!.atUs).toBeGreaterThanOrEqual(bp!.origin!.atUs);
+  });
+
+  it("reads runs of engines before 0.9.1, which do not count timeouts per sample", () => {
+    const m = waiting(2);
+    const run = sampled(m, 15 * SEC, slowDb);
+    const old = { ...run, samples: run.samples.map((row) => row.map((x) => ({ busy: x.busy, queued: x.queued, servers: x.servers, received: x.received, rejected: x.rejected }))) } as unknown as typeof run;
+    const bp = breakPoint(m, old, { faults: slowDb });
+    expect(bp?.origin).toBeUndefined();
+    expect(bp?.failingFromUs).toBeGreaterThanOrEqual(5 * SEC);
   });
 
   it("needs samples to find a component", () => {

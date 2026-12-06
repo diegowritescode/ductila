@@ -13,7 +13,7 @@ Recibes una arquitectura de software que falla bajo carga. La ves ceder segundo 
 cambias y la vuelves a correr hasta que aguante. En el navegador, con cifras que puedes comprobar.
 
 [![En vivo](https://img.shields.io/badge/en%20vivo-ductila.deviego.xyz-0F3B46)](https://ductila.deviego.xyz)
-[![Motor](https://img.shields.io/badge/motor-0.9.0%20determinista-B8632B)](packages/README.md)
+[![Motor](https://img.shields.io/badge/motor-0.9.1%20determinista-B8632B)](packages/README.md)
 [![Pruebas](https://img.shields.io/badge/pruebas-311%20%2B%2061%20recorridos%20en%20navegador-3FA48F)](docs/repository.md)
 [![Registros de decisión](https://img.shields.io/badge/registros%20de%20decisi%C3%B3n-22-0F3B46)](docs/adr/README.md)
 [![Licencia](https://img.shields.io/badge/licencia-propietaria-555)](LICENSE)
@@ -121,7 +121,7 @@ la corrida, así que el servidor puede correrlo de nuevo y rechazar uno alterado
 - **311 pruebas unitarias y de API**, y **61 recorridos en navegador** que corren en Chromium,
   Firefox y WebKit.
 - **11 corridas doradas** comprobadas bit a bit en tres navegadores y dos sistemas operativos.
-- **10 versiones del motor congeladas**, de la 0.3.0 a la 0.9.0.
+- **11 versiones del motor congeladas**, de la 0.3.0 a la 0.9.1.
 - **22 registros de decisión**, cada uno con su contexto, las alternativas y quién decidió
   ([docs/adr](docs/adr/README.md)).
 - **3 experimentos del Lab** contra un sistema real, con los datos crudos

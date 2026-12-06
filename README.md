@@ -13,7 +13,7 @@ You get a software architecture that fails under load. You watch it give, second
 it, and run it again until it holds. In the browser, with numbers you can check.
 
 [![Live](https://img.shields.io/badge/live-ductila.deviego.xyz-0F3B46)](https://ductila.deviego.xyz)
-[![Engine](https://img.shields.io/badge/engine-0.9.0%20deterministic-B8632B)](packages/README.md)
+[![Engine](https://img.shields.io/badge/engine-0.9.1%20deterministic-B8632B)](packages/README.md)
 [![Tests](https://img.shields.io/badge/tests-311%20%2B%2061%20browser%20journeys-3FA48F)](docs/repository.md)
 [![Decision records](https://img.shields.io/badge/decision%20records-22-0F3B46)](docs/adr/README.md)
 [![License](https://img.shields.io/badge/license-proprietary-555)](LICENSE)
@@ -117,7 +117,7 @@ run it again and refuse one that was tampered with.
   templates, each in English and Spanish.
 - **311 unit and API tests**, and **61 browser journeys** run in Chromium, Firefox and WebKit.
 - **11 golden runs** checked bit for bit in three browsers and two operating systems.
-- **10 frozen engine versions**, from 0.3.0 to 0.9.0.
+- **11 frozen engine versions**, from 0.3.0 to 0.9.1.
 - **22 decision records**, each with its context, the alternatives and who decided
   ([docs/adr](docs/adr/README.md)).
 - **3 Lab experiments** against a real system, with the raw data

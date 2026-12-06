@@ -245,6 +245,8 @@ test.describe("playing", () => {
     const note = page.locator("#break-note");
     await expect(note).toContainText("Almacén de sesiones se llenó en el segundo 10");
     await expect(note).toContainText("Estaba lento por la falla programada.");
+    // The cascade: the login service gave up on its calls to the store, and retried them.
+    await expect(note).toContainText(/Después, Inicio de sesión esperó de más y reintentó desde el segundo 10[,.]\d\./);
     await expect(note).toContainText("Las solicitudes empezaron a fallar en el segundo 11.");
     await expect(page.locator(".chart .break-mark")).toHaveCount(1);
     await note.getByRole("button", { name: "Ir al quiebre" }).click();

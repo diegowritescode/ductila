@@ -13,7 +13,7 @@ export function outcomeText(a: Attempt, t: Messages): string {
     case "pass": return t.attemptPass;
     case "broke": {
       const s = o.atS.toLocaleString(t.numberLocale, { maximumFractionDigits: 1 });
-      return o.cause === "saturated" ? t.attemptSaturated(o.node, s) : t.attemptRejecting(o.node, s);
+      return o.cause === "saturated" ? t.attemptSaturated(o.node, s) : o.cause === "timingOut" ? t.attemptTimingOut(o.node, s) : t.attemptRejecting(o.node, s);
     }
     case "missed": return t.attemptMissed;
     case "refused": return t.attemptRefused;

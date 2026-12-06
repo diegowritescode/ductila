@@ -193,6 +193,11 @@ export interface Summary {
   byVersion: Record<Version, Group>;
   byStratum: Record<Stratum, Record<Version, Group>>;
   criteria: { transferNotWorse: Verdict; comprehensionBetterWhenStarting: Verdict; neitherHelps: Verdict };
+  /**
+   * Finished sessions still missing before every criterion can say yes or no: per version, for the two
+   * criteria on everyone, and per version among those starting, for comprehension.
+   */
+  missing: { everyone: Record<Version, number>; starting: Record<Version, number> };
 }
 
 /** The numbers E-12 decides on, and what its criteria say about them. */
@@ -208,6 +213,7 @@ export function summarize(all: SessionRow[]): Summary {
   const [d, c] = [byVersion["2d"], byVersion.city];
   const [ds, cs] = [byStratum.starting["2d"], byStratum.starting.city];
   const everyone = group(rows);
+  const short = (g: Group) => Math.max(0, CRITERIA.minPerVersion - g.finished);
   return {
     mismatched: all.length - rows.length,
     byVersion,
@@ -217,5 +223,6 @@ export function summarize(all: SessionRow[]): Summary {
       comprehensionBetterWhenStarting: !enough(ds, cs) ? "insufficient" : cs.quiz! - ds.quiz! >= CRITERIA.comprehensionGain ? "yes" : "no",
       neitherHelps: !enough(d, c) ? "insufficient" : everyone.solved! < CRITERIA.helpsAtLeast ? "yes" : "no",
     },
+    missing: { everyone: { "2d": short(d), city: short(c) }, starting: { "2d": short(ds), city: short(cs) } },
   };
 }

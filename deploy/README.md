@@ -21,6 +21,7 @@ flowchart LR
 | [`.env.example`](.env.example) | The variables of `deploy/.env`, which exists only on the server |
 | [`deploy.sh`](deploy.sh) | Runs on the server: secrets, image, database, backup, migration, app, record |
 | [`ship.sh`](ship.sh) | Runs on your machine (`pnpm ship`): checks the commit is on GitHub, then runs `deploy.sh` over SSH |
+| [`study.sh`](study.sh) | Runs on your machine (`pnpm study`): the E-12 study's `report`, `csv` or `delete CODE` over SSH |
 | [`backup.sh`](backup.sh) | A compressed `pg_dump`, kept 14 days in `~/backups/ductila`; `--check FILE` restores one into a throwaway Postgres |
 
 On the server everything lives in `~/apps/ductila`, a clone of the public repository. `deploy/.env`
@@ -72,7 +73,16 @@ reachable and migrated.
 
 The study's answers ([ADR-025](../docs/adr/ADR-025-the-e12-study-in-the-product.md),
 [E-12, section 11](../docs/experiments/E-12-ciudad-y-lecciones.md#11-protocolo-de-la-prueba)) are
-read with `scripts/study.mjs`, run in the `migrate` container, which has the image and the database:
+read with `scripts/study.mjs`, run in the `migrate` container, which has the image and the database.
+From your machine, `pnpm study` runs it over SSH and drops Node's warning:
+
+```bash
+pnpm study                 # report
+pnpm study csv > e12.csv
+pnpm study delete K7P2QX
+```
+
+The same, by hand on the server:
 
 ```bash
 ssh aitera-vps 'cd ~/apps/ductila/deploy && docker compose --profile ops run --rm migrate node scripts/study.mjs report'
@@ -80,7 +90,8 @@ ssh aitera-vps 'cd ~/apps/ductila/deploy && docker compose --profile ops run --r
 ssh aitera-vps 'cd ~/apps/ductila/deploy && docker compose --profile ops run --rm migrate node scripts/study.mjs delete K7P2QX'
 ```
 
-`report` prints each version and stratum and what the criteria say; `csv` one line per session;
+`report` prints each version and stratum, how many finished sessions are still missing before every
+criterion can answer, and what the criteria say; `csv` one line per session;
 `delete` removes the answers of the person who was shown that code. Node prints a warning about the
 module type of `db.ts` first; it is harmless, as in the migration.
 

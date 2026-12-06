@@ -131,6 +131,9 @@ describe("the study's arithmetic", () => {
     });
     const few = summarize([session("2d", "learning", true, 2), session("city", "learning", true, 3)]);
     expect(few.criteria).toEqual({ transferNotWorse: "insufficient", comprehensionBetterWhenStarting: "insufficient", neitherHelps: "insufficient" });
+    // What is still missing, so whoever recruits knows when to stop: one of each so far, all of them starting.
+    const n0 = CRITERIA.minPerVersion;
+    expect(few.missing).toEqual({ everyone: { "2d": n0 - 1, city: n0 - 1 }, starting: { "2d": n0 - 1, city: n0 - 1 } });
 
     const n = CRITERIA.minPerVersion;
     const rows = [
@@ -142,5 +145,7 @@ describe("the study's arithmetic", () => {
     expect(s.mismatched).toBe(1);
     expect(s.byVersion.city.finished).toBe(n);
     expect(s.criteria).toEqual({ transferNotWorse: "yes", comprehensionBetterWhenStarting: "yes", neitherHelps: "no" });
+    // Enough everywhere: nothing is missing, and never less than nothing.
+    expect(s.missing).toEqual({ everyone: { "2d": 0, city: 0 }, starting: { "2d": 0, city: 0 } });
   });
 });

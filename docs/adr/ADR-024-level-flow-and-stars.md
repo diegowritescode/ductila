@@ -97,3 +97,30 @@ Consequences: `progress.stars`, the hint count, is no longer written or read; a 
 shows no stars until it runs again, and a design restored on opening is graded again then. A cost
 weight or a threshold that turns out wrong changes in one place each, with the library test as the
 guard that the reference still gets three.
+
+## Amendment, 2026-12-06: what is spare, measured on the run
+
+The third layer of the verdict in [06, section 3](../06-correr-como-intento.md#3-cada-correr-es-un-intento)
+("lo que sobra"), step 4 of [07](../07-rumbo.md). 06 asked for it as new findings of the design review;
+Claude measured it on the run instead, for the reason below.
+
+- **Two findings, measured on the run that passed** (`surplus` in
+  [`packages/report/src/surplus.ts`](../../packages/report/src/surplus.ts)): `noTraffic`, a component no
+  request reached during the run, and `idleAtPeak`, a component the player sizes (service, worker,
+  database, entry point, cache) whose busiest 100 ms sample used less than 10 % of its slots
+  (`SPARE_SHARE`). They are codes with numbers like every finding (ADR-012), and their texts sit with
+  the others.
+- **Not read from the design.** The design review works out a component's capacity from its own work
+  alone. A front service holds a slot while it waits for the components it calls, so that reading put
+  the front service of almost every level's reference under 10 %. On the run, six references still
+  show something spare (the API of read-cache, async-queue and endless-backlog, the entry point of
+  load-shedding, the authentication service of square-2017, the cache of url-shortener). Those are
+  real slack the cost counts, and the note says so: a smaller design costs less but holds less extra
+  traffic.
+- **Shown with the result, not in the review.** A card under the verdict of a run that passed, each
+  name selecting its component. The level's locked components are left out: the player cannot change
+  them. A run that fails shows where it broke instead. The E-12 study's level shows nothing.
+
+Consequences: what is spare changes no star and no verdict; it is a pointer, like the review. The share
+changes in one place.
+

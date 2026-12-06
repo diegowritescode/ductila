@@ -4,3 +4,4 @@ export { sensitivity, planVariations, scaleTraffic, scaleService, type Sensitivi
 export { findings, structure, type Finding, type FindingCode, type FindingSeverity } from "./findings.ts";
 export { designCost, costUnits, trafficMargin, COST_WEIGHTS, MARGIN_LADDER, type MarginOptions } from "./quality.ts";
 export { breakPoint, type BreakPoint, type BreakEvent, type BreakCause, type BreakPointOptions } from "./breakpoint.ts";
+export { surplus, SPARE_SHARE, type SurplusOptions } from "./surplus.ts";

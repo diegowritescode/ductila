@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel, type Model } from "@strukt/model";
 import { MS, SEC, fanOutModel, retryStormModel, saturationModel } from "@strukt/engine/testkit";
-import { breakPoint, compare, costUnits, designCost, evaluate, findings, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, trafficMargin, type Objective } from "./index.ts";
+import { breakPoint, compare, costUnits, designCost, evaluate, findings, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, surplus, trafficMargin, type Objective } from "./index.ts";
 
 /** After the spike ends, at least 95 % of requests must succeed. */
 const recovers: Objective = { minSuccessRatio: 0.95, fromUs: 50 * SEC, toUs: 70 * SEC };
@@ -364,5 +364,31 @@ describe("quality: cost and margin", () => {
     expect(trafficMargin(saturationModel(500, 10), { seed: 1, endUs: 60 * SEC, objective })).toBe(1.5);
     // Near its limit it holds only the traffic it was given.
     expect(trafficMargin(saturationModel(950, 10), { seed: 1, endUs: 60 * SEC, objective })).toBe(1);
+  });
+});
+
+describe("what is spare", () => {
+  /** The saturation design with a database nobody calls. */
+  const withLoose = (rps: number, servers: number): Model => {
+    const m = structuredClone(saturationModel(rps, servers));
+    m.nodes.db = { id: "db", name: "DB", kind: "database", instances: 1, concurrency: 20, queueLimit: 1000, service: { dist: "exp", meanUs: MS }, readReplicas: 0, readRatio: 0.8, contention: 0, coherency: 0 } as Model["nodes"][string];
+    return m;
+  };
+  const codes = (m: Model, sampleUs?: number, skip?: string[]) =>
+    surplus(m, simulate(m, { seed: 1, endUs: 20 * SEC, ...(sampleUs ? { sampleUs } : {}) }), skip ? { skip } : {}).map((f) => `${f.code}@${f.node}`);
+
+  it("names a component no request reached, and capacity whose busiest moment used less than a tenth of it", () => {
+    // 100 rps of 10 ms keep about one slot busy: of a hundred, that is about 1 %; of ten, about 10 % and more at the peaks.
+    expect(codes(withLoose(100, 100), 100 * MS)).toEqual(["noTraffic@db", "idleAtPeak@svc"]);
+    expect(codes(withLoose(500, 10), 100 * MS)).toEqual(["noTraffic@db"]);
+    const [idle] = surplus(withLoose(100, 100), simulate(withLoose(100, 100), { seed: 1, endUs: 20 * SEC, sampleUs: 100 * MS })).filter((f) => f.code === "idleAtPeak");
+    expect(idle!.values.slots).toBe(100);
+    expect(idle!.values.usedPct).toBeLessThan(10);
+    expect(idle!.values.busy).toBe(Math.round((idle!.values.usedPct! / 100) * 100));
+  });
+
+  it("says nothing about what the player may not change, and needs samples to measure the use", () => {
+    expect(codes(withLoose(100, 100), 100 * MS, ["db", "svc"])).toEqual([]);
+    expect(codes(withLoose(100, 100))).toEqual(["noTraffic@db"]);
   });
 });

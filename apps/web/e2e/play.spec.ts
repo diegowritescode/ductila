@@ -204,8 +204,9 @@ test.describe("playing", () => {
 
   test("an incident opens with its case, starts the exercise, and the case can be read again", async ({ page }) => {
     // The test reloads and leaves pages while the editor's code may still be loading. Firefox reports each code
-    // chunk it cut short as an error (NS_BINDING_ABORTED); the page itself is not affected.
-    const errors = watchErrors(page, [/NS_BINDING_ABORTED/]);
+    // chunk it cut short as an error (NS_BINDING_ABORTED), and WebKit each request ("Load failed"); the page
+    // itself is not affected.
+    const errors = watchErrors(page, [/NS_BINDING_ABORTED/, /^Load failed$/]);
     await page.goto("/es/play/square-2017");
     const kase = page.locator("section.case");
     await expect(kase).toContainText("Jueves 16 de marzo de 2017");
@@ -254,6 +255,28 @@ test.describe("playing", () => {
     await solveLevelOne(page);
     await expect(page.locator("#break-note")).toHaveCount(0);
     await expect(page.locator(".chart .break-mark")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("a design that passes says what it left spare, and each name selects its component", async ({ page }) => {
+    const errors = watchErrors(page);
+    const spare = page.locator(".card.spare");
+    // Level one solved at its limit uses all it was given.
+    await openLevel(page, "saturation");
+    await solveLevelOne(page);
+    await expect(spare).toContainText("En lo que puedes cambiar no sobra nada");
+    // A run that fails says where it broke instead.
+    await openLevel(page, "endless-backlog");
+    await expect(spare).toHaveCount(0);
+    // The backlog's fix leaves the API almost idle: at its busiest it used a few of its 300 slots.
+    await select(page, "Worker");
+    await page.locator("#node-inst").fill("2");
+    await run(page);
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    await expect(spare.locator("li")).toHaveCount(1);
+    await expect(spare.locator("li")).toContainText(/^APIEn su momento de más trabajo usó el [\d,]+ % de su capacidad \(\d+ de 300 a la vez\)\. Podría ser más pequeño\.$/);
+    await spare.getByRole("button", { name: "API" }).click();
+    await expect(page.locator("#node-conc")).toHaveValue("300");
     expect(errors).toEqual([]);
   });
 

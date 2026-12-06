@@ -25,7 +25,10 @@ export type FindingCode =
   | "coldCacheOverload"         // with an empty cache, what is behind it cannot take the load
   | "randomRoutingToSmallServers" // random routing to servers that take one or two requests at a time
   | "singlePointOfFailure"      // every request waits for this one component, and nothing takes its place
-  | "longSyncChain";            // a request waits through four or more components in a row
+  | "longSyncChain"             // a request waits through four or more components in a row
+  // Measured on a run (surplus.ts), not read from the design:
+  | "noTraffic"                 // no request reached the component during the run
+  | "idleAtPeak";               // the component's busiest moment used less than 10 % of its slots
 
 export type FindingSeverity = "risk" | "note";
 

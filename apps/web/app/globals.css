@@ -327,6 +327,13 @@ button.iso-label:focus-visible { outline: 2px solid var(--copper); outline-offse
 .findings .tag { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
 .findings li.risk .tag { color: var(--bad); }
 .findings li p { margin: 2px 0 0; font-size: 14px; }
+/* What a run that passed left spare: the findings' list, measured on the run */
+.spare ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.spare li { border-left: 3px solid var(--warm); padding-left: 10px; }
+.spare li button { all: unset; cursor: pointer; }
+.spare li button:hover strong, .spare li button:focus-visible strong { text-decoration: underline; }
+.spare li button:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.spare li p { margin: 2px 0 0; font-size: 14px; }
 
 /* The embeddable player (ADR-017): fills its frame. */
 .embed-body { background: var(--surface); }

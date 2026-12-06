@@ -1,7 +1,8 @@
 # 07 · Rumbo: el juez de arquitectura en español
 
 - **Estado:** decidido por Diego el 2026-12-05. Hechos los puntos 1 a 3 del orden (sección 4): el quiebre (#73),
-  el caso (#74, #75) y la lista de espera ([E-13](experiments/E-13-lista-de-espera.md)).
+  el caso (#74, #75) y la lista de espera ([E-13](experiments/E-13-lista-de-espera.md)). Del punto 4, las estrellas
+  por calidad (#77) y los intentos (#79); "lo que sobra" va en la rama `h51/surplus`.
 - **Base:** la investigación [F-mercado-y-diferenciacion.md](research/F-mercado-y-diferenciacion.md), del mismo día, y las
   preguntas 1 y 2 que [06](06-correr-como-intento.md) dejó abiertas.
 - **Propone:** Claude. **Decide:** Diego. La idea del caso (sección 3) es de Diego.

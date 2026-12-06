@@ -8,6 +8,7 @@ import { autoLayout, freshId, NODE_KINDS, template, zoneLabel, type Json, type M
 import { messages, type Locale } from "@/lib/i18n";
 import { decodeReplay, encodeReplay, makeReplay } from "@strukt/replay";
 import { loadModel } from "@strukt/model";
+import { surplus } from "@strukt/report";
 import { useSim } from "@/lib/useSim";
 import { useUndoable } from "@/lib/useUndoable";
 import { useTimeline } from "@/lib/useTimeline";
@@ -24,7 +25,7 @@ import Faults from "./Faults";
 import Findings from "./Findings";
 import Inspector from "./Inspector";
 import LevelGuide, { starsFor, type GuidePhase } from "./LevelGuide";
-import { BreakNote, Chart, NodeTotals, Verdict } from "./Results";
+import { BreakNote, Chart, NodeTotals, SpareNote, Verdict } from "./Results";
 import Attempts from "./Attempts";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
@@ -180,6 +181,12 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
 
   const broke = useBreakPoint(result, submitted, ran, !inStudy);
   const runNames = useMemo(() => Object.fromEntries(Object.values(submitted.nodes).map((n) => [String(n.id), String(n.name)])), [submitted]);
+  // What a run that passed left spare, in what the player may change (06, section 3). Not on the E-12 study's level.
+  const spare = useMemo(() => {
+    if (inStudy || !result?.pass || !result.run) return null;
+    const m = loadModel(submitted);
+    return m.ok ? surplus(m.model, result.run, { skip: scenario.constraints.locked }) : null;
+  }, [inStudy, result, submitted, scenario.constraints.locked]);
 
   // An asked-for run becomes an attempt once its verdict, or its error, arrives (06, section 3).
   useEffect(() => {
@@ -381,6 +388,7 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
           )}
           <Verdict result={result} error={error} t={t} />
           {broke && <BreakNote bp={broke} names={runNames} t={t} onSeek={seekTo} />}
+          {spare && <SpareNote list={spare} names={runNames} t={t} onSelect={(id) => setSelected({ type: "node", id })} />}
           {!inStudy && <Attempts attempts={attempts} current={onScreen} t={t} onOpen={openAttempt} />}
           <section className="card">
             <h2>{t.design}</h2>

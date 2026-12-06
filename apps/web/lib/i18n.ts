@@ -73,6 +73,10 @@ const en = {
   breakThen: (list: string) => `Then ${list}.`,
   breakFailing: (s: string) => `Requests started failing at second ${s}.`,
   breakNoOrigin: (s: string) => `No component filled up or turned calls away, yet requests started failing at second ${s}. Look at the timeouts and the faults.`,
+  // What a run that passed left spare (06, section 3).
+  spareTitle: "What is spare",
+  spareNone: "Nothing is spare in what you can change: every component did work, and each used at least 10 % of its capacity at its busiest.",
+  spareNote: "Measured on this run. A smaller design costs less, but holds less extra traffic.",
   // The attempts at a level (06, section 3).
   attemptsTitle: "Your attempts",
   attempt: (n: number): string => `Attempt ${n}`,
@@ -170,6 +174,8 @@ const en = {
     singlePointOfFailure: () => "Every request waits for this component. If it goes down, nothing is served: nothing takes its place.",
     longSyncChain: (v: V) => `A request waits through ${v.hops} components in a row to get an answer from here. Each one adds its latency, and each one is a way to fail.`,
     randomRoutingToSmallServers: (v: V) => `Sends each call to one of ${v.targets} servers at random, and each serves one or two calls at a time. A call can wait behind another while other servers are free.`,
+    noTraffic: () => "No request went through it during the run. It can go, unless it is missing a connection.",
+    idleAtPeak: (v: V) => `At its busiest it used ${enNum(v.usedPct ?? 0)} % of its capacity (${v.busy} of ${v.slots} at once). It could be smaller.`,
   },
   assumptions: (seed: number, engine: string) => `Assumptions: seed ${seed} · engine ${engine} · values are illustrative: use them to compare, not to predict.`,
   lessonPlayer: {
@@ -322,6 +328,9 @@ const es: typeof en = {
   breakThen: (list) => `Después, ${list}.`,
   breakFailing: (s) => `Las solicitudes empezaron a fallar en el segundo ${s}.`,
   breakNoOrigin: (s) => `Ningún componente se llenó ni rechazó llamadas, pero las solicitudes empezaron a fallar en el segundo ${s}. Mira los tiempos de espera y las fallas.`,
+  spareTitle: "Lo que sobra",
+  spareNone: "En lo que puedes cambiar no sobra nada: cada componente trabajó, y cada uno usó al menos el 10 % de su capacidad en su momento de más trabajo.",
+  spareNote: "Medido en esta corrida. Un diseño más pequeño cuesta menos, pero aguanta menos tráfico extra.",
   attemptsTitle: "Tus intentos",
   attempt: (n) => `Intento ${n}`,
   attemptPass: "Pasa.",
@@ -417,6 +426,8 @@ const es: typeof en = {
     singlePointOfFailure: () => "Todas las solicitudes esperan a este componente. Si se cae, no se atiende nada: nada lo reemplaza.",
     longSyncChain: (v) => `Una solicitud espera a ${v.hops} componentes seguidos para recibir respuesta de aquí. Cada uno suma su latencia, y cada uno es una forma de fallar.`,
     randomRoutingToSmallServers: (v) => `Envía cada llamada a uno de ${v.targets} servidores al azar, y cada uno atiende una o dos llamadas a la vez. Una llamada puede esperar detrás de otra mientras otros servidores están libres.`,
+    noTraffic: () => "Ningún pedido pasó por aquí en toda la corrida. Se puede quitar, salvo que le falte una conexión.",
+    idleAtPeak: (v) => `En su momento de más trabajo usó el ${esNum(v.usedPct ?? 0)} % de su capacidad (${v.busy} de ${v.slots} a la vez). Podría ser más pequeño.`,
   },
   assumptions: (seed, engine) => `Supuestos: semilla ${seed} · motor ${engine} · los valores son ilustrativos: sirven para comparar, no para predecir.`,
   lessonPlayer: {

@@ -59,3 +59,41 @@ helped by every hint.
   the two) when signing in; the server learns them at the next solving run.
 - The comparison, the share link and the design review are one click further away. The e2e tests
   open "More tools" first (`openTools` in [`e2e/helpers.ts`](../../apps/web/e2e/helpers.ts)).
+
+## Amendment, 2026-12-06: stars by quality, hints apart
+
+Decided by Diego in [06, section 7](../06-correr-como-intento.md#7-decisiones-para-diego) (decisions 3
+and 4) and put in the build order by [07](../07-rumbo.md) (section 4, step 4). Claude designed the
+measures and proposed the thresholds.
+
+- **Three stars, each for something the design does** (`gradeDesign` in
+  [`packages/scenarios/src/grade.ts`](../../packages/scenarios/src/grade.ts)): one for passing, one for
+  a cost at most 1.25 times the reference's (`COST_NEAR`), one for holding at least as much extra
+  traffic as the reference. The reference itself always gets three, which the library tests check
+  for every level, incident and challenge. A sandbox has no reference and gets none.
+- **Cost is counted in capacity units, not money** (`designCost` in
+  [`packages/report/src/quality.ts`](../../packages/report/src/quality.ts)). For each component: a
+  weight for its kind times its slots (instances x concurrency, read replicas as copies), counted in
+  the level's own unit for that kind, the concurrency of one instance in the starting design or else in
+  the reference. Concurrency runs from 10 to 5,000 slots per instance across the library, so a raw
+  count would make an entry point outweigh everything else; in the level's unit, doubling a
+  component's concurrency costs as much as doubling its instances. Weights: service and worker 1,
+  database 3 per copy, entry point and cache 0.5, CDN 0.5, queue and load balancer 0.25 once, clients and
+  outside services 0. An autoscaled service costs the servers it actually had, averaged over a run
+  sampled once a second.
+- **Margin is the extra traffic held** (`trafficMargin`): every traffic phase multiplied by 1.1, 1.25,
+  1.5 and 2, on the level's seed and faults, until the objective is missed. The margin is the last
+  step held; 1 means only the level's traffic.
+- **Hints take no stars away.** The guide says "Without hints" or "With N hints" next to the stars,
+  and the browser sends how many it saw; `progress.no_hints` remembers a solve with none.
+- **The server grades the design itself.** `PUT /api/progress` runs `gradeDesign` on a design it finds
+  passes, stores it in `progress.grade` (the best is kept) and ignores any stars the browser sends.
+  The browser grades in the worker too, right after the verdict, to show which stars were earned and
+  why; the run is saved as soon as its verdict arrives, so leaving at once keeps it.
+- **The E-12 study's level keeps stars by hints**, as when the study began (ADR-025): its texts, its
+  hint button and the stars it records do not change.
+
+Consequences: `progress.stars`, the hint count, is no longer written or read; a level solved before
+shows no stars until it runs again, and a design restored on opening is graded again then. A cost
+weight or a threshold that turns out wrong changes in one place each, with the library test as the
+guard that the reference still gets three.

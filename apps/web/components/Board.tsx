@@ -80,7 +80,7 @@ export default function Board({ items, locale }: { items: BoardItem[]; locale: L
           <ol className="cards">
             {of(k).map((i) => {
               const state = solved(i) ? "solved" : progress[i.id] && k !== "sandbox" ? "started" : "new";
-              const stars = progress[i.id]?.stars;
+              const stars = progress[i.id]?.grade;
               return (
                 <li key={i.id}>
                   <Link href={`/${locale}/play/${i.id}`} className={`level-card ${state}`}>

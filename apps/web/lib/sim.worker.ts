@@ -1,12 +1,15 @@
 /* Runs submissions and replays off the main thread: one worker, no shared memory (ADR-009). */
-import { checkSubmission, limitViolations, loadScenario, type CheckResult, type Scenario } from "@strukt/scenarios";
+import { checkSubmission, gradeDesign, limitViolations, loadScenario, type CheckResult, type Grade, type Scenario } from "@strukt/scenarios";
 import { compile, CompileError, simulate, type Fault, type RunResult } from "@strukt/engine";
 import { compare, type Comparison } from "@strukt/report";
 import { loadModel, type Model } from "@strukt/model";
 import { reproduceReplay, type Envelope, type ReplayStatus } from "@strukt/replay";
 
-export interface SimRequest { id: number; scenario: unknown; submission: unknown; sampleUs: number; replay?: Envelope }
+/** `grade`: after a pass, also measure the design's cost and margin against the reference (sent as a second message). */
+export interface SimRequest { id: number; scenario: unknown; submission: unknown; sampleUs: number; replay?: Envelope; grade?: boolean }
 export type SimResponse = { id: number; ok: true; result: CheckResult; replayStatus: ReplayStatus | null } | { id: number; ok: false; error: string };
+/** The stars of a design that passed, measured after its result was sent, so the verdict is not kept waiting. */
+export interface GradeResponse { id: number; grade: Grade | null }
 
 /** Two designs, run on the same seeds (ADR-004). */
 export interface CompareRequest { id: number; compare: true; scenario: unknown; a: unknown; b: unknown; seeds: number }
@@ -53,7 +56,7 @@ function runCompare(s: Scenario, start: Model, req: CompareRequest): CompareResp
 }
 
 self.onmessage = async (ev: MessageEvent<SimRequest | CompareRequest | RunRequest>) => {
-  const post = (m: SimResponse | CompareResponse | RunResponse) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
+  const post = (m: SimResponse | CompareResponse | RunResponse | GradeResponse) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
   if ("runModel" in ev.data) {
     const { id, model, seed, endUs, sampleUs, faults } = ev.data;
     try {
@@ -74,7 +77,7 @@ self.onmessage = async (ev: MessageEvent<SimRequest | CompareRequest | RunReques
     }
     return;
   }
-  const { id, scenario, submission, sampleUs, replay } = ev.data;
+  const { id, scenario, submission, sampleUs, replay, grade } = ev.data;
   try {
     const s = loadScenario(scenario);
     if (!s.ok) return post({ id, ok: false, error: s.detail });
@@ -88,7 +91,9 @@ self.onmessage = async (ev: MessageEvent<SimRequest | CompareRequest | RunReques
     if (m.ok) {
       try { compile(m.model); } catch (e) { if (e instanceof CompileError) return post({ id, ok: false, error: e.code }); throw e; }
     }
-    post({ id, ok: true, result: checkSubmission(s.scenario, s.model, submission, { sampleUs }), replayStatus: null });
+    const result = checkSubmission(s.scenario, s.model, submission, { sampleUs });
+    post({ id, ok: true, result, replayStatus: null });
+    if (grade && result.pass && m.ok) post({ id, grade: gradeDesign(s.scenario, s.model, m.model) });
   } catch (e) {
     post({ id, ok: false, error: e instanceof Error ? e.message : String(e) });
   }

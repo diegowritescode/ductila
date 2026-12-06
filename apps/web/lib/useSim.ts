@@ -1,25 +1,38 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CheckResult } from "@strukt/scenarios";
+import type { CheckResult, Grade } from "@strukt/scenarios";
 import type { Envelope, ReplayStatus } from "@strukt/replay";
-import type { SimRequest, SimResponse } from "./sim.worker";
+import type { GradeResponse, SimRequest, SimResponse } from "./sim.worker";
 
-export interface SimState { running: boolean; result: CheckResult | null; error: string | null; replayStatus: ReplayStatus | null }
+/** `grade`: the stars of the latest result when it passed and grading was asked for; `grading` while they are measured. */
+export interface SimState { running: boolean; result: CheckResult | null; error: string | null; replayStatus: ReplayStatus | null; grade: Grade | null; grading: boolean }
 
-/** Sends work to the worker and keeps only the answer to the latest request. */
-export function useSim(scenario: unknown) {
+const IDLE: SimState = { running: false, result: null, error: null, replayStatus: null, grade: null, grading: false };
+
+/**
+ * Sends work to the worker and keeps only the answer to the latest request. With `grade`, a run that passes
+ * is also graded against the level's reference (cost and margin), which arrives a moment after the result.
+ */
+export function useSim(scenario: unknown, opts: { grade?: boolean } = {}) {
   const worker = useRef<Worker | null>(null);
   const seq = useRef(0);
-  const [state, setState] = useState<SimState>({ running: false, result: null, error: null, replayStatus: null });
+  const [state, setState] = useState<SimState>(IDLE);
+  // Read by the worker's answer handler, which is set up once.
+  const gradeRef = useRef(opts.grade ?? false);
+  gradeRef.current = opts.grade ?? false;
 
   useEffect(() => {
     const w = new Worker(new URL("./sim.worker.ts", import.meta.url), { type: "module" });
     worker.current = w;
-    w.onmessage = (ev: MessageEvent<SimResponse>) => {
-      if (ev.data.id !== seq.current) return;
-      setState(ev.data.ok ? { running: false, result: ev.data.result, error: null, replayStatus: ev.data.replayStatus } : { running: false, result: null, error: ev.data.error, replayStatus: null });
+    w.onmessage = (ev: MessageEvent<SimResponse | GradeResponse>) => {
+      const data = ev.data;
+      if (data.id !== seq.current) return;
+      if ("grade" in data) return setState((s) => ({ ...s, grade: data.grade, grading: false }));
+      setState(data.ok
+        ? { running: false, result: data.result, error: null, replayStatus: data.replayStatus, grade: null, grading: gradeRef.current && data.result.pass && data.replayStatus === null }
+        : { ...IDLE, error: data.error });
     };
-    w.onerror = (e) => setState({ running: false, result: null, error: e.message, replayStatus: null });
+    w.onerror = (e) => setState({ ...IDLE, error: e.message });
     return () => w.terminate();
   }, []);
 
@@ -27,7 +40,7 @@ export function useSim(scenario: unknown) {
     if (!worker.current || !scenario) return;
     seq.current++;
     setState((s) => ({ ...s, running: true }));
-    const req: SimRequest = { id: seq.current, scenario: over ?? scenario, submission, sampleUs: 100_000, ...(replay ? { replay } : {}) };
+    const req: SimRequest = { id: seq.current, scenario: over ?? scenario, submission, sampleUs: 100_000, ...(replay ? { replay } : { grade: gradeRef.current }) };
     worker.current.postMessage(req);
   }, [scenario]);
 

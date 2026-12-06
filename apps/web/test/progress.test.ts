@@ -93,23 +93,36 @@ describe("the server is the authority", () => {
 });
 
 describe("stars", () => {
-  it("keeps the stars sent with a design the server finds solves the level, and only the best", async () => {
-    expect((await body(await save(passing, { stars: 2 }))).stars).toBe(2);
-    expect((await body(await save(passing, { stars: 1 }))).stars).toBe(2);
-    expect((await body(await save(passing, { stars: 3 }))).stars).toBe(3);
-    // A later failure, like a later solve with fewer stars, does not take them away.
-    expect((await body(await save(failing))).stars).toBe(3);
-    expect((await body(await GET())).progress[0]).toMatchObject({ passed: false, everPassed: true, stars: 3 });
+  const heroku = findScenario("heroku-2013")!;
+  const herokuRef = solutionDocument(heroku.scenario) as { nodes: Record<string, { kind: string; instances?: number }> };
+  // Twice the dynos also pass, at twice the reference's cost: no cost star.
+  const herokuHeavy = structuredClone(herokuRef);
+  for (const n of Object.values(herokuHeavy.nodes)) if (n.kind === "service") n.instances = (n.instances ?? 1) * 2;
+  const saveHeroku = (design: unknown, extra: object = {}) => PUT(request("/api/progress", "PUT", { scenarioId: "heroku-2013", design, ...extra }));
+
+  it("grades a design that solves the level on the server, whatever the browser says, and keeps the best", async () => {
+    state.cookie = await signIn("eva@example.com");
+    expect(await body(await saveHeroku(herokuHeavy, { stars: 3 }))).toMatchObject({ passed: true, grade: 2 });
+    expect((await body(await saveHeroku(herokuRef))).grade).toBe(3);
+    // A later solve with fewer stars, like a later failure, does not take them away.
+    expect((await body(await saveHeroku(herokuHeavy))).grade).toBe(3);
+    expect((await body(await saveHeroku(heroku.scenario.model))).grade).toBe(3);
+    expect((await body(await GET())).progress[0]).toMatchObject({ scenarioId: "heroku-2013", passed: false, everPassed: true, grade: 3 });
   });
 
-  it("ignores stars sent with a design that does not solve the level", async () => {
+  it("gives no stars to a design that does not solve the level", async () => {
     state.cookie = await signIn("dora@example.com");
-    expect((await body(await save(failing, { stars: 3 }))).stars).toBeNull();
-    expect((await body(await GET())).progress[0].stars).toBeNull();
+    expect((await body(await save(failing))).grade).toBeNull();
+    expect((await body(await GET())).progress[0].grade).toBeNull();
   });
 
-  it("refuses stars that are not 1, 2 or 3", async () => {
-    for (const stars of [0, 4, 2.5, "3", null]) expect((await save(passing, { stars })).status).toBe(400);
+  it("remembers a solve without hints apart, and refuses a count of hints that is not a whole number", async () => {
+    state.cookie = await signIn("fede@example.com");
+    expect((await body(await save(passing, { hints: 2 }))).noHints).toBe(false);
+    expect((await body(await save(failing, { hints: 0 }))).noHints).toBe(false);
+    expect((await body(await save(passing, { hints: 0 }))).noHints).toBe(true);
+    expect((await body(await save(passing, { hints: 1 }))).noHints).toBe(true);
+    for (const hints of [-1, 1.5, "0", null]) expect((await save(passing, { hints })).status).toBe(400);
   });
 });
 

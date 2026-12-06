@@ -82,6 +82,10 @@ pnpm study csv > e12.csv
 pnpm study delete K7P2QX
 ```
 
+Lo mismo en una página, sin terminal: `https://ductila.deviego.xyz/es/study/e12/results`, con la sesión
+iniciada en tu cuenta. Solo la ven las cuentas a las que diste acceso, una vez, con
+`pnpm study grant <tu correo>`; para cualquier otra persona la página no existe.
+
 El reporte dice cuántas sesiones terminadas faltan entre quienes empiezan, y cuántas personas más
 supone eso. Cuando dice "Enough finished sessions for every criterion", cada criterio ya responde sí
 o no, y se puede dejar de reclutar o seguir para tener números más estables.

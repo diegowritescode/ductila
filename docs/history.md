@@ -295,7 +295,8 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H32 | Lessons 9 and 10 in 2D (ADR-023 amendment): a queue that fills while nothing fails on screen, and an incident with two causes; every level has its lesson | merged, #61, 2026-12-05 |
 | H33 | Vercel and Neon deleted by the owner: the Vercel address fallbacks in `env.ts` and the one-time copy from Neon in `deploy.sh` removed, the first-setup runbook and the docs rewritten for one server | merged, #62, 2026-12-05 |
 | H34 | Three lessons for the incidents in 2D (ADR-023 amendment): Square 2017, Heroku 2013 and Slack 2021, each told in a simplified model with the change that ended it, and ending in its incident | merged, #63, 2026-12-05 |
-| H35 | E-12 ready to recruit: rehearsed in production with two sessions, then deleted; `pnpm study` reads the study from the owner's machine and its report says how many finished sessions are missing; [E-12-reclutamiento.md](experiments/E-12-reclutamiento.md) with the count (at least 10 people starting who finish), messages and the plan for each result | on branch `h35/finish-e12`, not merged |
+| H35 | E-12 ready to recruit: rehearsed in production with two sessions, then deleted; `pnpm study` reads the study from the owner's machine and its report says how many finished sessions are missing; [E-12-reclutamiento.md](experiments/E-12-reclutamiento.md) with the count (at least 10 people starting who finish), messages and the plan for each result | merged, #64, 2026-12-05 |
+| H36 | A private page with the E-12 answers (ADR-025 amendment): `/es/study/e12/results`, for accounts in the new table `study_admin`, granted with `pnpm study grant <email>`; a 404 for anyone else | on branch `h36/study-panel`, not merged |
 
 ## Where the old things are
 

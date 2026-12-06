@@ -206,6 +206,7 @@ in [`next.config.mjs`](../apps/web/next.config.mjs)).
 | `/[locale]/play/[id]` | Signed out with accounts on: `LevelGate` (title, brief, goal, way in). Otherwise: `Play` |
 | `/[locale]/learn/[id]` | A lesson (`LessonPlayer`), in 2D or, with `?v=city`, in the city; open without an account; reachable only by its link while E-12 runs: no link in the site, not in the sitemap, `noindex` ([ADR-023](adr/ADR-023-lessons-run-the-engine.md)) |
 | `/[locale]/study/[id]` | The E-12 study (`Study`), only `e12`: consent, the lesson in an assigned version, three questions, level 1, a preference; no account, `noindex`, closed in `robots.txt` ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)) |
+| `/[locale]/study/[id]/results` | The study's answers (`StudyPanel`), only for accounts the owner granted with `pnpm study grant`; a 404 for anyone else; `noindex` ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)) |
 | `/[locale]/login`, `/[locale]/register` | `AuthPage` with `AuthForm`; `?next=` is checked by `safeNext` ([`next-path.ts`](../apps/web/lib/next-path.ts)) |
 | `/[locale]/replay` | A replay carried in the address fragment, which the server never sees |
 | `/[locale]/r/[id]` | A stored replay, public, with its own link preview picture |

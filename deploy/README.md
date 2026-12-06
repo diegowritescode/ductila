@@ -21,7 +21,7 @@ flowchart LR
 | [`.env.example`](.env.example) | The variables of `deploy/.env`, which exists only on the server |
 | [`deploy.sh`](deploy.sh) | Runs on the server: secrets, image, database, backup, migration, app, record |
 | [`ship.sh`](ship.sh) | Runs on your machine (`pnpm ship`): checks the commit is on GitHub, then runs `deploy.sh` over SSH |
-| [`study.sh`](study.sh) | Runs on your machine (`pnpm study`): the E-12 study's `report`, `csv` or `delete CODE` over SSH |
+| [`study.sh`](study.sh) | Runs on your machine (`pnpm study`): the E-12 study's `report`, `csv`, `delete CODE`, `grant EMAIL` or `revoke EMAIL` over SSH |
 | [`backup.sh`](backup.sh) | A compressed `pg_dump`, kept 14 days in `~/backups/ductila`; `--check FILE` restores one into a throwaway Postgres |
 
 On the server everything lives in `~/apps/ductila`, a clone of the public repository. `deploy/.env`
@@ -80,6 +80,8 @@ From your machine, `pnpm study` runs it over SSH and drops Node's warning:
 pnpm study                 # report
 pnpm study csv > e12.csv
 pnpm study delete K7P2QX
+pnpm study grant you@example.com    # that account may read /es/study/e12/results, signed in
+pnpm study revoke you@example.com
 ```
 
 The same, by hand on the server:

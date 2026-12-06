@@ -25,6 +25,7 @@ it was checked against.
 | Know why something is the way it is, and who decided it | [adr/](adr/README.md): 22 records, ADR-001 to ADR-022 |
 | See how the project got here | [history.md](history.md) |
 | Read the plan it came from (Spanish) | [planning.md](planning.md): phases A to E, [00](00-contexto-fundador.md) to [05](05-mvp.md), [research/](research/), [experiments/](experiments/) |
+| Know where the product is heading (Spanish) | [07-rumbo.md](07-rumbo.md): a Spanish-first architecture judge, decided 2026-12-05, from [06](06-correr-como-intento.md) and the [market research](research/F-mercado-y-diferenciacion.md) |
 | Check the engine against a real system | [packages/lab/README.md](../packages/lab/README.md) and the [Lab page](https://ductila.deviego.xyz/en/lab) |
 | Use the logo | [brand/README.md](../brand/README.md) |
 
@@ -32,7 +33,7 @@ Each part has its own README: [apps/web](../apps/web/README.md), [packages](../p
 [packages/lab](../packages/lab/README.md), [tools](../tools/README.md),
 [deploy](../deploy/README.md), [brand](../brand/README.md).
 
-The planning documents (`00` to `05`, `research/`, `experiments/`) and ADR-001 to ADR-018 are in
+The planning documents (`00` to `07`, `research/`, `experiments/`) and ADR-001 to ADR-018 are in
 Spanish and describe what was thought then; they are not rewritten. Where the product went another
 way, the newer page or record says so.
 

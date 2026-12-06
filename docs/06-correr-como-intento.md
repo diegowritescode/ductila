@@ -1,7 +1,7 @@
 # 06 · Correr como intento: criterios, puntaje, quiebre y animaciones
 
-- **Estado:** propuesta, 2026-12-05; Diego decidió las preguntas 3 a 6 ese día (sección 7). No hay código
-  de esto todavía.
+- **Estado:** propuesta, 2026-12-05; Diego decidió las preguntas 3 a 6 ese día (sección 7), y las 1 y 2 el mismo
+  día, después de la investigación de mercado ([07](07-rumbo.md)). No hay código de esto todavía.
 - **Pidió:** Diego, el 2026-12-05: que cada "Correr" sea un intento, que un diseño que falla muestre dónde
   se quiebra y cómo se propaga (rotura, explosión, en 2D y en 3D), un puntaje que mire si la solución es
   buena y no solo si pasa, y una biblioteca de ejercicios de arquitectura, "como un HackerRank o un
@@ -126,9 +126,11 @@ Reemplazaría el tablero de niveles actual.
 
 ## 7. Decisiones para Diego
 
-1. **Rumbo:** ¿el eje es practicar y aprender ("LeetCode de arquitectura")? Calificar candidatos para
-   contratar (Assess) sigue fuera por ahora: está regulado ([04](04-modelo-negocio.md)).
-2. **Frente a Breakscale:** ¿en qué apostamos para diferenciarnos? Sección 2, puntos 1 a 5.
+1. **Rumbo.** *Decidido:* el juez de arquitectura en español, con inglés desde el inicio ([07](07-rumbo.md)).
+   Calificar candidatos para contratar (Assess) sigue fuera: está regulado ([04](04-modelo-negocio.md)).
+2. **Frente a Breakscale.** *Decidido:* el español nativo, las caídas reales contadas como un caso completo, y "el
+   diseño más simple que aguanta". Los puntos 1, 2 y 4 de la sección 2 quedan como requisitos internos, no como
+   mensaje ([07](07-rumbo.md), sección 2).
 3. **Estrellas.** *Decidido:* por calidad. Una por pasar, otra por un costo cercano al de la referencia y otra
    por el margen. Las pistas se muestran aparte ("sin pistas"). Cambia ADR-024.
 4. **Costo.** *Decidido:* unidades de capacidad, instancias × concurrencia con un peso por tipo de
@@ -140,6 +142,9 @@ Reemplazaría el tablero de niveles actual.
    #67. Diego puede reclutar cuando quiera.
 
 ## 8. Orden propuesto, por partes
+
+> Reemplazado el 2026-12-05 por el orden de [07](07-rumbo.md), sección 4: los intentos guardados van antes que las
+> animaciones, y entran el caso y la lista de espera.
 
 1. Punto de quiebre en el reporte, y su marcador y frase en la línea de tiempo.
 2. Animaciones de quiebre y cascada en 3D y en 2D. Antes, el cambio del motor para la propagación.

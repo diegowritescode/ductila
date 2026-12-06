@@ -73,3 +73,26 @@ measurement must not mix with the site's usage analytics.
   the diagram. At the end of a stretch that showed the start of the next one (275 requests per second
   where the text and the diagram say 193). Fixed in `CityScene` before any session, since the study
   compares exactly those two pictures.
+
+## Amendment, 2026-12-05: a private page with the answers
+
+Diego asked for a central view of the study, to follow it while he recruits without a terminal. It
+is `/[locale]/study/e12/results`: the numbers of `report` on a page, read-only. It shows progress among
+people starting toward the five finished per version, the three criteria with their verdicts, and the
+table per version and stratum. Deleting a session stays a command.
+
+- **Who sees it.** Only accounts listed in a new table, `study_admin` (a user id, with a foreign key
+  to `user` that deletes the permission with the account). Anyone else, signed in or not, gets a 404
+  with no title: the page does not say it exists. It is `noindex`, and `robots.txt` already closes
+  `/*/study/`.
+- **Why a table and not a list of emails in `deploy/.env`.** Addresses are not checked by email yet
+  (no email provider), so anyone could make an account with an address that is not registered.
+  A list of emails would let them in. The permission is bound to an account id instead, when the
+  owner grants it: `pnpm study grant <email>` (`scripts/study.mjs grant`) finds the one account that
+  signs in with that address and prints its id, creation date and ways of signing in. Whoever signs
+  in with that address and its password owns that account. `pnpm study revoke <email>` takes it
+  back. A table also needs no restart, and the end-to-end test can grant an account.
+- **Seeing the criteria during the study.** Diego chose the full panel over progress alone. The risk
+  is stopping as soon as the result looks good. The criteria still say "not enough yet" below five
+  finished per version, and the thresholds stay as approved.
+

@@ -57,6 +57,12 @@ create table if not exists study_session (
   finished_at timestamptz
 );
 create index if not exists study_session_balance on study_session(study, experience, version);
+-- The accounts that may read the study's answers on its private page (ADR-025), granted with \`pnpm study grant\`.
+-- Deleting the account takes the permission with it.
+create table if not exists study_admin (
+  user_id text primary key references "user"(id) on delete cascade,
+  granted_at timestamptz not null default now()
+);
 create table if not exists replay (
   id text primary key,
   org_id text not null references org(id) on delete cascade,

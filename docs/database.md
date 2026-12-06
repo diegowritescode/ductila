@@ -3,10 +3,10 @@
 This page describes Ductila's PostgreSQL database: every table, the code that writes and reads each
 one, the rules the schema enforces, and how the schema is created and changed. It describes the
 schema as [`apps/web/scripts/migrate.mjs`](../apps/web/scripts/migrate.mjs) leaves it at this
-commit: **11 tables**. better-auth creates five from its configuration (`user`, `session`,
-`account`, `verification`, `rateLimit`); the application creates six from `APP_SCHEMA` in
+commit: **12 tables**. better-auth creates five from its configuration (`user`, `session`,
+`account`, `verification`, `rateLimit`); the application creates seven from `APP_SCHEMA` in
 [`lib/server/db.ts`](../apps/web/lib/server/db.ts) (`org`, `org_member`, `progress`, `replay`,
-`event`, `study_session`). The script runs no SQL files and keeps no migration history table.
+`event`, `study_session`, `study_admin`). The script runs no SQL files and keeps no migration history table.
 
 > Checked against commit `793b72f` (2026-12-04); what this page says about production was checked
 > again against commit `0245b0b` on branch `h16/self-host`. Written from the code: when this page
@@ -112,6 +112,7 @@ server before `next start` ([`playwright.config.ts`](../apps/web/playwright.conf
 | Table | What deletes rows |
 |---|---|
 | `event` | `purgeOldEvents` ([`lib/server/events.ts`](../apps/web/lib/server/events.ts)) deletes events older than 365 days (`RETENTION_DAYS` in [`lib/telemetry.ts`](../apps/web/lib/telemetry.ts)). It runs after about 2 in 100 stored events, not on a schedule. `DELETE /api/events` deletes one browser's events |
+| `study_admin` | `revoke` deletes one; deleting the account deletes its row |
 | `study_session` | `POST /api/study` deletes sessions older than 12 months (`STUDY_RETENTION_MONTHS` in [`lib/study.ts`](../apps/web/lib/study.ts)) on about 1 in 20 new sessions. `node scripts/study.mjs delete <CODE>` deletes one person's session on request ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)) |
 | `rateLimit` | better-auth deletes rows older than its longest window (60 s here) when a key's window restarts |
 | `session` | Sign-out deletes the row. An expired session is deleted when it is presented again |
@@ -139,6 +140,7 @@ erDiagram
     user ||..o{ org_member : "user_id, no FK"
     user ||..o{ progress : "user_id, no FK"
     user ||..o{ replay : "user_id, no FK"
+    user ||--o| study_admin : "may read the study"
 
     user {
         text id PK
@@ -196,6 +198,9 @@ erDiagram
         text name
         text anon_id
         jsonb props
+    }
+    study_admin {
+        text user_id PK
     }
     study_session {
         text token PK
@@ -478,7 +483,22 @@ organization, user, address or browser. Like `event`, it exists whenever `DATABA
   `(study, experience, version)`, for the count that balances the versions.
 
 **Written by:** `POST` and `PATCH /api/study` ([`study/route.ts`](../apps/web/app/api/study/route.ts)).
-**Read by:** [`scripts/study.mjs`](../apps/web/scripts/study.mjs) (`report`, `csv`), run by hand.
+**Read by:** [`scripts/study.mjs`](../apps/web/scripts/study.mjs) (`report`, `csv`), run by hand, and
+the private page `/[locale]/study/e12/results` (`studyRows` in [`lib/server/study.ts`](../apps/web/lib/server/study.ts)).
+
+#### `study_admin`
+
+The accounts that may read the study's answers on its private page (ADR-025, amendment of
+2026-12-05). Addresses are not checked by email, so the permission is bound to an account id when the
+owner grants it, not to an address.
+
+| Column | Type | Null | Meaning |
+|---|---|---|---|
+| `user_id` | text | no | Primary key. References `user(id)` `on delete cascade`: deleting the account deletes the permission. |
+| `granted_at` | timestamptz | no | Default `now()`. |
+
+**Written by:** [`scripts/study.mjs`](../apps/web/scripts/study.mjs) `grant <email>` and `revoke <email>`, run by hand (`pnpm study grant` from the owner's machine).
+**Read by:** `canReadStudy` in [`lib/server/study.ts`](../apps/web/lib/server/study.ts), for the private page.
 
 ## 4. Data that must never be stored
 

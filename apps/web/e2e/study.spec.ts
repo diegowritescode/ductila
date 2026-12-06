@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
-import { watchErrors } from "./helpers";
+import { newAccount, watchErrors } from "./helpers";
 
 /* The E-12 study (ADR-025): no account, one part after the other, every part saved on the server. */
 test.use({ reducedMotion: "reduce" });
@@ -13,6 +13,13 @@ async function stored(code: string) {
   const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
   await db.connect();
   try { return (await db.query("select * from study_session where code = $1", [code])).rows[0]; } finally { await db.end(); }
+}
+
+/** What `pnpm study grant` does: lets the account with this email read the answers' page. */
+async function grant(email: string) {
+  const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+  await db.connect();
+  try { await db.query('insert into study_admin (user_id) select id from "user" where email = $1', [email]); } finally { await db.end(); }
 }
 
 /** Consent, experience, and the start. */
@@ -117,6 +124,24 @@ test.describe("the E-12 study", () => {
     const row = await stored(code);
     expect(row.transfer).toMatchObject({ solved: false, runs: 0, hints: 1, stars: null });
     expect(row.preference).toBe("same");
+    expect(errors).toEqual([]);
+  });
+
+  test("the answers' page exists only for an account the owner granted", async ({ page }) => {
+    // The two refusals are pages that answer 404, which the browser reports on its console.
+    const errors = watchErrors(page, [/status of 404/]);
+    const open = async () => (await page.goto("/es/study/e12/results"))!.status();
+    expect(await open()).toBe(404);
+    const email = await newAccount(page);
+    expect(await open()).toBe(404);
+    await grant(email);
+    expect(await open()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("E-12: las respuestas");
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+    // The report's parts: progress among people starting, the three criteria, and every version and stratum.
+    await expect(page.locator(".panel-meter")).toHaveCount(2);
+    await expect(page.locator(".panel-criteria li")).toHaveCount(3);
+    await expect(page.locator(".panel-table tbody tr")).toHaveCount(6);
     expect(errors).toEqual([]);
   });
 });

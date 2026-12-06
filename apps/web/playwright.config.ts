@@ -54,6 +54,11 @@ export default defineConfig({
     },
   }, {
     name: "webkit",
+    // WebKit runs every test in one browser process. After some 190 tests it has slowed down: opening a page
+    // took 28 s and each click about 7 s, for steps that take 4 s in Chromium and Firefox. Its tests get three
+    // times the time for the whole test, setup included. A test.slow in a beforeEach hook came too late: the
+    // time ran out while the page for the next test was still being made.
+    timeout: 270_000,
     use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 1000 } },
   }],
   webServer: {

@@ -14,11 +14,7 @@ const compare = async (page: Page) => {
 };
 
 test.describe("usage measurement", () => {
-  // These run last in WebKit, after some 190 tests in the same browser process. There the browser has slowed
-  // down: opening a page took 28 s and each click about 7 s (the steps are the same and they pass, only later).
-  // Chromium and Firefox run them in 4 s. They get three times the time in WebKit instead of failing on the clock,
-  // marked in a hook: test.slow with a condition on the group adds no time (it gave them 90 s, not 270).
-  test.beforeEach(({ browserName }) => { test.slow(browserName === "webkit", "WebKit has slowed down by the end of the run"); });
+  // These run last in WebKit, where the browser has slowed down: the webkit project gives every test more time.
 
   test("nothing is sent before an answer, and nothing after a no", async ({ page }) => {
     const errors = watchErrors(page);

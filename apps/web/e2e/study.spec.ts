@@ -60,10 +60,7 @@ async function quiz(page: Page) {
 }
 
 test.describe("the E-12 study", () => {
-  // These run near the end in WebKit, where the browser has slowed down after some 190 tests: there each
-  // action takes up to seconds, and the lesson alone in the city version once took the whole 90 s. Alone,
-  // they pass in 2 s. Marked slow in a hook: test.slow with a condition on the group adds no time.
-  test.beforeEach(({ browserName }) => { test.slow(browserName === "webkit", "WebKit has slowed down by the end of the run"); });
+  // These run near the end in WebKit, where the browser has slowed down: the webkit project gives every test more time.
 
   test("a person goes through the four parts without an account, and the server keeps what each part measured", async ({ page }) => {
     const errors = watchErrors(page, RELOAD);

@@ -21,7 +21,8 @@ número.
 | C | Solución planificada para cada debilidad, hasta que no queden críticas | Aprobada 2026-12-01 | [03-soluciones.md](03-soluciones.md) | [HTML](../artifacts/03-soluciones.html) |
 | D | Modelo de negocio del producto completo | Aprobada 2026-12-02 | [04-modelo-negocio.md](04-modelo-negocio.md) | [HTML](../artifacts/04-modelo-negocio.html) |
 | E | MVP sin stoppers, derivado hacia atrás desde el producto completo | Aprobada 2026-12-02 | [05-mvp.md](05-mvp.md) y [adr/](adr/README.md) | [HTML](../artifacts/05-mvp.html) |
-| — | Correr como intento: criterios de aceptación, puntaje con costo y margen, punto de quiebre, animaciones de rotura en 2D y 3D, biblioteca de ejercicios; competencia revisada | Propuesta 2026-12-05, espera decisiones de Diego | [06-correr-como-intento.md](06-correr-como-intento.md) | — |
+| — | Correr como intento: criterios de aceptación, puntaje con costo y margen, punto de quiebre, animaciones de rotura en 2D y 3D, biblioteca de ejercicios; competencia revisada | Propuesta 2026-12-05; Diego decidió estrellas, costo, espectáculo y E-12; rumbo abierto | [06-correr-como-intento.md](06-correr-como-intento.md) | — |
+| — | Mercado y diferenciación: competidores que ya simulan y califican, mercados vecinos, dolores de quien aprende, mercado hispano, comparables; posicionamientos con recomendación y seis experimentos | Investigación 2026-12-05, espera decisión de Diego | [research/F-mercado-y-diferenciacion.md](research/F-mercado-y-diferenciacion.md) | — |
 
 ## Experimentos
 

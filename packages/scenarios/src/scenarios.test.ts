@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadModel } from "@strukt/model";
 import { breakPoint, findings } from "@strukt/report";
-import { LIBRARY, SANDBOX_MAX_RPS, applyPatches, checkSubmission, loadScenario, localizedModel, solutionDocument, verifyScenario, withFaults } from "./index.ts";
+import { COST_NEAR, LIBRARY, SANDBOX_MAX_RPS, applyPatches, checkSubmission, gradeDesign, loadScenario, localizedModel, solutionDocument, verifyScenario, withFaults } from "./index.ts";
 
 const loaded = LIBRARY.map((doc) => {
   const r = loadScenario(doc);
@@ -423,5 +423,35 @@ describe("break point agrees with the library", () => {
     const bp = breakOf("cold-cache");
     expect(bp?.origin).toMatchObject({ node: "cache", cause: "rejecting", fault: "down" });
     expect(bp!.spread.map((e) => e.node)).toEqual(["db", "api"]);
+  });
+});
+
+describe("the stars of a design that passes", () => {
+  const all = LIBRARY.map((d) => loadScenario(d)).flatMap((l) => (l.ok && l.scenario.kind !== "sandbox" ? [l] : []));
+
+  it("give the reference all three in every level, incident and challenge, and nothing to a sandbox", () => {
+    for (const l of all) {
+      const ref = loadModel(solutionDocument(l.scenario));
+      if (!ref.ok) throw new Error(l.scenario.id);
+      const g = gradeDesign(l.scenario, l.model, ref.model)!;
+      expect(g.stars, l.scenario.id).toBe(3);
+      expect(g.cost, l.scenario.id).toBe(g.reference.cost);
+      expect(g.margin, l.scenario.id).toBeGreaterThanOrEqual(1);
+    }
+    const sandbox = LIBRARY.map((d) => loadScenario(d)).find((l) => l.ok && l.scenario.kind === "sandbox");
+    if (!sandbox?.ok) throw new Error("no sandbox");
+    expect(gradeDesign(sandbox.scenario, sandbox.model, sandbox.model)).toBeNull();
+  });
+
+  it("take the cost star from a design that buys its way out, and not the margin it bought", () => {
+    // Heroku 2013: twice the dynos also pass, at twice the reference's cost, and hold more traffic.
+    const l = all.find((x) => x.scenario.id === "heroku-2013")!;
+    const heavy = loadModel(solutionDocument(l.scenario));
+    if (!heavy.ok) throw new Error("heroku");
+    for (const n of Object.values(heavy.model.nodes)) if (n.kind === "service") n.instances *= 2;
+    expect(checkSubmission(l.scenario, l.model, heavy.model).pass).toBe(true);
+    const g = gradeDesign(l.scenario, l.model, heavy.model)!;
+    expect(g.cost).toBeGreaterThan(COST_NEAR * g.reference.cost);
+    expect(g).toMatchObject({ costStar: false, marginStar: true, stars: 2 });
   });
 });

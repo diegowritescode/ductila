@@ -87,7 +87,8 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
   const [caseSeen, setCaseSeen] = useState(false);
   useEffect(() => { if (kase && caseRead(base.id)) { setCaseOpen(false); setCaseSeen(true); } }, [kase, base.id]);
 
-  const { running, result, error, run } = useSim(scenario);
+  // Outside the study and the sandbox, a run that passes is also graded against the reference (ADR-024 amendment).
+  const { running, result, error, run, grade, grading } = useSim(scenario, { grade: !inStudy && !sandbox });
 
   // Run the starting design once, so the first thing the player sees is the failure.
   // A link from a replay can carry a design to open here (#d=...). Otherwise start from the level's design.
@@ -95,7 +96,7 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
   const [submitted, setSubmitted] = useState<ModelDoc>(start);
   const backend = useBackend();
   const { email, pending } = useSession();
-  const { progress, loaded, save } = useProgress(email !== null);
+  const { progress, loaded, save, noteGrade } = useProgress(email !== null);
   const savedRef = useRef(progress[scenario.id]);
   savedRef.current = progress[scenario.id];
   const pendingSave = useRef(false);
@@ -104,15 +105,19 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
   useEffect(() => {
     if (!pendingSave.current || running || !result) return;
     pendingSave.current = false;
-    // Solved for the first time in this browser. A sandbox has nothing to solve.
-    // Stars go with the hints seen before this run (ADR-024).
-    const stars = result.pass && !sandbox ? starsFor(hints) : undefined;
-    if (stars) setEarned(stars);
-    // A study's level is not the player's progress, and its runs are not usage (ADR-025).
-    if (inStudy) return;
+    // A sandbox has nothing to solve. The study's level keeps its stars by hints, as when it began (ADR-025).
+    // Anywhere else the stars are the grade, which arrives a moment later; the server grades the design itself.
+    if (inStudy) {
+      if (result.pass) setEarned(starsFor(hints));
+      // A study's level is not the player's progress, and its runs are not usage (ADR-025).
+      return;
+    }
     if (result.pass && !sandbox && !savedRef.current?.everPassed) track("scenarioCompleted", { scenarioId: scenario.id }, locale);
-    save(scenario.id, scenario.version, submitted, result.pass, stars);
+    // Saved now, so leaving right after the verdict keeps it.
+    save(scenario.id, scenario.version, submitted, result.pass, hints);
   }, [result, running, save, scenario.id, scenario.version, submitted, sandbox, locale, hints, inStudy]);
+  // The grade of a design that passed: kept in this browser as the best stars when it beats them (ADR-024 amendment).
+  useEffect(() => { if (grade) noteGrade(scenario.id, grade.stars); }, [grade, noteGrade, scenario.id]);
   useEffect(() => {
     if (!first.current || !loaded || pending) return;
     first.current = false;
@@ -337,7 +342,8 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
           )}
           {!sandbox && (
             <LevelGuide phase={phase} running={running} onAck={() => setAck(true)} onRun={() => submit(doc)}
-              hints={text.hints} shown={hints} onHint={() => setHints((h) => h + 1)} earned={earned} best={progress[scenario.id]?.stars ?? null}
+              hints={text.hints} shown={hints} onHint={() => setHints((h) => h + 1)} earned={earned} best={inStudy ? null : progress[scenario.id]?.grade ?? null}
+              grade={inStudy ? null : grade} grading={grading}
               takeaway={text.lesson} next={next} board={`/${locale}`} t={t}
               study={study && { onContinue: endStudy, continueLabel: study.continueLabel, onGiveUp: endStudy, giveUpLabel: study.giveUpLabel }} />
           )}

@@ -23,6 +23,26 @@ test.describe("accounts", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a visitor reads an incident's whole case without an account, and the exercise does not tell it twice", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/play/square-2017");
+    const kase = page.locator("section.case");
+    await expect(kase).toContainText("Jueves 16 de marzo de 2017");
+    await expect(kase.locator(".case-timeline li")).toHaveCount(8);
+    await expect(kase.locator(".case-role")).toContainText("Son las 11:30");
+    await expect(page.locator(".gate-in")).toBeVisible();
+    await expect(page.locator(".canvas")).toHaveCount(0);
+    // After creating the account, the exercise opens on its workspace: the case was read on the way in.
+    await page.locator(".gate-in").getByRole("link", { name: "Crear cuenta gratis" }).click();
+    await page.locator("#auth-email").fill(`e2e-case-${Date.now()}@example.com`);
+    await page.locator("#auth-password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+    await expect(page).toHaveURL(/\/es\/play\/square-2017$/);
+    await expect(page.locator(".verdict")).toBeVisible();
+    await expect(kase).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test("progress follows the account to another browser, and a replay gets a short link", async ({ page, browser }) => {
     const errors = watchErrors(page);
     await register(page, email);

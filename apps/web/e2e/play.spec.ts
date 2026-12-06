@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { openLevel, openTools, run, select, solveLevelOne, test, watchErrors } from "./helpers";
+import { openLevel, openTools, run, select, solveLevelOne, startCase, test, watchErrors } from "./helpers";
 
 test.describe("playing", () => {
   test("the home page of someone signed in lists everything to play, one tab per kind, in both languages", async ({ page }) => {
@@ -168,6 +168,42 @@ test.describe("playing", () => {
     await page.locator("#node-algo").selectOption("leastConnections");
     await run(page);
     await expect(page.locator(".verdict.pass")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("an incident opens with its case, starts the exercise, and the case can be read again", async ({ page }) => {
+    // The test reloads and leaves pages while the editor's code may still be loading. Firefox reports each code
+    // chunk it cut short as an error (NS_BINDING_ABORTED); the page itself is not affected.
+    const errors = watchErrors(page, [/NS_BINDING_ABORTED/]);
+    await page.goto("/es/play/square-2017");
+    const kase = page.locator("section.case");
+    await expect(kase).toContainText("Jueves 16 de marzo de 2017");
+    await expect(kase.locator(".case-timeline li")).toHaveCount(8);
+    await expect(kase.locator(".case-timeline")).toContainText("Termina la reversión de Roster. La caída sigue.");
+    await expect(kase.locator(".case-role")).toContainText("Son las 11:30");
+    await expect(kase.locator(".case-model li").first()).toContainText("Tres componentes");
+    await expect(kase.locator(".case-source a")).toHaveAttribute("href", "https://developer.squareup.com/blog/incident-summary-2017-03-16/");
+    // The workspace and its buttons wait until the player starts.
+    await expect(page.locator(".play-grid")).toHaveCount(0);
+    await expect(page.locator("#undo")).toBeHidden();
+    await startCase(page);
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    // Read once, the case does not open again on the next visit, and it can still be read from the brief.
+    await page.reload();
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await expect(kase).toHaveCount(0);
+    await page.locator(".card.brief").getByRole("button", { name: "Leer el caso" }).click();
+    await expect(kase).toBeVisible();
+    await kase.getByRole("button", { name: "Volver al ejercicio" }).click();
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    // In English, and an exercise without a case opens on its workspace.
+    await page.goto("/en/play/heroku-2013");
+    await expect(kase).toContainText("February 2013");
+    await startCase(page);
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await page.goto("/en/play/saturation");
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await expect(kase).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

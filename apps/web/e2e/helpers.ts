@@ -3,7 +3,20 @@ import { expect, test as base, type Page } from "@playwright/test";
 /** Opens a level and waits for the first run, which always fails: every level starts broken. */
 export async function openLevel(page: Page, id: string, locale = "es") {
   await page.goto(`/${locale}/play/${id}`);
+  await startCase(page);
   await expect(page.locator(".verdict.fail")).toBeVisible();
+}
+
+/** An exercise with a case opens with it the first time: start the exercise. One without a case opens on its workspace. */
+export async function startCase(page: Page) {
+  const kase = page.locator("section.case");
+  await expect(page.locator("section.case, .verdict").first()).toBeVisible();
+  if (!(await kase.isVisible())) return;
+  // The button works once the page is interactive: try again until the case gives way to the workspace.
+  await expect(async () => {
+    await kase.locator(".case-actions button").click();
+    await expect(kase).toBeHidden({ timeout: 1000 });
+  }).toPass();
 }
 
 /** Presses "Run" and waits for the verdict of that run. */

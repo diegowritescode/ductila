@@ -22,7 +22,71 @@
         "Fewer attempts, a wait between them, and a budget for retries."
       ],
       "lesson": "Square's fix was a deploy that let them reduce the retries, and the store recovered at once. A retry with no wait and a high limit turns a short slowdown into an outage that feeds itself. Square then went looking for the same pattern in the rest of its code.",
-      "names": {}
+      "names": {},
+      "case": {
+        "lead": "Thursday 16 March 2017, 9:55 in the morning in California. Square, the company many businesses use to take payments from a phone or a tablet, starts rolling out a small change to one of its internal services.",
+        "sections": [
+          {
+            "title": "What is at stake",
+            "body": "Almost everything at Square needs to know which business is on the other side. Multipass, the authentication service, checks each business's session and keeps what it needs in a Redis store.\n\nIf Multipass does not answer, nobody can sign in, and the products that depend on the business's identity go down with it: payment processing, Point of Sale, Dashboard, Appointments and Payroll. A business that cannot take payments loses sales right then."
+          },
+          {
+            "title": "The first half hour",
+            "body": "At 10:02 Multipass starts reporting timeouts. At 10:08 external monitoring says api.squareup.com is down, and at 10:10 every service that depends on the business's identity is failing.\n\nThe team does what its rule says, a rule Square calls non-negotiable: roll back first. They roll back every recent change, call in the crisis team and start updating the status page every 15 minutes."
+          },
+          {
+            "title": "Two false leads",
+            "body": "The obvious suspect was Roster, the identity service they had changed seven minutes earlier. At 10:23 its rollback finishes, and the outage goes on: Roster never stopped answering from the other datacenters.\n\nThe second idea was that Multipass was stuck in a bad state. At 10:25 they turn it off and on again. That does not help either."
+          },
+          {
+            "title": "What they find",
+            "body": "Between 10:30 and 11:30, with the work split across several streams, the team finds that Multipass's Redis had hit its capacity, suddenly and with no warning.\n\nIn one code path, Multipass retried a Redis transaction up to 500 times, with no wait between attempts. When Redis slows down, each request becomes many; those extra calls keep it full, and a full Redis causes more retries. Square does not say what set it off: it listed finding out whether the single-datacenter Roster change made the retries worse as a task."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "9:55",
+            "text": "A change to Roster, the identity service, starts rolling out in one datacenter."
+          },
+          {
+            "at": "10:02",
+            "text": "Multipass reports timeouts. The impact begins."
+          },
+          {
+            "at": "10:06",
+            "text": "Roster pages the on-call engineer."
+          },
+          {
+            "at": "10:08",
+            "text": "External monitoring says api.squareup.com is down."
+          },
+          {
+            "at": "10:10",
+            "text": "Services that depend on the business's identity fail. Everything is rolled back and the crisis team is called in."
+          },
+          {
+            "at": "10:23",
+            "text": "Roster's rollback finishes. The outage goes on."
+          },
+          {
+            "at": "10:25",
+            "text": "Multipass is turned off and on. That does not help either."
+          },
+          {
+            "at": "10:30 to 11:30",
+            "text": "They find that Multipass's Redis has hit its capacity."
+          }
+        ],
+        "clock": "Pacific time, as Square's report gives it.",
+        "role": "It is 11:30 and you are on the Multipass team. You know the retries keep the store full. Change how the login service calls the store, so that the store recovers by itself after it slows down.",
+        "simplified": [
+          "Three components: the clients, the login service (Multipass) and the store (Redis). Roster, the other services and the datacenters are left out.",
+          "The store runs four times slower for five seconds. Square does not say what set it off; a short stumble is enough here.",
+          "Up to 10 retries instead of 500, so the run lasts a minute and not two hours. The effect is the same: the store does not recover.",
+          "The SMS verification codes, which also failed when sign-ins came back, are left out.",
+          "Traffic and capacity figures are illustrative: Square did not publish them."
+        ]
+      }
     },
     "es": {
       "title": "Quinientos reintentos",
@@ -38,6 +102,70 @@
         "client": "Clientes",
         "auth": "Inicio de sesión",
         "store": "Almacén de sesiones"
+      },
+      "case": {
+        "lead": "Jueves 16 de marzo de 2017, 9:55 de la mañana en California. Square, la empresa con la que muchos comercios cobran desde un teléfono o una tableta, empieza a desplegar un cambio pequeño en uno de sus servicios internos.",
+        "sections": [
+          {
+            "title": "Lo que está en juego",
+            "body": "Casi todo en Square necesita saber qué comercio está del otro lado. Multipass, el servicio de autenticación, revisa la sesión de cada comercio y guarda lo que necesita en un almacén Redis.\n\nSi Multipass no responde, nadie puede iniciar sesión, y se caen con él los productos que dependen de la identidad del comercio: el procesamiento de pagos, el punto de venta, el panel, las citas y la nómina. Un comercio que no puede cobrar pierde ventas en ese mismo momento."
+          },
+          {
+            "title": "La primera media hora",
+            "body": "A las 10:02 Multipass empieza a reportar timeouts. A las 10:08 el monitoreo externo avisa que api.squareup.com está caída, y a las 10:10 fallan todos los servicios que dependen de la identidad del comercio.\n\nEl equipo hace lo que manda su regla, que Square llama no negociable: revertir primero. Revierten todos los cambios recientes, activan el equipo de crisis y empiezan a actualizar la página de estado cada 15 minutos."
+          },
+          {
+            "title": "Las dos pistas falsas",
+            "body": "El sospechoso obvio era Roster, el servicio de identidad que habían cambiado siete minutos antes. A las 10:23 termina su reversión, y la caída sigue: Roster nunca dejó de responder desde los otros centros de datos.\n\nLa segunda idea era que Multipass había quedado en mal estado. A las 10:25 lo apagan y lo vuelven a encender. Tampoco sirve."
+          },
+          {
+            "title": "Lo que encuentran",
+            "body": "Entre las 10:30 y las 11:30, con el trabajo repartido en varios frentes, el equipo encuentra que el Redis de Multipass llegó a su máximo de capacidad, de golpe y sin aviso.\n\nEn una ruta del código, Multipass reintentaba una transacción de Redis hasta 500 veces, sin esperar entre intentos. Cuando Redis se pone lento, cada solicitud se vuelve muchas; esas llamadas de más lo mantienen lleno, y un Redis lleno provoca más reintentos. Square no afirma qué lo desató: anotó como tarea averiguar si el cambio de Roster en un solo centro de datos empeoró los reintentos."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "9:55",
+            "text": "Empieza el despliegue de un cambio en Roster, el servicio de identidad, en un solo centro de datos."
+          },
+          {
+            "at": "10:02",
+            "text": "Multipass reporta timeouts. Empieza el impacto."
+          },
+          {
+            "at": "10:06",
+            "text": "Roster llama al ingeniero de guardia."
+          },
+          {
+            "at": "10:08",
+            "text": "El monitoreo externo avisa que api.squareup.com está caída."
+          },
+          {
+            "at": "10:10",
+            "text": "Fallan los servicios que dependen de la identidad del comercio. Revierten todo y activan el equipo de crisis."
+          },
+          {
+            "at": "10:23",
+            "text": "Termina la reversión de Roster. La caída sigue."
+          },
+          {
+            "at": "10:25",
+            "text": "Apagan y encienden Multipass. Tampoco sirve."
+          },
+          {
+            "at": "10:30 a 11:30",
+            "text": "Encuentran que el Redis de Multipass llegó a su máximo de capacidad."
+          }
+        ],
+        "clock": "Hora del Pacífico, como la da el informe de Square.",
+        "role": "Son las 11:30 y estás en el equipo de Multipass. Ya saben que los reintentos mantienen lleno al almacén. Cambia cómo llama el servicio de inicio de sesión al almacén, para que el almacén se recupere solo después de ponerse lento.",
+        "simplified": [
+          "Tres componentes: los clientes, el inicio de sesión (Multipass) y el almacén (Redis). Roster, los demás servicios y los centros de datos quedan fuera.",
+          "El almacén se pone cuatro veces más lento durante cinco segundos. Square no dice qué lo desató; aquí basta un tropiezo corto.",
+          "Hasta 10 reintentos en vez de 500, para que la corrida dure un minuto y no dos horas. El efecto es el mismo: el almacén no se recupera.",
+          "Los códigos de verificación por SMS, que también fallaron al volver los inicios de sesión, quedan fuera.",
+          "Las cifras de tráfico y de capacidad son ilustrativas: Square no las publicó."
+        ]
       }
     }
   },

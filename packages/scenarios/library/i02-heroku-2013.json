@@ -22,7 +22,56 @@
         "Either the router learns which dyno is free, or each dyno learns to serve more than one request at a time."
       ],
       "lesson": "Random routing to servers that take one request at a time wastes capacity: work waits at a busy server while another is idle. Heroku kept random routing on its new stack and recommended concurrent web servers, so that a dyno serves several requests at once. Both routes fix it here. If your servers take one request at a time, the balancer must know which one is free.",
-      "names": {}
+      "names": {},
+      "case": {
+        "lead": "February 2013. Heroku is a platform where teams publish their web apps without running servers. For a couple of years, some customers had now and then reported latency that nobody could explain.",
+        "sections": [
+          {
+            "title": "How the platform works",
+            "body": "Each app runs on dynos: containers that run its code. Heroku's routers take each request and send it to one of the app's dynos.\n\nHeroku showed its customers each app's service time and queue length. With those figures customers decided how many dynos to pay for."
+          },
+          {
+            "title": "What customers saw",
+            "body": "Some requests took far too long, for no clear reason. The queue and service-time figures Heroku showed did not match what was really happening, and the documentation described behaviour that differed from what people observed.\n\nEach report looked like a one-off. Heroku later wrote that, until that week, it had not seen the common thread among them."
+          },
+          {
+            "title": "A change nobody decided",
+            "body": "In 2009, with the Bamboo stack, the router queued requests per app and sent each dyno one request at a time. While there were few routers, that worked.\n\nAs the platform grew, Heroku added routers. Each one kept its own queue and did not know what the others had sent, so it could send work to a dyno that was already busy. In practice, the routing became random. It was a side effect of growth, not a change in the code. On the Cedar stack, from 2011, random routing was a choice: the router stopped queuing so it could scale."
+          },
+          {
+            "title": "Why it hurts with Rails",
+            "body": "A Rails app in its default configuration serves one request at a time per process. Bamboo did not support concurrency, and the Cedar documentation recommended Thin, a single-threaded server.\n\nWith random routing, a request can land behind a slow one on a busy dyno while another dyno sits idle. Heroku's example: a typical request takes 50 ms; if it lands behind one that takes 5,000 ms, it waits for that one to finish."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "2009",
+            "text": "Heroku launches Bamboo. The router queues per app and sends each dyno one request at a time."
+          },
+          {
+            "at": "As it grew",
+            "text": "Routers are added. Each keeps its own queue and does not know what the others sent: routing becomes random."
+          },
+          {
+            "at": "May 2011",
+            "text": "Cedar enters beta, with Node.js and Ruby on Rails. Its router routes at random on purpose."
+          },
+          {
+            "at": "2011 to 2013",
+            "text": "Some customers report latency they cannot explain."
+          },
+          {
+            "at": "16 February 2013",
+            "text": "Heroku publishes that the way it routed requests caused that latency for Rails apps."
+          }
+        ],
+        "role": "You run one of those apps. You have six dynos with capacity to spare, and still one request in a hundred takes too long. You cannot pay for more dynos: change how requests are shared out, or how each dyno serves them.",
+        "simplified": [
+          "One router that routes at random, instead of a group of routers whose routing ended up random.",
+          "Six dynos that serve one request at a time, like Rails in its default configuration.",
+          "Traffic and timing figures are illustrative: Heroku's post gives no real figures, only its example of 50 ms and 5,000 ms."
+        ]
+      }
     },
     "es": {
       "title": "El router tira los dados",
@@ -36,6 +85,55 @@
       "lesson": "Repartir al azar entre servidores que atienden una solicitud a la vez desperdicia capacidad: el trabajo espera en un servidor ocupado mientras otro está libre. Heroku mantuvo el reparto al azar en su plataforma nueva y recomendó servidores web concurrentes, para que un dyno atienda varias solicitudes a la vez. Aquí las dos rutas lo arreglan. Si tus servidores atienden una solicitud a la vez, el balanceador tiene que saber cuál está libre.",
       "names": {
         "client": "Clientes"
+      },
+      "case": {
+        "lead": "Febrero de 2013. Heroku es una plataforma donde los equipos publican sus aplicaciones web sin administrar servidores. Desde hacía un par de años, algunos clientes reportaban de vez en cuando una latencia que nadie lograba explicar.",
+        "sections": [
+          {
+            "title": "Cómo funciona la plataforma",
+            "body": "Cada aplicación corre en dynos: contenedores que ejecutan su código. Los routers de Heroku reciben cada solicitud y la envían a uno de los dynos de la aplicación.\n\nHeroku mostraba a sus clientes el tiempo de servicio y el largo de la cola de cada aplicación. Con esas cifras los clientes decidían cuántos dynos pagar."
+          },
+          {
+            "title": "Lo que veían los clientes",
+            "body": "Algunas solicitudes tardaban muchísimo, sin razón aparente. Las cifras de cola y de tiempo de servicio que mostraba Heroku no coincidían con lo que pasaba de verdad, y la documentación describía un comportamiento distinto del que se observaba.\n\nCada reporte parecía un caso aislado. Heroku escribió después que, hasta esa semana, no había visto el hilo común entre ellos."
+          },
+          {
+            "title": "Un cambio que nadie decidió",
+            "body": "En 2009, con la pila Bamboo, el router hacía cola por aplicación y enviaba a cada dyno una solicitud a la vez. Mientras hubo pocos routers, eso funcionó.\n\nCon el crecimiento, Heroku agregó routers. Cada uno tenía su propia cola y no sabía qué habían enviado los demás, así que podía mandar trabajo a un dyno que ya estaba ocupado. En la práctica, el reparto se volvió aleatorio. Fue un efecto secundario de crecer, no un cambio en el código. En la pila Cedar, de 2011, el reparto al azar fue una decisión: el router dejó de hacer cola para poder crecer."
+          },
+          {
+            "title": "Por qué duele con Rails",
+            "body": "Una aplicación Rails en su configuración por defecto atiende una solicitud a la vez por proceso. Bamboo no admitía concurrencia, y la documentación de Cedar recomendaba Thin, un servidor de un solo hilo.\n\nCon reparto al azar, una solicitud puede caer detrás de una lenta en un dyno ocupado mientras otro dyno está libre. El ejemplo de Heroku: una solicitud típica tarda 50 ms; si cae detrás de una que tarda 5.000 ms, espera a que esa termine."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "2009",
+            "text": "Heroku lanza Bamboo. El router hace cola por aplicación y envía a cada dyno una solicitud a la vez."
+          },
+          {
+            "at": "Con el crecimiento",
+            "text": "Se agregan routers. Cada uno tiene su propia cola y no sabe qué enviaron los otros: el reparto se vuelve aleatorio."
+          },
+          {
+            "at": "Mayo de 2011",
+            "text": "Cedar sale en beta, con Node.js y Ruby on Rails. Su router reparte al azar a propósito."
+          },
+          {
+            "at": "2011 a 2013",
+            "text": "Algunos clientes reportan latencias que no logran explicar."
+          },
+          {
+            "at": "16 de febrero de 2013",
+            "text": "Heroku publica que su forma de enrutar causó esa latencia en las aplicaciones Rails."
+          }
+        ],
+        "role": "Operas una de esas aplicaciones. Tienes seis dynos con capacidad de sobra, y aun así una solicitud de cada cien tarda demasiado. No puedes pagar más dynos: cambia cómo se reparten las solicitudes, o cómo las atiende cada dyno.",
+        "simplified": [
+          "Un solo router que reparte al azar, en vez de un grupo de routers cuyo reparto terminó siendo al azar.",
+          "Seis dynos que atienden una solicitud a la vez, como Rails en su configuración por defecto.",
+          "Las cifras de tráfico y de tiempos son ilustrativas: el informe de Heroku no publica cifras reales, solo su ejemplo de 50 ms y 5.000 ms."
+        ]
       }
     }
   },

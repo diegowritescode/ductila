@@ -22,7 +22,74 @@
         "You know which day everyone comes back. The autoscaler does not."
       ],
       "lesson": "Autoscaling reacts after the load arrives, and new capacity takes time to be ready. For a surge you can see coming, raise the minimum before it arrives. Slack's write-up lists two actions in that direction: ask for capacity ahead of the next holiday return, and load test the service that prepares new servers. The real outage also involved a saturated network, which this model leaves out.",
-      "names": {}
+      "names": {},
+      "case": {
+        "lead": "Monday 4 January 2021, the first working day of the year. Slack, the messaging app many teams work in, goes from its quietest time of the year to one of its biggest days, quite literally overnight.",
+        "sections": [
+          {
+            "title": "Why this Monday is different",
+            "body": "Over the holidays there is less traffic, and the web tier, the part that serves the users' apps, shrinks by itself. On the first Monday back, the apps' caches are cold and each one pulls down more data than usual.\n\nAll of that arrives at a web tier still sized for December."
+          },
+          {
+            "title": "What the team saw",
+            "body": "The day went by quietly in Asia and in the European morning. In the American morning, an external monitor pages them: error rates are creeping up. Soon after, their own dashboards and alerts go down, and they have to investigate with consoles, command-line tools and logs.\n\nThey roll back that day's changes, which were not the cause. They see signs that the network is degraded everywhere, and escalate to AWS."
+          },
+          {
+            "title": "What was happening",
+            "body": "One of their Transit Gateways, a part of the AWS network meant to grow by itself with the load, did not grow fast enough and started dropping packets. Calls from the web tier to the services behind it slowed down.\n\nWhile they waited on the network, the web servers used less CPU, and autoscaling removed servers. Around 7:00, a short peak on top of the network trouble saturated the web tier, and autoscaling switched to adding many servers at once."
+          },
+          {
+            "title": "Why the new servers did not arrive",
+            "body": "Between 7:01 and 7:15 they tried to add 1,200 servers. Each new server goes through provision-service, which configures and tests it before it serves traffic.\n\nprovision-service used the same degraded network and hit two limits: the Linux open files limit and an AWS quota. Most of the new servers never became ready, and the broken ones took up room in the autoscaling group."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Morning in Asia and Europe",
+            "text": "Goes by quietly."
+          },
+          {
+            "at": "Morning in the Americas",
+            "text": "An external monitor says error rates are rising. Dashboards and alerts go down."
+          },
+          {
+            "at": "6:57",
+            "text": "99 % of messages are sent successfully. Normal is over 99.999 %."
+          },
+          {
+            "at": "Just before 7:00",
+            "text": "The network drops packets. CPU use falls and autoscaling removes servers."
+          },
+          {
+            "at": "7:00",
+            "text": "A short peak on top of the network trouble saturates the web tier. Slack becomes unavailable."
+          },
+          {
+            "at": "7:01 to 7:15",
+            "text": "They try to add 1,200 servers. Most never become ready."
+          },
+          {
+            "at": "8:15",
+            "text": "provision-service works again and healthy servers start to enter service."
+          },
+          {
+            "at": "9:15",
+            "text": "The web tier has enough servers: Slack is slow, but no longer down."
+          },
+          {
+            "at": "10:40",
+            "text": "AWS raises the Transit Gateway's capacity by hand. The network is back to normal."
+          }
+        ],
+        "clock": "Pacific time (PST), as Slack's report gives it.",
+        "role": "You run the web tier. Monday's traffic arrives at second 10, and a new server takes 15 seconds to be ready. Make the web tier hold the return, instead of running after it.",
+        "simplified": [
+          "Only the web tier. The saturated network, the dashboards that went down and the limits of provision-service are left out: the real outage was more complex.",
+          "A new server takes 15 seconds to be ready. That way a one-minute run holds the wait that lasted over an hour that day.",
+          "The web tier starts at its holiday size, and the return is a jump in traffic at second 10.",
+          "Traffic and capacity figures are illustrative, not Slack's."
+        ]
+      }
     },
     "es": {
       "title": "El primer lunes del año",
@@ -37,6 +104,73 @@
       "names": {
         "client": "Clientes",
         "web": "Capa web"
+      },
+      "case": {
+        "lead": "Lunes 4 de enero de 2021, primer día laboral del año. Slack, la aplicación de mensajería de muchos equipos de trabajo, pasa de su época más tranquila a uno de sus días más grandes, literalmente de un día para otro.",
+        "sections": [
+          {
+            "title": "Por qué este lunes es distinto",
+            "body": "En las fiestas hay menos tráfico, y la capa web, la que atiende a las aplicaciones de los usuarios, se achica sola. El primer lunes de regreso, los cachés de las aplicaciones están fríos y cada una descarga más datos de lo normal.\n\nTodo eso llega a una capa web del tamaño de diciembre."
+          },
+          {
+            "title": "Lo que veía el equipo",
+            "body": "El día pasó tranquilo en Asia y en la mañana de Europa. En la mañana de América, un monitor externo los llama: los errores están subiendo. Poco después se caen sus propios paneles y alertas, y tienen que investigar con consolas, líneas de comando y registros.\n\nRevierten los cambios de ese día, que no eran la causa. Ven señales de que la red está degradada en todas partes, y escalan el caso a AWS."
+          },
+          {
+            "title": "Lo que estaba pasando",
+            "body": "Uno de sus Transit Gateways, una pieza de la red de AWS que debía crecer sola con la carga, no creció lo bastante rápido y empezó a perder paquetes. Las llamadas de la capa web a los servicios de atrás se volvieron lentas.\n\nMientras esperaban la red, los servidores web usaban menos CPU, y el autoescalado quitó servidores. Hacia las 7:00, un pico corto sumado a la red saturó la capa web, y el autoescalado pasó a agregar muchos de golpe."
+          },
+          {
+            "title": "Por qué los servidores nuevos no llegaban",
+            "body": "Entre las 7:01 y las 7:15 intentaron agregar 1.200 servidores. Cada servidor nuevo pasa por provision-service, que lo configura y lo prueba antes de que atienda tráfico.\n\nprovision-service usaba la misma red degradada y chocó con dos límites: el de archivos abiertos de Linux y una cuota de AWS. La mayoría de los servidores nuevos nunca quedó lista, y los que fallaban ocupaban cupo en el grupo de autoescalado."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Mañana en Asia y Europa",
+            "text": "Pasa tranquila."
+          },
+          {
+            "at": "Mañana en América",
+            "text": "Un monitor externo avisa que los errores suben. Se caen los paneles y las alertas."
+          },
+          {
+            "at": "6:57",
+            "text": "El 99 % de los mensajes se envía bien. Lo normal es más del 99,999 %."
+          },
+          {
+            "at": "Poco antes de las 7:00",
+            "text": "La red pierde paquetes. Baja el uso de CPU y el autoescalado quita servidores."
+          },
+          {
+            "at": "7:00",
+            "text": "Un pico corto, sumado a la red, satura la capa web. Slack deja de estar disponible."
+          },
+          {
+            "at": "7:01 a 7:15",
+            "text": "Intentan agregar 1.200 servidores. La mayoría no queda lista."
+          },
+          {
+            "at": "8:15",
+            "text": "provision-service vuelve a funcionar y empiezan a entrar servidores sanos."
+          },
+          {
+            "at": "9:15",
+            "text": "La capa web tiene servidores suficientes: Slack está lento, pero ya no está caído."
+          },
+          {
+            "at": "10:40",
+            "text": "AWS aumenta a mano la capacidad del Transit Gateway. La red vuelve a la normalidad."
+          }
+        ],
+        "clock": "Hora del Pacífico (PST), como la da el informe de Slack.",
+        "role": "Eres responsable de la capa web. El tráfico del lunes llega en el segundo 10, y un servidor nuevo tarda 15 segundos en estar listo. Haz que la capa web aguante el regreso, en vez de correr detrás de él.",
+        "simplified": [
+          "Solo la capa web. La red saturada, los paneles caídos y los límites de provision-service quedan fuera: la caída real fue más compleja.",
+          "Un servidor nuevo tarda 15 segundos en estar listo. Así, en un minuto de corrida, cabe la espera que ese día duró más de una hora.",
+          "La capa web empieza con su tamaño de fiestas, y el regreso es un salto de tráfico en el segundo 10.",
+          "Las cifras de tráfico y de capacidad son ilustrativas, no las de Slack."
+        ]
       }
     }
   },

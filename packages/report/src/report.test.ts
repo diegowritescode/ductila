@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel, type Model } from "@strukt/model";
-import { MS, SEC, retryStormModel, saturationModel } from "@strukt/engine/testkit";
-import { compare, evaluate, findings, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, type Objective } from "./index.ts";
+import { MS, SEC, fanOutModel, retryStormModel, saturationModel } from "@strukt/engine/testkit";
+import { breakPoint, compare, evaluate, findings, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, type Objective } from "./index.ts";
 
 /** After the spike ends, at least 95 % of requests must succeed. */
 const recovers: Objective = { minSuccessRatio: 0.95, fromUs: 50 * SEC, toUs: 70 * SEC };
@@ -287,5 +287,51 @@ describe("static findings", () => {
     const a = build({ c: source(200), api: service(100, 10), db: service(10, 25) }, { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "db", mode: "sync", policy: { timeoutUs: 500 * MSu, maxRetries: 3 } } });
     const b = build({ db: service(10, 25), api: service(100, 10), c: source(200) }, { e2: { from: "api", to: "db", mode: "sync", policy: { timeoutUs: 500 * MSu, maxRetries: 3 } }, e1: { from: "c", to: "api", mode: "sync" } });
     expect(findings(a)).toEqual(findings(b));
+  });
+});
+
+describe("break point", () => {
+  const sampled = (m: Model, endUs: number, faults: Parameters<typeof simulate>[1]["faults"] = []) => simulate(m, { seed: 1, endUs, sampleUs: 100 * MS, faults });
+
+  it("finds the component that fills up first, and what fills up after it", () => {
+    const m = retryStormModel("naive");
+    const bp = breakPoint(m, sampled(m, 70 * SEC));
+    expect(bp?.origin).toMatchObject({ node: "db", cause: "saturated" });
+    // The database fills up when the spike starts, at 20 s, and the API after it.
+    expect(bp!.origin!.atUs).toBeGreaterThanOrEqual(20 * SEC);
+    expect(bp!.origin!.atUs).toBeLessThan(21 * SEC);
+    expect(bp!.origin!.values).toMatchObject({ servers: 20 });
+    expect(bp!.spread.map((e) => e.node)).toEqual(["api"]);
+    expect(bp!.spread[0]!.atUs).toBeGreaterThan(bp!.origin!.atUs);
+    expect(bp!.failingFromUs).toBeGreaterThanOrEqual(20 * SEC);
+  });
+
+  it("finds nothing in a run that holds", () => {
+    const m = saturationModel(500, 10);
+    expect(breakPoint(m, sampled(m, 20 * SEC))).toBeNull();
+  });
+
+  it("names the fault that touched the origin", () => {
+    const m = retryStormModel("none");
+    const bp = breakPoint(m, sampled(m, 15 * SEC, [{ node: "db", kind: "down", atUs: 5 * SEC, untilUs: 10 * SEC }]), { faults: [{ node: "db", kind: "down", atUs: 5 * SEC, untilUs: 10 * SEC }] });
+    expect(bp?.origin).toMatchObject({ node: "db", cause: "rejecting", fault: "down" });
+    expect(bp!.origin!.atUs).toBeGreaterThanOrEqual(5 * SEC);
+    expect(bp!.origin!.values.rejected).toBeGreaterThan(0);
+  });
+
+  it("reports failures with no component that gave way", () => {
+    // Dependency B fails some calls: requests fail, but nothing fills up or turns calls away.
+    const m = fanOutModel(0.2);
+    const bp = breakPoint(m, sampled(m, 10 * SEC));
+    expect(bp).not.toBeNull();
+    expect(bp!.origin).toBeUndefined();
+    expect(bp!.failingFromUs).toBe(0);
+  });
+
+  it("needs samples to find a component", () => {
+    const m = retryStormModel("naive");
+    const bp = breakPoint(m, simulate(m, { seed: 1, endUs: 70 * SEC }));
+    expect(bp?.origin).toBeUndefined();
+    expect(bp?.failingFromUs).toBeGreaterThanOrEqual(20 * SEC);
   });
 });

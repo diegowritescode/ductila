@@ -11,6 +11,7 @@ import { loadModel } from "@strukt/model";
 import { useSim } from "@/lib/useSim";
 import { useUndoable } from "@/lib/useUndoable";
 import { useTimeline } from "@/lib/useTimeline";
+import { useBreakPoint } from "@/lib/useBreakPoint";
 import { useBackend } from "@/lib/backend";
 import { track } from "@/lib/consent";
 import { useProgress } from "@/lib/progress";
@@ -20,7 +21,7 @@ import Faults from "./Faults";
 import Findings from "./Findings";
 import Inspector from "./Inspector";
 import LevelGuide, { starsFor, type GuidePhase } from "./LevelGuide";
-import { Chart, NodeTotals, Verdict } from "./Results";
+import { BreakNote, Chart, NodeTotals, Verdict } from "./Results";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
 const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
@@ -153,6 +154,10 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
 
   const samples = useMemo(() => result?.run?.samples ?? [], [result]);
   const { tick, playing, lastTick, toggle, seek } = useTimeline(result, samples.length);
+
+  const broke = useBreakPoint(result, submitted, ran, !inStudy);
+  const runNames = useMemo(() => Object.fromEntries(Object.values(submitted.nodes).map((n) => [String(n.id), String(n.name)])), [submitted]);
+  const seekTo = (us: number) => { const step = result?.run?.sampleUs ?? 0; if (step > 0) seek(Math.max(0, Math.min(lastTick, Math.round(us / step) - 1))); };
 
   const sampleById = useMemo(() => {
     const row = samples[tick];
@@ -299,7 +304,7 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
             <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => seek(Number(e.target.value))} />
             <span className="clock">{(tick / 10).toFixed(1)} s</span>
           </div>
-          <Chart result={result} scenario={ran} tick={tick} t={t} names={Object.fromEntries(Object.values(doc.nodes).map((n) => [String(n.id), String(n.name)]))} />
+          <Chart result={result} scenario={ran} tick={tick} t={t} names={Object.fromEntries(Object.values(doc.nodes).map((n) => [String(n.id), String(n.name)]))} breakAtUs={broke?.origin?.atUs} />
           <p className="assumptions">{t.assumptions(scenario.run.seed, ENGINE_VERSION)}</p>
         </section>
 
@@ -323,6 +328,7 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
               study={study && { onContinue: endStudy, continueLabel: study.continueLabel, onGiveUp: endStudy, giveUpLabel: study.giveUpLabel }} />
           )}
           <Verdict result={result} error={error} t={t} />
+          {broke && <BreakNote bp={broke} names={runNames} t={t} onSeek={seekTo} />}
           <section className="card">
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}

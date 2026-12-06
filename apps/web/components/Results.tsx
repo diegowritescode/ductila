@@ -1,5 +1,6 @@
 "use client";
 import type { CheckResult, Scenario } from "@strukt/scenarios";
+import type { BreakPoint } from "@strukt/report";
 import type { Messages } from "@/lib/i18n";
 import { zoneLabel } from "@/lib/doc";
 
@@ -43,7 +44,31 @@ export function NodeTotals({ result, id, t }: { result: CheckResult | null; id: 
 }
 
 /** `names`: what to call each component in the notes on the faults; the scenario's own names by default. */
-export function Chart({ result, scenario, tick, t, names }: Omit<Props, "error"> & { names?: Record<string, string> }) {
+/** How many components after the origin the note names; the rest are counted. */
+const SPREAD_SHOWN = 3;
+
+/** Where a run that failed gave way first, and what gave way after it, in order of time. */
+export function BreakNote({ bp, names, t, onSeek }: { bp: BreakPoint; names: Record<string, string>; t: Messages; onSeek?: (atUs: number) => void }) {
+  const sec = (us: number) => (us / 1_000_000).toLocaleString(t.numberLocale, { maximumFractionDigits: 1 });
+  const name = (id: string) => names[id] ?? id;
+  const o = bp.origin;
+  const items = bp.spread.slice(0, SPREAD_SHOWN).map((e) => (e.cause === "saturated" ? t.breakItemSaturated : t.breakItemRejecting)(name(e.node), sec(e.atUs)));
+  if (bp.spread.length > SPREAD_SHOWN) items.push(t.breakMore(bp.spread.length - SPREAD_SHOWN));
+  return (
+    <section className="card break" id="break-note" aria-labelledby="break-title">
+      <h2 id="break-title">{t.breakTitle}</h2>
+      {o ? (
+        <p>{o.cause === "saturated" ? t.breakSaturated(name(o.node), sec(o.atUs)) : t.breakRejecting(name(o.node), sec(o.atUs), (o.values.rejected ?? 0).toLocaleString(t.numberLocale))}{o.fault ? ` ${t.breakFault[o.fault]}` : ""}</p>
+      ) : bp.failingFromUs !== undefined && <p>{t.breakNoOrigin(sec(bp.failingFromUs))}</p>}
+      {o && bp.failingFromUs !== undefined && <p>{t.breakFailing(sec(bp.failingFromUs))}</p>}
+      {items.length > 0 && <p>{t.breakThen(new Intl.ListFormat(t.numberLocale, { type: "conjunction" }).format(items))}</p>}
+      {o && onSeek && <button type="button" onClick={() => onSeek(o.atUs)}>{t.breakSeek}</button>}
+    </section>
+  );
+}
+
+/** `breakAtUs`: when the run gave way first, marked on the time axis. */
+export function Chart({ result, scenario, tick, t, names, breakAtUs }: Omit<Props, "error"> & { names?: Record<string, string>; breakAtUs?: number | undefined }) {
   const run = result?.run;
   if (!run) return null;
   const W = 640, H = 170, L = 40, R = 8, T = 8, B = 22;
@@ -73,9 +98,12 @@ export function Chart({ result, scenario, tick, t, names }: Omit<Props, "error">
         ))}
         <path className="arrivals" d={line("arrivals")} />
         <path className="served" d={line("ok")} />
+        {breakAtUs !== undefined && breakAtUs < run.endUs && (
+          <g className="break-mark"><line x1={xs(breakAtUs / 1e6)} x2={xs(breakAtUs / 1e6)} y1={T} y2={H - B} /><title>{t.breakMark}</title></g>
+        )}
         <line className="cursor" x1={cursor} x2={cursor} y1={T} y2={H - B} />
       </svg>
-      <div className="legend"><span><i className="sw arrivals" />{t.arrivals}</span><span><i className="sw served" />{t.served}</span><span><i className="sw window" />{t.objectiveWindow}</span>{faults.length > 0 && <span><i className="sw fault" />{t.faultMark}</span>}</div>
+      <div className="legend"><span><i className="sw arrivals" />{t.arrivals}</span><span><i className="sw served" />{t.served}</span><span><i className="sw window" />{t.objectiveWindow}</span>{faults.length > 0 && <span><i className="sw fault" />{t.faultMark}</span>}{breakAtUs !== undefined && <span><i className="sw break" />{t.breakMark}</span>}</div>
       {faults.length > 0 && <ul className="chart-faults">{faults.map((f, k) => <li key={k}>{t.faultLine(target(f), f.kind, f.atUs / 1e6, f.untilUs / 1e6, f.factor ?? 1)}</li>)}</ul>}
     </figure>
   );

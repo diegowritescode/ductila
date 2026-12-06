@@ -16,6 +16,7 @@ import { caseRead, markCaseRead } from "@/lib/cases";
 import { useBackend } from "@/lib/backend";
 import { track } from "@/lib/consent";
 import { useProgress } from "@/lib/progress";
+import { useAttempts, type Attempt, type AttemptOutcome } from "@/lib/attempts";
 import { useSession } from "@/lib/session";
 import CaseView from "./CaseView";
 import Compare from "./Compare";
@@ -24,6 +25,7 @@ import Findings from "./Findings";
 import Inspector from "./Inspector";
 import LevelGuide, { starsFor, type GuidePhase } from "./LevelGuide";
 import { BreakNote, Chart, NodeTotals, Verdict } from "./Results";
+import Attempts from "./Attempts";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
 const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
@@ -97,10 +99,14 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
   const backend = useBackend();
   const { email, pending } = useSession();
   const { progress, loaded, save, noteGrade } = useProgress(email !== null);
+  const { attempts: allAttempts, add: addAttempt, setStars: starAttempt } = useAttempts(scenario.id, !inStudy);
+  // The attempt the latest asked-for run became, so its grade lands on it; null for a run nobody asked for.
+  const pendingAttempt = useRef(false);
+  const lastAttempt = useRef<number | null>(null);
   const savedRef = useRef(progress[scenario.id]);
   savedRef.current = progress[scenario.id];
   const pendingSave = useRef(false);
-  const submit = (d: ModelDoc) => { setSubmitted(d); setRan(scenario); setShare(null); setAsked(true); runs.current++; pendingSave.current = true; run(d); };
+  const submit = (d: ModelDoc) => { setSubmitted(d); setRan(scenario); setShare(null); setAsked(true); runs.current++; pendingSave.current = true; pendingAttempt.current = true; lastAttempt.current = null; run(d); };
   // Save once the result of a run the player asked for arrives.
   useEffect(() => {
     if (!pendingSave.current || running || !result) return;
@@ -174,6 +180,32 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
 
   const broke = useBreakPoint(result, submitted, ran, !inStudy);
   const runNames = useMemo(() => Object.fromEntries(Object.values(submitted.nodes).map((n) => [String(n.id), String(n.name)])), [submitted]);
+
+  // An asked-for run becomes an attempt once its verdict, or its error, arrives (06, section 3).
+  useEffect(() => {
+    if (!pendingAttempt.current || running || (!result && !error)) return;
+    pendingAttempt.current = false;
+    if (inStudy) return;
+    const outcome: AttemptOutcome = !result ? { kind: "error" }
+      : result.pass ? { kind: "pass" }
+      : result.violations.length > 0 || result.modelIssues.length > 0 ? { kind: "refused" }
+      : broke?.origin ? { kind: "broke", node: runNames[broke.origin.node] ?? broke.origin.node, cause: broke.origin.cause, atS: Math.round(broke.origin.atUs / 1e5) / 10 }
+      : { kind: "missed" };
+    lastAttempt.current = addAttempt({ version: scenario.version, design: submitted, outcome });
+  }, [result, error, running, broke, runNames, inStudy, addAttempt, scenario.version, submitted]);
+  useEffect(() => { if (grade && lastAttempt.current !== null) starAttempt(lastAttempt.current, grade.stars); }, [grade, starAttempt]);
+  // Attempts made on an older version of the level may not fit it any more: only this version's are listed.
+  const attempts = useMemo(() => allAttempts.filter((a) => a.version === scenario.version), [allAttempts, scenario.version]);
+  const onScreen = useMemo(() => {
+    const now = JSON.stringify(submitted);
+    return [...attempts].reverse().find((a) => JSON.stringify(a.design) === now)?.n ?? null;
+  }, [attempts, submitted]);
+  /** Puts an attempt's design back on the canvas and runs it again. Not a new attempt, and not saved. */
+  const openAttempt = (a: Attempt) => {
+    const d = structuredClone(a.design);
+    pendingSave.current = false; pendingAttempt.current = false; lastAttempt.current = null;
+    loadDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); setRan(scenario); setShare(null); run(d);
+  };
   const seekTo = (us: number) => { const step = result?.run?.sampleUs ?? 0; if (step > 0) seek(Math.max(0, Math.min(lastTick, Math.round(us / step) - 1))); };
 
   const sampleById = useMemo(() => {
@@ -349,6 +381,7 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
           )}
           <Verdict result={result} error={error} t={t} />
           {broke && <BreakNote bp={broke} names={runNames} t={t} onSeek={seekTo} />}
+          {!inStudy && <Attempts attempts={attempts} current={onScreen} t={t} onOpen={openAttempt} />}
           <section className="card">
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}

@@ -257,6 +257,28 @@ test.describe("playing", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a design that passes says what it left spare, and each name selects its component", async ({ page }) => {
+    const errors = watchErrors(page);
+    const spare = page.locator(".card.spare");
+    // Level one solved at its limit uses all it was given.
+    await openLevel(page, "saturation");
+    await solveLevelOne(page);
+    await expect(spare).toContainText("En lo que puedes cambiar no sobra nada");
+    // A run that fails says where it broke instead.
+    await openLevel(page, "endless-backlog");
+    await expect(spare).toHaveCount(0);
+    // The backlog's fix leaves the API almost idle: at its busiest it used a few of its 300 slots.
+    await select(page, "Worker");
+    await page.locator("#node-inst").fill("2");
+    await run(page);
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    await expect(spare.locator("li")).toHaveCount(1);
+    await expect(spare.locator("li")).toContainText(/^APIEn su momento de más trabajo usó el [\d,]+ % de su capacidad \(\d+ de 300 a la vez\)\. Podría ser más pequeño\.$/);
+    await spare.getByRole("button", { name: "API" }).click();
+    await expect(page.locator("#node-conc")).toHaveValue("300");
+    expect(errors).toEqual([]);
+  });
+
   test("an interview challenge opens as a failing design with its own label", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "ticket-sale");

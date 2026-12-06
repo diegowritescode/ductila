@@ -108,8 +108,9 @@ sequenceDiagram
    and up to 4 faults. A broken limit means nothing is simulated and the verdict says why
    (`checkSubmission` in [`check.ts`](../packages/scenarios/src/check.ts)).
 3. `evaluate` ([`objective.ts`](../packages/report/src/objective.ts)) checks the success ratio over
-   each window, the p99 and rejections. Samples every 100 ms feed the timeline and both views only.
-4. On a pass: the lesson, a save (flow 4) and, the first time in this browser, `scenarioCompleted`
+   each window, the p99 and rejections. Samples every 100 ms feed the timeline, both views, where a
+   failed run broke (`breakPoint`) and what a run that passed left spare (`surplus`); never the verdict.
+4. On a pass: the lesson, what is spare, a save (flow 4) and, the first time in this browser, `scenarioCompleted`
    with consent (flow 7). "Design review" ([`findings.ts`](../packages/report/src/findings.ts))
    reads the design without running it, only on request: it can reveal part of a level's answer.
 

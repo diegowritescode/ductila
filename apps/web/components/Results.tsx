@@ -1,6 +1,6 @@
 "use client";
 import type { CheckResult, Scenario } from "@strukt/scenarios";
-import type { BreakPoint } from "@strukt/report";
+import type { BreakPoint, Finding } from "@strukt/report";
 import type { Messages } from "@/lib/i18n";
 import { zoneLabel } from "@/lib/doc";
 
@@ -63,6 +63,26 @@ export function BreakNote({ bp, names, t, onSeek }: { bp: BreakPoint; names: Rec
       {o && bp.failingFromUs !== undefined && <p>{t.breakFailing(sec(bp.failingFromUs))}</p>}
       {items.length > 0 && <p>{t.breakThen(new Intl.ListFormat(t.numberLocale, { type: "conjunction" }).format(items))}</p>}
       {o && onSeek && <button type="button" onClick={() => onSeek(o.atUs)}>{t.breakSeek}</button>}
+    </section>
+  );
+}
+
+/** What a run that passed left spare (06, section 3): components nothing reached, capacity hardly used. Each name selects its component. */
+export function SpareNote({ list, names, t, onSelect }: { list: Finding[]; names: Record<string, string>; t: Messages; onSelect: (id: string) => void }) {
+  return (
+    <section className="card spare" aria-labelledby="spare-title">
+      <h2 id="spare-title">{t.spareTitle}</h2>
+      {list.length === 0 ? <p>{t.spareNone}</p> : (
+        <ul>
+          {list.map((f) => (
+            <li key={`${f.code}|${f.node}`} className="note">
+              <button type="button" onClick={() => onSelect(f.node!)}><strong>{names[f.node!] ?? f.node}</strong></button>
+              <p>{t.findings[f.code](f.values)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="muted small">{t.spareNote}</p>
     </section>
   );
 }

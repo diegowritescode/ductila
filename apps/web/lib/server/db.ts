@@ -39,6 +39,11 @@ create table if not exists progress (
 );
 -- Added with the level flow (ADR-024): the best stars a solved level got. Older rows stay null.
 alter table progress add column if not exists stars smallint check (stars between 1 and 3);
+-- Stars by quality (ADR-024 amendment, 2026-12-06): the server grades the design itself, 1 to 3 (pass, cost, margin),
+-- and keeps the best. \`stars\` above held the hint count and is no longer written or read. \`no_hints\`: solved once
+-- without seeing a hint, which the browser reports.
+alter table progress add column if not exists grade smallint check (grade between 1 and 3);
+alter table progress add column if not exists no_hints boolean not null default false;
 -- One person's session of a study (ADR-025). Nobody is identified: no account, no address, no browser.
 create table if not exists study_session (
   token text primary key,

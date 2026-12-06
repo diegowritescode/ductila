@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel, type Model } from "@strukt/model";
 import { MS, SEC, fanOutModel, retryStormModel, saturationModel } from "@strukt/engine/testkit";
-import { breakPoint, compare, evaluate, findings, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, type Objective } from "./index.ts";
+import { breakPoint, compare, costUnits, designCost, evaluate, findings, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, trafficMargin, type Objective } from "./index.ts";
 
 /** After the spike ends, at least 95 % of requests must succeed. */
 const recovers: Objective = { minSuccessRatio: 0.95, fromUs: 50 * SEC, toUs: 70 * SEC };
@@ -333,5 +333,36 @@ describe("break point", () => {
     const bp = breakPoint(m, simulate(m, { seed: 1, endUs: 70 * SEC }));
     expect(bp?.origin).toBeUndefined();
     expect(bp?.failingFromUs).toBeGreaterThanOrEqual(20 * SEC);
+  });
+});
+
+describe("quality: cost and margin", () => {
+  const withDb = (instances: number, concurrency: number, readReplicas = 0): Model => {
+    const m = structuredClone(saturationModel(500, 10));
+    m.nodes.db = { id: "db", name: "DB", kind: "database", instances, concurrency, queueLimit: 1000, service: { dist: "exp", meanUs: MS }, readReplicas, readRatio: 0.8, contention: 0, coherency: 0 } as Model["nodes"][string];
+    m.edges.e2 = { id: "e2", from: "svc", to: "db", mode: "sync" } as Model["edges"][string];
+    return m;
+  };
+
+  it("counts capacity in the level's own unit per kind, so instances and concurrency cost the same", () => {
+    const start = withDb(1, 20);
+    const units = costUnits(start);
+    expect(units).toEqual({ service: 10, database: 20 });
+    // One service unit, one database copy at three times the weight.
+    expect(designCost(start, units)).toBe(4);
+    const twice = structuredClone(start); (twice.nodes.svc as { instances: number }).instances = 2;
+    const wider = structuredClone(start); (wider.nodes.svc as { concurrency: number }).concurrency = 20;
+    expect(designCost(twice, units)).toBe(5);
+    expect(designCost(wider, units)).toBe(5);
+    // A read replica is another copy of the database.
+    expect(designCost(withDb(1, 20, 1), units)).toBe(7);
+  });
+
+  it("the margin is the last traffic step held before the first one missed", () => {
+    // Ten servers of 10 ms serve 1,000 rps: from 500 rps the design holds 1.5 times its traffic, not 2.
+    const objective: Objective = { minSuccessRatio: 0.99, maxP99Us: 100 * MS };
+    expect(trafficMargin(saturationModel(500, 10), { seed: 1, endUs: 60 * SEC, objective })).toBe(1.5);
+    // Near its limit it holds only the traffic it was given.
+    expect(trafficMargin(saturationModel(950, 10), { seed: 1, endUs: 60 * SEC, objective })).toBe(1);
   });
 });

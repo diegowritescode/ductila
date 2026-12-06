@@ -81,6 +81,7 @@ export const pages: Record<Locale, PagesText> = {
             "Garbage collection is a pause of fixed length at a fixed interval, on each instance of a service or a worker, each on its own clock. Why a real process pauses, and how that changes with memory and load, is not modelled.",
             "An autoscaler follows one signal, utilization, with one delay.",
             "The real incidents are simplified models of the mechanism their source describes. Their numbers are illustrative, not the company's figures.",
+            "The cost of a design, behind its stars, is capacity units, not money: each component weighs by its kind (a database copy as three servers, a cache or an entry point as half of one) times its capacity in the level's own unit. It compares designs; it does not price them.",
           ],
         },
         {
@@ -222,6 +223,7 @@ export const pages: Record<Locale, PagesText> = {
             "La recolección de basura es una pausa de duración fija a intervalo fijo, en cada instancia de un servicio o un worker, cada una con su propio reloj. No se modela por qué se pausa un proceso real ni cómo cambia eso con la memoria y la carga.",
             "Un autoescalador sigue una sola señal, la utilización, con una sola demora.",
             "Los incidentes reales son modelos simplificados del mecanismo que describe su fuente. Sus números son ilustrativos, no las cifras de la empresa.",
+            "El costo de un diseño, detrás de sus estrellas, son unidades de capacidad, no dinero: cada componente pesa según su tipo (una copia de la base de datos como tres servidores, un caché o una entrada como medio) por su capacidad en la unidad del propio nivel. Sirve para comparar diseños, no para ponerles precio.",
           ],
         },
         {

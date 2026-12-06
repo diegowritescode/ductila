@@ -3,6 +3,10 @@ export const LOCALES = ["en", "es"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const isLocale = (x: string): x is Locale => (LOCALES as readonly string[]).includes(x);
 
+/** Numbers in a sentence: at most two decimals, written the way each language writes them. */
+const enNum = (x: number) => x.toLocaleString("en", { maximumFractionDigits: 2 });
+const esNum = (x: number) => x.toLocaleString("es-CO", { maximumFractionDigits: 2 });
+
 /** The numbers behind a static finding. Every value a formatter reads is present for its code. */
 type V = Record<string, number>;
 const rps = (x: number | undefined) => `${Math.round(x ?? 0)}/s`;
@@ -118,6 +122,17 @@ const en = {
     next: (label: string, title: string): string => `Next: ${label} · ${title}`,
     toBoard: "Back to the levels",
     hint: (stars: number): string => `Show a hint (you would get ${stars} ${stars === 1 ? "star" : "stars"})`,
+    // Stars by quality (ADR-024 amendment). The E-12 study's level keeps the texts above, by hints.
+    retryBodyFree: "The result under this card says what it still misses. Change something and run it again. Hints take no stars away.",
+    hintPlain: "Show a hint",
+    gradeRule: "Stars measure the design: one for passing, one for a cost close to the reference's, one for holding as much extra traffic as the reference. Hints take none away.",
+    grading: "Measuring its cost and its margin…",
+    noHints: "Without hints.",
+    withHints: (n: number): string => (n === 1 ? "With one hint." : `With ${n} hints.`),
+    gradePass: "It passes.",
+    gradeCost: (ratio: number): string => (Math.abs(ratio - 1) < 0.005 ? "Cost: the same as the reference's." : `Cost: ${enNum(ratio)} times the reference's.`),
+    gradeMargin: (margin: number, reference: number): string =>
+      `Margin: ${margin === 1 ? "it holds only the level's traffic" : `it holds ${enNum(margin)} times the traffic`}; ${reference === 1 ? "so does the reference" : `the reference, ${enNum(reference)}`}.`,
   },
   fTitle: "Design review", fShow: "Show what the design says",
   fWhat: "Warnings found by reading the design, without running it. In a level they can give away part of the answer.",
@@ -341,6 +356,16 @@ const es: typeof en = {
     next: (label, title) => `Siguiente: ${label} · ${title}`,
     toBoard: "Volver a los niveles",
     hint: (stars) => `Ver una pista (${stars === 1 ? "te quedaría 1 estrella" : `te quedarían ${stars} estrellas`})`,
+    retryBodyFree: "El resultado bajo esta tarjeta dice qué falta. Cambia algo y vuelve a correrlo. Las pistas no quitan estrellas.",
+    hintPlain: "Ver una pista",
+    gradeRule: "Las estrellas miden el diseño: una por pasar, otra por un costo cercano al de la referencia y otra por aguantar tanto tráfico extra como ella. Las pistas no quitan ninguna.",
+    grading: "Midiendo su costo y su margen…",
+    noHints: "Sin pistas.",
+    withHints: (n) => (n === 1 ? "Con una pista." : `Con ${n} pistas.`),
+    gradePass: "Pasa.",
+    gradeCost: (ratio) => (Math.abs(ratio - 1) < 0.005 ? "Costo: el mismo de la referencia." : `Costo: ${esNum(ratio)} veces el de la referencia.`),
+    gradeMargin: (margin, reference) =>
+      `Margen: ${margin === 1 ? "aguanta solo el tráfico del nivel" : `aguanta ${esNum(margin)} veces el tráfico`}; ${reference === 1 ? "la referencia, igual" : `la referencia, ${esNum(reference)}`}.`,
   },
   fTitle: "Revisión del diseño", fShow: "Mostrar lo que dice el diseño",
   fWhat: "Avisos que salen de leer el diseño, sin correrlo. En un nivel pueden revelar parte de la respuesta.",

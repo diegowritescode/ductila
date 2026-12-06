@@ -48,15 +48,15 @@ test.describe("playing", () => {
     await expect(page.locator(".level-card.solved .stars i.on")).toHaveCount(3);
     // The next thing to play is now level 2.
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/read-cache");
-    // Coming back, the saved design is restored and runs again, and the guide shows the stars it got.
+    // Coming back, the saved design is restored and runs again, and the guide grades it again.
     await page.goto("/es/play/saturation");
     await expect(page.locator(".verdict.pass")).toBeVisible();
     await expect(guide).toHaveAttribute("data-phase", "done");
-    await expect(guide).toContainText("Tu mejor resultado aquí: 3 de 3.");
+    await expect(guide).toContainText("3 de 3 estrellas");
     expect(errors).toEqual([]);
   });
 
-  test("the guide leads through the level one step at a time, a hint costs a star, and Next opens the next level", async ({ page }) => {
+  test("the guide leads through the level one step at a time, grades the design that passes, and Next opens the next level", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "saturation");
     const guide = page.locator(".guide");
@@ -72,10 +72,10 @@ test.describe("playing", () => {
     await page.locator("#node-inst").fill("2");
     await page.locator("#node-inst").fill("1");
     await expect(guide).toHaveAttribute("data-phase", "change");
-    // A hint before solving: two stars at most.
-    await guide.getByRole("button", { name: "Ver una pista (te quedarían 2 estrellas)" }).click();
+    // A hint takes no star away: the stars measure the design, and the hints are said apart.
+    await expect(guide).toContainText("Las pistas no quitan ninguna.");
+    await guide.getByRole("button", { name: "Ver una pista" }).click();
     await expect(guide.locator("ol.hints li")).toHaveCount(1);
-    await expect(guide.getByRole("button", { name: /te quedaría 1 estrella/ })).toBeVisible();
     // 3: run it from the guide.
     await page.locator("#node-inst").fill("2");
     await expect(guide).toHaveAttribute("data-phase", "run");
@@ -83,8 +83,10 @@ test.describe("playing", () => {
     // 4: the result.
     await expect(page.locator(".verdict.pass")).toBeVisible();
     await expect(guide).toHaveAttribute("data-phase", "done");
-    await expect(guide.locator(".stars i.on")).toHaveCount(2);
-    await expect(guide).toContainText("2 de 3 estrellas · Con una pista.");
+    // The reference's own fix: it passes, costs the same and holds as much extra traffic.
+    await expect(guide.locator(".stars i.on")).toHaveCount(3);
+    await expect(guide).toContainText("3 de 3 estrellas · Con una pista.");
+    await expect(guide.locator(".grade li.on")).toHaveText(["★ Pasa.", "★ Costo: el mismo de la referencia.", "★ Margen: aguanta 1,5 veces el tráfico; la referencia, 1,5."]);
     // Breaking it again sends the guide back to step 2 with the reason in the verdict.
     await page.locator("#node-inst").fill("1");
     await expect(guide).toHaveAttribute("data-phase", "run");
@@ -101,7 +103,7 @@ test.describe("playing", () => {
     await expect(page.locator(".verdict.fail")).toBeVisible();
     await expect(page.locator(".guide")).toHaveAttribute("data-phase", "watch");
     await page.goto("/es");
-    await expect(page.locator(".level-card.solved .stars i.on")).toHaveCount(2);
+    await expect(page.locator(".level-card.solved .stars i.on")).toHaveCount(3);
     expect(errors).toEqual([]);
   });
 

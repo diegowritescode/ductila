@@ -9,7 +9,8 @@ import { autoLayout, zoneLabel, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { useSim } from "@/lib/useSim";
 import { useTimeline } from "@/lib/useTimeline";
-import { Chart, Verdict } from "./Results";
+import { useBreakPoint } from "@/lib/useBreakPoint";
+import { BreakNote, Chart, Verdict } from "./Results";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
 const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
@@ -50,6 +51,11 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
     result.run.nodes.forEach((n, i) => { out[n.id] = row[i]!; });
     return out;
   }, [samples, tick, result]);
+
+  const ranScenario = useMemo(() => (scenario ? withFaults(scenario, env?.faults) : null), [scenario, env]);
+  const broke = useBreakPoint(result, doc, ranScenario);
+  const runNames = useMemo(() => Object.fromEntries(Object.values(doc?.nodes ?? {}).map((n) => [String(n.id), String(n.name)])), [doc]);
+  const seekTo = (us: number) => { const step = result?.run?.sampleUs ?? 0; if (step > 0) seek(Math.max(0, Math.min(lastTick, Math.round(us / step) - 1))); };
 
   if (state === null) return <main className={embed ? "embed" : "play"}><p className="muted">…</p></main>;
   if (state === "bad" || state === "unknown" || !scenario || !doc || !env) {
@@ -119,7 +125,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
             <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => seek(Number(e.target.value))} />
             <span className="clock">{(tick / 10).toFixed(1)} s</span>
           </div>
-          <Chart result={result} scenario={withFaults(scenario, env.faults)} tick={tick} t={t} names={Object.fromEntries(Object.values(doc.nodes).map((n) => [String(n.id), String(n.name)]))} />
+          <Chart result={result} scenario={ranScenario ?? scenario} tick={tick} t={t} names={runNames} breakAtUs={broke?.origin?.atUs} />
           <p className="assumptions">{t.assumptions(scenario.run.seed, result?.engineVersion ?? ENGINE_VERSION)}</p>
         </section>
         <aside className="side">
@@ -132,6 +138,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
             </section>
           )}
           <Verdict result={result} error={error} t={t} />
+          {broke && <BreakNote bp={broke} names={runNames} t={t} onSeek={seekTo} />}
         </aside>
       </div>
     </main>

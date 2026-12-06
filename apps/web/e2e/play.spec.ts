@@ -171,6 +171,25 @@ test.describe("playing", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a run that fails says where it broke first, marks it on the chart, and goes there", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openLevel(page, "square-2017");
+    const note = page.locator("#break-note");
+    await expect(note).toContainText("Almacén de sesiones se llenó en el segundo 10");
+    await expect(note).toContainText("Estaba lento por la falla programada.");
+    await expect(note).toContainText("Las solicitudes empezaron a fallar en el segundo 11.");
+    await expect(page.locator(".chart .break-mark")).toHaveCount(1);
+    await note.getByRole("button", { name: "Ir al quiebre" }).click();
+    await expect(page.locator(".timeline .clock")).toHaveText(/^10\.\d s$/);
+    // A level that passes has nothing to say about a break.
+    await openLevel(page, "saturation");
+    await expect(page.locator("#break-note")).toContainText("API se llenó");
+    await solveLevelOne(page);
+    await expect(page.locator("#break-note")).toHaveCount(0);
+    await expect(page.locator(".chart .break-mark")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test("an interview challenge opens as a failing design with its own label", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "ticket-sale");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadModel } from "@strukt/model";
-import { findings } from "@strukt/report";
+import { breakPoint, findings } from "@strukt/report";
 import { LIBRARY, SANDBOX_MAX_RPS, applyPatches, checkSubmission, loadScenario, localizedModel, solutionDocument, verifyScenario, withFaults } from "./index.ts";
 
 const loaded = LIBRARY.map((doc) => {
@@ -367,5 +367,36 @@ describe("patches and loading", () => {
     const doc = structuredClone(LIBRARY[0]) as { run: { faults: unknown[] } };
     doc.run.faults = [{ node: "ghost", kind: "down", atUs: 0, untilUs: 1 }];
     expect(loadScenario(doc).ok).toBe(false);
+  });
+});
+
+describe("break point agrees with the library", () => {
+  const faultsOf = (id: string) => get(id).scenario.run.faults.map((f) => ({ ...(f.group !== undefined ? { group: f.group } : { node: f.node! }), kind: f.kind, atUs: f.atUs, untilUs: f.untilUs }));
+  const breakOf = (id: string) => {
+    const { scenario, model } = get(id);
+    const r = checkSubmission(scenario, model, scenario.model, { sampleUs: 100_000 });
+    return breakPoint(model, r.run!, { faults: faultsOf(id) });
+  };
+
+  it("every starting design that fails says where, or at least when", () => {
+    for (const { scenario, model } of loaded.filter((l) => l.scenario.kind !== "sandbox")) {
+      const r = checkSubmission(scenario, model, scenario.model, { sampleUs: 100_000 });
+      expect(r.pass, scenario.id).toBe(false);
+      const bp = breakPoint(model, r.run!, { faults: faultsOf(scenario.id) });
+      expect(bp?.origin ?? bp?.failingFromUs, scenario.id).toBeDefined();
+    }
+  });
+
+  it("Square: the session store fills up while it is slow, at second 10", () => {
+    const bp = breakOf("square-2017");
+    expect(bp?.origin).toMatchObject({ node: "store", cause: "saturated", fault: "slow" });
+    expect(bp!.origin!.atUs).toBeGreaterThanOrEqual(10_000_000);
+    expect(bp!.origin!.atUs).toBeLessThan(11_000_000);
+  });
+
+  it("a lost cache: the cache turns calls away, then the database and the API fill up", () => {
+    const bp = breakOf("cold-cache");
+    expect(bp?.origin).toMatchObject({ node: "cache", cause: "rejecting", fault: "down" });
+    expect(bp!.spread.map((e) => e.node)).toEqual(["db", "api"]);
   });
 });

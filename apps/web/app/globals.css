@@ -174,6 +174,11 @@ button.danger { color: var(--bad); border-color: var(--bad); align-self: flex-st
 .chart .served { fill: none; stroke: var(--served); stroke-width: 2.4; }
 .chart .cursor { stroke: var(--copper); stroke-width: 1.5; }
 .chart .fault { fill: var(--bad); }
+.chart .break-mark line { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 5 3; }
+.sw.break { background: var(--bad); width: 3px; height: 12px; }
+.card.break { border-color: var(--bad); }
+.card.break p { margin: 0; font-size: 14px; }
+.card.break button { align-self: flex-start; }
 .chart-faults { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); }
 .node-totals h4 { margin: 14px 0 6px; }
 .node-totals dl { margin: 0; display: grid; gap: 2px; font-size: 13px; }

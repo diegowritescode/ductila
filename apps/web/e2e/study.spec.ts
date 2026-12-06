@@ -77,6 +77,9 @@ test.describe("the E-12 study", () => {
     await expect(page.getByRole("link", { name: /Todos los niveles/ })).toHaveCount(0);
     // Solved on the 2D diagram, as the protocol says: the isometric view, which may look like the city, is not offered.
     await expect(page.getByRole("button", { name: "Isométrica" })).toHaveCount(0);
+    // The study's level stays as it was when the study began: no note on where the run broke, no mark on the chart.
+    await expect(page.locator("#break-note")).toHaveCount(0);
+    await expect(page.locator(".chart .break-mark")).toHaveCount(0);
     const guide = page.locator(".guide");
     await page.locator(".comp-name", { hasText: "API" }).click();
     await page.locator("#node-inst").fill("2");

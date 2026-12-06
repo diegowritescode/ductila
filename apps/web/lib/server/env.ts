@@ -22,6 +22,8 @@ export const backendEnabled = env.databaseUrl !== "" && env.authSecret !== "";
 export const telemetryEnabled = env.databaseUrl !== "";
 /** The E-12 study needs only the database: its participants have no account (ADR-025). */
 export const studyEnabled = env.databaseUrl !== "";
+/** The waitlist needs only the database: whoever signs up has no account (ADR-026). */
+export const waitlistEnabled = env.databaseUrl !== "";
 export const githubEnabled = env.githubId !== "" && env.githubSecret !== "";
 /** Whether an email provider is configured. Nothing sends email yet: password reset and address checks wait for it. */
 export const emailEnabled = env.resendKey !== "" && env.emailFrom !== "";

@@ -54,5 +54,6 @@ from ADR-019 on are in English ([ADR-020](ADR-020-documentation-in-the-repositor
 | [023](ADR-023-lessons-run-the-engine.md) | Lessons run the real engine and quote its numbers | accepted 2026-12-04 | Diego approved the plan; Claude designed it |
 | [024](ADR-024-level-flow-and-stars.md) | A level is played as one thread, and scored in stars by the hints seen | accepted 2026-12-05 | Diego chose stars by hints and folding the comparison; Claude designed it |
 | [025](ADR-025-the-e12-study-in-the-product.md) | The E-12 study runs in the product, anonymous, with its criteria fixed in code | accepted 2026-12-05 | Diego asked for the next block and approved the thresholds; Claude designed it |
+| [026](ADR-026-the-waitlist-experiment.md) | The waitlist tests four messages, counts visits without identifying anyone, and keeps an address only with an authorization | accepted 2026-12-06 | Diego set the direction and asked to start the step; Claude designed it |
 
 Later decisions get the next number when they are taken.

@@ -459,6 +459,24 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 .gate.with-case .card, .gate.with-case .gate-in { max-width: 720px; }
 .gate-in { align-self: stretch; margin-top: 10px; display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--surface); border: 1.5px solid var(--pri); border-radius: 14px; }
 .gate-in h2 { font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+/* The waitlist page (ADR-026): the message beside the form; one column on a phone. */
+.wait { max-width: 1120px; margin: 0 auto; padding: 56px 20px 80px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: start; }
+.wait-pitch { display: flex; flex-direction: column; gap: 14px; }
+.wait-pitch h1 { font-size: clamp(32px, 4.6vw, 50px); line-height: 1.08; text-wrap: balance; }
+.wait-pitch .lede { max-width: 56ch; }
+.wait-pitch ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-width: 56ch; }
+.wait-pitch li { position: relative; padding-left: 24px; }
+.wait-pitch li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 9px; height: 9px; border-radius: 50%; background: var(--copper); }
+.wait-card { display: flex; flex-direction: column; gap: 12px; padding: 24px; background: var(--surface); border: 1.5px solid var(--pri); border-radius: 14px; }
+.wait-card h2 { font-size: 22px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.wait-card form { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+.wait-card p.bad { border-left: 3px solid var(--bad); padding: 8px 12px; background: var(--bg); font-size: 14.5px; }
+.wait-consent { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; font-size: 14px; line-height: 1.45; }
+.wait-consent input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--pri); }
+.wait-consent a { color: var(--pri); font-weight: 600; }
+.wait-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.wait-done { display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 860px) { .wait { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 32px; } }
 
 /* Signing in and creating an account */
 .auth { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }

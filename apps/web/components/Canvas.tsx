@@ -1,17 +1,20 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { applyNodeChanges, Background, Controls, Handle, MarkerType, Position, ReactFlow, useReactFlow, useUpdateNodeInternals, type Connection, type Edge, type Node, type NodeChange, type NodeProps } from "@xyflow/react";
+import { applyNodeChanges, Background, BaseEdge, Controls, getBezierPath, Handle, MarkerType, Position, ReactFlow, useReactFlow, useUpdateNodeInternals, type Connection, type Edge, type EdgeProps, type Node, type NodeChange, type NodeProps } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { NodeSample } from "@strukt/engine";
 import type { Messages } from "@/lib/i18n";
 import { zoneLabel, type Json, type ModelDoc } from "@/lib/doc";
 
-interface CompData extends Record<string, unknown> { node: Json; sample: NodeSample | null; locked: boolean; dim: boolean; vertical: boolean; t: Messages }
+/** Where a component stands in the break on screen: where it started, or reached by the cascade. */
+type Broken = "origin" | "reached" | null;
+
+interface CompData extends Record<string, unknown> { node: Json; sample: NodeSample | null; locked: boolean; dim: boolean; vertical: boolean; broken: Broken; t: Messages }
 
 function level(u: number): string { return u >= 0.95 ? "hot" : u >= 0.7 ? "warm" : "calm"; }
 
 function Comp({ data, selected }: NodeProps<Node<CompData>>) {
-  const { node, sample, locked, dim, vertical, t } = data;
+  const { node, sample, locked, dim, vertical, broken, t } = data;
   const kind = node.kind as keyof Messages["kinds"];
   const finite = sample !== null && Number.isFinite(sample.servers) && sample.servers > 0;
   const util = finite ? Math.min(1, sample!.busy / sample!.servers) : 0;
@@ -24,7 +27,7 @@ function Comp({ data, selected }: NodeProps<Node<CompData>>) {
     : finite && typeof node.concurrency === "number" ? Math.round(sample!.servers / node.concurrency) : 1;
   const state = sample ? (finite ? level(Math.max(util, qf > 0.5 ? 1 : 0)) : qf > 0.5 ? "hot" : "calm") : "idle";
   return (
-    <div className={`comp ${state}${selected ? " selected" : ""}${node.kind === "source" ? " is-client" : ""}${dim ? " dim" : ""}`}>
+    <div className={`comp ${state}${selected ? " selected" : ""}${node.kind === "source" ? " is-client" : ""}${dim ? " dim" : ""}${broken ? ` break-${broken}` : ""}`}>
       {node.kind !== "source" && <Handle type="target" position={vertical ? Position.Top : Position.Left} />}
       <div className="comp-head"><span className="comp-kind">{t.kinds[kind] ?? node.kind}</span>{instances > 1 && <span className="comp-inst" title={`${t.instances}: ${instances}`}>×{instances}</span>}{typeof node.group === "string" && <span className={`zone-tag z-${zoneLabel(node.group).toLowerCase()}`} title={`${t.zone} ${zoneLabel(node.group)}`}>{zoneLabel(node.group)}</span>}{locked && <span className="lock" title={t.locked}>●</span>}</div>
       <div className="comp-name">{node.name}</div>
@@ -42,6 +45,26 @@ function Comp({ data, selected }: NodeProps<Node<CompData>>) {
 }
 
 const nodeTypes = { comp: Comp };
+
+/**
+ * A connection between two components that broke (06, section 5): drawn as any other, with a red wave that
+ * runs once from the one that broke first to the other, then stays red. `back`: the wave runs against the
+ * arrow, from the component called to its caller.
+ */
+function BreakEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style, data }: EdgeProps<Edge<{ wave: "fwd" | "back" | null }>>) {
+  const [path] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
+  return (
+    <>
+      <BaseEdge id={id} path={path} {...(markerEnd ? { markerEnd } : {})} {...(style ? { style } : {})} />
+      {data?.wave && <path className={`edge-wave wave-${data.wave}`} d={path} pathLength={1} />}
+    </>
+  );
+}
+
+const edgeTypes = { break: BreakEdge };
+
+/** The break of the run on screen: its origin and the components the cascade reached, each with when. */
+export interface CanvasBreak { origin: { node: string; atUs: number }; spread: { node: string; atUs: number }[] }
 
 /** Component boxes change height when statistics appear; tell React Flow to re-measure their handles. */
 function Remeasure({ ids, hasStats, refitOnResize }: { ids: string[]; hasStats: boolean; refitOnResize: boolean }) {
@@ -92,35 +115,50 @@ interface Props {
   focus?: string[];
   /** Calls flow down instead of right: for a narrow screen. Read once, when the canvas mounts. */
   vertical?: boolean;
+  /** Where the run broke, shown from the moment each part broke up to `nowUs`, the time on screen. */
+  fracture?: CanvasBreak | null;
+  nowUs?: number;
 }
 
-export default function Canvas({ doc, positions, samples, locked, selected, t, onMove, onSelect, onConnect, readOnly = false, focus, vertical = false }: Props) {
+export default function Canvas({ doc, positions, samples, locked, selected, t, onMove, onSelect, onConnect, readOnly = false, focus, vertical = false, fracture = null, nowUs = 0 }: Props) {
   // React Flow owns position and measured size; the model owns everything else.
   const [nodes, setNodes] = useState<Node<CompData>[]>([]);
   // `positions` only seeds new nodes; later moves live in React Flow's state. A ref keeps it out of the effect's dependencies.
   const seed = useRef(positions);
   useEffect(() => { seed.current = positions; }, [positions]);
+  // When each part broke, if it has by the time on screen.
+  const brokenAt = useMemo(() => {
+    const at = new Map<string, number>();
+    if (!fracture) return at;
+    for (const e of [fracture.origin, ...fracture.spread]) if (e.atUs <= nowUs && !at.has(e.node)) at.set(e.node, e.atUs);
+    return at;
+  }, [fracture, nowUs]);
   useEffect(() => {
+    const brokenOf = (id: string): Broken => (!brokenAt.has(id) ? null : fracture?.origin.node === id ? "origin" : "reached");
     setNodes((prev) => {
       const known = new Map(prev.map((n) => [n.id, n]));
       return Object.values(doc.nodes).map((n) => {
         const old = known.get(n.id);
-        const data: CompData = { node: n, sample: samples?.[n.id] ?? null, locked: locked.includes(n.id), dim: !!focus?.length && !focus.includes(n.id), vertical, t };
+        const data: CompData = { node: n, sample: samples?.[n.id] ?? null, locked: locked.includes(n.id), dim: !!focus?.length && !focus.includes(n.id), vertical, broken: brokenOf(n.id), t };
         const isSelected = selected?.type === "node" && selected.id === n.id;
         return old ? { ...old, data, selected: isSelected } : { id: n.id, type: "comp", position: seed.current[n.id] ?? { x: 0, y: 0 }, sourcePosition: vertical ? Position.Bottom : Position.Right, targetPosition: vertical ? Position.Top : Position.Left, data, selected: isSelected };
       });
     });
-  }, [doc, samples, locked, selected, t, focus, vertical]);
+  }, [doc, samples, locked, selected, t, focus, vertical, brokenAt, fracture]);
 
   const edges = useMemo<Edge[]>(() => Object.values(doc.edges).map((e) => {
     const flowing = samples ? (samples[e.to]?.received ?? 0) > 0 : false;
+    const from = brokenAt.get(String(e.from)), to = brokenAt.get(String(e.to));
+    // Both ends broke by now: the wave runs from the one that broke first. Only then does the edge change type.
+    const wave = from === undefined || to === undefined ? null : to <= from ? "back" as const : "fwd" as const;
     return {
-      id: e.id, source: e.from, target: e.to, animated: flowing,
+      id: e.id, source: e.from, target: e.to, animated: flowing && !wave,
       selected: selected?.type === "edge" && selected.id === e.id,
-      className: e.mode === "async" ? "edge-async" : "edge-sync",
+      className: `${e.mode === "async" ? "edge-async" : "edge-sync"}${wave ? " edge-broken" : ""}`,
       markerEnd: { type: MarkerType.ArrowClosed },
+      ...(wave ? { type: "break", data: { wave } } : {}),
     };
-  }), [doc, samples, selected]);
+  }), [doc, samples, selected, brokenAt]);
 
   const onNodesChange = (changes: NodeChange[]) => {
     setNodes((ns) => applyNodeChanges(changes, ns) as Node<CompData>[]);
@@ -129,7 +167,7 @@ export default function Canvas({ doc, positions, samples, locked, selected, t, o
 
   return (
     <ReactFlow
-      nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.3} maxZoom={1.5}
+      nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView minZoom={0.3} maxZoom={1.5}
       onNodesChange={onNodesChange}
       onNodeClick={(_, n) => onSelect?.({ type: "node", id: n.id })}
       onEdgeClick={(_, e) => onSelect?.({ type: "edge", id: e.id })}

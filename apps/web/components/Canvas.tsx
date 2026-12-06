@@ -5,6 +5,7 @@ import "@xyflow/react/dist/style.css";
 import type { NodeSample } from "@strukt/engine";
 import type { Messages } from "@/lib/i18n";
 import { zoneLabel, type Json, type ModelDoc } from "@/lib/doc";
+import type { Fracture } from "@/lib/useBreakPoint";
 
 /** Where a component stands in the break on screen: where it started, or reached by the cascade. */
 type Broken = "origin" | "reached" | null;
@@ -63,8 +64,24 @@ function BreakEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, tar
 
 const edgeTypes = { break: BreakEdge };
 
-/** The break of the run on screen: its origin and the components the cascade reached, each with when. */
-export interface CanvasBreak { origin: { node: string; atUs: number }; spread: { node: string; atUs: number }[] }
+/** While `id` is set the view centres on that component, closer; when it clears, the whole design is fitted again. */
+function LookAt({ id }: { id: string | null }) {
+  const rf = useReactFlow();
+  const looked = useRef(false);
+  useEffect(() => {
+    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500;
+    if (id) {
+      const n = rf.getNode(id);
+      if (!n) return;
+      looked.current = true;
+      void rf.setCenter(n.position.x + (n.measured?.width ?? 190) / 2, n.position.y + (n.measured?.height ?? 80) / 2, { zoom: 1.25, duration });
+    } else if (looked.current) {
+      looked.current = false;
+      void rf.fitView({ duration });
+    }
+  }, [id, rf]);
+  return null;
+}
 
 /** Component boxes change height when statistics appear; tell React Flow to re-measure their handles. */
 function Remeasure({ ids, hasStats, refitOnResize }: { ids: string[]; hasStats: boolean; refitOnResize: boolean }) {
@@ -116,11 +133,13 @@ interface Props {
   /** Calls flow down instead of right: for a narrow screen. Read once, when the canvas mounts. */
   vertical?: boolean;
   /** Where the run broke, shown from the moment each part broke up to `nowUs`, the time on screen. */
-  fracture?: CanvasBreak | null;
+  fracture?: Fracture | null;
   nowUs?: number;
+  /** A component to centre on, as the replay of the break does; null fits the whole design again. */
+  lookAt?: string | null;
 }
 
-export default function Canvas({ doc, positions, samples, locked, selected, t, onMove, onSelect, onConnect, readOnly = false, focus, vertical = false, fracture = null, nowUs = 0 }: Props) {
+export default function Canvas({ doc, positions, samples, locked, selected, t, onMove, onSelect, onConnect, readOnly = false, focus, vertical = false, fracture = null, nowUs = 0, lookAt = null }: Props) {
   // React Flow owns position and measured size; the model owns everything else.
   const [nodes, setNodes] = useState<Node<CompData>[]>([]);
   // `positions` only seeds new nodes; later moves live in React Flow's state. A ref keeps it out of the effect's dependencies.
@@ -177,6 +196,7 @@ export default function Canvas({ doc, positions, samples, locked, selected, t, o
       {...(readOnly ? { nodesDraggable: false, nodesConnectable: false, elementsSelectable: false, panOnDrag: false, zoomOnScroll: false, zoomOnPinch: false, zoomOnDoubleClick: false, preventScrolling: false } : {})}
     >
       <Remeasure ids={Object.keys(doc.nodes)} hasStats={samples !== null} refitOnResize={readOnly} />
+      <LookAt id={lookAt} />
       <Background gap={24} />
       {!readOnly && <Controls showInteractive={false} />}
     </ReactFlow>

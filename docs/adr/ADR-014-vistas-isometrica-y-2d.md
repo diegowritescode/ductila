@@ -72,3 +72,12 @@ E-3 (prueba A/B) y revisión de que ningún efecto tapa una métrica.
   extremos de una conexión ya se rompieron, una onda roja la recorre una vez, desde el que se rompió primero
   (casi siempre contra la flecha, del llamado a quien llama), y la conexión queda roja. Con movimiento
   reducido solo quedan los colores y la grieta: es el "modo limpio" de este ADR. La maqueta 3D viene después.
+- **2026-12-06, el derrumbe en la maqueta y la repetición del quiebre ([06](../06-correr-como-intento.md),
+  sección 5):** en la maqueta, desde el segundo en que se rompió, la pieza de origen se sacude, se hunde con
+  sus pisos y suelta escombros que caen siempre igual (la semilla sale del id del componente). Cada pieza que
+  alcanza la cascada se agrieta sobre una placa roja, y un pulso rojo cruza una vez cada puente entre dos
+  piezas rotas, desde la que se rompió primero. Todo sale del tiempo del cursor, sin motor de física. Al
+  terminar de reproducirse una corrida que falla, la línea de tiempo vuelve a un segundo antes del quiebre y
+  lo repite a 2x durante unos 3,5 s, con la cámara en el origen en las dos vistas; "Saltar la repetición del
+  quiebre" lleva al final, y mover la línea de tiempo también la corta. Con movimiento reducido no hay
+  sacudida, derrumbe, escombros ni repetición: quedan las grietas, la placa roja y el puente rojo.

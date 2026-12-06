@@ -298,6 +298,38 @@ test.describe("playing", () => {
     expect(errors).toEqual([]);
   });
 
+  test("after a run that fails, a short replay of the break plays close to where it started, and can be skipped", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openLevel(page, "square-2017");
+    const skip = page.getByRole("button", { name: "Saltar la repetición del quiebre" });
+    const tick = page.locator("#tick");
+    // Once the run has played, it goes back to just before the break and plays it again, centred on the store.
+    await expect(skip).toBeVisible({ timeout: 30_000 });
+    expect(Number(await tick.inputValue())).toBeLessThan(170);
+    await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", /scale\(1\.25\)/);
+    await expect(page.locator(".comp.break-origin")).toContainText("Almacén de sesiones");
+    // Skipping goes to the end of the run, and the whole design is in view again.
+    await skip.click();
+    await expect(skip).toBeHidden();
+    await expect(tick).toHaveValue((await tick.getAttribute("max"))!);
+    await expect(page.locator(".react-flow__viewport")).not.toHaveAttribute("style", /scale\(1\.25\)/);
+    // In the maquette the store that broke keeps its card open.
+    await page.getByRole("button", { name: "Isométrica" }).click();
+    await expect(page.locator(".iso-label.down", { hasText: "Almacén de sesiones" })).toHaveCount(1);
+    await expect(page.locator(".iso-label.down", { hasText: "Inicio de sesión" })).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test("with reduced motion a run that fails goes straight to its end, with no replay of the break", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openLevel(page, "square-2017");
+    const tick = page.locator("#tick");
+    await expect(tick).toHaveValue((await tick.getAttribute("max"))!);
+    await page.waitForTimeout(1000);
+    await expect(page.getByRole("button", { name: "Saltar la repetición del quiebre" })).toHaveCount(0);
+    await expect(tick).toHaveValue((await tick.getAttribute("max"))!);
+  });
+
   test("an interview challenge opens as a failing design with its own label", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "ticket-sale");

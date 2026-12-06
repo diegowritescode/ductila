@@ -17,8 +17,9 @@ import * as THREE from "three";
 import type { RunResult } from "@strukt/engine";
 import type { Messages } from "@/lib/i18n";
 import { zoneLabel, type Json, type ModelDoc } from "@/lib/doc";
-import { Kit, MAQUETTE } from "./lesson-city/kit";
+import { Kit, MAQUETTE, rng } from "./lesson-city/kit";
 import { bridge, MAX_FLOORS, piece, type Piece } from "./iso-pieces";
+import type { Fracture } from "@/lib/useBreakPoint";
 
 type Selection = { type: "node" | "edge"; id: string } | null;
 
@@ -33,6 +34,10 @@ interface Props {
   onConnect?: (from: string, to: string) => void;
   /** Tells the parent which structure was picked first while linking, or null. */
   onLinkFrom?: (id: string | null) => void;
+  /** Where the run broke, drawn from the moment each part broke up to the time at the cursor. */
+  fracture?: Fracture | null;
+  /** A component the camera glides to, closer, as the replay of the break does; null glides back. */
+  lookAt?: string | null;
 }
 
 const SCALE = 1 / 60; // canvas pixels to world units
@@ -50,6 +55,23 @@ const HOME = { azimuth: Math.PI / 4, polar: Math.acos(1 / Math.sqrt(3)) };
 const POLAR = { min: 0.12, max: 1.3 };
 const ZOOM = { min: 0.6, max: 5 };
 const TURN_S = 0.35;
+const GLIDE_S = 0.6;
+/**
+ * The collapse of the piece where the run broke (06, section 5), in run time from the break: it shakes, then
+ * comes down with its floors and debris, and a red pulse crosses each bridge between two broken pieces. At the
+ * timeline's 8x these take about half a second each; a slower replay of the break shows them better.
+ */
+const SHAKE_US = 2_000_000;
+const COLLAPSE_US = 4_000_000;
+const WAVE_US = 3_000_000;
+const DEBRIS = 16;
+
+/** A number from a component's id, the seed of its debris: the same piece always falls the same way. */
+function idSeed(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
 
 function cssVar(name: string): string { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888"; }
 
@@ -80,8 +102,12 @@ interface Built {
   /** Where the label stands, over the middle of the piece's top, from the component's place. */
   anchor: THREE.Vector3;
   top: number; limit: number; label: HTMLElement;
+  /** Half the piece's footprint, for where its debris falls. */
+  half: number;
+  /** What the piece shows once it broke: a red plate under it and, for the origin, its debris. `shown` eases towards the collapse at the cursor. */
+  ruin: { plate: THREE.Mesh; debris: THREE.InstancedMesh; seed: number; shown: number };
 }
-interface Beam { id: string; from: string; to: string; group: THREE.Group; deck: THREE.Mesh }
+interface Beam { id: string; from: string; to: string; group: THREE.Group; deck: THREE.Mesh; pulse: THREE.Mesh }
 interface World { built: Built[]; pos: Map<string, THREE.Vector3>; beams: Beam[]; flow: THREE.InstancedMesh; idsKey: string; kinds: Map<string, string> }
 interface Stage { el: HTMLDivElement; labelHost: HTMLDivElement; scene: THREE.Scene; cam: THREE.OrthographicCamera; sun: THREE.DirectionalLight; content: THREE.Group; pickColor: THREE.Color; world: World | null; hover: string | null;
   /** Whether the labels carry the figures, or only the names (the "Figures" button). */
@@ -142,22 +168,24 @@ function mount(b: Built, floors: number, pick: THREE.Color) {
     b.group.add(b.plate);
   }
   b.top = box.max.y;
+  b.half = Math.max(size.x, size.z) / 2;
   b.anchor = new THREE.Vector3(mid.x, box.max.y + 0.25, mid.z);
 }
 
-export default function IsoView({ doc, positions, run, tick, playing, t, selected = null, linking = false, onSelect, onMove, onConnect, onLinkFrom }: Props) {
+export default function IsoView({ doc, positions, run, tick, playing, t, selected = null, linking = false, onSelect, onMove, onConnect, onLinkFrom, fracture = null, lookAt = null }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
   const linkFrom = useRef<string | null>(null);
-  const live = useRef({ run, tick, playing, t, selected, linking, onSelect, onMove, onConnect, onLinkFrom });
+  const live = useRef({ run, tick, playing, t, selected, linking, onSelect, onMove, onConnect, onLinkFrom, fracture });
   // The render loop and the pointer handlers read the latest props without being set up again.
-  useEffect(() => { live.current = { run, tick, playing, t, selected, linking, onSelect, onMove, onConnect, onLinkFrom }; });
+  useEffect(() => { live.current = { run, tick, playing, t, selected, linking, onSelect, onMove, onConnect, onLinkFrom, fracture }; });
   const editable = onSelect !== undefined;
 
   // A click on a structure: in linking mode it picks an end of the new connection; otherwise it selects.
   // The camera buttons reach the view through this; the view sets it up when it starts.
-  const camera = useRef<{ turn: (dir: number) => void; zoom: (factor: number) => void; home: () => void }>({ turn: () => undefined, zoom: () => undefined, home: () => undefined });
+  const camera = useRef<{ turn: (dir: number) => void; zoom: (factor: number) => void; home: () => void; look: (id: string | null) => void }>({ turn: () => undefined, zoom: () => undefined, home: () => undefined, look: () => undefined });
+  useEffect(() => { camera.current.look(lookAt); }, [lookAt]);
   const [figures, setFigures] = useState(true);
   useEffect(() => { if (stage.current) stage.current.figures = figures; }, [figures]);
   const pick = useRef((id: string) => {
@@ -263,10 +291,24 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
       st.place();
     };
     let tween: { from: number; to: number; t: number } | null = null;
+    // The camera's glide to a component and back, and where it was before.
+    let glide: { fromZoom: number; toZoom: number; from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
+    let saved: { zoom: number; pan: THREE.Vector3 } | null = null;
     camera.current = {
       turn: (dir) => { const from = tween ? tween.to : st.orbit.azimuth; tween = { from: st.orbit.azimuth, to: from + (dir * Math.PI) / 2, t: 0 }; },
       zoom: (factor) => zoomAt(factor),
-      home: () => { tween = null; st.orbit = { ...HOME, zoom: 1, pan: new THREE.Vector3() }; st.fit(); },
+      home: () => { tween = null; glide = null; saved = null; st.orbit = { ...HOME, zoom: 1, pan: new THREE.Vector3() }; st.fit(); },
+      look: (id) => {
+        const o = st.orbit;
+        const p = id ? st.world?.pos.get(id) : undefined;
+        if (p) {
+          saved ??= { zoom: o.zoom, pan: o.pan.clone() };
+          glide = { fromZoom: o.zoom, toZoom: clamp(Math.max(o.zoom, 1.8), ZOOM.min, ZOOM.max), from: o.pan.clone(), to: new THREE.Vector3(p.x - st.view.center.x, 0, p.z - st.view.center.z), t: 0 };
+        } else if (!id && saved) {
+          glide = { fromZoom: o.zoom, toZoom: saved.zoom, from: o.pan.clone(), to: saved.pan.clone(), t: 0 };
+          saved = null;
+        }
+      },
     };
     type Press = { id: string | null; edge: string | null; x: number; y: number; dx: number; dz: number; dragging: boolean; azimuth: number; polar: number };
     let press: Press | null = null;
@@ -364,12 +406,47 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const deckColor = new THREE.Color(MAQUETTE.colors.deck);
+    const badColor = new THREE.Color(cssVar("--bad"));
     const v = new THREE.Vector3();
     const dummy = new THREE.Object3D();
+    /** The broken piece: cracked on a red plate; the origin also shakes, comes down and sheds its debris. */
+    const collapse = (b: Built, atUs: number | undefined, origin: boolean, nowUs: number, dt: number, ts: number) => {
+      const since = atUs === undefined ? -1 : nowUs - atUs;
+      b.ruin.plate.visible = since >= 0;
+      if (since >= 0) for (const c of b.piece.cracks) c.set(1);
+      const target = origin && since >= 0 && !reduce ? Math.min(1, Math.max(0, (since - SHAKE_US) / COLLAPSE_US)) : 0;
+      // Eased, so the fall is smooth between two samples; going back in time lifts it again.
+      b.ruin.shown = reduce ? target : b.ruin.shown + (target - b.ruin.shown) * Math.min(1, dt * 10);
+      const c = b.ruin.shown;
+      const g = b.piece.group;
+      const shaking = origin && !reduce && since >= 0 && since < SHAKE_US + COLLAPSE_US / 2;
+      const amp = shaking ? 0.06 * (1 - c) : 0;
+      g.position.set(amp * Math.sin(ts * 0.09), 0, amp * Math.cos(ts * 0.13));
+      g.scale.set(PIECE, PIECE * (1 - 0.62 * c), PIECE);
+      g.rotation.set(0.1 * c, b.turn, -0.16 * c * (b.ruin.seed & 1 ? 1 : -1));
+      const d = b.ruin.debris;
+      if (c <= 0.001) { d.count = 0; return; }
+      d.count = DEBRIS;
+      const r = rng(b.ruin.seed);
+      for (let j = 0; j < DEBRIS; j++) {
+        const angle = r() * Math.PI * 2, from = r() * b.half * 0.7, to = b.half * (0.85 + r() * 0.5);
+        const y0 = b.top * (0.35 + 0.65 * r()), size = 0.12 + r() * 0.2;
+        // Each block starts falling a little after the one before, and lands where its seed sends it.
+        const p = Math.min(1, Math.max(0, (c - (j / DEBRIS) * 0.35) / 0.65));
+        const out = from + (to - from) * p;
+        dummy.position.set(Math.cos(angle) * out, Math.max(size / 2, y0 * (1 - p * p)), Math.sin(angle) * out);
+        dummy.rotation.set(p * 2.4 * r(), p * 3 * r(), p * 1.7 * r());
+        dummy.scale.setScalar(size * Math.min(1, p * 4));
+        dummy.updateMatrix();
+        d.setMatrixAt(j, dummy.matrix);
+      }
+      d.instanceMatrix.needsUpdate = true;
+    };
+
     let raf = 0, phase = 0, last = 0;
     const frame = (ts: number) => {
       const world = st.world;
-      const { run: r, tick: k, playing: moving, t: tt, selected: sel } = live.current;
+      const { run: r, tick: k, playing: moving, t: tt, selected: sel, fracture: fr } = live.current;
       const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0;
       last = ts;
       if (moving && !reduce) phase = (phase + dt * 0.5) % 1;
@@ -380,12 +457,24 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
         st.place();
         if (tween.t >= 1) tween = null;
       }
+      if (glide) {
+        glide.t = reduce ? 1 : Math.min(1, glide.t + dt / GLIDE_S);
+        const e = glide.t * glide.t * (3 - 2 * glide.t);
+        st.orbit.zoom = glide.fromZoom + (glide.toZoom - glide.fromZoom) * e;
+        st.orbit.pan.lerpVectors(glide.from, glide.to, e);
+        st.place();
+        if (glide.t >= 1) glide = null;
+      }
       if (world) {
         const row = r?.samples[k] ?? null;
         const index = new Map<string, number>();
         r?.nodes.forEach((n, i) => index.set(n.id, i));
         let maxRate = 1;
         if (row) for (const s of row) if (s.received > maxRate) maxRate = s.received;
+        // When each part broke, if it has by the time at the cursor.
+        const nowUs = r ? (k + 1) * r.sampleUs : 0;
+        const brokenAt = new Map<string, number>();
+        if (fr) for (const e of [fr.origin, ...fr.spread]) if (e.atUs <= nowUs && !brokenAt.has(e.node)) brokenAt.set(e.node, e.atUs);
 
         for (const b of world.built) {
           const i = index.get(b.id);
@@ -407,6 +496,7 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
           const tilt = Math.max(0, (sustained - 0.7) / 0.3);
           b.group.rotation.z = -0.14 * tilt;
           b.group.position.y = -0.25 * tilt;
+          collapse(b, brokenAt.get(b.id), fr?.origin.node === b.id, nowUs, dt, ts);
           const chosen = (sel?.type === "node" && sel.id === b.id) || linkFrom.current === b.id;
           b.halo.visible = chosen;
 
@@ -415,7 +505,8 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
           b.label.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
           const pct = Math.round(util * 100), queued = s ? Math.round(s.queued) : 0;
           const full = !s ? "" : finite ? `${tt.util} ${pct} %${b.limit > 0 ? ` · ${tt.queue} ${queued}` : ""}` : b.limit > 0 ? `${tt.queue} ${queued}` : `${Math.round(s.received * 10)} ${tt.calls}`;
-          const trouble = tilt > 0.5 ? "down" : recent > 0.5 ? "hot" : "";
+          // A piece that broke keeps its whole card open, as one brought down by overload does.
+          const trouble = tilt > 0.5 || brokenAt.has(b.id) ? "down" : recent > 0.5 ? "hot" : "";
           // Open: the whole card. Compact: one line with a use meter, the queue only when there is one, so the
           // pieces can be compared while the run plays. Names: the figures off (or no run yet), kept for screen readers.
           const open = trouble !== "" || chosen || st.hover === b.id;
@@ -436,7 +527,14 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
 
         world.beams.forEach((beam, ei) => {
           const a = world.pos.get(beam.from)!, b = world.pos.get(beam.to)!;
-          (beam.deck.material as THREE.MeshLambertMaterial).color.copy(sel?.type === "edge" && sel.id === beam.id ? pickColor : deckColor);
+          // Both ends broke: a red pulse crosses once from the one that broke first, and the deck stays red.
+          const ta = brokenAt.get(beam.from), tb = brokenAt.get(beam.to);
+          const wave = ta === undefined || tb === undefined ? -1 : Math.min(1, (nowUs - Math.max(ta, tb)) / WAVE_US);
+          beam.pulse.visible = !reduce && wave >= 0 && wave < 1;
+          if (beam.pulse.visible) beam.pulse.position.x = tb! <= ta! ? 0.5 - wave : -0.5 + wave;
+          const deck = (beam.deck.material as THREE.MeshLambertMaterial).color;
+          if (sel?.type === "edge" && sel.id === beam.id) deck.copy(pickColor);
+          else deck.copy(deckColor).lerp(badColor, wave < 0 ? 0 : reduce ? 0.6 : 0.6 * wave);
           const ti = index.get(beam.to);
           const rate = row && ti !== undefined ? row[ti]?.received ?? 0 : 0;
           const count = Math.min(FLOW_PER_EDGE, Math.ceil((rate / maxRate) * FLOW_PER_EDGE));
@@ -551,6 +649,15 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
       const perInstance = kind === "service" && n.autoscale && typeof n.concurrency === "number" ? n.concurrency : 0;
       const b = { id, name, zone, node: n, group: g, floors: 0, perInstance, turn, top: 0, limit, label } as Built;
       mount(b, designFloors(n), pickColor);
+      // What a broken piece shows, hidden until it breaks.
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(2 * b.half + 0.5, 0.04, 2 * b.half + 0.5), new THREE.MeshLambertMaterial({ color: cssVar("--bad"), transparent: true, opacity: 0.55 }));
+      plate.position.y = 0.02;
+      plate.visible = false;
+      const debris = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: MAQUETTE.colors.wall, flatShading: true }), DEBRIS);
+      debris.castShadow = true;
+      debris.count = 0;
+      g.add(plate, debris);
+      b.ruin = { plate, debris, seed: idSeed(id), shown: 0 };
       built.push(b);
     }
 
@@ -561,7 +668,12 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
     const kit = new Kit();
     for (const e of edges) {
       const { group, deck } = bridge(kit, e.mode === "async");
-      const beam: Beam = { id: String(e.id), from: String(e.from), to: String(e.to), group, deck };
+      // The red pulse of the cascade: along the bridge, in its own frame from -0.5 (the caller) to 0.5.
+      const pulse = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, e.mode === "async" ? 0.8 : 1.4), new THREE.MeshLambertMaterial({ color: cssVar("--bad") }));
+      pulse.position.y = 0.32;
+      pulse.visible = false;
+      group.add(pulse);
+      const beam: Beam = { id: String(e.id), from: String(e.from), to: String(e.to), group, deck, pulse };
       layBeam(beam, pos);
       content.add(group);
       beams.push(beam);

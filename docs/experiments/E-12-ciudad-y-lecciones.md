@@ -182,6 +182,10 @@ como la pieza en lo que la lección enseña.
    - Si ninguna versión ayuda a resolver el nivel, el problema es el guion, no el estilo.
 5. **Después:** las nueve lecciones restantes con la forma ganadora, y la isométrica con el estilo
    elegido solo si la ciudad ganó.
+   *Cambio del 2026-12-05:* Diego decidió llevar la isométrica del editor al estilo Maqueta sin
+   esperar la prueba: es identidad del editor, no una forma de enseñar, y la prueba no la mide. Para
+   que no se cuele en la prueba, el nivel del estudio ya no ofrece la vista isométrica
+   ([ADR-025](../adr/ADR-025-the-e12-study-in-the-product.md)).
 
 **Preguntas para Diego**
 

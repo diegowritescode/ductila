@@ -96,3 +96,11 @@ table per version and stratum. Deleting a session stays a command.
   is stopping as soon as the result looks good. The criteria still say "not enough yet" below five
   finished per version, and the thresholds stay as approved.
 
+## Amendment, 2026-12-05: the study's level offers only the 2D view
+
+E-12's protocol (section 11) has each person solve level 1 on the 2D diagram, but the level is the
+site's editor, and it kept its 2D / isometric switch. Nobody had taken the study yet. Diego decided on
+2026-12-05 to restyle the isometric view as the maquette chosen in E-12 without waiting for the study.
+With the switch, a person given the 2D version could then see the city during the transfer task. The
+study's level now has no switch (`Play` with `study`), and the end-to-end test checks that the
+isometric button is absent there.

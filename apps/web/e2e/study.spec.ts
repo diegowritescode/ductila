@@ -75,6 +75,8 @@ test.describe("the E-12 study", () => {
     await expect(page.locator(".study-bar")).toContainText("Parte 3 de 4 · Nivel");
     await expect(page.locator(".verdict.fail")).toBeVisible();
     await expect(page.getByRole("link", { name: /Todos los niveles/ })).toHaveCount(0);
+    // Solved on the 2D diagram, as the protocol says: the isometric view, which may look like the city, is not offered.
+    await expect(page.getByRole("button", { name: "Isométrica" })).toHaveCount(0);
     const guide = page.locator(".guide");
     await page.locator(".comp-name", { hasText: "API" }).click();
     await page.locator("#node-inst").fill("2");

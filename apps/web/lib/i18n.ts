@@ -182,6 +182,15 @@ const en = {
     failed: "Your answer could not be saved. Check the connection and try again.",
     retry: "Try again", saving: "Saving…",
   },
+  learnIndex: {
+    title: "Lessons",
+    lede: "Each lesson takes about five minutes: it shows a system under load, asks you to predict before each reveal, and ends in something to try.",
+    levels: "For the levels",
+    incidents: "For the incidents",
+    lesson: (n: number): string => `Lesson ${n}`,
+    ends: (kind: string, n: number, title: string): string => `${kind === "incident" ? "Ends in incident" : "Ends in level"} ${n}: ${title}`,
+    city: "Also as a city",
+  },
   studyPanel: {
     title: "E-12: the answers",
     lede: "Only the accounts the owner granted see this page. The thresholds are fixed since 2026-12-05 (E-12, section 11).",
@@ -383,6 +392,15 @@ const es: typeof en = {
     unavailable: "El estudio no está abierto en este sitio.",
     failed: "No se pudo guardar tu respuesta. Revisa la conexión e inténtalo de nuevo.",
     retry: "Intentar de nuevo", saving: "Guardando…",
+  },
+  learnIndex: {
+    title: "Lecciones",
+    lede: "Cada lección toma unos cinco minutos: muestra un sistema bajo carga, te pide predecir antes de cada revelación y termina en algo para probar.",
+    levels: "Para los niveles",
+    incidents: "Para los incidentes",
+    lesson: (n) => `Lección ${n}`,
+    ends: (kind, n, title) => `${kind === "incident" ? "Termina en el incidente" : "Termina en el nivel"} ${n}: ${title}`,
+    city: "También como ciudad",
   },
   studyPanel: {
     title: "E-12: las respuestas",

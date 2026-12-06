@@ -103,5 +103,7 @@ estilo; las acciones de cada fila son la propuesta de Claude.
 | La ciudad es peor en transferencia | Las lecciones van en 2D; la ciudad, a lo sumo, en la landing | Enlazar las lecciones desde el sitio, todas en 2D |
 | La ciudad no es peor, pero no mejora la comprensión | La ciudad se queda solo si cumple las dos | Igual que la fila anterior: 2D, que ya existe y cuesta menos |
 
-"Enlazar desde el sitio" sería: una página que liste las lecciones, y en cada nivel un enlace a su
-lección antes de jugarlo. Que los buscadores las indexen es otra decisión de Diego.
+"Enlazar desde el sitio" sería: enlazar desde el inicio la página que lista las lecciones,
+`/es/learn`, que ya existe sin enlace, y en cada nivel un enlace a su lección antes de jugarlo.
+Diego decidió el 2026-12-05 esperar al fin del E-12 para hacerlo: las lecciones enseñan lo que la
+prueba mide, y quien las vea antes llega sabiendo las respuestas. Que los buscadores las indexen es otra decisión de Diego.

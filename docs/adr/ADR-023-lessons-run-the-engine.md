@@ -216,3 +216,18 @@ change that ended it and ends in the incident's scenario. Each is one file in `l
   quotes a rate ends on a second whose box reads close to it: lesson 11's scenes end at second 30,
   where the store's box reads within 10 % of the 2,000 in the text, and a test checks it.
 - The incident lessons are not linked from the site either, as the others, while E-12 runs.
+
+## Amendment, 2026-12-05: an index of the lessons, not linked yet
+
+`/[locale]/learn` lists the thirteen lessons in order, in two groups (for the levels, for the
+incidents), each with its summary and the level or incident it ends in; lesson 1 also links to its
+city version. It is the page the site will link to. Like the lessons, it is reachable only by its
+link while E-12 runs: `noindex`, not in the sitemap, and nothing on the site points to it (an
+end-to-end test checks the home page in both languages and the sitemap).
+
+Diego asked why the lessons do not go on the home page now. The lessons teach what E-12 measures:
+its three questions (capacity from concurrency and service time, a queue that receives more than it
+serves, what helps a saturated service) are what lessons 1, 4, 5 and 9 teach, and its transfer task
+is level 1, where lesson 1 ends. A participant who has seen them arrives knowing the answers, in
+either version, and the study does not ask. Diego decided to wait for E-12 to end, and then to link
+this page from the home page.

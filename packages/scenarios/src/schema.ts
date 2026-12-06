@@ -82,6 +82,10 @@ const constraints = z.object({
   maxCapacity: z.record(id, z.number().int().positive()).default({}),
 });
 
+/** The topics of the library's filter. Stable codes: the labels live in the site's text. */
+export const TOPICS = ["capacity", "caching", "retries", "queues", "admission", "dependencies", "balancing", "scaling", "availability"] as const;
+export type Topic = (typeof TOPICS)[number];
+
 export const scenario = z.object({
   schemaVersion: z.literal(SCENARIO_SCHEMA_VERSION),
   id,
@@ -92,6 +96,10 @@ export const scenario = z.object({
   order: z.number().int().nonnegative(),
   /** The one idea this scenario teaches, as a stable code. */
   concept: id,
+  /** What the scenario is about, for the library's filter: the main topic first. */
+  topics: z.array(z.enum(TOPICS)).min(1).max(3),
+  /** How much the player must already know, 1 to 3, for the library. A sandbox template has none. */
+  difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   text: z.object({ en: text, es: text }),
   /**
    * For a scenario based on a real incident: the public account it draws on. The scenario is a
@@ -109,7 +117,12 @@ export const scenario = z.object({
   solution: z.array(patch).default([]),
 }).superRefine((s, ctx) => {
   // A sandbox template is a working design to start from. Everything else is a problem with an answer.
-  if (s.kind === "sandbox") return;
+  if (new Set(s.topics).size !== s.topics.length) ctx.addIssue({ code: "custom", path: ["topics"], message: "a topic is listed twice" });
+  if (s.kind === "sandbox") {
+    if (s.difficulty !== undefined) ctx.addIssue({ code: "custom", path: ["difficulty"], message: "a sandbox template has nothing to solve, so no difficulty" });
+    return;
+  }
+  if (s.difficulty === undefined) ctx.addIssue({ code: "custom", path: ["difficulty"], message: "a scenario needs a difficulty" });
   if (s.solution.length === 0) ctx.addIssue({ code: "custom", path: ["solution"], message: "a scenario needs a reference solution" });
   for (const locale of ["en", "es"] as const) if (s.text[locale].lesson === "") ctx.addIssue({ code: "custom", path: ["text", locale, "lesson"], message: "a scenario needs a lesson" });
 });

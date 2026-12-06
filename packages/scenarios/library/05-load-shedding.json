@@ -5,6 +5,8 @@
   "kind": "level",
   "order": 5,
   "concept": "load-shedding",
+  "topics": ["admission"],
+  "difficulty": 2,
   "text": {
     "en": {
       "title": "Serve some, or serve none",

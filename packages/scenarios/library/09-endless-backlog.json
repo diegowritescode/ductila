@@ -5,6 +5,8 @@
   "kind": "level",
   "order": 9,
   "concept": "queue-capacity",
+  "topics": ["queues", "capacity"],
+  "difficulty": 2,
   "text": {
     "en": {
       "title": "The queue that never empties",

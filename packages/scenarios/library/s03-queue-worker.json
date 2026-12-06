@@ -5,6 +5,7 @@
   "kind": "sandbox",
   "order": 3,
   "concept": "queue-worker",
+  "topics": ["queues"],
   "text": {
     "en": {
       "title": "Queue and workers",

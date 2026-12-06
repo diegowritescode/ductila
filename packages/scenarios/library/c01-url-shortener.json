@@ -5,6 +5,8 @@
   "kind": "challenge",
   "order": 1,
   "concept": "read-heavy-design",
+  "topics": ["caching", "capacity"],
+  "difficulty": 2,
   "text": {
     "en": {
       "title": "Design a URL shortener",

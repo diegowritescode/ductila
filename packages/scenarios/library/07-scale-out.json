@@ -5,6 +5,8 @@
   "kind": "level",
   "order": 7,
   "concept": "autoscaling",
+  "topics": ["scaling"],
+  "difficulty": 2,
   "text": {
     "en": {
       "title": "The launch that outgrew its servers",

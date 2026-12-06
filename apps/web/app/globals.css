@@ -465,7 +465,7 @@ nav.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, 
   .closing { padding: 28px 22px; }
 }
 
-/* The board of levels */
+/* The library of exercises: the head */
 .board { max-width: 1200px; margin: 0 auto; padding: 36px 20px 72px; display: flex; flex-direction: column; gap: 24px; }
 .board-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px; align-items: center; }
 .board-head > div { display: flex; flex-direction: column; gap: 10px; }
@@ -482,27 +482,48 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 .board .brief { color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .board .next-up .brief { -webkit-line-clamp: 2; }
 .go { color: var(--pri); font-weight: 600; font-size: 14.5px; }
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-.tabs button { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; padding: 10px 14px; font-size: 15px; color: var(--muted); white-space: nowrap; }
-.tabs button:hover { color: var(--ink); }
-.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--copper); }
-.tabs button:focus-visible { outline-offset: -2px; }
-.tab-count { margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: var(--soft); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.panel-note { max-width: 80ch; margin-bottom: 14px; }
-.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
-.cards li { display: flex; }
-.level-card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; text-decoration: none; }
-.level-card:hover { border-color: var(--pri); box-shadow: 0 6px 18px rgb(0 0 0 / 0.08); }
-.card-top { display: flex; justify-content: space-between; align-items: center; min-height: 28px; }
-.level-card .num { font-size: 22px; font-weight: 600; color: var(--copper); font-variant-numeric: tabular-nums; }
-.level-card.solved .num { color: var(--ok); }
-.level-card strong { font-size: 17px; font-weight: 600; line-height: 1.25; }
-.level-card .go { margin-top: auto; padding-top: 4px; }
-.card-state { display: flex; align-items: center; gap: 8px; }
-.card-state .stars i { font-size: 15px; }
+.panel-note { max-width: 80ch; }
+/* The library of exercises: filters, then one row per exercise */
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.filter { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.filter select { min-width: 160px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 14.5px; }
+.filters .shown { margin-left: auto; align-self: center; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.filters .reset { align-self: center; background: none; border: 0; padding: 6px 2px; color: var(--pri); font-size: 14px; font-weight: 600; text-decoration: underline; }
+.library { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.library th { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.library td { padding: 14px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.library tbody tr:hover { background: var(--surface); }
+.library .c-progress { width: 1%; white-space: nowrap; }
+.library .c-exercise a { display: flex; flex-direction: column; gap: 2px; color: var(--ink); text-decoration: none; }
+.library .c-exercise a:hover strong { color: var(--pri); text-decoration: underline; }
+.library .c-exercise strong { font-size: 16px; font-weight: 600; line-height: 1.25; }
+.library .c-exercise .brief { max-width: 72ch; margin-top: 4px; -webkit-line-clamp: 2; }
+.library .c-stars .stars i { font-size: 15px; }
+.library .c-attempts { text-align: right; font-variant-numeric: tabular-nums; }
+.library .none { color: var(--muted); }
+.topics { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.topics li { padding: 2px 8px; border-radius: 99px; background: var(--soft); font-size: 12px; white-space: nowrap; }
+.difficulty { font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.difficulty.d1 { color: var(--ok); } .difficulty.d2 { color: var(--copper); } .difficulty.d3 { color: var(--bad); }
+.library-none { padding: 20px 0; }
 .state { font-size: 12px; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
 .state.solved { color: var(--ok); border-color: var(--ok); } .state.started { color: var(--ink); border-color: var(--copper); }
 @media (max-width: 860px) { .board-head { grid-template-columns: minmax(0, 1fr); } }
+/* On a phone each exercise is a block: its name across, the rest two by two, each with its label, then its topics. */
+@media (max-width: 760px) {
+  .filter { flex: 1 1 140px; } .filter select { width: 100%; min-width: 0; }
+  .filters .shown { margin-left: 0; }
+  .library, .library tbody { display: block; }
+  .library thead { display: none; }
+  .library tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .library td { display: block; padding: 0; border: 0; }
+  .library .c-progress { width: auto; }
+  .library .c-exercise, .library .c-topics { grid-column: 1 / -1; }
+  .library .c-exercise { order: -1; }
+  .library .c-topics { order: 1; }
+  .library .c-attempts { text-align: left; }
+  .library td[data-label]::before { content: attr(data-label); margin-right: 8px; color: var(--muted); font-size: 12px; }
+}
 
 /* A level, for a visitor who is not signed in */
 .gate { max-width: 720px; margin: 0 auto; padding: 36px 20px 72px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }

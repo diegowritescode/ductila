@@ -5,6 +5,8 @@
   "kind": "challenge",
   "order": 2,
   "concept": "cold-cache-recovery",
+  "topics": ["caching", "retries"],
+  "difficulty": 3,
   "text": {
     "en": {
       "title": "Design a news feed that survives a cache restart",

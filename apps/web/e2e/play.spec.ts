@@ -2,25 +2,51 @@ import { expect } from "@playwright/test";
 import { openLevel, openTools, run, select, solveLevelOne, startCase, test, watchErrors } from "./helpers";
 
 test.describe("playing", () => {
-  test("the home page of someone signed in lists everything to play, one tab per kind, in both languages", async ({ page }) => {
+  test("the home page of someone signed in is the library: every exercise, filters kept in the address, in both languages", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/es");
     // What to play next comes first: for a new account, level 1.
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
     await expect(page.locator(".board .count")).toHaveText("0 de 16 resueltos");
-    const shown = page.locator('[role="tabpanel"]:not([hidden]) ol.cards li');
-    await expect(shown).toHaveCount(10);
-    for (const [tab, count] of [["Incidentes", 3], ["Retos", 3], ["Sandbox", 5]] as const) {
-      await page.getByRole("tab", { name: new RegExp(tab) }).click();
-      await expect(shown).toHaveCount(count);
+    const rows = page.locator("table.library tbody tr");
+    await expect(rows).toHaveCount(21);
+    await expect(page.locator(".filters .shown")).toHaveText("21 ejercicios");
+    for (const [kind, count] of [["incident", 3], ["challenge", 3], ["sandbox", 5], ["level", 10]] as const) {
+      await page.locator("#f-kind").selectOption(kind);
+      await expect(rows).toHaveCount(count);
     }
-    // The tab is in the address, and the arrow keys move between tabs.
-    await expect(page).toHaveURL(/\/es#sandbox$/);
-    await page.keyboard.press("ArrowLeft");
-    await expect(page.getByRole("tab", { name: /Retos/ })).toHaveAttribute("aria-selected", "true");
+    // A topic and a difficulty narrow it down, and the address keeps them.
+    await page.locator("#f-topic").selectOption("queues");
+    await expect(rows).toHaveCount(3);
+    await page.locator("#f-difficulty").selectOption("1");
+    await expect(rows).toHaveCount(1);
+    await expect(page).toHaveURL(/\/es\?kind=level&topic=queues&difficulty=1$/);
+    await expect(page.locator(".filters .shown")).toHaveText("1 de 21 ejercicios");
+    const row = rows.first();
+    await expect(row).toHaveAttribute("data-id", "async-queue");
+    await expect(row.locator(".topics li")).toHaveText(["Colas"]);
+    await expect(row.locator(".difficulty")).toHaveText("Fácil");
+    await expect(row.locator(".c-attempts")).toHaveText("0");
+    // Nothing solved yet: an empty list says so, and the filters can be cleared in one go.
+    await page.locator("#f-progress").selectOption("solved");
+    await expect(rows).toHaveCount(0);
+    await expect(page.locator(".library-none")).toHaveText("Ningún ejercicio con esos filtros.");
+    await page.getByRole("button", { name: "Quitar los filtros" }).click();
+    await expect(rows).toHaveCount(21);
+    await expect(page).toHaveURL(/\/es$/);
+    // A sandbox template has nothing to solve: no difficulty, no stars, no attempts.
+    await page.locator("#f-kind").selectOption("sandbox");
+    await expect(page.locator("table.library .none")).toHaveCount(15);
+    // A link opens the same list, the old board's #incident too, and an unknown filter is ignored.
+    await page.goto("/en?topic=retries&difficulty=3");
+    await expect(rows).toHaveCount(3);
+    await expect(page.locator("#f-topic")).toHaveValue("retries");
     await page.goto("/en#incident");
-    await expect(page.getByRole("tab", { name: /Incidents/ })).toHaveAttribute("aria-selected", "true");
-    await expect(shown).toHaveCount(3);
+    await expect(page.locator("#f-kind")).toHaveValue("incident");
+    await expect(rows).toHaveCount(3);
+    await expect(page).toHaveURL(/\/en\?kind=incident$/);
+    await page.goto("/en?kind=nope&difficulty=9");
+    await expect(rows).toHaveCount(21);
     expect(errors).toEqual([]);
   });
 
@@ -43,9 +69,15 @@ test.describe("playing", () => {
 
     await page.goto("/es");
     await expect(page.locator(".board .count")).toHaveText("1 de 16 resueltos");
-    await expect(page.getByRole("tab", { name: /Niveles/ })).toContainText("1/10");
-    await expect(page.locator(".level-card.solved")).toHaveCount(1);
-    await expect(page.locator(".level-card.solved .stars i.on")).toHaveCount(3);
+    const solved = page.locator("table.library tr.row-solved");
+    await expect(solved).toHaveCount(1);
+    await expect(solved).toHaveAttribute("data-id", "saturation");
+    await expect(solved.locator(".stars i.on")).toHaveCount(3);
+    await expect(solved.locator(".c-attempts")).toHaveText("1");
+    await page.locator("#f-progress").selectOption("solved");
+    await expect(page.locator("table.library tbody tr")).toHaveCount(1);
+    await page.locator("#f-progress").selectOption("unsolved");
+    await expect(page.locator("table.library tbody tr")).toHaveCount(15);
     // The next thing to play is now level 2.
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/read-cache");
     // Coming back, the saved design is restored and runs again, and the guide grades it again.
@@ -103,7 +135,7 @@ test.describe("playing", () => {
     await expect(page.locator(".verdict.fail")).toBeVisible();
     await expect(page.locator(".guide")).toHaveAttribute("data-phase", "watch");
     await page.goto("/es");
-    await expect(page.locator(".level-card.solved .stars i.on")).toHaveCount(3);
+    await expect(page.locator("table.library tr.row-solved .stars i.on")).toHaveCount(3);
     expect(errors).toEqual([]);
   });
 

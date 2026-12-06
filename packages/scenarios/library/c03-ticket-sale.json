@@ -5,6 +5,8 @@
   "kind": "challenge",
   "order": 3,
   "concept": "admission-control",
+  "topics": ["admission", "retries"],
+  "difficulty": 3,
   "text": {
     "en": {
       "title": "Design a ticket sale",

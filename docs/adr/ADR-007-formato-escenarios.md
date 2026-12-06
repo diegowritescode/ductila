@@ -27,3 +27,17 @@ Cada escenario del repositorio trae una prueba automática que demuestra que tie
 
 ## Cómo se verifica
 Validación de esquema en CI y pruebas de solución por escenario.
+
+## Enmiendas
+
+- **2026-12-06, temas y dificultad para la biblioteca ([06](../06-correr-como-intento.md), sección 6;
+  [07](../07-rumbo.md), punto 6 del orden):** cada escenario lleva `topics`, de uno a tres temas de una lista
+  fija (capacidad, caché, reintentos, colas, control de admisión, dependencias, balanceo, autoescalado,
+  disponibilidad), el principal primero, y cada ejercicio una `difficulty` de 1 a 3. Una plantilla del
+  sandbox no tiene dificultad, porque no hay nada que resolver. Son códigos estables: las etiquetas viven en
+  los textos del sitio. No cambian ningún resultado, así que la versión de los escenarios no sube.
+  La biblioteca solo admite ejercicios verificados: además de fallar como vienen y pasar con la referencia,
+  comprar capacidad sola (cuatro veces las instancias de cada componente que se puede cambiar, o lo que
+  permita su límite) tiene que fallar o ser rechazado. Las excepciones se nombran en la prueba, con su razón:
+  el nivel 1, donde la lección es agregar capacidad; el 9, donde los trabajadores tienen que vaciar la cola;
+  y Heroku 2013, donde más concurrencia por dyno fue uno de los dos arreglos reales.

@@ -5,6 +5,8 @@
   "kind": "level",
   "order": 4,
   "concept": "async-queue",
+  "topics": ["queues"],
+  "difficulty": 1,
   "text": {
     "en": {
       "title": "Checkout waits for the email",

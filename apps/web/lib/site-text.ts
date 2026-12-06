@@ -1,16 +1,28 @@
-/* Text of the site's frame: the navigation, the list of levels, signing in and the footer. The landing page has its own (components/landing/text.ts). */
+/* Text of the site's frame: the navigation, the library of exercises, signing in and the footer. The landing page has its own (components/landing/text.ts). */
+import type { Topic } from "@strukt/scenarios";
 import type { Locale } from "./i18n";
 
 export type TrackKind = "level" | "incident" | "challenge" | "sandbox";
+/** The library's filters, as they appear in its address. */
+export type Filter = "kind" | "topic" | "difficulty" | "progress";
 
 export interface SiteText {
   nav: { levels: string; lab: string; model: string; signIn: string; register: string; signOut: string; menu: string; account: string; language: string };
   board: {
     hello: string; progress: (done: number, total: number) => string; allDone: string;
     nextEyebrow: string; resumeEyebrow: string; open: string; resume: string; again: string;
-    tabs: Record<TrackKind, string>; tabsLabel: string;
+    kinds: Record<TrackKind, string>;
     state: { new: string; started: string; solved: string };
     notes: Record<TrackKind, string>;
+    filtersLabel: string;
+    filter: Record<Filter, string>;
+    all: Record<Filter, string>;
+    progressFilter: { unsolved: string; started: string; solved: string };
+    topics: Record<Topic, string>;
+    difficulty: Record<1 | 2 | 3, string>;
+    columns: { progress: string; exercise: string; topics: string; difficulty: string; stars: string; attempts: string };
+    shown: (n: number, total: number) => string;
+    none: string; reset: string;
   };
   gate: { title: string; text: string; goal: string; register: string; signIn: string; back: string };
   auth: {
@@ -26,11 +38,11 @@ export interface SiteText {
 
 export const site: Record<Locale, SiteText> = {
   en: {
-    nav: { levels: "Levels", lab: "Lab", model: "The model", signIn: "Sign in", register: "Create account", signOut: "Sign out", menu: "Menu", account: "Account", language: "Language" },
+    nav: { levels: "Exercises", lab: "Lab", model: "The model", signIn: "Sign in", register: "Create account", signOut: "Sign out", menu: "Menu", account: "Account", language: "Language" },
     board: {
-      hello: "Your levels", progress: (d, t) => `${d} of ${t} solved`, allDone: "You solved everything. The sandbox has no end.",
+      hello: "Exercises", progress: (d, t) => `${d} of ${t} solved`, allDone: "You solved everything. The sandbox has no end.",
       nextEyebrow: "Next", resumeEyebrow: "Where you left off", open: "Open", resume: "Continue", again: "Open again",
-      tabs: { level: "Levels", incident: "Incidents", challenge: "Challenges", sandbox: "Sandbox" }, tabsLabel: "What to play",
+      kinds: { level: "Levels", incident: "Incidents", challenge: "Challenges", sandbox: "Sandbox" },
       state: { new: "New", started: "Started", solved: "Solved" },
       notes: {
         level: "One idea each, in order. Every level starts with a design that fails.",
@@ -38,6 +50,15 @@ export const site: Record<Locale, SiteText> = {
         challenge: "The classic system design questions, as designs you can run. There is more than one good answer: the test is whether yours holds.",
         sandbox: "A free canvas. Start from a working design, then change the traffic, break a component and see what gives first. Nothing to solve.",
       },
+      filtersLabel: "Filter the exercises",
+      filter: { kind: "Kind", topic: "Topic", difficulty: "Difficulty", progress: "Progress" },
+      all: { kind: "All kinds", topic: "All topics", difficulty: "Any difficulty", progress: "Any progress" },
+      progressFilter: { unsolved: "Not solved", started: "Started", solved: "Solved" },
+      topics: { capacity: "Capacity", caching: "Caching", retries: "Retries", queues: "Queues", admission: "Admission control", dependencies: "Dependencies", balancing: "Load balancing", scaling: "Autoscaling", availability: "Availability" },
+      difficulty: { 1: "Easy", 2: "Medium", 3: "Hard" },
+      columns: { progress: "Progress", exercise: "Exercise", topics: "Topics", difficulty: "Difficulty", stars: "Stars", attempts: "Attempts" },
+      shown: (n, t) => (n === t ? `${t} exercises` : `${n} of ${t} exercises`),
+      none: "No exercise matches these filters.", reset: "Clear the filters",
     },
     gate: { title: "Sign in to play this one", text: "Levels are played with an account, so your progress and your designs are saved.", goal: "Goal", register: "Create a free account", signIn: "Sign in", back: "See everything" },
     auth: {
@@ -60,11 +81,11 @@ export const site: Record<Locale, SiteText> = {
     footer: { product: "Product", about: "About", tagline: "Design systems that bend without breaking." },
   },
   es: {
-    nav: { levels: "Niveles", lab: "Lab", model: "El modelo", signIn: "Entrar", register: "Crear cuenta", signOut: "Salir", menu: "Menú", account: "Cuenta", language: "Idioma" },
+    nav: { levels: "Ejercicios", lab: "Lab", model: "El modelo", signIn: "Entrar", register: "Crear cuenta", signOut: "Salir", menu: "Menú", account: "Cuenta", language: "Idioma" },
     board: {
-      hello: "Tus niveles", progress: (d, t) => `${d} de ${t} resueltos`, allDone: "Resolviste todo. El sandbox no se acaba.",
+      hello: "Ejercicios", progress: (d, t) => `${d} de ${t} resueltos`, allDone: "Resolviste todo. El sandbox no se acaba.",
       nextEyebrow: "Sigue este", resumeEyebrow: "Donde lo dejaste", open: "Abrir", resume: "Continuar", again: "Abrir de nuevo",
-      tabs: { level: "Niveles", incident: "Incidentes", challenge: "Retos", sandbox: "Sandbox" }, tabsLabel: "Qué jugar",
+      kinds: { level: "Niveles", incident: "Incidentes", challenge: "Retos", sandbox: "Sandbox" },
       state: { new: "Nuevo", started: "Empezado", solved: "Resuelto" },
       notes: {
         level: "Una idea cada uno, en orden. Todo nivel empieza con un diseño que falla.",
@@ -72,6 +93,15 @@ export const site: Record<Locale, SiteText> = {
         challenge: "Las preguntas clásicas de diseño de sistemas, como diseños que puedes correr. Hay más de una buena respuesta: la prueba es si la tuya aguanta.",
         sandbox: "Un lienzo libre. Parte de un diseño que funciona, cambia el tráfico, rompe un componente y mira qué cede primero. No hay nada que resolver.",
       },
+      filtersLabel: "Filtrar los ejercicios",
+      filter: { kind: "Tipo", topic: "Tema", difficulty: "Dificultad", progress: "Avance" },
+      all: { kind: "Todos los tipos", topic: "Todos los temas", difficulty: "Cualquier dificultad", progress: "Cualquier avance" },
+      progressFilter: { unsolved: "Sin resolver", started: "Empezados", solved: "Resueltos" },
+      topics: { capacity: "Capacidad", caching: "Caché", retries: "Reintentos", queues: "Colas", admission: "Control de admisión", dependencies: "Dependencias", balancing: "Balanceo de carga", scaling: "Autoescalado", availability: "Disponibilidad" },
+      difficulty: { 1: "Fácil", 2: "Media", 3: "Difícil" },
+      columns: { progress: "Avance", exercise: "Ejercicio", topics: "Temas", difficulty: "Dificultad", stars: "Estrellas", attempts: "Intentos" },
+      shown: (n, t) => (n === t ? `${t} ejercicios` : `${n} de ${t} ejercicios`),
+      none: "Ningún ejercicio con esos filtros.", reset: "Quitar los filtros",
     },
     gate: { title: "Entra para jugar este", text: "Los niveles se juegan con una cuenta, así tu progreso y tus diseños quedan guardados.", goal: "Meta", register: "Crear cuenta gratis", signIn: "Entrar", back: "Ver todo" },
     auth: {

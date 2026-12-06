@@ -19,7 +19,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.9.0";
+export const ENGINE_VERSION = "0.9.1";
 
 export interface Fault {
   /** Node id. A fault names a node or a group, not both. */
@@ -78,7 +78,12 @@ export interface NodeTotals {
   deadLettered: number;
 }
 
-export interface NodeSample { busy: number; queued: number; servers: number; received: number; rejected: number }
+/**
+ * One component at one sample. `received`, `rejected`, `timeouts` and `retries` count what happened since the
+ * previous sample; the rest is the state at the sample. `timeouts` and `retries` are this component's own calls
+ * (as caller), and appeared in 0.9.1: runs of older engines do not have them.
+ */
+export interface NodeSample { busy: number; queued: number; servers: number; received: number; rejected: number; timeouts: number; retries: number }
 
 export interface RunResult {
   engineVersion: string;
@@ -223,6 +228,8 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const totals: NodeTotals[] = nodes.map((n) => ({ id: n.id, received: 0, rejected: 0, completed: 0, orphaned: 0, callTimeouts: 0, retries: 0, shortCircuited: 0, bulkheadRejected: 0, cacheHits: 0, redelivered: 0, deadLettered: 0 }));
   const tickReceived = new Float64Array(nNodes);
   const tickRejected = new Float64Array(nNodes);
+  const tickTimeouts = new Float64Array(nNodes);
+  const tickRetries = new Float64Array(nNodes);
 
   // Per-edge state.
   const tokens = new Float64Array(model.edgeCount).fill(BUDGET_CAP);
@@ -261,10 +268,12 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   let nextSample = sampleUs > 0 ? sampleUs : Infinity;
   const takeSample = (): void => {
     const row: NodeSample[] = [];
-    for (let i = 0; i < nNodes; i++) row.push({ busy: busy[i]! + rBusy[i]!, queued: queuedAt(i), servers: cap[i]! + nodes[i]!.replicaServers, received: tickReceived[i]!, rejected: tickRejected[i]! });
+    for (let i = 0; i < nNodes; i++) row.push({ busy: busy[i]! + rBusy[i]!, queued: queuedAt(i), servers: cap[i]! + nodes[i]!.replicaServers, received: tickReceived[i]!, rejected: tickRejected[i]!, timeouts: tickTimeouts[i]!, retries: tickRetries[i]! });
     samples.push(row);
     tickReceived.fill(0);
     tickRejected.fill(0);
+    tickTimeouts.fill(0);
+    tickRetries.fill(0);
   };
 
   // --- arrivals: one Poisson process per source, with piecewise-constant rate ---------------
@@ -702,6 +711,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
           backoff = Math.round(backoff * uniform(seed, Stream.Retry, edge.index * 65536 + a.attemptNo, a.req.id));
         }
         totals[parent.node]!.retries++;
+        tickRetries[parent.node] = tickRetries[parent.node]! + 1;
         push(now + backoff, EV_RETRY, parent, a.attemptNo + 1, a.outIdx);
         return;
       }
@@ -823,6 +833,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
         a.replied = true; // the caller stops waiting; the node keeps working
         release(a);
         totals[a.parent!.node]!.callTimeouts++;
+        tickTimeouts[a.parent!.node] = tickTimeouts[a.parent!.node]! + 1;
         noteBreaker(a, false);
         callerSawFailure(a);
         break;

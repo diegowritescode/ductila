@@ -72,6 +72,18 @@ describe("determinism", () => {
     expect(sampled.samples.length).toBe(400);
   });
 
+  it("each sample counts the timeouts and retries of its own interval, and together they make the totals", () => {
+    const r = simulate(retryStormModel("naive"), { seed: 5, endUs: 70 * SEC, sampleUs: 100 * MS });
+    r.nodes.forEach((n, i) => {
+      expect(r.samples.reduce((s, row) => s + row[i]!.timeouts, 0), n.id).toBe(n.callTimeouts);
+      expect(r.samples.reduce((s, row) => s + row[i]!.retries, 0), n.id).toBe(n.retries);
+    });
+    // The storm is there: the api's calls time out and it retries, and none of that happens before the spike.
+    const api = r.nodes.findIndex((n) => n.id === "api");
+    expect(r.nodes[api]!.callTimeouts).toBeGreaterThan(0);
+    expect(r.samples.slice(0, 100).every((row) => row[api]!.timeouts === 0 && row[api]!.retries === 0)).toBe(true);
+  });
+
   it("common random numbers: changing the database does not change arrivals", () => {
     const a = simulate(retryStormModel("none", 20), { seed: 3, endUs: 40 * SEC });
     const b = simulate(retryStormModel("none", 30), { seed: 3, endUs: 40 * SEC });

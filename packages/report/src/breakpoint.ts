@@ -2,8 +2,10 @@
  * The break point of a run: which component gave way first, when, and which ones gave way after it.
  *
  * Read from the samples the engine takes every `sampleUs` (busy slots, queue, slots, calls received and
- * turned away); nothing is simulated again. A component gives way when it turns calls away, or when every
- * slot stays busy while its queue keeps growing. Results are codes and numbers, never prose (ADR-012).
+ * turned away, and since engine 0.9.1 the component's own calls that timed out and its retries); nothing is
+ * simulated again. A component gives way when it turns calls away, or when every slot stays busy while its
+ * queue keeps growing. A caller whose calls start timing out has waited on something slow: that is part of
+ * the cascade, and the origin only when nothing gave way. Results are codes and numbers, never prose (ADR-012).
  *
  * It says where the trouble started, not who is to blame: a component can fill up because something
  * behind it is slow, and the slow one may never fill up. The phrase built from it says what happened,
@@ -14,7 +16,8 @@ import type { Model } from "@strukt/model";
 
 export type BreakCause =
   | "saturated" // every slot stayed busy and the queue kept growing
-  | "rejecting"; // calls or messages were turned away: queue full, node down, rate limit
+  | "rejecting" // calls or messages were turned away: queue full, node down, rate limit
+  | "timingOut"; // its own calls started timing out: it waited on something slow or gone, and maybe retried
 
 export interface BreakEvent {
   node: string;
@@ -23,14 +26,20 @@ export interface BreakEvent {
   atUs: number;
   /** A fault of the run that touched this component at or before `atUs`. */
   fault?: Fault["kind"];
-  /** saturated: slots, and the queue at the end of the streak. rejecting: calls turned away in the first second. */
+  /**
+   * saturated: slots, and the queue at the end of the streak. rejecting: calls turned away in the first second.
+   * timingOut: its calls that timed out, and its retries, in the first second.
+   */
   values: Record<string, number>;
 }
 
 export interface BreakPoint {
-  /** The first component to give way. Absent when requests failed but no component filled up or turned calls away. */
+  /**
+   * The first component to fill up or turn calls away; when none did but requests failed, the first whose calls
+   * timed out. Absent when requests failed and none of that happened.
+   */
   origin?: BreakEvent;
-  /** Components connected to the origin that gave way after it, in order of time. */
+  /** Components connected to the origin that gave way, or whose calls started timing out, after it, in order of time. */
   spread: BreakEvent[];
   /** Start of the first second in which more than 1 % of the requests that arrived failed. */
   failingFromUs?: number;
@@ -86,6 +95,7 @@ export function breakPoint(model: Model, run: RunResult, opts: BreakPointOptions
 
   const samples = run.samples;
   const events: BreakEvent[] = [];
+  const soft: BreakEvent[] = [];
   if (samples.length > 0 && run.sampleUs > 0) {
     const sustain = Math.max(1, Math.round((opts.sustainUs ?? SEC / 2) / run.sampleUs));
     const index = new Map(run.nodes.map((n, i) => [n.id, i]));
@@ -99,14 +109,20 @@ export function breakPoint(model: Model, run: RunResult, opts: BreakPointOptions
     const backlog = (k: number, i: number): number => samples[k]![i]!.queued + (feeding.get(i) ?? []).reduce((s, q) => s + samples[k]![q]!.queued, 0);
     const at = (k: number): number => (k + 1) * run.sampleUs; // sample k is taken at the end of its interval
 
+    const perSecond = Math.max(1, Math.round(SEC / run.sampleUs));
+    const sum = (k: number, i: number, f: (s: RunResult["samples"][number][number]) => number): number =>
+      samples.slice(k, k + perSecond).reduce((total, row) => total + (f(row[i]!) || 0), 0);
     run.nodes.forEach((n, i) => {
+      // Engines before 0.9.1 do not count timeouts per sample: their runs simply have no such events. The
+      // clients' own timeouts are requests failing, which `failingFromUs` already says.
+      const k0 = model.nodes[n.id]?.kind === "source" ? -1 : samples.findIndex((row) => (row[i]!.timeouts ?? 0) > 0);
+      if (k0 >= 0) soft.push({ node: n.id, cause: "timingOut", atUs: at(k0), values: { timeouts: sum(k0, i, (s) => s.timeouts), retries: sum(k0, i, (s) => s.retries) } });
       let found: BreakEvent | undefined;
       let streak = 0;
       for (let k = 0; k < samples.length && !found; k++) {
         const s = samples[k]![i]!;
         if (s.rejected > 0) {
-          const second = samples.slice(k, k + Math.round(SEC / run.sampleUs)).reduce((sum, row) => sum + row[i]!.rejected, 0);
-          found = { node: n.id, cause: "rejecting", atUs: at(k), values: { rejected: second } };
+          found = { node: n.id, cause: "rejecting", atUs: at(k), values: { rejected: sum(k, i, (x) => x.rejected) } };
           break;
         }
         const full = Number.isFinite(s.servers) && s.servers > 0 && s.busy >= s.servers;
@@ -117,20 +133,30 @@ export function breakPoint(model: Model, run: RunResult, opts: BreakPointOptions
           if (grew) found = { node: n.id, cause: "saturated", atUs: at(start), values: { servers: s.servers, queued: backlog(k, i) } };
         }
       }
-      if (!found) return;
-      const node = model.nodes[n.id];
-      const fault = (opts.faults ?? []).find((f) => (f.node === n.id || (f.group !== undefined && node?.group === f.group)) && f.atUs <= found!.atUs);
-      events.push(fault ? { ...found, fault: fault.kind } : found);
+      if (found) events.push(found);
     });
   }
 
-  if (events.length === 0) return failingFromUs === undefined ? null : { spread: [], failingFromUs };
-  // Ties go to the component deeper in the chain: callers fill up because what they call did.
+  const withFault = (e: BreakEvent): BreakEvent => {
+    const node = model.nodes[e.node];
+    const fault = (opts.faults ?? []).find((f) => (f.node === e.node || (f.group !== undefined && node?.group === f.group)) && f.atUs <= e.atUs);
+    return fault ? { ...e, fault: fault.kind } : e;
+  };
+  // Ties go to the component deeper in the chain: callers fill up, and give up, because what they call did.
   const depth = depths(model);
   const order = (a: BreakEvent, b: BreakEvent) => a.atUs - b.atUs || (depth.get(b.node) ?? 0) - (depth.get(a.node) ?? 0) || (a.node < b.node ? -1 : a.node > b.node ? 1 : 0);
   events.sort(order);
-  const origin = events[0]!;
+  soft.sort(order);
+  // Timeouts alone make an origin only when requests failed and nothing filled up or turned calls away.
+  const origin = events[0] ?? (failingFromUs !== undefined ? soft[0] : undefined);
+  if (!origin) return failingFromUs === undefined ? null : { spread: [], failingFromUs };
   const near = connected(model, origin.node);
-  const spread = events.slice(1).filter((e) => near.has(e.node));
-  return { origin, spread, ...(failingFromUs !== undefined ? { failingFromUs } : {}) };
+  // Each other component once, by what it did first from the origin on.
+  const first = new Map<string, BreakEvent>();
+  for (const e of [...events, ...soft].sort(order)) {
+    if (e.node === origin.node || !near.has(e.node) || order(origin, e) > 0 || first.has(e.node)) continue;
+    first.set(e.node, e);
+  }
+  const spread = [...first.values()].sort(order).map(withFault);
+  return { origin: withFault(origin), spread, ...(failingFromUs !== undefined ? { failingFromUs } : {}) };
 }

@@ -1,6 +1,6 @@
 "use client";
 import type { CheckResult, Scenario } from "@strukt/scenarios";
-import type { BreakPoint, Finding } from "@strukt/report";
+import type { BreakEvent, BreakPoint, Finding } from "@strukt/report";
 import type { Messages } from "@/lib/i18n";
 import { zoneLabel } from "@/lib/doc";
 
@@ -52,13 +52,19 @@ export function BreakNote({ bp, names, t, onSeek }: { bp: BreakPoint; names: Rec
   const sec = (us: number) => (us / 1_000_000).toLocaleString(t.numberLocale, { maximumFractionDigits: 1 });
   const name = (id: string) => names[id] ?? id;
   const o = bp.origin;
-  const items = bp.spread.slice(0, SPREAD_SHOWN).map((e) => (e.cause === "saturated" ? t.breakItemSaturated : t.breakItemRejecting)(name(e.node), sec(e.atUs)));
+  const num = (x: number | undefined) => (x ?? 0).toLocaleString(t.numberLocale);
+  const item = (e: BreakEvent): string => e.cause === "saturated" ? t.breakItemSaturated(name(e.node), sec(e.atUs))
+    : e.cause === "timingOut" ? t.breakItemTimingOut(name(e.node), sec(e.atUs), (e.values.retries ?? 0) > 0)
+    : t.breakItemRejecting(name(e.node), sec(e.atUs));
+  const items = bp.spread.slice(0, SPREAD_SHOWN).map(item);
   if (bp.spread.length > SPREAD_SHOWN) items.push(t.breakMore(bp.spread.length - SPREAD_SHOWN));
   return (
     <section className="card break" id="break-note" aria-labelledby="break-title">
       <h2 id="break-title">{t.breakTitle}</h2>
       {o ? (
-        <p>{o.cause === "saturated" ? t.breakSaturated(name(o.node), sec(o.atUs)) : t.breakRejecting(name(o.node), sec(o.atUs), (o.values.rejected ?? 0).toLocaleString(t.numberLocale))}{o.fault ? ` ${t.breakFault[o.fault]}` : ""}</p>
+        <p>{o.cause === "saturated" ? t.breakSaturated(name(o.node), sec(o.atUs))
+          : o.cause === "timingOut" ? t.breakTimingOut(name(o.node), sec(o.atUs), num(o.values.timeouts), num(o.values.retries))
+          : t.breakRejecting(name(o.node), sec(o.atUs), num(o.values.rejected))}{o.fault ? ` ${t.breakFault[o.fault]}` : ""}</p>
       ) : bp.failingFromUs !== undefined && <p>{t.breakNoOrigin(sec(bp.failingFromUs))}</p>}
       {o && bp.failingFromUs !== undefined && <p>{t.breakFailing(sec(bp.failingFromUs))}</p>}
       {items.length > 0 && <p>{t.breakThen(new Intl.ListFormat(t.numberLocale, { type: "conjunction" }).format(items))}</p>}

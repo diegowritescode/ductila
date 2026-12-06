@@ -13,6 +13,26 @@ export const SCENARIO_SCHEMA_VERSION = 1;
 const id = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/);
 const us = z.number().int().nonnegative();
 
+/**
+ * The case: the story the exercise opens with, before the run and the diagrams (07, section 3). An incident
+ * tells only what its public postmortem says, cites it, and says what the model changes; a level tells an
+ * invented company's situation. Bodies are plain text; a blank line starts a new paragraph.
+ */
+const storyCase = z.object({
+  /** Who, where and when, in one or two sentences. */
+  lead: z.string().min(1).max(400),
+  /** The story in parts, each under its heading: the company and the day, what is at stake, what the team saw. */
+  sections: z.array(z.object({ title: z.string().min(1).max(80), body: z.string().min(1).max(1200) })).min(1).max(6),
+  /** Moments in order: a clock time as the source gives it, or a second of the run, and what happened then. */
+  timeline: z.array(z.object({ at: z.string().min(1).max(40), text: z.string().min(1).max(300) })).max(16).default([]),
+  /** How to read the clock times of the timeline, when it has any: the time zone, as the source gives it. */
+  clock: z.string().min(1).max(120).optional(),
+  /** The player's part in the story. */
+  role: z.string().min(1).max(400),
+  /** What the model changes from the real story, and why. */
+  simplified: z.array(z.string().min(1).max(300)).max(6).default([]),
+});
+
 /** Everything the interface shows for a scenario, in one language. */
 const text = z.object({
   title: z.string().min(1).max(80),
@@ -25,6 +45,7 @@ const text = z.object({
   lesson: z.string().max(600).default(""),
   /** Names of the starting components in this language, by node id. Absent: the name in the model. */
   names: z.record(id, z.string().min(1).max(60)).default({}),
+  case: storyCase.optional(),
 });
 
 /**
@@ -96,5 +117,6 @@ export const scenario = z.object({
 export type Scenario = z.infer<typeof scenario>;
 export type Patch = z.infer<typeof patch>;
 export type ScenarioFault = z.infer<typeof fault>;
+export type StoryCase = z.infer<typeof storyCase>;
 export type ScenarioText = z.infer<typeof text>;
 export type Locale = keyof Scenario["text"];

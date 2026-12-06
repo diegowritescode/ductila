@@ -12,10 +12,12 @@ import { useSim } from "@/lib/useSim";
 import { useUndoable } from "@/lib/useUndoable";
 import { useTimeline } from "@/lib/useTimeline";
 import { useBreakPoint } from "@/lib/useBreakPoint";
+import { caseRead, markCaseRead } from "@/lib/cases";
 import { useBackend } from "@/lib/backend";
 import { track } from "@/lib/consent";
 import { useProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
+import CaseView from "./CaseView";
 import Compare from "./Compare";
 import Faults from "./Faults";
 import Findings from "./Findings";
@@ -78,6 +80,13 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
   // Isometric view: after "Connect", the next two structures clicked become a connection.
   const [linking, setLinking] = useState(false);
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
+  // The case the exercise opens with (07, section 3): first, until the player starts; then again on request.
+  // The study's level has none: E-12 is frozen.
+  const kase = inStudy ? undefined : text.case;
+  const [caseOpen, setCaseOpen] = useState(kase !== undefined);
+  const [caseSeen, setCaseSeen] = useState(false);
+  useEffect(() => { if (kase && caseRead(base.id)) { setCaseOpen(false); setCaseSeen(true); } }, [kase, base.id]);
+
   const { running, result, error, run } = useSim(scenario);
 
   // Run the starting design once, so the first thing the player sees is the failure.
@@ -154,6 +163,9 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
 
   const samples = useMemo(() => result?.run?.samples ?? [], [result]);
   const { tick, playing, lastTick, toggle, seek } = useTimeline(result, samples.length);
+  // Leaving the case, the run on screen plays from its start, as it would on opening the exercise.
+  const startCase = () => { setCaseOpen(false); setCaseSeen(true); markCaseRead(base.id); window.scrollTo(0, 0); if (samples.length > 0) { seek(0); toggle(); } };
+  const readCase = () => { setCaseOpen(true); window.scrollTo(0, 0); };
 
   const broke = useBreakPoint(result, submitted, ran, !inStudy);
   const runNames = useMemo(() => Object.fromEntries(Object.values(submitted.nodes).map((n) => [String(n.id), String(n.name)])), [submitted]);
@@ -269,7 +281,7 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
       <header className="play-head">
         {study ? <span /> : <Link href={`/${locale}`} className="back">← {t.back}</Link>}
         <div>{!study && <p className="eyebrow">{t.trackLabel(scenario.kind)} {scenario.order}</p>}<h1>{text.title}</h1></div>
-        <div className="actions">
+        <div className="actions" hidden={caseOpen}>
           <button type="button" id="undo" disabled={!canUndo} onClick={undo} title={t.undoKey}>{t.undo}</button>
           <button type="button" id="redo" disabled={!canRedo} onClick={redo} title={t.redoKey}>{t.redo}</button>
           <button type="button" onClick={reset}>{t.reset}</button>
@@ -277,6 +289,7 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
         </div>
       </header>
 
+      {caseOpen && kase ? <CaseView kase={kase} source={scenario.source} t={t} again={caseSeen} onStart={startCase} /> : (
       <div className="play-grid">
         <section className="stage" aria-label={t.design}>
           <div className="toolbar">
@@ -313,6 +326,7 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
             <p>{text.brief}</p>
             <h2>{sandbox ? t.sandboxFree : t.goal}</h2>
             <p>{text.goal}</p>
+            {kase && <button type="button" className="link" onClick={readCase}>{t.caseRead}</button>}
           </section>
           {scenario.source && (
             <section className="card source">
@@ -374,6 +388,7 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
           </details>
         </aside>
       </div>
+      )}
     </main>
   );
 }

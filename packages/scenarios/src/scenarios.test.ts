@@ -217,6 +217,31 @@ describe("incidents", () => {
   });
 });
 
+describe("the case each incident opens with", () => {
+  const incidents = loaded.filter((l) => l.scenario.kind === "incident");
+
+  it("every incident tells its case in both languages, cites its source and says what the model changes", () => {
+    expect(incidents.length).toBeGreaterThan(0);
+    for (const { scenario } of incidents) {
+      expect(scenario.source, scenario.id).toBeDefined();
+      const es = scenario.text.es.case, en = scenario.text.en.case;
+      expect(es && en, scenario.id).toBeTruthy();
+      expect(es!.simplified.length, scenario.id).toBeGreaterThan(0);
+      // The same story in both languages: the same parts, the same moments, the same simplifications.
+      expect(en!.sections.length, scenario.id).toBe(es!.sections.length);
+      expect(en!.timeline.length, scenario.id).toBe(es!.timeline.length);
+      expect(en!.simplified.length, scenario.id).toBe(es!.simplified.length);
+    }
+  });
+
+  it("does not give away the fix: the words of the solution stay in the takeaway", () => {
+    // Square's fix was fewer retries with a wait; the case stops when the team has found the loop.
+    const square = get("square-2017").scenario.text.es.case!;
+    const told = [square.lead, ...square.sections.map((s) => s.body), ...square.timeline.map((m) => m.text), square.role].join(" ");
+    expect(told).not.toMatch(/11:4|11:5|12:00|reducir los reintentos/);
+  });
+});
+
 describe("traffic", () => {
   const lessTraffic = (id: string) => {
     const doc = structuredClone(get(id).scenario.model) as { nodes: { client: { phases: { rps: number }[] } } };

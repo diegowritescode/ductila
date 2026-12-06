@@ -566,3 +566,24 @@ test.describe("lessons 11 to 13", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("the lessons' index", () => {
+  test("lists every lesson in order with what it ends in, and nothing on the site links to it yet", async ({ page, request }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn");
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+    const cards = page.locator(".lesson-index li");
+    await expect(cards).toHaveCount(13);
+    await expect(cards.first().locator(".eyebrow")).toHaveText("Lección 1");
+    await expect(cards.nth(9)).toContainText("Termina en el nivel 10");
+    await expect(cards.nth(10)).toContainText("Termina en el incidente 1");
+    // Only lesson 1 has a city version.
+    await expect(page.getByRole("link", { name: "También como ciudad" })).toHaveCount(1);
+    await expect(cards.first().getByRole("link", { name: "También como ciudad" })).toHaveAttribute("href", "/es/learn/why-apis-fall?v=city");
+    await cards.nth(12).getByRole("heading").getByRole("link").click();
+    await expect(page).toHaveURL(/\/es\/learn\/what-happened-at-slack$/);
+    // Not linked while E-12 runs: neither the home page nor the sitemap points to a lesson or to the index.
+    for (const path of ["/es", "/en", "/sitemap.xml"]) expect(await (await request.get(path)).text()).not.toMatch(/\/(es|en)\/learn/);
+    expect(errors).toEqual([]);
+  });
+});

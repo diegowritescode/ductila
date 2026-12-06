@@ -204,6 +204,7 @@ in [`next.config.mjs`](../apps/web/next.config.mjs)).
 | `/` | Redirects to `/es` or `/en` from `Accept-Language`, Spanish by default ([`page.tsx`](../apps/web/app/page.tsx)) |
 | `/[locale]` | Signed out with accounts on: the landing page. Signed in, or accounts off: the board ([`page.tsx`](../apps/web/app/[locale]/page.tsx)) |
 | `/[locale]/play/[id]` | Signed out with accounts on: `LevelGate` (title, brief, goal, way in). Otherwise: `Play` |
+| `/[locale]/learn` | Every lesson in order, with the level or incident it ends in; reachable only by its link while E-12 runs: no link in the site, not in the sitemap, `noindex` ([ADR-023](adr/ADR-023-lessons-run-the-engine.md)) |
 | `/[locale]/learn/[id]` | A lesson (`LessonPlayer`), in 2D or, with `?v=city`, in the city; open without an account; reachable only by its link while E-12 runs: no link in the site, not in the sitemap, `noindex` ([ADR-023](adr/ADR-023-lessons-run-the-engine.md)) |
 | `/[locale]/study/[id]` | The E-12 study (`Study`), only `e12`: consent, the lesson in an assigned version, three questions, level 1, a preference; no account, `noindex`, closed in `robots.txt` ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)) |
 | `/[locale]/study/[id]/results` | The study's answers (`StudyPanel`), only for accounts the owner granted with `pnpm study grant`; a 404 for anyone else; `noindex` ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)) |

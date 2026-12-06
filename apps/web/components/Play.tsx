@@ -214,6 +214,9 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
     loadDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); setRan(scenario); setShare(null); run(d);
   };
   const seekTo = (us: number) => { const step = result?.run?.sampleUs ?? 0; if (step > 0) seek(Math.max(0, Math.min(lastTick, Math.round(us / step) - 1))); };
+  // The break as the canvas draws it, up to the time on screen (06, section 5).
+  const fracture = useMemo(() => (broke?.origin ? { origin: broke.origin, spread: broke.spread } : null), [broke]);
+  const nowUs = (tick + 1) * (result?.run?.sampleUs ?? 0);
 
   const sampleById = useMemo(() => {
     const row = samples[tick];
@@ -350,7 +353,7 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
           </div>
           <div className="canvas">
             {view === "2d" ? (
-              <Canvas key={layoutKey} doc={doc} positions={positions} samples={sampleById} locked={locked} selected={selected} t={t}
+              <Canvas key={layoutKey} doc={doc} positions={positions} samples={sampleById} locked={locked} selected={selected} t={t} fracture={fracture} nowUs={nowUs}
                 onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: { x, y } }))} onSelect={setSelected} onConnect={connect} />
             ) : <IsoView doc={doc} positions={positions} run={result?.run ?? null} tick={tick} playing={playing} t={t} selected={selected} linking={linking}
               onSelect={setSelected} onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: { x, y } }))} onConnect={(from, to) => { connect(from, to); setLinking(false); }} onLinkFrom={setLinkFrom} />}

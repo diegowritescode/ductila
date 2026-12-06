@@ -65,3 +65,10 @@ E-3 (prueba A/B) y revisión de que ningún efecto tapa una métrica.
   crítico desde el 95 %) y "uso N %"; la cola solo cuando hay cola. La ficha completa sigue saliendo con el
   puntero, la pieza elegida, el foco del teclado y las piezas con problemas. El botón "Cifras" las apaga
   para mirar solo la maqueta.
+- **2026-12-06, el quiebre en el lienzo 2D ([06](../06-correr-como-intento.md), sección 5; decisión 5 de su
+  sección 7):** sale del punto de quiebre y del cursor de la línea de tiempo, así que un replay se ve igual.
+  Desde el segundo en que se rompió, la caja de origen tiembla una vez y queda latiendo en rojo, con una
+  grieta encima. Cada caja que alcanza la cascada se agrieta, con el borde rojo punteado. Cuando los dos
+  extremos de una conexión ya se rompieron, una onda roja la recorre una vez, desde el que se rompió primero
+  (casi siempre contra la flecha, del llamado a quien llama), y la conexión queda roja. Con movimiento
+  reducido solo quedan los colores y la grieta: es el "modo limpio" de este ADR. La maqueta 3D viene después.

@@ -249,14 +249,30 @@ test.describe("playing", () => {
     await expect(note).toContainText(/Después, Inicio de sesión esperó de más y reintentó desde el segundo 10[,.]\d\./);
     await expect(note).toContainText("Las solicitudes empezaron a fallar en el segundo 11.");
     await expect(page.locator(".chart .break-mark")).toHaveCount(1);
+    // The canvas draws the break up to the time on screen: nothing at the start, the origin at the break.
+    await page.locator("#tick").fill("0");
+    await expect(page.locator(".comp.break-origin, .comp.break-reached")).toHaveCount(0);
     await note.getByRole("button", { name: "Ir al quiebre" }).click();
     await expect(page.locator(".timeline .clock")).toHaveText(/^10\.\d s$/);
+    await expect(page.locator(".comp.break-origin")).toContainText("Almacén de sesiones");
+    // Further on, the cascade has reached the login service, and the wave ran back along its call to the store.
+    await page.locator("#tick").fill("150");
+    await expect(page.locator(".comp.break-reached")).toContainText("Inicio de sesión");
+    await expect(page.locator(".react-flow__edge.edge-broken")).toHaveCount(1);
+    await expect(page.locator(".edge-wave.wave-back")).toHaveCount(1);
+    expect(await page.locator(".comp.break-origin").evaluate((el) => getComputedStyle(el).animationName)).toContain("break-shake");
+    // With reduced motion nothing shakes or runs: only the colours stay.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await page.locator(".comp.break-origin").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    expect(await page.locator(".edge-wave").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     // A level that passes has nothing to say about a break.
     await openLevel(page, "saturation");
     await expect(page.locator("#break-note")).toContainText("API se llenó");
     await solveLevelOne(page);
     await expect(page.locator("#break-note")).toHaveCount(0);
     await expect(page.locator(".chart .break-mark")).toHaveCount(0);
+    await expect(page.locator(".comp.break-origin, .comp.break-reached, .react-flow__edge.edge-broken")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

@@ -54,6 +54,8 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
 
   const ranScenario = useMemo(() => (scenario ? withFaults(scenario, env?.faults) : null), [scenario, env]);
   const broke = useBreakPoint(result, doc, ranScenario);
+  const fracture = useMemo(() => (broke?.origin ? { origin: broke.origin, spread: broke.spread } : null), [broke]);
+  const nowUs = (tick + 1) * (result?.run?.sampleUs ?? 0);
   const runNames = useMemo(() => Object.fromEntries(Object.values(doc?.nodes ?? {}).map((n) => [String(n.id), String(n.name)])), [doc]);
   const seekTo = (us: number) => { const step = result?.run?.sampleUs ?? 0; if (step > 0) seek(Math.max(0, Math.min(lastTick, Math.round(us / step) - 1))); };
 
@@ -79,7 +81,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
         </header>
         <div className="canvas">
           {!drawable ? null : view === "2d"
-            ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} />
+            ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} fracture={fracture} nowUs={nowUs} />
             : <IsoView doc={doc} positions={positions} run={result!.run} tick={tick} playing={playing} t={t} />}
         </div>
         <div className="timeline">
@@ -116,7 +118,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
           </div>
           <div className="canvas">
             {!drawable ? null : view === "2d"
-              ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} />
+              ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} fracture={fracture} nowUs={nowUs} />
               : <IsoView doc={doc} positions={positions} run={result!.run} tick={tick} playing={playing} t={t} />}
           </div>
           {view === "iso" && <p className="assumptions">{t.isoKey}</p>}

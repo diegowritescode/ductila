@@ -293,7 +293,8 @@ deploy, while the plan's H5 (billing) and H6 (closed beta) are not built. Dates 
 | H30 | Lessons 7 and 8 in 2D (ADR-023 amendment): the window before autoscaled instances arrive, and a load balancer that takes turns with a slow server; an autoscaled box shows its live instance count | merged, #59, 2026-12-05 |
 | H31 | `lib/lessons.ts` split into one file per lesson, no change in behavior (ADR-023 amendment) | merged, #60, 2026-12-05 |
 | H32 | Lessons 9 and 10 in 2D (ADR-023 amendment): a queue that fills while nothing fails on screen, and an incident with two causes; every level has its lesson | merged, #61, 2026-12-05 |
-| H33 | Vercel and Neon deleted by the owner: the Vercel address fallbacks in `env.ts` and the one-time copy from Neon in `deploy.sh` removed, the first-setup runbook and the docs rewritten for one server | on branch `h33/drop-vercel`, not merged |
+| H33 | Vercel and Neon deleted by the owner: the Vercel address fallbacks in `env.ts` and the one-time copy from Neon in `deploy.sh` removed, the first-setup runbook and the docs rewritten for one server | merged, #62, 2026-12-05 |
+| H34 | Three lessons for the incidents in 2D (ADR-023 amendment): Square 2017, Heroku 2013 and Slack 2021, each told in a simplified model with the change that ended it, and ending in its incident | on branch `h34/incident-lessons`, not merged |
 
 ## Where the old things are
 

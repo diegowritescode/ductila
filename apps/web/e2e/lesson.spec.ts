@@ -459,3 +459,110 @@ test.describe("lessons 9 and 10", () => {
     expect(errors).toEqual([]);
   });
 });
+
+// The incidents' lessons: each ends in its incident, numbered within the incidents.
+test.describe("lessons 11 to 13", () => {
+  // Every box says "pedidos/s": find a component by its exact name.
+  const comp = (page: import("@playwright/test").Page, name: string) => page.locator(".comp", { has: page.locator(".comp-name", { hasText: new RegExp(`^${name}$`) }) });
+
+  test("lesson 11: five slow seconds keep Square's logins down, and fewer retries end it", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/what-happened-at-square");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("¿Qué le pasó a Square en 2017?");
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 9");
+    await expect(page.locator(".comp-name")).toHaveText(["Clientes", "Inicio de sesión", "Almacén de sesiones"]);
+    await next.click();
+    await card.getByRole("button", { name: "Ya la conozco: saltar" }).click();
+    await expect(card).toContainText("El almacén usa el 45 % de lo que puede");
+    await next.click();
+    await card.getByRole("button", { name: "Todo vuelve a salir enseguida." }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Sigue caído, aunque el almacén ya es rápido.");
+    await next.click();
+    // The store is fast again and still under water.
+    await expect(title).toHaveText("Cinco segundos, y después nada");
+    await expect(card).toContainText("unas 2.000 lecturas por segundo");
+    await expect(card).toContainText("Desde el segundo 30 sale el 0 %");
+    await expect(comp(page, "Almacén de sesiones")).toHaveClass(/hot/, { timeout: 30_000 });
+    await next.click();
+    await card.getByRole("button", { name: /Como mucho 2 reintentos/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await expect(card).toContainText("vuelven en el segundo 17");
+    await next.click();
+    await card.getByRole("button", { name: "Llamadas que reintentan muchas veces sin esperar" }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el incidente 1" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/square-2017$/);
+    expect(errors).toEqual([]);
+  });
+
+  test("lesson 12: Heroku's random router makes requests wait next to free dynos, and two ways out", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/what-happened-at-heroku");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 10");
+    await expect(page.locator(".comp-name")).toHaveText(["Clientes", "Router", "Dyno 1", "Dyno 2", "Dyno 3"]);
+    await next.click();
+    await card.getByRole("button", { name: "Ya la conozco: saltar" }).click();
+    await expect(card).toContainText("cada dyno trabaja más o menos el 61 % del tiempo");
+    await next.click();
+    await card.getByRole("button", { name: /Más o menos lo que tarda cualquiera/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Varias veces lo que tarda un pedido normal.");
+    await next.click();
+    await expect(title).toHaveText("Esperar al lado de un dyno libre");
+    await expect(card).toContainText("uno de cada cien tarda 435 ms o más: 9 veces");
+    await next.click();
+    await card.getByRole("button", { name: /con menos pedidos en curso/ }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await expect(card).toContainText("el p99 baja de 435 a 212 ms");
+    await next.click();
+    await expect(title).toHaveText("La salida de Heroku");
+    await expect(card).toContainText("el p99 es 163 ms");
+    await next.click();
+    await card.getByRole("button", { name: "A cualquiera de los diez, con la misma probabilidad" }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el incidente 2" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/heroku-2013$/);
+    expect(errors).toEqual([]);
+  });
+
+  test("lesson 13: Slack's Monday arrives before its new servers, and a minimum raised before serves it", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/what-happened-at-slack");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 9");
+    await expect(page.locator(".comp-name")).toHaveText(["Clientes", "Capa web"]);
+    await next.click();
+    await expect(card).toContainText("la capa web se redujo a 1 servidor");
+    await next.click();
+    await card.getByRole("button", { name: "Enseguida: el autoescalador funciona." }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Unos 15 segundos después de que lo nota.");
+    await next.click();
+    await expect(title).toHaveText("Los servidores llegan tarde");
+    await expect(card).toContainText("Del segundo 10 al 26 se atiende el 2 %");
+    await next.click();
+    await card.getByRole("button", { name: "Subir el mínimo a 6 servidores antes del lunes." }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await expect(card).toContainText("del segundo 10 al 26 se atiende el 99 %");
+    await next.click();
+    await expect(title).toHaveText("Lo que escribió Slack");
+    await next.click();
+    await card.getByRole("button", { name: "Antes de las 8:50" }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el incidente 3" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/slack-2021$/);
+    expect(errors).toEqual([]);
+  });
+});

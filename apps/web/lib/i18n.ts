@@ -137,7 +137,7 @@ const en = {
     second: (s: number, total: number): string => `Second ${s} of ${total}`,
     preparing: "Preparing the lesson: the engine is running its scenes…", failed: "The lesson could not run its scenes.",
     pick: "Pick an answer to continue.", right: "Right.", notQuite: "Not quite.", answer: "The answer:",
-    practice: (n: number): string => `Now try level ${n}`, restart: "Start again",
+    practice: (n: number, kind: string): string => (kind === "incident" ? `Now try incident ${n}` : `Now try level ${n}`), restart: "Start again",
     perSecond: "requests/s", rejectedPerSecond: "rejected/s",
     city: {
       square: "the square",
@@ -320,7 +320,7 @@ const es: typeof en = {
     second: (s, total) => `Segundo ${s} de ${total}`,
     preparing: "Preparando la lección: el motor está corriendo sus escenas…", failed: "La lección no pudo correr sus escenas.",
     pick: "Elige una respuesta para continuar.", right: "Correcto.", notQuite: "No exactamente.", answer: "La respuesta:",
-    practice: (n) => `Ahora prueba el nivel ${n}`, restart: "Empezar de nuevo",
+    practice: (n, kind) => (kind === "incident" ? `Ahora prueba el incidente ${n}` : `Ahora prueba el nivel ${n}`), restart: "Empezar de nuevo",
     perSecond: "pedidos/s", rejectedPerSecond: "rechazados/s",
     city: {
       square: "la plaza",

@@ -1,6 +1,7 @@
 # 10 · Qué más construir
 
-- **Estado:** propuesta, 2026-12-07. Falta la decisión de Diego (sección 7).
+- **Estado:** decidido el 2026-12-07: Diego aprobó el orden de la sección 6 ("si, ese orden"). El punto 1, el teléfono,
+  está en H70. Las preguntas 2, 3 y 5 de la sección 7 se deciden al llegar a su punto.
 - **Pidió:** Diego, el 2026-12-07: analizar todo lo que hay y la visión, y evaluar qué más se le puede meter al
   producto que agregue valor. "Tenemos tiempo, no hay afán, me gustaría hacer un buen producto."
 - **Base:** [F](research/F-mercado-y-diferenciacion.md) (mercado), [07](07-rumbo.md) (rumbo), [08](08-ruta.md) (ruta),

@@ -285,11 +285,31 @@ button.link { background: none; border: none; border-radius: 0; padding: 0; colo
 .react-flow__handle { width: 10px; height: 10px; }
 
 @media (max-width: 980px) {
-  .play-grid { grid-template-columns: minmax(0, 1fr); }
   .play-head { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  /* One column: the canvas and the timeline first, then the design card when something is picked, then what to do
+     now (the guide, the verdict, where it broke), then the chart, then the rest. */
+  .play-grid { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+  .play-grid > .stage > *, .play-grid > .side > * { min-width: 0; max-width: 100%; }
+  .play-grid > .stage, .play-grid > .side { display: contents; }
+  .play-grid > .stage > * { order: 1; }
+  .play-grid > .side > * { order: 5; }
+  .play-grid > .side > .design.picked { order: 2; }
+  .play-grid > .side > :is(.guide, .verdict, .save-card, .break, .spare) { order: 3; }
+  .play-grid > .stage > :is(.chart, .run-note) { order: 4; }
 }
-@media (max-width: 560px) {
-  .canvas { height: 360px; }
+@media (max-width: 600px) {
+  /* A phone: the diagram is drawn as a column (Play.tsx), so the canvas is tall. */
+  .play .canvas { height: min(64vh, 540px); }
+  /* The components to add, in one row that scrolls sideways. */
+  .play .toolbar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .play .toolbar > * { flex: none; }
+  /* Run, undo and reset stay at the bottom of the screen. Redo has no room; undo is enough with a finger. */
+  .play { padding-bottom: 92px; }
+  .play-head .actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; flex-wrap: nowrap; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+  .play-head .actions #redo { display: none; }
+  .play-head .actions .primary { flex: 1; }
+  .consent { font-size: 13px; padding: 10px 16px; gap: 8px; }
+  .consent .row button { padding: 6px 12px; }
 }
 
 /* Comparison of two designs */

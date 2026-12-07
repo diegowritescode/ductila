@@ -62,6 +62,9 @@ create table if not exists study_session (
   finished_at timestamptz
 );
 create index if not exists study_session_balance on study_session(study, experience, version);
+-- Added 2026-12-07 (08, section 5), before the first session: whether the person had used Ductila before. Their session
+-- is kept but left out of the criteria, and of the balance between versions. Null only in a row older than the question.
+alter table study_session add column if not exists used_before boolean;
 -- The accounts that may read the study's answers on its private page (ADR-025), granted with \`pnpm study grant\`.
 -- Deleting the account takes the permission with it.
 create table if not exists study_admin (

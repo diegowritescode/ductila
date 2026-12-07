@@ -32,9 +32,9 @@ export default function SiteNav({ locale }: { locale: Locale }) {
 
   const rest = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "");
   const links = [
-    { href: `/${locale}`, label: t.levels, current: rest === "" || rest.startsWith("/play") },
-    { href: `/${locale}/lab`, label: t.lab, current: rest.startsWith("/lab") },
-    { href: `/${locale}/model`, label: t.model, current: rest.startsWith("/model") },
+    // The path first (08): lessons and levels are its steps. Lab and the model are in the footer.
+    { href: `/${locale}`, label: t.path, current: rest === "" || rest.startsWith("/learn") },
+    { href: `/${locale}/exercises`, label: t.levels, current: rest.startsWith("/exercises") || rest.startsWith("/play") },
   ];
   const signOut = () => { void authClient.signOut().then(() => { window.location.assign(`/${locale}`); }); };
 

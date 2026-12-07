@@ -1,0 +1,84 @@
+/*
+ * The path (08): one way through everything, unit by unit. Each unit is one idea: its lesson, its level, and when there
+ * is one, the real outage that uses it, with that outage's own lesson first. The challenges close it, as the design
+ * round of an interview. Plain data, so the home page, the lesson, the level and the tests read the same order.
+ */
+import type { Topic } from "@strukt/scenarios";
+
+/** A real outage in a unit: the lesson that tells it, when there is one, and the exercise. */
+export interface PathIncident { lesson?: string; exercise: string; needs: string[] }
+export interface Unit { id: string; topic: Topic; lesson: string; level: string; incidents: PathIncident[] }
+
+export const UNITS: Unit[] = [
+  { id: "capacity", topic: "capacity", lesson: "why-apis-fall", level: "saturation", incidents: [] },
+  { id: "caching", topic: "caching", lesson: "what-a-cache-does", level: "read-cache", incidents: [] },
+  {
+    id: "retries", topic: "retries", lesson: "why-outages-stay", level: "retry-storm",
+    incidents: [{ lesson: "what-happened-at-square", exercise: "square-2017", needs: ["why-outages-stay"] }],
+  },
+  { id: "queues", topic: "queues", lesson: "what-a-queue-is-for", level: "async-queue", incidents: [] },
+  { id: "admission", topic: "admission", lesson: "why-saying-no-helps", level: "load-shedding", incidents: [] },
+  { id: "dependencies", topic: "dependencies", lesson: "why-slow-hurts", level: "slow-dependency", incidents: [] },
+  {
+    id: "scaling", topic: "scaling", lesson: "why-scaling-lags", level: "scale-out",
+    incidents: [
+      { lesson: "what-happened-at-slack", exercise: "slack-2021", needs: ["why-scaling-lags"] },
+      // A sidecar that did not grow, and retries that multiplied the calls: units 7 and 3. No lesson of its own yet.
+      { exercise: "github-2026", needs: ["why-scaling-lags", "why-outages-stay"] },
+    ],
+  },
+  {
+    id: "balancing", topic: "balancing", lesson: "what-a-balancer-decides", level: "uneven-backends",
+    incidents: [{ lesson: "what-happened-at-heroku", exercise: "heroku-2013", needs: ["what-a-balancer-decides"] }],
+  },
+  { id: "backlog", topic: "queues", lesson: "why-a-queue-fills", level: "endless-backlog", incidents: [] },
+  { id: "together", topic: "retries", lesson: "why-incidents-compound", level: "sale-day", incidents: [] },
+];
+
+/** The last stretch, after the ten units: the interview challenges. */
+export const FINAL = ["url-shortener", "cold-cache", "ticket-sale"];
+
+export type PathStep = { kind: "lesson"; id: string } | { kind: "exercise"; id: string };
+
+/** Every step of the path, in order. */
+export const PATH: PathStep[] = [
+  ...UNITS.flatMap((u): PathStep[] => [
+    { kind: "lesson", id: u.lesson },
+    { kind: "exercise", id: u.level },
+    ...u.incidents.flatMap((i): PathStep[] => [...(i.lesson ? [{ kind: "lesson" as const, id: i.lesson }] : []), { kind: "exercise", id: i.exercise }]),
+  ]),
+  ...FINAL.map((id): PathStep => ({ kind: "exercise", id })),
+];
+
+const at = (step: PathStep) => PATH.findIndex((s) => s.kind === step.kind && s.id === step.id);
+
+/** The step after this one, or null at the end of the path or for something not on it (a sandbox template). */
+export function stepAfter(step: PathStep): PathStep | null {
+  const i = at(step);
+  return i < 0 ? null : PATH[i + 1] ?? null;
+}
+
+/** The lesson that leads to an exercise: the unit's lesson for a level, the outage's own lesson for an incident. */
+export function lessonBefore(exercise: string): string | null {
+  const i = at({ kind: "exercise", id: exercise });
+  if (i <= 0) return null;
+  const prev = PATH[i - 1]!;
+  return prev.kind === "lesson" ? prev.id : null;
+}
+
+/** What an incident uses: the lessons worth seeing first, the outage's own lesson last. Empty for anything else. */
+export function lessonsFor(exercise: string): string[] {
+  for (const u of UNITS) {
+    const found = u.incidents.find((i) => i.exercise === exercise);
+    if (found) return [...found.needs, ...(found.lesson ? [found.lesson] : [])];
+  }
+  return [];
+}
+
+/** Whether a step is done: a lesson seen in this browser, an exercise solved. */
+export type Done = (step: PathStep) => boolean;
+
+/** The first step not done yet, or null when the whole path is. */
+export function firstOpen(done: Done): PathStep | null {
+  return PATH.find((s) => !done(s)) ?? null;
+}

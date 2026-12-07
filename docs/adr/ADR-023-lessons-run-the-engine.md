@@ -231,3 +231,12 @@ serves, what helps a saturated service) are what lessons 1, 4, 5 and 9 teach, an
 is level 1, where lesson 1 ends. A participant who has seen them arrives knowing the answers, in
 either version, and the study does not ask. Diego decided to wait for E-12 to end, and then to link
 this page from the home page.
+
+## Amendment, 2026-12-07: the lessons are linked, as steps of the path
+
+The lessons and their index are linked from the site now ([ADR-028](ADR-028-the-learning-path.md),
+[08](../08-ruta.md)). The path on the home page, the level that names its lesson, the page a visitor sees,
+the footer and the landing page's main button all lead to them. Waiting for E-12 to end kept the
+education part out of sight with no study running: it had no sessions. Diego chose instead to have the
+study ask whether the person had used Ductila before, and to leave out whoever says yes (ADR-025
+amendment). The pages stay `noindex` like the rest of the site while `ALLOW_INDEXING` is off.

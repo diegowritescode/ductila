@@ -143,7 +143,7 @@ test.describe("public pages", () => {
     expect(res.headers()["content-type"]).toContain("image/svg+xml");
   });
 
-  test("the landing page says what the product is and leads to an account", async ({ page }) => {
+  test("the landing page says what the product is, starts the path with a lesson, and leads to an account", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/es");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Diseña sistemas que ceden sin romperse.");
@@ -159,7 +159,9 @@ test.describe("public pages", () => {
     // The figures are level 1 run by the engine: before its fix the goal is missed, after it is met.
     await expect(page.locator(".cmp .cmp-row.broke")).toHaveCount(1);
     await expect(page.locator(".cmp .cmp-row.held")).toHaveCount(1);
-    await page.locator(".hero").getByRole("link", { name: "Crear cuenta gratis" }).click();
+    // The path starts with a lesson, open to anyone.
+    await expect(page.locator(".hero").getByRole("link", { name: "Empieza por la primera lección" })).toHaveAttribute("href", "/es/learn/why-apis-fall");
+    await page.locator(".landing .nav").getByRole("link", { name: "Crear cuenta" }).click();
     await expect(page).toHaveURL(/\/es\/register$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Crea tu cuenta");
     // The other language opens the same page.
@@ -203,12 +205,12 @@ test.describe("public pages", () => {
     const links = page.locator("#top-links");
     await expect(links).toBeHidden();
     await page.getByRole("button", { name: "Menú" }).click();
-    await expect(links.getByRole("link", { name: "Lab" })).toBeVisible();
+    await expect(links.getByRole("link", { name: "Ejercicios" })).toBeVisible();
     await expect(links.getByRole("link", { name: "Crear cuenta" })).toBeVisible();
     // Nothing is wider than the screen.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    await links.getByRole("link", { name: "Lab" }).click();
-    await expect(page).toHaveURL(/\/es\/lab$/);
+    await links.getByRole("link", { name: "Ejercicios" }).click();
+    await expect(page).toHaveURL(/\/es\/exercises$/);
     await expect(links).toBeHidden();
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

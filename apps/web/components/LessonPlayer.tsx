@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { messages, type Locale } from "@/lib/i18n";
 import { fill, lastSecond, lessonFigures, stepsFor, versionFor, wordsFor, type Lesson, type Step, type Version } from "@/lib/lessons";
+import { markLessonSeen } from "@/lib/lessons-seen";
+import { site } from "@/lib/site-text";
 import { useRuns } from "@/lib/useRuns";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
@@ -81,6 +83,8 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
   const view = version === "2d" || scene.diagram ? "diagram" : scene.morph ? "morph" : "city";
   const [flat, setFlat] = useState(false);
   useEffect(() => setFlat(false), [step.id]);
+  // Seen to the end: the path marks it done (08). Not in the E-12 study, which keeps nothing in the browser.
+  useEffect(() => { if (step.kind === "end" && !study) markLessonSeen(lesson.id); }, [step.kind, study, lesson.id]);
 
   // The scene: the step's design with its names in the page language, and the run's samples at the current tick.
   const docs = useMemo(() => lesson.designs.map((d) => ({
@@ -221,6 +225,7 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
                     <>
                       <Link className="button primary big" href={`/${locale}/play/${step.practice}`}>{L.practice(practiceLevel, practiceKind)}</Link>
                       <button type="button" className="big" onClick={restart}>{L.restart}</button>
+                      <Link className="button big" href={`/${locale}`}>{site[locale].path.back}</Link>
                     </>
                   )}
                 </div>

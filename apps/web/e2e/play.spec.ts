@@ -2,9 +2,50 @@ import { expect } from "@playwright/test";
 import { openLevel, openTools, run, select, solveLevelOne, startCase, test, watchErrors } from "./helpers";
 
 test.describe("playing", () => {
-  test("the home page of someone signed in is the library: every exercise, filters kept in the address, in both languages", async ({ page }) => {
+  test("the home page of someone signed in is the path: unit by unit, the next step first, starting with a lesson", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/es");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu ruta");
+    await expect(page.locator(".board .count")).toHaveText("0 de 30 pasos");
+    await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/learn/why-apis-fall");
+    await expect(page.locator(".unit")).toHaveCount(11);
+    // A unit: its lesson, its level, and the real outage that uses it, with that outage's own lesson first.
+    const retries = page.locator('.unit[data-unit="retries"]');
+    await expect(retries.locator(".step")).toHaveCount(4);
+    await expect(retries.locator(".step.outage")).toContainText("Quinientos reintentos");
+    await expect(page.locator('.unit[data-unit="scaling"] .step.outage')).toHaveCount(2);
+    await expect(page.locator(".step.current")).toHaveAttribute("data-step", "why-apis-fall");
+    // Seen to the end, a lesson is done, and the next step is its level.
+    await page.locator(".step.current a").click();
+    await expect(page).toHaveURL(/\/es\/learn\/why-apis-fall$/);
+    const card = page.locator(".lesson-step");
+    const back = card.getByRole("link", { name: "Volver a tu ruta" });
+    const next = card.getByRole("button", { name: "Continuar", disabled: false });
+    const choice = card.locator(".lesson-choice:enabled").first();
+    for (let i = 0; i < 20 && !(await back.isVisible()); i++) {
+      // As in the study's walk: wait until the step can be acted on, then for the next step to be drawn.
+      await expect(back.or(next).or(choice).first()).toBeVisible();
+      if (await back.isVisible()) break;
+      if (await choice.isVisible()) await choice.click();
+      const counter = card.locator(".lesson-meta .eyebrow").last();
+      const step = (await counter.textContent())!;
+      await next.click();
+      await expect(counter).not.toHaveText(step);
+    }
+    await back.click();
+    await expect(page.locator(".board .count")).toHaveText("1 de 30 pasos");
+    await expect(page.locator(".step.done")).toHaveAttribute("data-step", "why-apis-fall");
+    await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
+    // The other orders, a click away; the menu puts the path first.
+    await expect(page.locator(".path-more").getByRole("link", { name: "todos los ejercicios, con filtros" })).toHaveAttribute("href", "/es/exercises");
+    await expect(page.locator(".path-more").getByRole("link", { name: "todas las lecciones" })).toHaveAttribute("href", "/es/learn");
+    await expect(page.locator("#top-links a")).toHaveText(["Ruta", "Ejercicios"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("the exercises are a list with filters kept in the address, in both languages", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/exercises");
     // What to play next comes first: for a new account, level 1.
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
     await expect(page.locator(".board .count")).toHaveText("0 de 17 resueltos");
@@ -20,7 +61,7 @@ test.describe("playing", () => {
     await expect(rows).toHaveCount(3);
     await page.locator("#f-difficulty").selectOption("1");
     await expect(rows).toHaveCount(1);
-    await expect(page).toHaveURL(/\/es\?kind=level&topic=queues&difficulty=1$/);
+    await expect(page).toHaveURL(/\/es\/exercises\?kind=level&topic=queues&difficulty=1$/);
     await expect(page.locator(".filters .shown")).toHaveText("1 de 22 ejercicios");
     const row = rows.first();
     await expect(row).toHaveAttribute("data-id", "async-queue");
@@ -33,18 +74,18 @@ test.describe("playing", () => {
     await expect(page.locator(".library-none")).toHaveText("Ningún ejercicio con esos filtros.");
     await page.getByRole("button", { name: "Quitar los filtros" }).click();
     await expect(rows).toHaveCount(22);
-    await expect(page).toHaveURL(/\/es$/);
+    await expect(page).toHaveURL(/\/es\/exercises$/);
     // A sandbox template has nothing to solve: no difficulty, no stars, no attempts.
     await page.locator("#f-kind").selectOption("sandbox");
     await expect(page.locator("table.library .none")).toHaveCount(15);
-    // A link opens the same list, the old board's #incident too, and an unknown filter is ignored.
+    // A link opens the same list, an old one to the home page and the old board's #incident too, and an unknown filter is ignored.
     await page.goto("/en?topic=retries&difficulty=3");
     await expect(rows).toHaveCount(4);
     await expect(page.locator("#f-topic")).toHaveValue("retries");
     await page.goto("/en#incident");
     await expect(page.locator("#f-kind")).toHaveValue("incident");
     await expect(rows).toHaveCount(4);
-    await expect(page).toHaveURL(/\/en\?kind=incident$/);
+    await expect(page).toHaveURL(/\/en\/exercises\?kind=incident$/);
     await page.goto("/en?kind=nope&difficulty=9");
     await expect(rows).toHaveCount(22);
     expect(errors).toEqual([]);
@@ -67,7 +108,7 @@ test.describe("playing", () => {
     expect(card.x + card.width).toBeLessThanOrEqual(side.x + side.width + 1);
     expect((await guide.locator(".takeaway h4").boundingBox())!.width).toBeGreaterThan(card.width / 2);
 
-    await page.goto("/es");
+    await page.goto("/es/exercises");
     await expect(page.locator(".board .count")).toHaveText("1 de 17 resueltos");
     const solved = page.locator("table.library tr.row-solved");
     await expect(solved).toHaveCount(1);
@@ -130,12 +171,15 @@ test.describe("playing", () => {
     await guide.getByRole("button", { name: "Correr" }).click();
     await expect(guide).toHaveAttribute("data-phase", "done");
 
-    await guide.getByRole("link", { name: /^Siguiente: Nivel 2/ }).click();
-    await expect(page).toHaveURL(/\/es\/play\/read-cache$/);
+    // Next is the next step of the path: the next unit's lesson, then its level.
+    await guide.getByRole("link", { name: "Siguiente: Lección 2 · ¿Qué hace una cache? →" }).click();
+    await expect(page).toHaveURL(/\/es\/learn\/what-a-cache-does$/);
+    await page.goto("/es/play/read-cache");
+    await expect(page.locator(".play-head .before").getByRole("link", { name: "Lección 2: ¿Qué hace una cache?" })).toHaveAttribute("href", "/es/learn/what-a-cache-does");
     await startCase(page);
     await expect(page.locator(".verdict.fail")).toBeVisible();
     await expect(page.locator(".guide")).toHaveAttribute("data-phase", "watch");
-    await page.goto("/es");
+    await page.goto("/es/exercises");
     await expect(page.locator("table.library tr.row-solved .stars i.on")).toHaveCount(3);
     expect(errors).toEqual([]);
   });

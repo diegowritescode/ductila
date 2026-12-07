@@ -127,6 +127,7 @@ export default function Study({ locale, lesson, level, contact }: { locale: Loca
 function Intro({ locale, onStarted }: { locale: Locale; onStarted: (s: Omit<Session, "stage">) => void }) {
   const S = messages[locale].study;
   const [experience, setExperience] = useState<Experience | null>(null);
+  const [usedBefore, setUsedBefore] = useState<boolean | null>(null);
   const [adult, setAdult] = useState(false);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -134,7 +135,7 @@ function Intro({ locale, onStarted }: { locale: Locale; onStarted: (s: Omit<Sess
   const start = async () => {
     setBusy(true); setFailed(false);
     try {
-      const res = await fetch("/api/study", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ study: STUDY_ID, consent, adult, experience, locale }) });
+      const res = await fetch("/api/study", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ study: STUDY_ID, consent, adult, experience, usedBefore, locale }) });
       if (res.ok) { onStarted((await res.json()) as Omit<Session, "stage">); return; }
     } catch { /* below */ }
     setFailed(true); setBusy(false);
@@ -155,10 +156,16 @@ function Intro({ locale, onStarted }: { locale: Locale; onStarted: (s: Omit<Sess
           <label key={e}><input type="radio" name="experience" value={e} checked={experience === e} onChange={() => setExperience(e)} /> {S.experience[e]}</label>
         ))}
       </fieldset>
+      <fieldset className="study-choices">
+        <legend>{S.usedBeforeLabel}</legend>
+        {([false, true] as const).map((v) => (
+          <label key={String(v)}><input type="radio" name="used-before" checked={usedBefore === v} onChange={() => setUsedBefore(v)} /> {S.usedBefore[v ? "yes" : "no"]}</label>
+        ))}
+      </fieldset>
       <label className="study-check"><input id="study-adult" type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /> {S.adult}</label>
       <label className="study-check"><input id="study-consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> {S.consent}</label>
       {failed && <p className="bad" role="alert">{S.failed}</p>}
-      <div className="cta"><button type="button" className="primary big" disabled={!experience || !adult || !consent || busy} onClick={() => void start()}>{busy ? S.starting : S.start}</button></div>
+      <div className="cta"><button type="button" className="primary big" disabled={!experience || usedBefore === null || !adult || !consent || busy} onClick={() => void start()}>{busy ? S.starting : S.start}</button></div>
     </section>
   );
 }

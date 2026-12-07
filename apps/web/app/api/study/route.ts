@@ -23,15 +23,15 @@ const off = () => new Response(JSON.stringify({ error: "studyDisabled" }), { sta
 
 /**
  * Starts a session of the E-12 study (ADR-025) for someone who said yes and is an adult. It gives them
- * the version with fewer sessions among people with their experience, a secret token to send their
+ * the version with fewer sessions among people with their experience who had not used Ductila before, a secret token to send their
  * answers with, and a code they can quote to have those answers deleted. Nothing identifies them.
  */
 export async function POST(req: Request) {
   if (!studyEnabled) return off();
   const { json, sameOrigin, readJson, pool } = await ctx();
   if (!sameOrigin(req)) return json({ error: "forbidden" }, 403);
-  const body = (await readJson(req, 2048)) as { study?: unknown; consent?: unknown; adult?: unknown; experience?: unknown; locale?: unknown } | null;
-  if (!body || body.study !== STUDY_ID || body.consent !== true || body.adult !== true || !(EXPERIENCE as readonly unknown[]).includes(body.experience) || typeof body.locale !== "string" || !isLocale(body.locale)) return json({ error: "badRequest" }, 400);
+  const body = (await readJson(req, 2048)) as { study?: unknown; consent?: unknown; adult?: unknown; experience?: unknown; usedBefore?: unknown; locale?: unknown } | null;
+  if (!body || body.study !== STUDY_ID || body.consent !== true || body.adult !== true || !(EXPERIENCE as readonly unknown[]).includes(body.experience) || typeof body.usedBefore !== "boolean" || typeof body.locale !== "string" || !isLocale(body.locale)) return json({ error: "badRequest" }, 400);
   const experience = body.experience as Experience;
 
   const db = pool();
@@ -39,15 +39,16 @@ export async function POST(req: Request) {
   const recent = await db.query<{ n: number }>("select count(*)::int as n from study_session where created_at > now() - interval '1 hour'");
   if (recent.rows[0]!.n >= MAX_PER_HOUR) return json({ error: "tooMany" }, 429);
 
-  // Balanced within the stratum, not within the exact answer: "starting" covers three of the four.
+  // Balanced within the stratum, not within the exact answer: "starting" covers three of the four. Only the sessions
+  // the criteria read count: someone who had used Ductila before is left out of them (08, section 5).
   const same = EXPERIENCE.filter((e) => stratumOf(e) === stratumOf(experience));
-  const counts = await db.query<{ version: Version; n: number }>("select version, count(*)::int as n from study_session where study = $1 and experience = any($2) group by version", [STUDY_ID, same]);
+  const counts = await db.query<{ version: Version; n: number }>("select version, count(*)::int as n from study_session where study = $1 and experience = any($2) and used_before is not true group by version", [STUDY_ID, same]);
   const version = chooseVersion({ "2d": 0, city: 0, ...Object.fromEntries(counts.rows.map((r) => [r.version, r.n])) });
 
   const token = randomBytes(18).toString("base64url");
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = participantCode(randomBytes(6));
-    const made = await db.query("insert into study_session (token, code, study, version, experience, locale) values ($1, $2, $3, $4, $5, $6) on conflict (code) do nothing", [token, code, STUDY_ID, version, experience, body.locale]);
+    const made = await db.query("insert into study_session (token, code, study, version, experience, used_before, locale) values ($1, $2, $3, $4, $5, $6, $7) on conflict (code) do nothing", [token, code, STUDY_ID, version, experience, body.usedBefore, body.locale]);
     if (made.rowCount === 1) return json({ token, code, version }, 201);
   }
   return json({ error: "noCode" }, 500);

@@ -10,7 +10,7 @@ async function openTemplate(page: import("@playwright/test").Page, id: string) {
 test.describe("sandbox", () => {
   test("a template is a working design with ideas to try and nothing to solve", async ({ page }) => {
     const errors = watchErrors(page);
-    await page.goto("/es");
+    await page.goto("/es/exercises");
     await page.locator("#f-kind").selectOption("sandbox");
     await page.getByRole("link", { name: /Monolito/ }).click();
     await expect(page.locator(".verdict.pass")).toBeVisible();

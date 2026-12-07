@@ -509,6 +509,30 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 .state { font-size: 12px; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
 .state.solved { color: var(--ok); border-color: var(--ok); } .state.started { color: var(--ink); border-color: var(--copper); }
 @media (max-width: 860px) { .board-head { grid-template-columns: minmax(0, 1fr); } }
+/* The path (08): units as cards, each with its steps in order; the step to do now stands out. */
+.path .lede { font-size: 16px; }
+.units { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.unit { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.unit h2 { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 18px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.unit.final { border-style: dashed; }
+.unit .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.unit .step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0 8px 12px; border-left: 3px solid var(--line); }
+.unit .step + .step { border-top: 1px solid var(--soft); }
+.unit .step a { display: flex; flex-direction: column; gap: 1px; color: var(--ink); text-decoration: none; }
+.unit .step a:hover strong { color: var(--pri); text-decoration: underline; }
+.unit .step strong { font-size: 14.5px; font-weight: 600; line-height: 1.25; }
+.unit .step.outage { border-left-color: var(--copper); }
+.unit .step.outage .eyebrow { color: var(--copper); }
+.unit .step.done { border-left-color: var(--ok); }
+.unit .step.current { background: var(--soft); border-left-color: var(--pri); border-radius: 0 6px 6px 0; }
+.unit .step .mark { font-size: 12.5px; color: var(--ok); white-space: nowrap; }
+.unit .step .stars i { font-size: 14px; }
+.path-more a { color: var(--ink); }
+/* A level, and the page a visitor sees: the lessons that lead to it. */
+.play-head .before { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.play-head .before a { color: var(--ink); }
+.gate-before ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
 /* On a phone each exercise is a block: its name across, the rest two by two, each with its label, then its topics. */
 @media (max-width: 760px) {
   .filter { flex: 1 1 140px; } .filter select { width: 100%; min-width: 0; }

@@ -9,15 +9,15 @@ import { body, request } from "./helpers.ts";
 const level = findScenario("saturation")!;
 const failing = level.scenario.model;
 const passing = solutionDocument(level.scenario);
-const YES = { study: "e12", consent: true, adult: true, experience: "learning", locale: "es" };
+const YES = { study: "e12", consent: true, adult: true, experience: "learning", usedBefore: false, locale: "es" };
 const start = (extra: object = {}) => POST(request("/api/study", "POST", { ...YES, ...extra }));
 const patch = (token: string, part: string, data: unknown) => PATCH(request("/api/study", "PATCH", { token, part, data }));
 const row = async (token: string) => (await pool().query("select * from study_session where token = $1", [token])).rows[0];
 const RIGHT_QUIZ = Object.fromEntries(QUIZ.map((q) => [q.id, q.choices.find((c) => c.correct)!.id]));
 
 describe("starting a session", () => {
-  it("needs both yeses, an experience and a language, and nothing from another site", async () => {
-    for (const bad of [{ consent: false }, { adult: false }, { adult: "yes" }, { experience: "expert" }, { locale: "fr" }, { study: "e13" }]) {
+  it("needs both yeses, an experience, whether Ductila was used before, and a language, and nothing from another site", async () => {
+    for (const bad of [{ consent: false }, { adult: false }, { adult: "yes" }, { experience: "expert" }, { usedBefore: "no" }, { usedBefore: undefined }, { locale: "fr" }, { study: "e13" }]) {
       expect((await start(bad)).status).toBe(400);
     }
     expect((await POST(request("/api/study", "POST", YES, "https://evil.example"))).status).toBe(403);
@@ -32,8 +32,8 @@ describe("starting a session", () => {
     expect(isCode(out.code)).toBe(true);
     expect(["2d", "city"]).toContain(out.version);
     const saved = await row(out.token);
-    expect(saved).toMatchObject({ code: out.code, study: "e12", version: out.version, experience: "learning", locale: "es", lesson: null, finished_at: null });
-    expect(Object.keys(saved).sort()).toEqual(["code", "created_at", "design", "experience", "finished_at", "lesson", "locale", "preference", "quiz", "study", "token", "transfer", "updated_at", "version"]);
+    expect(saved).toMatchObject({ code: out.code, study: "e12", version: out.version, experience: "learning", used_before: false, locale: "es", lesson: null, finished_at: null });
+    expect(Object.keys(saved).sort()).toEqual(["code", "created_at", "design", "experience", "finished_at", "lesson", "locale", "preference", "quiz", "study", "token", "transfer", "updated_at", "used_before", "version"]);
   });
 
   it("balances the versions within each stratum: whoever is starting, and whoever has two years or more", async () => {
@@ -48,6 +48,14 @@ describe("starting a session", () => {
     expect(starting.filter((v) => v === "city")).toHaveLength(2);
     const experienced = await versions("senior", 4);
     expect(experienced.filter((v) => v === "city")).toHaveLength(2);
+  });
+
+  it("leaves out of the balance whoever had used Ductila before, since the criteria leave them out too", async () => {
+    await pool().query("truncate study_session");
+    for (let i = 0; i < 3; i++) expect((await start({ usedBefore: true })).status).toBe(201);
+    const fresh: string[] = [];
+    for (let i = 0; i < 4; i++) fresh.push((await body(await start())).version);
+    expect(fresh.filter((v) => v === "city")).toHaveLength(2);
   });
 });
 
@@ -123,9 +131,9 @@ describe("the study's arithmetic", () => {
     expect(parseLesson({ rendered: "city", seconds: 5, answers: [] })).toMatchObject({ correct: 0, total: 3 });
   });
 
-  it("says what the criteria say only with enough sessions, and leaves out those shown the other version", () => {
-    const session = (version: "2d" | "city", experience: SessionRow["experience"], solved: boolean, score: number, rendered = version): SessionRow => ({
-      code: "AAAAAA", version, experience, locale: "es", created_at: "2026-12-05", finished_at: "2026-12-05", preference: "same",
+  it("says what the criteria say only with enough sessions, and leaves out those shown the other version or who had used Ductila", () => {
+    const session = (version: "2d" | "city", experience: SessionRow["experience"], solved: boolean, score: number, rendered = version, usedBefore = false): SessionRow => ({
+      code: "AAAAAA", version, experience, used_before: usedBefore, locale: "es", created_at: "2026-12-05", finished_at: "2026-12-05", preference: "same",
       lesson: { rendered, answers: [], correct: 2, total: 3, seconds: 300 }, quiz: { answers: {}, score, seconds: 60 },
       transfer: { solved, runs: 3, hints: 0, seconds: 200, stars: solved ? 3 : null },
     });
@@ -140,9 +148,12 @@ describe("the study's arithmetic", () => {
       ...Array.from({ length: n }, (_, i) => session("2d", "learning", i < 4, 1)),
       ...Array.from({ length: n }, (_, i) => session("city", "junior", i < 4, 2)),
       session("city", "none", false, 0, "2d"),
+      // Someone who had used Ductila: their failure would have turned the city's transfer to "no".
+      ...Array.from({ length: n }, () => session("city", "learning", false, 0, "city", true)),
     ];
     const s = summarize(rows);
     expect(s.mismatched).toBe(1);
+    expect(s.usedBefore).toBe(n);
     expect(s.byVersion.city.finished).toBe(n);
     expect(s.criteria).toEqual({ transferNotWorse: "yes", comprehensionBetterWhenStarting: "yes", neitherHelps: "no" });
     // Enough everywhere: nothing is missing, and never less than nothing.

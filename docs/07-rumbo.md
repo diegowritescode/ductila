@@ -5,7 +5,8 @@
   por calidad (#77), los intentos (#79) y "lo que sobra" (#80). El punto 5: el cambio del motor (0.9.1, #81), el
   quiebre en 2D (#82), y el derrumbe en la maqueta con la repetición del quiebre (#83). El punto 6: la biblioteca
   con temas, dificultad y filtros (#84), y los casos de los diez niveles y de los tres retos (#85). El orden está
-  completo. Del experimento 6, el guion está en [E-14](experiments/E-14-prueba-del-juez.md).
+  completo. Del experimento 6, el guion está en [E-14](experiments/E-14-prueba-del-juez.md); su parte con IA ya se
+  corrió: pasó los 16 ejercicios al primer intento, así que pasar no prueba que alguien entendió.
 - **Base:** la investigación [F-mercado-y-diferenciacion.md](research/F-mercado-y-diferenciacion.md), del mismo día, y las
   preguntas 1 y 2 que [06](06-correr-como-intento.md) dejó abiertas.
 - **Propone:** Claude. **Decide:** Diego. La idea del caso (sección 3) es de Diego.

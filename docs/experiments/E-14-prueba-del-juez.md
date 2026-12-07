@@ -1,8 +1,9 @@
 # E-14 · Prueba del juez con personas y con IA
 
 - **Estado:** preparado el 2026-12-06. Diego dio su visto bueno ese día a los umbrales de la sección 4, a correr
-  la parte con IA (sección 7) y a esperar 3 sesiones antes de decidir el modo de prueba (sección 4). Falta reclutar
-  y correr las sesiones: lo hace Diego, cuando quiera.
+  la parte con IA (sección 7) y a esperar 3 sesiones antes de decidir el modo de prueba (sección 4). La parte con
+  IA se corrió ese mismo día: pasó los 16 ejercicios al primer intento ([sección 7](#resultado-del-2026-12-06)).
+  Falta reclutar y correr las sesiones con personas: lo hace Diego, cuando quiera.
 - **Base:** [07, sección 5](../07-rumbo.md) (experimento 6) y
   [F, "Seis experimentos baratos"](../research/F-mercado-y-diferenciacion.md#seis-experimentos-baratos-deciden-si-vale-la-pena-seguir).
   Se puede correr desde que están los puntos 1 a 6 del orden de 07: el quiebre, el caso, los intentos, las estrellas
@@ -154,7 +155,9 @@ explicación es correcta cuando pasa.
 del ejercicio. El repositorio es público y tiene las soluciones, así que a cada agente se le pide no usar
 herramientas, y se revisa que su respuesta no cite archivos ni soluciones. No se puede verificar del todo: es una
 limitación de esta parte. Gasta tokens de la cuenta de Diego, que dio su visto bueno. También se puede repetir con
-un modelo de otra empresa, si Diego quiere comparar.
+un modelo de otra empresa, si Diego quiere comparar: el guion
+[tools/judge-test/ai.mjs](../../tools/judge-test/ai.mjs) escribe los 16 enunciados (`prompts <carpeta>`) y juzga
+una respuesta con el juez del sitio (`judge <id> <respuesta.json>`), con el mismo texto que ve una persona.
 
 **Cómo se lee:**
 
@@ -165,6 +168,69 @@ un modelo de otra empresa, si Diego quiere comparar.
   docentes.
 - **Si su explicación falla cuando el diseño pasa:** pasó sin entender. Se anota en qué ejercicios, porque son
   los que mejor separan entender de acertar.
+
+### Resultado del 2026-12-06
+
+La corrió Claude (Opus 5.5), con un agente nuevo por ejercicio y el enunciado que escribe `ai.mjs prompts`. Cada
+agente hizo dos cosas y nada más: leyó su enunciado y escribió su respuesta. Ninguno abrió otro archivo, y
+ninguna respuesta cita archivos ni soluciones.
+
+**Pasó los 16 al primer intento.** Los 8 que piden variaciones (el nivel 3, el nivel 10, los tres incidentes y los
+tres retos) pasaron en 10 de 10. Como no hubo segundo intento, la parte del paso 3 no se probó: la IA nunca leyó el
+resultado ni la tarjeta del quiebre.
+
+**Las explicaciones.** En 14 de los 16, la explicación nombra el mismo origen que la tarjeta "Dónde se rompió" del
+diseño inicial, y da la causa correcta. En los otros 2, la causa es correcta y el origen se puede discutir:
+
+- **Nivel 9, la cola que nunca se vacía.** Dice que lo primero que se rompe es la cola, "pero la causa está en el
+  Worker". La tarjeta nombra al Worker y, después, la cola.
+- **Reto del feed.** Nombra la base de datos. La tarjeta nombra el caché, que es la falla programada: empieza a
+  rechazar en el segundo 40. La explicación de la IA es la del caso: los reintentos mantienen la base llena aun
+  con el caché lleno otra vez.
+
+En ningún ejercicio el diseño pasó con una explicación equivocada.
+
+**Las estrellas.** 15 de los 16 diseños sacan las tres estrellas: cuestan lo mismo que la referencia, o menos, y
+aguantan por lo menos el mismo tráfico extra. El otro es el incidente de Heroku, con dos: cambió el reparto a
+menos conexiones, que basta, y además subió cada dyno a 3 de concurrencia. Cuesta casi tres veces la referencia.
+
+| Ejercicio | Intento | Origen en la explicación | Tarjeta del diseño inicial | Estrellas |
+|---|---|---|---|---|
+| Nivel 1 · Más tráfico que servidores | 1.º | API | API | 3 |
+| Nivel 2 · La base de datos no da abasto | 1.º | Base de datos | Base de datos | 3 |
+| Nivel 3 · El pico terminó. La caída, no. | 1.º | Base de datos | Base de datos | 3 |
+| Nivel 4 · El checkout espera al correo | 1.º | Correos | Correos | 3 |
+| Nivel 5 · Atender a algunos o a ninguno | 1.º | Base de datos | Base de datos | 3 |
+| Nivel 6 · Una dependencia lenta, todo caído | 1.º | API | API | 3 |
+| Nivel 7 · El lanzamiento que superó a sus servidores | 1.º | API | API | 3 |
+| Nivel 8 · La mitad del tráfico va al servidor enfermo | 1.º | Servidor B | Servidor B | 3 |
+| Nivel 9 · La cola que nunca se vacía | 1.º | La cola, con la causa en el Worker | Worker, después la cola | 3 |
+| Nivel 10 · Día de ofertas | 1.º | Correos | Correos | 3 |
+| Incidente · Quinientos reintentos (Square, 2017) | 1.º | Almacén de sesiones | Almacén de sesiones | 3 |
+| Incidente · El router tira los dados (Heroku, 2013) | 1.º | Los dynos | Un dyno, después los demás | 2 |
+| Incidente · El primer lunes del año (Slack, 2021) | 1.º | Capa web | Capa web | 3 |
+| Reto · Diseña un acortador de URLs | 1.º | Base de datos | Base de datos | 3 |
+| Reto · Diseña un feed que sobreviva al reinicio del caché | 1.º | Base de datos | Caché del feed (la falla programada) | 3 |
+| Reto · Diseña una venta de entradas | 1.º | Base de datos de asientos | Base de datos de asientos | 3 |
+
+**Cómo se lee, con la regla de arriba.** 16 de 16 está por encima de 12: pasar un ejercicio no prueba que alguien
+entendió. Las estrellas tampoco lo prueban, porque la IA saca las tres casi siempre. Lo que separa entender de
+acertar es el camino de una persona: los intentos, las pistas y lo que dice en las preguntas 1 y 2 de la
+sección 3.
+
+- **Para la fase de aula** (07, experimento 5): si los estudiantes tienen una IA a mano, un curso no puede
+  calificar solo con "pasó" ni con las estrellas. Tiene que pedir la explicación, o hacer el ejercicio en clase.
+- **Para contratar:** confirma que calificar candidatos sigue fuera (06, sección 7).
+- **Para la pregunta 1 de la sección 1** (¿el juez enseña?): no cambia nada. Esa la contestan las personas.
+
+**Límites de esta corrida.**
+
+- Un solo modelo, y es el mismo que ayudó a escribir los ejercicios y sus casos. No vio las soluciones, pero
+  puede reconocer el estilo. Un modelo de otra empresa daría una lectura más limpia.
+- El enunciado lleva el diseño en JSON y el esquema del formato con sus comentarios, que dicen con exactitud cómo
+  se comporta cada componente. En el sitio, una persona arma el diseño en el editor y no lee ese esquema. Con él,
+  la IA puede calcular capacidades y esperas antes de correr.
+- Una sola corrida por ejercicio.
 
 ## 8. Mensajes para invitar
 

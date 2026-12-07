@@ -9,7 +9,8 @@
   corrió: pasó los 16 ejercicios al primer intento, así que pasar no prueba que alguien entendió. Del
   experimento 3, los clips y cómo publicarlos están en [E-15](experiments/E-15-clips-de-caidas.md); sus enlaces
   llevan al ejercicio y cuentan de dónde llega la gente ([ADR-027](adr/ADR-027-shared-exercise-links.md)). El
-  cuarto clip pedía una caída reciente: GitHub, 17 de agosto de 2026, es el cuarto incidente (H63).
+  cuarto clip pedía una caída reciente: GitHub, 17 de agosto de 2026, es el cuarto incidente (H63). Cómo se
+  recorre todo, lección, nivel y caída real, está en [08](08-ruta.md).
 - **Base:** la investigación [F-mercado-y-diferenciacion.md](research/F-mercado-y-diferenciacion.md), del mismo día, y las
   preguntas 1 y 2 que [06](06-correr-como-intento.md) dejó abiertas.
 - **Propone:** Claude. **Decide:** Diego. La idea del caso (sección 3) es de Diego.

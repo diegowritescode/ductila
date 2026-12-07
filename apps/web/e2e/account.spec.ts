@@ -78,7 +78,8 @@ test.describe("accounts", () => {
     const secondContext = await browser.newContext();
     const second = await secondContext.newPage();
     await signIn(second, email);
-    await expect(second.locator(".board .count")).toHaveText("1 de 17 resueltos");
+    // The path follows the account; the lessons seen stay in the browser that saw them.
+    await expect(second.locator(".board .count")).toHaveText("1 de 30 pasos");
     await second.goto("/es/play/saturation");
     await startCase(second);
     await expect(second.locator(".verdict.pass")).toBeVisible();

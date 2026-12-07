@@ -568,7 +568,7 @@ test.describe("lessons 11 to 13", () => {
 });
 
 test.describe("the lessons' index", () => {
-  test("lists every lesson in order with what it ends in, and nothing on the site links to it yet", async ({ page, request }) => {
+  test("lists every lesson in order with what it ends in, and the site links to it", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/es/learn");
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
@@ -588,8 +588,8 @@ test.describe("the lessons' index", () => {
     await page.goBack();
     await cards.nth(12).getByRole("heading").getByRole("link").click();
     await expect(page).toHaveURL(/\/es\/learn\/what-happened-at-slack$/);
-    // Not linked while E-12 runs: neither the home page nor the sitemap points to a lesson or to the index.
-    for (const path of ["/es", "/en", "/sitemap.xml"]) expect(await (await request.get(path)).text()).not.toMatch(/\/(es|en)\/learn/);
+    // Linked since the path (08): the footer of every page, and the landing page starts with lesson 1.
+    await expect(page.locator(".site-foot a", { hasText: "Lecciones" })).toHaveAttribute("href", "/es/learn");
     expect(errors).toEqual([]);
   });
 });

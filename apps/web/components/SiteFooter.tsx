@@ -17,7 +17,9 @@ export default function SiteFooter({ locale }: { locale: Locale }) {
         </div>
         <div className="foot-col">
           <h2>{t.footer.product}</h2>
-          <Link href={`/${locale}`}>{t.nav.levels}</Link>
+          <Link href={`/${locale}`}>{t.nav.path}</Link>
+          <Link href={`/${locale}/exercises`}>{t.nav.levels}</Link>
+          <Link href={`/${locale}/learn`}>{t.footer.lessons}</Link>
           <Link href={`/${locale}/lab`}>{lab[locale].footer}</Link>
         </div>
         <div className="foot-col">

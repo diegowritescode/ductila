@@ -234,8 +234,8 @@ primera sesión. Desde ahí no se tocan.
 Un link: `https://ductila.deviego.xyz/es/study/e12` (`/en/study/e12` en inglés). Sin cuenta, unos
 20 minutos, mejor en un computador: el nivel es un editor y en un teléfono queda apretado.
 
-1. Lee qué se registra y qué no, dice cuánto ha programado y marca dos casillas: tener 18 años o más
-   y aceptar participar. Nada se guarda antes.
+1. Lee qué se registra y qué no, dice cuánto ha programado y si había usado Ductila antes, y marca dos
+   casillas: tener 18 años o más y aceptar participar. Nada se guarda antes.
 2. Ve la lección 1 en la versión que le asigna el servidor. Contesta sus tres predicciones.
 3. Contesta tres preguntas de comprensión, sin ver si acertó: capacidad a partir de concurrencia y
    tiempo de servicio, qué hace una cola cuando llega más de lo que se atiende, y qué cambio ayuda a un
@@ -264,6 +264,10 @@ mano.
 | Preferencia | Diagrama, ciudad o "me da igual" |
 
 Una sesión de la versión ciudad que se vio en 2D (navegador sin WebGL) queda fuera del análisis.
+También queda fuera la de quien ya había usado Ductila: desde el 2026-12-07 las lecciones están enlazadas
+en el sitio ([08](../08-ruta.md), sección 5), así que quien las vio llega sabiendo las respuestas. La
+pregunta se agregó antes de la primera sesión, con 0 sesiones guardadas; los umbrales no cambian. Esas
+sesiones tampoco cuentan para repartir las versiones.
 
 ### Criterios, en números
 

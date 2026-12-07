@@ -134,7 +134,8 @@ export default function Landing({ locale, figures, fontClass }: { locale: Locale
                   <HeroTitle t={t} />
                   <p className="hero-sub">{t.hero.body}</p>
                   <div className="actions">
-                    <Link className="btn primary" href={`${app}/register`}>{t.hero.primary}</Link>
+                    {/* The path starts with a lesson, open to anyone (08); the account is asked for at the first level. */}
+                    <Link className="btn primary" href={`${app}/learn/why-apis-fall`}>{t.hero.primary}</Link>
                     <a className="btn ghost" href="#momento-1">{t.hero.secondary}</a>
                   </div>
                   <ul className="hero-meta">{t.hero.chips.map((c) => <li key={c}>{c}</li>)}</ul>

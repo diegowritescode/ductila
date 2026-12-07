@@ -22,13 +22,18 @@ async function grant(email: string) {
   try { await db.query('insert into study_admin (user_id) select id from "user" where email = $1', [email]); } finally { await db.end(); }
 }
 
-/** Consent, experience, and the start. */
+/** Consent, experience, whether Ductila was used before, and the start. */
 async function begin(page: Page) {
   await page.goto("/es/study/e12");
   await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
   const go = page.getByRole("button", { name: "Empezar" });
   await page.getByLabel("Estoy aprendiendo, o estudio algo relacionado").check();
   await page.locator("#study-consent").check();
+  await page.locator("#study-adult").check();
+  // Whether the person had used Ductila is asked too: without an answer, nothing starts.
+  await expect(go).toBeDisabled();
+  await page.getByLabel("No, es la primera vez").check();
+  await page.locator("#study-adult").uncheck();
   // Both yeses are needed: without being an adult, nothing starts.
   await expect(go).toBeDisabled();
   await page.locator("#study-adult").check();
@@ -79,7 +84,9 @@ test.describe("the E-12 study", () => {
     // The level, as on the site but leading nowhere else; nothing is saved as the person's progress.
     await expect(page.locator(".study-bar")).toContainText("Parte 3 de 4 · Nivel");
     await expect(page.locator(".verdict.fail")).toBeVisible();
-    await expect(page.getByRole("link", { name: /Todos los ejercicios/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Tu ruta/ })).toHaveCount(0);
+    // Nor does it point to the lesson before it, as a level on the path does.
+    await expect(page.locator(".play-head .before")).toHaveCount(0);
     // Solved on the 2D diagram, as the protocol says: the isometric view, which may look like the city, is not offered.
     await expect(page.getByRole("button", { name: "Isométrica" })).toHaveCount(0);
     // The study's level stays as it was when the study began: no note on where the run broke, no mark on the chart.
@@ -101,7 +108,7 @@ test.describe("the E-12 study", () => {
 
     const row = await stored(code);
     expect(row.finished_at).not.toBeNull();
-    expect(row).toMatchObject({ experience: "learning", locale: "es", preference: "city" });
+    expect(row).toMatchObject({ experience: "learning", used_before: false, locale: "es", preference: "city" });
     // Shown the version it was given (the browsers here draw WebGL), with all three predictions.
     expect(row.lesson.rendered).toBe(row.version);
     expect(row.lesson.answers).toHaveLength(3);

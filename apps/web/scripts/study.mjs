@@ -18,7 +18,7 @@ const num = (x, digits = 1) => (x === null ? "-" : x.toFixed(digits));
 if (command === "report") {
   const all = await rows();
   const s = summarize(all);
-  console.log(`E-12: ${all.length} sessions, ${all.filter((r) => r.finished_at).length} finished, ${s.mismatched} shown the other version (no WebGL) and left out.\n`);
+  console.log(`E-12: ${all.length} sessions, ${all.filter((r) => r.finished_at).length} finished, left out: ${s.mismatched} shown the other version (no WebGL), ${s.usedBefore} had used Ductila before.\n`);
   const line = (label, g) => console.log(
     `${label.padEnd(24)} ${String(g.sessions).padStart(4)} ${String(g.finished).padStart(6)} ${pct(g.solved).padStart(7)} ${num(g.quiz).padStart(5)} ${pct(g.predictions).padStart(6)} ${num(g.medianSeconds, 0).padStart(6)} ${num(g.medianRuns, 0).padStart(5)} ${num(g.stars).padStart(6)}   ${g.preference["2d"]}/${g.preference.city}/${g.preference.same}`,
   );
@@ -36,11 +36,11 @@ if (command === "report") {
   console.log(`- The city improves comprehension of whoever is starting (quiz at least ${CRITERIA.comprehensionGain} above): ${say[s.criteria.comprehensionBetterWhenStarting]}`);
   console.log(`- Neither version helps (fewer than ${pct(CRITERIA.helpsAtLeast)} solve the level): ${say[s.criteria.neitherHelps]}`);
 } else if (command === "csv") {
-  const head = ["code", "version", "rendered", "experience", "stratum", "locale", "created_at", "finished_at", "predictions_right", "predictions_total", "lesson_s", "quiz_score", "quiz_s", "solved", "runs", "hints", "level_s", "stars", "preference"];
+  const head = ["code", "version", "rendered", "experience", "stratum", "used_before", "locale", "created_at", "finished_at", "predictions_right", "predictions_total", "lesson_s", "quiz_score", "quiz_s", "solved", "runs", "hints", "level_s", "stars", "preference"];
   console.log(head.join(","));
   for (const r of await rows()) {
     console.log([
-      r.code, r.version, r.lesson?.rendered ?? "", r.experience, stratumOf(r.experience), r.locale, new Date(r.created_at).toISOString(), r.finished_at ? new Date(r.finished_at).toISOString() : "",
+      r.code, r.version, r.lesson?.rendered ?? "", r.experience, stratumOf(r.experience), r.used_before === null ? "" : r.used_before ? 1 : 0, r.locale, new Date(r.created_at).toISOString(), r.finished_at ? new Date(r.finished_at).toISOString() : "",
       r.lesson?.correct ?? "", r.lesson?.total ?? "", r.lesson?.seconds ?? "", r.quiz?.score ?? "", r.quiz?.seconds ?? "",
       r.transfer ? (r.transfer.solved ? 1 : 0) : "", r.transfer?.runs ?? "", r.transfer?.hints ?? "", r.transfer?.seconds ?? "", r.transfer?.stars ?? "", r.preference ?? "",
     ].join(","));

@@ -1,0 +1,49 @@
+# ADR-028 · The home page is a path: a lesson, its level, then the real outage that uses it
+
+- **Status:** Accepted (2026-12-07), to be merged only if Diego likes it once built
+- **Decided by:** Diego said the site felt split: many features that do not connect, the education part
+  the strongest and left disconnected, and a home page that sends people to solve at once. Claude proposed
+  one path ([08](../08-ruta.md), Spanish). Diego approved it, and chose the first way out for E-12 (ask
+  whether the person had used Ductila before), on 2026-12-07.
+- **Related:** [08](../08-ruta.md), [07](../07-rumbo.md), [ADR-023](ADR-023-lessons-run-the-engine.md),
+  [ADR-024](ADR-024-level-flow-and-stars.md), [ADR-025](ADR-025-the-e12-study-in-the-product.md)
+
+## Context
+The site grew in layers, each from a plan with another person in mind. 05 had someone experienced who
+compares alternatives (compare, Lab, the model, sandbox). E-12 had someone starting (the lessons, the
+city). 07 had a judge like LeetCode (the table of exercises, stars, attempts). Each piece works. None of
+them owned the way through. The thirteen lessons were reachable only by their link, so that E-12 would
+not be contaminated, and E-12 had no sessions yet. A lesson ended in its level, but no level led back to
+its lesson. Someone who signed up landed on a table of 22 mixed rows.
+
+## Decision
+- **The path** (`lib/learning-path.ts`): ten units, one idea each. Each unit has its lesson, its level,
+  and, when there is one, a real outage that uses the idea, with that outage's own lesson first. The
+  three challenges close it, as the design round of an interview. Every lesson and every exercise
+  that is not a sandbox template is on it exactly once. Square goes in unit 3 (retries), Slack and
+  GitHub 2026 in unit 7 (autoscaling), Heroku in unit 8 (balancing). A test checks the order against
+  where each lesson ends.
+- **The home page of someone signed in is "Your path"** (`components/LearningPath.tsx`). The next step
+  not done comes first, then every unit with its steps marked. A lesson is done once seen to the end in
+  this browser (`lib/lessons-seen.ts`, localStorage). An exercise is done once solved, from the same
+  progress as before (account or browser).
+- **The table moves to `/[locale]/exercises`.** An old link to the home page with filters is sent there.
+  So is the old board's `#incident`.
+- **The navigation** has "Path" and "Exercises". Lab and the model move to the footer, which also links the
+  lessons.
+- **Links both ways:** a level names the lesson that leads to it. An incident names the lessons it uses:
+  for GitHub 2026, units 7 and 3. The page a visitor sees without an account lists them too, so whoever
+  arrives from a clip can learn first or play at once. On a passed level, "Next" opens the next step of
+  the path. That step can be a lesson. A lesson's end leads back to the path.
+- **The landing page's main button opens lesson 1,** which needs no account. Creating an account stays in
+  its navigation and at its end.
+- **E-12 goes on, with one more question** (ADR-025 amendment). The lessons are linked from now on.
+- **Unchanged:** scenarios, engine and judge. The site is still not indexed. Playing a level still needs an
+  account. The E-12 study's level shows no path, no case and no lesson links.
+
+## Consequences
+- The education part is the way in, and the judge is inside every step. F found that explanation alone
+  does not sell and checked practice does: every lesson ends in a graded exercise.
+- Lessons seen do not follow the account to another browser. The exercises do.
+- GitHub 2026 has no lesson of its own yet. Its unit's lessons stand in.
+- E-12 loses nothing: it had no sessions, and a person who had used Ductila is now asked and left out.

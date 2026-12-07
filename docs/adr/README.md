@@ -56,5 +56,6 @@ from ADR-019 on are in English ([ADR-020](ADR-020-documentation-in-the-repositor
 | [025](ADR-025-the-e12-study-in-the-product.md) | The E-12 study runs in the product, anonymous, with its criteria fixed in code | accepted 2026-12-05 | Diego asked for the next block and approved the thresholds; Claude designed it |
 | [026](ADR-026-the-waitlist-experiment.md) | The waitlist tests four messages, counts visits without identifying anyone, and keeps an address only with an authorization | accepted 2026-12-06 | Diego set the direction and asked to start the step; Claude designed it |
 | [027](ADR-027-shared-exercise-links.md) | A shared exercise link names its place, and four steps are counted from it without identifying anyone | accepted 2026-12-06 | Diego took the recommendation for the clips' links (experiment 3); Claude designed the counting |
+| [028](ADR-028-the-learning-path.md) | The home page is a path: a lesson, its level, then the real outage that uses it | accepted 2026-12-07 | Diego found the site split and the lessons out of sight; Claude proposed the path (08) |
 
 Later decisions get the next number when they are taken.

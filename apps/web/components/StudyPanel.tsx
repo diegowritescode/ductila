@@ -37,7 +37,7 @@ export default function StudyPanel({ locale, summary: s, sessions, finished, las
         {meter(t.groups["2d"], s.byStratum.starting["2d"].finished)}
         {meter(t.groups.city, s.byStratum.starting.city.finished)}
         <p>{left === 0 && s.missing.everyone["2d"] === 0 && s.missing.everyone.city === 0 ? t.enough : t.missing(left)}</p>
-        <p className="muted">{t.totals(sessions, finished, s.mismatched)} {lastFinished ? <>{t.last} <time className="nowrap">{lastFinished}</time>.</> : t.none}</p>
+        <p className="muted">{t.totals(sessions, finished, s.mismatched, s.usedBefore)} {lastFinished ? <>{t.last} <time className="nowrap">{lastFinished}</time>.</> : t.none}</p>
       </section>
       <section className="panel-box">
         <h2>{t.criteria}</h2>

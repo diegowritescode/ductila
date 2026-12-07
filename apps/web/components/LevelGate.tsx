@@ -10,9 +10,10 @@ import { site } from "@/lib/site-text";
 /**
  * What a visitor who is not signed in sees in place of a level: what it is about, and the way in. An exercise
  * with a case tells it whole here, so the story of an incident can be read and shared without an account.
- * `from` is the place a shared link names (ADR-027): the visit is counted, and signing in keeps it.
+ * `from` is the place a shared link names (ADR-027): the visit is counted, and signing in keeps it. `before` are the
+ * lessons that lead here (08): open to anyone, so whoever arrives from a clip can learn first, or play at once.
  */
-export default function LevelGate({ scenario, locale, from = null }: { scenario: Scenario; locale: Locale; from?: string | null }) {
+export default function LevelGate({ scenario, locale, before = [], from = null }: { scenario: Scenario; locale: Locale; before?: { href: string; label: string; title: string }[]; from?: string | null }) {
   const t = site[locale].gate;
   const m = messages[locale];
   const text = scenario.text[locale];
@@ -26,6 +27,13 @@ export default function LevelGate({ scenario, locale, from = null }: { scenario:
         <section className="case" aria-labelledby="case-title"><CaseStory kase={kase} source={scenario.source} t={m} /><CaseSeen id={scenario.id} /></section>
       ) : <p className="lede">{text.brief}</p>}
       <div className="card"><h2>{t.goal}</h2><p>{text.goal}</p></div>
+      {before.length > 0 && (
+        <div className="card gate-before">
+          <h2>{t.beforeTitle}</h2>
+          <p>{t.beforeText}</p>
+          <ul>{before.map((b) => <li key={b.href}><Link href={b.href}>{b.label}: {b.title}</Link></li>)}</ul>
+        </div>
+      )}
       <div className="gate-in">
         <h2>{t.title}</h2>
         <p>{t.text}</p>

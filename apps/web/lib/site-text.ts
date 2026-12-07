@@ -7,7 +7,7 @@ export type TrackKind = "level" | "incident" | "challenge" | "sandbox";
 export type Filter = "kind" | "topic" | "difficulty" | "progress";
 
 export interface SiteText {
-  nav: { levels: string; lab: string; model: string; signIn: string; register: string; signOut: string; menu: string; account: string; language: string };
+  nav: { path: string; levels: string; lab: string; model: string; signIn: string; register: string; signOut: string; menu: string; account: string; language: string };
   board: {
     hello: string; progress: (done: number, total: number) => string; allDone: string;
     nextEyebrow: string; resumeEyebrow: string; open: string; resume: string; again: string;
@@ -24,7 +24,20 @@ export interface SiteText {
     shown: (n: number, total: number) => string;
     none: string; reset: string;
   };
-  gate: { title: string; text: string; goal: string; register: string; signIn: string; back: string };
+  gate: { title: string; text: string; goal: string; register: string; signIn: string; back: string; beforeTitle: string; beforeText: string };
+  /** The path (08): the home page of someone signed in. */
+  path: {
+    title: string; lede: string; progress: (done: number, total: number) => string;
+    nextEyebrow: string; doneAll: string; openLesson: string; openExercise: string;
+    unit: (n: number) => string; final: string; finalName: string;
+    units: Record<string, string>;
+    lesson: (n: number) => string; outage: string; seen: string; solved: string;
+    everything: string; exercises: string; lessons: string;
+    /** On a level and on the page a visitor sees: the lessons that lead to it. */
+    before: string;
+    /** At the end of a lesson. */
+    back: string;
+  };
   auth: {
     signInTitle: string; signInLede: string; registerTitle: string; registerLede: string;
     name: string; nameHint: string; email: string; password: string; passwordHint: (n: number) => string; show: string; hide: string;
@@ -33,12 +46,12 @@ export interface SiteText {
     panelTitle: string; panel: string[]; off: string; terms: string; privacy: string;
     errors: { credentials: string; exists: string; short: (n: number) => string; long: string; email: string; tooMany: string; other: string };
   };
-  footer: { product: string; about: string; tagline: string };
+  footer: { product: string; about: string; tagline: string; lessons: string };
 }
 
 export const site: Record<Locale, SiteText> = {
   en: {
-    nav: { levels: "Exercises", lab: "Lab", model: "The model", signIn: "Sign in", register: "Create account", signOut: "Sign out", menu: "Menu", account: "Account", language: "Language" },
+    nav: { path: "Path", levels: "Exercises", lab: "Lab", model: "The model", signIn: "Sign in", register: "Create account", signOut: "Sign out", menu: "Menu", account: "Account", language: "Language" },
     board: {
       hello: "Exercises", progress: (d, t) => `${d} of ${t} solved`, allDone: "You solved everything. The sandbox has no end.",
       nextEyebrow: "Next", resumeEyebrow: "Where you left off", open: "Open", resume: "Continue", again: "Open again",
@@ -60,7 +73,21 @@ export const site: Record<Locale, SiteText> = {
       shown: (n, t) => (n === t ? `${t} exercises` : `${n} of ${t} exercises`),
       none: "No exercise matches these filters.", reset: "Clear the filters",
     },
-    gate: { title: "Sign in to play this one", text: "Levels are played with an account, so your progress and your designs are saved.", goal: "Goal", register: "Create a free account", signIn: "Sign in", back: "See everything" },
+    gate: {
+      title: "Sign in to play this one", text: "Levels are played with an account, so your progress and your designs are saved.", goal: "Goal", register: "Create a free account", signIn: "Sign in", back: "See everything",
+      beforeTitle: "New to this?", beforeText: "A short lesson first, no account needed: you predict what happens, then see it.",
+    },
+    path: {
+      title: "Your path", lede: "One idea per unit: a short lesson, a level to fix, and when there is one, a real outage that uses it.",
+      progress: (d, t) => `${d} of ${t} steps`,
+      nextEyebrow: "Continue here", doneAll: "You went through the whole path. The exercises and the sandbox have no end.",
+      openLesson: "See the lesson", openExercise: "Open",
+      unit: (n) => `Unit ${n}`, final: "The end", finalName: "The design round",
+      units: { capacity: "Capacity", caching: "Caching", retries: "Retries", queues: "Queues", admission: "Saying no", dependencies: "Slow dependencies", scaling: "Autoscaling", balancing: "Balancing", backlog: "Queues that grow", together: "All together" },
+      lesson: (n) => `Lesson ${n}`, outage: "Real outage", seen: "Seen", solved: "Solved",
+      everything: "Everything, in another order:", exercises: "every exercise, with filters", lessons: "every lesson",
+      before: "Before:", back: "Back to your path",
+    },
     auth: {
       signInTitle: "Sign in", signInLede: "Your levels and your designs are where you left them.",
       registerTitle: "Create your account", registerLede: "Free. Your progress is saved and follows you to any device.",
@@ -78,10 +105,10 @@ export const site: Record<Locale, SiteText> = {
         tooMany: "Too many attempts. Wait a minute and try again.", other: "It did not work. Try again in a moment.",
       },
     },
-    footer: { product: "Product", about: "About", tagline: "Design systems that bend without breaking." },
+    footer: { product: "Product", about: "About", lessons: "Lessons", tagline: "Design systems that bend without breaking." },
   },
   es: {
-    nav: { levels: "Ejercicios", lab: "Lab", model: "El modelo", signIn: "Entrar", register: "Crear cuenta", signOut: "Salir", menu: "Menú", account: "Cuenta", language: "Idioma" },
+    nav: { path: "Ruta", levels: "Ejercicios", lab: "Lab", model: "El modelo", signIn: "Entrar", register: "Crear cuenta", signOut: "Salir", menu: "Menú", account: "Cuenta", language: "Idioma" },
     board: {
       hello: "Ejercicios", progress: (d, t) => `${d} de ${t} resueltos`, allDone: "Resolviste todo. El sandbox no se acaba.",
       nextEyebrow: "Sigue este", resumeEyebrow: "Donde lo dejaste", open: "Abrir", resume: "Continuar", again: "Abrir de nuevo",
@@ -103,7 +130,21 @@ export const site: Record<Locale, SiteText> = {
       shown: (n, t) => (n === t ? `${t} ejercicios` : `${n} de ${t} ejercicios`),
       none: "Ningún ejercicio con esos filtros.", reset: "Quitar los filtros",
     },
-    gate: { title: "Entra para jugar este", text: "Los niveles se juegan con una cuenta, así tu progreso y tus diseños quedan guardados.", goal: "Meta", register: "Crear cuenta gratis", signIn: "Entrar", back: "Ver todo" },
+    gate: {
+      title: "Entra para jugar este", text: "Los niveles se juegan con una cuenta, así tu progreso y tus diseños quedan guardados.", goal: "Meta", register: "Crear cuenta gratis", signIn: "Entrar", back: "Ver todo",
+      beforeTitle: "¿Nuevo en esto?", beforeText: "Primero una lección corta, sin cuenta: predices qué pasa y después lo ves.",
+    },
+    path: {
+      title: "Tu ruta", lede: "Una idea por unidad: una lección corta, un nivel por arreglar y, cuando la hay, una caída real que la usa.",
+      progress: (d, t) => `${d} de ${t} pasos`,
+      nextEyebrow: "Sigue aquí", doneAll: "Recorriste toda la ruta. Los ejercicios y el sandbox no se acaban.",
+      openLesson: "Ver la lección", openExercise: "Abrir",
+      unit: (n) => `Unidad ${n}`, final: "Al final", finalName: "La ronda de diseño",
+      units: { capacity: "Capacidad", caching: "Cache", retries: "Reintentos", queues: "Colas", admission: "Decir que no", dependencies: "Dependencias lentas", scaling: "Autoescalado", balancing: "Balanceo", backlog: "Colas que crecen", together: "Todo junto" },
+      lesson: (n) => `Lección ${n}`, outage: "Caída real", seen: "Vista", solved: "Resuelto",
+      everything: "Todo, en otro orden:", exercises: "todos los ejercicios, con filtros", lessons: "todas las lecciones",
+      before: "Antes:", back: "Volver a tu ruta",
+    },
     auth: {
       signInTitle: "Entrar", signInLede: "Tus niveles y tus diseños están donde los dejaste.",
       registerTitle: "Crea tu cuenta", registerLede: "Gratis. Tu progreso queda guardado y te sigue a cualquier dispositivo.",
@@ -121,6 +162,6 @@ export const site: Record<Locale, SiteText> = {
         tooMany: "Demasiados intentos. Espera un minuto y vuelve a intentar.", other: "No funcionó. Intenta de nuevo en un momento.",
       },
     },
-    footer: { product: "Producto", about: "Acerca de", tagline: "Diseña sistemas que ceden sin romperse." },
+    footer: { product: "Producto", about: "Acerca de", lessons: "Lecciones", tagline: "Diseña sistemas que ceden sin romperse." },
   },
 };

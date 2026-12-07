@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** Every content page, in every language, each pointing at its translations. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
-  const paths = ["", "/model", "/lab", "/privacy", ...allScenarios().map((s) => `/play/${s.id}`)];
+  const paths = ["", "/exercises", "/model", "/lab", "/privacy", ...allScenarios().map((s) => `/play/${s.id}`)];
   return paths.flatMap((path) => LOCALES.map((locale) => ({
     url: `${base}/${locale}${path}`,
     changeFrequency: "weekly" as const,

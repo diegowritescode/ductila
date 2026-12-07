@@ -104,3 +104,14 @@ site's editor, and it kept its 2D / isometric switch. Nobody had taken the study
 With the switch, a person given the 2D version could then see the city during the transfer task. The
 study's level now has no switch (`Play` with `study`), and the end-to-end test checks that the
 isometric button is absent there.
+
+## Amendment, 2026-12-07: the study asks whether the person had used Ductila before
+
+The lessons are linked from the site now ([ADR-028](ADR-028-the-learning-path.md)), so a participant may
+have seen lesson 1, or solved level 1, before the study. At the start, next to the experience, the study
+asks "Had you used Ductila before today: its lessons or its exercises?" (`usedBefore`, required). The
+answer is stored in `study_session.used_before`. Such a session runs whole, but it is left out of the
+criteria, as one shown the other version for lack of WebGL is. It is also left out of the count that
+balances the versions, since the criteria do not read it. The report, the CSV and the private page say how
+many were left out for this reason. E-12 had no sessions when the question was added, so no data changes.
+The thresholds do not change.

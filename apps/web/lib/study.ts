@@ -156,7 +156,10 @@ export const isPreference = (x: unknown): x is Preference => (PREFERENCES as rea
 
 /** A session as the report reads it. */
 export interface SessionRow {
-  code: string; version: Version; experience: Experience; locale: Locale; created_at: Date | string; finished_at: Date | string | null;
+  code: string; version: Version; experience: Experience; locale: Locale;
+  /** Whether the person had used Ductila before (08, section 5); null only in a row older than the question. */
+  used_before: boolean | null;
+  created_at: Date | string; finished_at: Date | string | null;
   lesson: LessonPart | null; quiz: QuizPart | null; transfer: TransferPart | null; preference: Preference | null;
 }
 
@@ -190,6 +193,8 @@ export type Verdict = "insufficient" | "yes" | "no";
 export interface Summary {
   /** Sessions shown another version than the one given (no WebGL): left out of everything below. */
   mismatched: number;
+  /** Sessions of people who had used Ductila before (08, section 5): left out of everything below. */
+  usedBefore: number;
   byVersion: Record<Version, Group>;
   byStratum: Record<Stratum, Record<Version, Group>>;
   criteria: { transferNotWorse: Verdict; comprehensionBetterWhenStarting: Verdict; neitherHelps: Verdict };
@@ -202,7 +207,8 @@ export interface Summary {
 
 /** The numbers E-12 decides on, and what its criteria say about them. */
 export function summarize(all: SessionRow[]): Summary {
-  const rows = all.filter((r) => !r.lesson || r.lesson.rendered === r.version);
+  const fresh = all.filter((r) => r.used_before !== true);
+  const rows = fresh.filter((r) => !r.lesson || r.lesson.rendered === r.version);
   const of = (v: Version, s?: Stratum) => group(rows.filter((r) => r.version === v && (!s || stratumOf(r.experience) === s)));
   const byVersion = { "2d": of("2d"), city: of("city") };
   const byStratum = {
@@ -215,7 +221,8 @@ export function summarize(all: SessionRow[]): Summary {
   const everyone = group(rows);
   const short = (g: Group) => Math.max(0, CRITERIA.minPerVersion - g.finished);
   return {
-    mismatched: all.length - rows.length,
+    mismatched: fresh.length - rows.length,
+    usedBefore: all.length - fresh.length,
     byVersion,
     byStratum,
     criteria: {

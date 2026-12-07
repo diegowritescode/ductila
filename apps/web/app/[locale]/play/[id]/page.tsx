@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import LevelGate from "@/components/LevelGate";
-import Play from "@/components/Play";
-import { isLocale, messages } from "@/lib/i18n";
+import Play, { type NextLevel } from "@/components/Play";
+import { isLocale, messages, type Locale } from "@/lib/i18n";
+import { lessonBefore, lessonsFor, stepAfter, type PathStep } from "@/lib/learning-path";
+import { lessonById } from "@/lib/lessons";
 import { allScenarios } from "@/lib/library";
 import { isRef } from "@/lib/refs";
 import { backendEnabled } from "@/lib/server/env";
@@ -28,11 +30,27 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
   const { ref } = await searchParams;
   const from = isRef(ref) ? ref : null;
   // With accounts on, a level is played by someone signed in. A visitor still reads what the level is about.
-  if (backendEnabled && (await (await import("@/lib/server/session")).sessionEmail()) === null) return <LevelGate scenario={scenario} locale={locale} from={from} />;
-  // The next thing to solve in the board's order: the next level, and after the last one the first incident, and so on.
-  const all = allScenarios().filter((s) => s.kind !== "sandbox");
-  const after = scenario.kind === "sandbox" ? undefined : all[all.findIndex((s) => s.id === scenario.id) + 1];
+  if (backendEnabled && (await (await import("@/lib/server/session")).sessionEmail()) === null) return <LevelGate scenario={scenario} locale={locale} before={before(scenario.id, locale)} from={from} />;
+  // The next step of the path (08): a real outage, or the next unit's lesson, or a level. A sandbox template is not on it.
+  const step = stepAfter({ kind: "exercise", id: scenario.id });
+  const next = step ? linkTo(step, locale) : null;
+  return <Play scenario={scenario} locale={locale} next={next} before={before(scenario.id, locale)} from={from} />;
+}
+
+/** Where a step of the path is, with what to call it. */
+function linkTo(step: PathStep, locale: Locale): NextLevel | null {
   const t = messages[locale];
-  const next = after ? { href: `/${locale}/play/${after.id}`, label: `${t.trackLabel(after.kind)} ${after.order}`, title: after.text[locale].title } : null;
-  return <Play scenario={scenario} locale={locale} next={next} from={from} />;
+  if (step.kind === "lesson") {
+    const lesson = lessonById(step.id);
+    return lesson ? { href: `/${locale}/learn/${lesson.id}`, label: t.lessonPlayer.eyebrow(lesson.order), title: lesson.title[locale] } : null;
+  }
+  const s = allScenarios().find((x) => x.id === step.id);
+  return s ? { href: `/${locale}/play/${s.id}`, label: `${t.trackLabel(s.kind)} ${s.order}`, title: s.text[locale].title } : null;
+}
+
+/** The lessons that lead to an exercise: an incident's, all it uses; a level's, its unit's lesson. */
+function before(id: string, locale: Locale): NextLevel[] {
+  const ids = lessonsFor(id);
+  const list = ids.length ? ids : [lessonBefore(id)].filter((x): x is string => x !== null);
+  return list.map((l) => linkTo({ kind: "lesson", id: l }, locale)).filter((x): x is NextLevel => x !== null);
 }

@@ -470,6 +470,7 @@ organization, user, address or browser. Like `event`, it exists whenever `DATABA
 | `study` | text | no | `e12`. |
 | `version` | text | no | `2d` or `city` (`check`), assigned by the server. |
 | `experience` | text | no | `none`, `learning`, `junior` or `senior`, as the person answered. |
+| `used_before` | boolean | yes | Whether the person had used Ductila before, as they answered ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md) amendment, 2026-12-07). `true` leaves the session out of the criteria and of the balance. Null only in a row older than the question; added by `alter table ... add column if not exists`. |
 | `locale` | text | no | `es` or `en`. |
 | `lesson` | jsonb | yes | `{rendered, answers: [{step, choice, correct, ms}], correct, total, seconds}`; `correct` worked out by the server. |
 | `quiz` | jsonb | yes | `{answers, score, seconds}`; `score` (0 to 3) counted by the server. |

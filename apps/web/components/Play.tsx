@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { site } from "@/lib/site-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
 import { localizedModel, withFaults, type Scenario, type ScenarioFault } from "@strukt/scenarios";
@@ -58,7 +59,7 @@ export interface LevelStudy {
  * `from` is the place a shared link names (ADR-027): the visit, the first run and the first pass of this visit
  * are counted for it, with no identifier.
  */
-export default function Play({ scenario: base, locale, next = null, study, from = null }: { scenario: Scenario; locale: Locale; next?: NextLevel | null; study?: LevelStudy; from?: string | null }) {
+export default function Play({ scenario: base, locale, next = null, before = [], study, from = null }: { scenario: Scenario; locale: Locale; next?: NextLevel | null; before?: NextLevel[]; study?: LevelStudy; from?: string | null }) {
   const t = messages[locale];
   const text = base.text[locale];
   // A sandbox template runs with the faults the player injects. Any other scenario keeps its own.
@@ -343,7 +344,13 @@ export default function Play({ scenario: base, locale, next = null, study, from 
     <main className="play">
       <header className="play-head">
         {study ? <span /> : <Link href={`/${locale}`} className="back">← {t.back}</Link>}
-        <div>{!study && <p className="eyebrow">{t.trackLabel(scenario.kind)} {scenario.order}</p>}<h1>{text.title}</h1></div>
+        <div>
+          {!study && <p className="eyebrow">{t.trackLabel(scenario.kind)} {scenario.order}</p>}<h1>{text.title}</h1>
+          {/* The lessons that lead here, on the path (08). Not in the E-12 study, whose level stays as it was. */}
+          {!study && before.length > 0 && (
+            <p className="before">{site[locale].path.before} {before.map((b, i) => <span key={b.href}>{i > 0 && " · "}<Link href={b.href}>{b.label}: {b.title}</Link></span>)}</p>
+          )}
+        </div>
         <div className="actions" hidden={caseOpen}>
           <button type="button" id="undo" disabled={!canUndo} onClick={undo} title={t.undoKey}>{t.undo}</button>
           <button type="button" id="redo" disabled={!canRedo} onClick={redo} title={t.redoKey}>{t.redo}</button>

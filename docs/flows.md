@@ -58,7 +58,8 @@ sequenceDiagram
 1. `/` redirects to the first language the browser asks for, Spanish by default
    ([`app/page.tsx`](../apps/web/app/page.tsx)). Signed out, `/es` is the landing
    ([`[locale]/page.tsx`](../apps/web/app/[locale]/page.tsx)), whose buttons open `/es/register`
-   without `next`; after sign-up that leads to the library.
+   without `next`; after sign-up that leads to the path ([ADR-028](adr/ADR-028-the-learning-path.md)).
+   The landing page's main button opens lesson 1, which needs no account.
 2. A level address (a shared link, the sitemap, or "Open this design in the editor" on a replay)
    renders [`LevelGate`](../apps/web/components/LevelGate.tsx) when there is no session
    ([`play/[id]/page.tsx`](../apps/web/app/[locale]/play/[id]/page.tsx)). Its
@@ -181,9 +182,10 @@ sequenceDiagram
    verdict ([ADR-008](adr/ADR-008-replay-y-versionado.md)). `whoAmI` creates the personal
    organization on the first request, under an advisory lock
    ([ADR-011](adr/ADR-011-multi-tenant.md)).
-3. On another browser the signed-in home page is the [`Library`](../apps/web/components/Library.tsx).
-   It keeps local-only levels (uploaded on their next run), counts `everPassed` over the 16
-   solvable scenarios and suggests the first started, unsolved level, else the first unsolved one.
+3. On another browser the signed-in home page is the path ([`LearningPath`](../apps/web/components/LearningPath.tsx)),
+   and `/exercises` is the [`Library`](../apps/web/components/Library.tsx). Both read the same progress:
+   local-only levels (uploaded on their next run) and `everPassed` from the account. The path suggests the
+   first step not done; the lessons seen stay in the browser that saw them.
    In [`account.spec.ts`](../apps/web/e2e/account.spec.ts) browser 2 shows "1 de 16 resueltos".
 
 ## 5. Sharing a run

@@ -19,11 +19,12 @@ import { lesson as whatHappenedAtSquare, squareFigures } from "./11-what-happene
 import { lesson as whatHappenedAtHeroku, herokuFigures } from "./12-what-happened-at-heroku.ts";
 import { lesson as whatHappenedAtSlack, slackFigures } from "./13-what-happened-at-slack.ts";
 import { lesson as whatHappenedAtGithub, githubFigures } from "./14-what-happened-at-github.ts";
+import { lesson as whatTwoZonesAreFor, zoneFigures } from "./15-what-two-zones-are-for.ts";
 
 export * from "./model.ts";
-export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures };
+export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures };
 
-export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound, whatHappenedAtSquare, whatHappenedAtHeroku, whatHappenedAtSlack, whatHappenedAtGithub];
+export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound, whatHappenedAtSquare, whatHappenedAtHeroku, whatHappenedAtSlack, whatHappenedAtGithub, whatTwoZonesAreFor];
 
 /** Each lesson's figures, by its id. */
 const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<string, number>> = {
@@ -41,6 +42,7 @@ const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<stri
   [whatHappenedAtHeroku.id]: herokuFigures,
   [whatHappenedAtSlack.id]: slackFigures,
   [whatHappenedAtGithub.id]: githubFigures,
+  [whatTwoZonesAreFor.id]: zoneFigures,
 };
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null;

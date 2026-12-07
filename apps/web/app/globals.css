@@ -261,6 +261,10 @@ button.link { background: none; border: none; border-radius: 0; padding: 0; colo
 .lock { color: var(--muted); font-size: 9px; }
 .comp-inst { margin-left: 6px; padding: 0 5px; border: 1px solid var(--pri); border-radius: 4px; font-size: 10.5px; font-weight: 600; line-height: 1.4; color: var(--pri); font-variant-numeric: tabular-nums; }
 .comp.dim { opacity: 0.4; }
+/* A component a fault has taken down: greyed, dashed, and it says so. */
+.comp.off { background: repeating-linear-gradient(135deg, var(--soft) 0 6px, var(--line) 6px 7px); border-style: dashed; }
+.comp.off .comp-stats { opacity: 0.5; }
+.off-tag { margin-left: 4px; padding: 0 5px; border-radius: 4px; background: var(--ink); color: var(--bg); font-size: 10.5px; font-weight: 600; line-height: 1.4; }
 .zone-tag { margin-left: auto; margin-right: 4px; padding: 0 5px; border: 1px solid var(--muted); border-radius: 4px; font-size: 10.5px; font-weight: 600; line-height: 1.4; color: var(--muted); }
 .comp-name { font-size: 15px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .comp-stats { display: flex; flex-direction: column; gap: 3px; }

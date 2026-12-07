@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { expect } from "@playwright/test";
 import { openLevel, openTools, run, select, solveLevelOne, startCase, test, watchErrors } from "./helpers";
 
@@ -6,9 +7,9 @@ test.describe("playing", () => {
     const errors = watchErrors(page);
     await page.goto("/es");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu ruta");
-    await expect(page.locator(".board .count")).toHaveText("0 de 31 pasos");
+    await expect(page.locator(".board .count")).toHaveText("0 de 33 pasos");
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/learn/why-apis-fall");
-    await expect(page.locator(".unit")).toHaveCount(11);
+    await expect(page.locator(".unit")).toHaveCount(12);
     // A unit: its lesson, its level, and the real outage that uses it, with that outage's own lesson first.
     const retries = page.locator('.unit[data-unit="retries"]');
     await expect(retries.locator(".step")).toHaveCount(4);
@@ -33,7 +34,7 @@ test.describe("playing", () => {
       await expect(counter).not.toHaveText(step);
     }
     await back.click();
-    await expect(page.locator(".board .count")).toHaveText("1 de 31 pasos");
+    await expect(page.locator(".board .count")).toHaveText("1 de 33 pasos");
     await expect(page.locator(".step.done")).toHaveAttribute("data-step", "why-apis-fall");
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
     // The other orders, a click away; the menu puts the path first.
@@ -48,11 +49,11 @@ test.describe("playing", () => {
     await page.goto("/es/exercises");
     // What to play next comes first: for a new account, level 1.
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
-    await expect(page.locator(".board .count")).toHaveText("0 de 17 resueltos");
+    await expect(page.locator(".board .count")).toHaveText("0 de 18 resueltos");
     const rows = page.locator("table.library tbody tr");
-    await expect(rows).toHaveCount(22);
-    await expect(page.locator(".filters .shown")).toHaveText("22 ejercicios");
-    for (const [kind, count] of [["incident", 4], ["challenge", 3], ["sandbox", 5], ["level", 10]] as const) {
+    await expect(rows).toHaveCount(23);
+    await expect(page.locator(".filters .shown")).toHaveText("23 ejercicios");
+    for (const [kind, count] of [["incident", 4], ["challenge", 3], ["sandbox", 5], ["level", 11]] as const) {
       await page.locator("#f-kind").selectOption(kind);
       await expect(rows).toHaveCount(count);
     }
@@ -62,7 +63,7 @@ test.describe("playing", () => {
     await page.locator("#f-difficulty").selectOption("1");
     await expect(rows).toHaveCount(1);
     await expect(page).toHaveURL(/\/es\/exercises\?kind=level&topic=queues&difficulty=1$/);
-    await expect(page.locator(".filters .shown")).toHaveText("1 de 22 ejercicios");
+    await expect(page.locator(".filters .shown")).toHaveText("1 de 23 ejercicios");
     const row = rows.first();
     await expect(row).toHaveAttribute("data-id", "async-queue");
     await expect(row.locator(".topics li")).toHaveText(["Colas"]);
@@ -73,7 +74,7 @@ test.describe("playing", () => {
     await expect(rows).toHaveCount(0);
     await expect(page.locator(".library-none")).toHaveText("Ningún ejercicio con esos filtros.");
     await page.getByRole("button", { name: "Quitar los filtros" }).click();
-    await expect(rows).toHaveCount(22);
+    await expect(rows).toHaveCount(23);
     await expect(page).toHaveURL(/\/es\/exercises$/);
     // A sandbox template has nothing to solve: no difficulty, no stars, no attempts.
     await page.locator("#f-kind").selectOption("sandbox");
@@ -87,7 +88,7 @@ test.describe("playing", () => {
     await expect(rows).toHaveCount(4);
     await expect(page).toHaveURL(/\/en\/exercises\?kind=incident$/);
     await page.goto("/en?kind=nope&difficulty=9");
-    await expect(rows).toHaveCount(22);
+    await expect(rows).toHaveCount(23);
     expect(errors).toEqual([]);
   });
 
@@ -131,7 +132,7 @@ test.describe("playing", () => {
     expect((await guide.locator(".takeaway h4").boundingBox())!.width).toBeGreaterThan(card.width / 2);
 
     await page.goto("/es/exercises");
-    await expect(page.locator(".board .count")).toHaveText("1 de 17 resueltos");
+    await expect(page.locator(".board .count")).toHaveText("1 de 18 resueltos");
     const solved = page.locator("table.library tr.row-solved");
     await expect(solved).toHaveCount(1);
     await expect(solved).toHaveAttribute("data-id", "saturation");
@@ -140,7 +141,7 @@ test.describe("playing", () => {
     await page.locator("#f-progress").selectOption("solved");
     await expect(page.locator("table.library tbody tr")).toHaveCount(1);
     await page.locator("#f-progress").selectOption("unsolved");
-    await expect(page.locator("table.library tbody tr")).toHaveCount(16);
+    await expect(page.locator("table.library tbody tr")).toHaveCount(17);
     // The next thing to play is now level 2.
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/read-cache");
     // Coming back, the saved design is restored and runs again, and the guide grades it again.
@@ -274,12 +275,60 @@ test.describe("playing", () => {
     expect(errors).toEqual([]);
   });
 
+  test("losing a zone: the dark zone's boxes say so, components stay in the level's zones, and a zone that carries on alone passes", async ({ page }, info) => {
+    const errors = watchErrors(page);
+    await openLevel(page, "zone-loss");
+    const note = page.locator("#break-note");
+    await expect(note).toContainText("Base de datos empezó a rechazar llamadas en el segundo 15");
+    await expect(note).toContainText("Estaba caído: la falla programada apagó su zona, la A.");
+    await expect(note.locator(".break-review")).toContainText("la base de datos vive en una de ellas");
+    // At the break zone A is dark on the canvas, and at the start nothing is.
+    await note.getByRole("button", { name: "Ir al quiebre" }).click();
+    await expect(page.locator(".comp.off .comp-name")).toHaveText(["Web A", "Base de datos"]);
+    await expect(page.locator(".comp.off .off-tag").first()).toHaveText("Apagado");
+    await page.locator("#tick").fill("0");
+    await expect(page.locator(".comp.off")).toHaveCount(0);
+    // A component lives in one of the level's zones, never in none. The balancer is the provider's: no zone to pick.
+    await select(page, "Base de datos");
+    await expect(page.locator("#node-zone option")).toHaveText(["Zona A", "Zona B"]);
+    await select(page, "Balanceador");
+    await expect(page.locator("#node-zone")).toHaveCount(0);
+    // A design that brings a database in no zone is refused, and says which one.
+    const web = (id: string, name: string, group: string) => ({ id, kind: "service", name, group, instances: 1, concurrency: 12, queueLimit: 100, service: { dist: "lognormal", meanUs: 5000, cv: 0.5 } });
+    const db = (id: string, name: string, group?: string) => ({ id, kind: "database", name, ...(group ? { group } : {}), instances: 1, concurrency: 20, queueLimit: 100, service: { dist: "lognormal", meanUs: 15000, cv: 0.5 } });
+    const sync = (id: string, from: string, to: string, timeoutUs?: number) => ({ id, from, to, mode: "sync", ...(timeoutUs ? { policy: { timeoutUs } } : {}) });
+    const file = info.outputPath("zones.json");
+    writeFileSync(file, JSON.stringify({
+      schemaVersion: 1, id: "zone-loss", name: "Se apaga una zona",
+      nodes: {
+        client: { id: "client", kind: "source", name: "Usuarios", phases: [{ fromUs: 0, rps: 400 }], policy: { timeoutUs: 2000000 } },
+        lb: { id: "lb", kind: "loadBalancer", name: "Balanceador", algorithm: "leastConnections" },
+        weba: web("weba", "Web A", "zone-a"), webb: web("webb", "Web B", "zone-b"), db: db("db", "Base de datos", "zone-a"), dbb: db("dbb", "Base de datos B"),
+      },
+      edges: { e1: sync("e1", "client", "lb"), e2: sync("e2", "lb", "weba", 1000000), e3: sync("e3", "lb", "webb", 1000000), e4: sync("e4", "weba", "db", 500000), e5: sync("e5", "webb", "dbb", 500000) },
+      groups: { "zone-a": { id: "zone-a", name: "A", kind: "zone" }, "zone-b": { id: "zone-b", name: "B", kind: "zone" } },
+      layout: { client: { x: 0, y: 85 }, lb: { x: 260, y: 85 }, weba: { x: 520, y: 0 }, webb: { x: 520, y: 170 }, db: { x: 800, y: 0 }, dbb: { x: 800, y: 170 } },
+    }));
+    await openTools(page);
+    await page.locator("#import-json").setInputFiles(file);
+    await run(page);
+    await expect(page.locator(".verdict.fail")).toContainText("En este nivel todo lo que trabaja vive en una de sus zonas (Base de datos B)");
+    // Placed in zone B, each zone carries on alone, and it passes.
+    await select(page, "Base de datos B");
+    await expect(page.locator("#node-zone")).toHaveValue("");
+    await page.locator("#node-zone").selectOption("zone-b");
+    await run(page);
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test("a design over the level's limit is refused with a reason", async ({ page }) => {
     await openLevel(page, "saturation");
     await select(page, "API");
     await page.locator("#node-inst").fill("5");
     await run(page);
-    await expect(page.locator(".verdict.fail")).toContainText("api");
+    // It names the component as the player sees it.
+    await expect(page.locator(".verdict.fail")).toContainText("La capacidad supera el límite de este nivel (API)");
   });
 
   test("comparing shows that the fix is better on the same traffic", async ({ page }) => {

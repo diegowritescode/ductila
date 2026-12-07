@@ -20,9 +20,9 @@ describe("library", () => {
     }
   });
 
-  it("has the ten levels, four incidents and three challenges, and five sandbox templates", () => {
+  it("has the eleven levels, four incidents and three challenges, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([10, 4, 3, 5]);
+    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([11, 4, 3, 5]);
   });
 
   it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {
@@ -265,6 +265,27 @@ describe("incidents", () => {
     expect(run({ op: "set", path: "nodes.sidecar.instances", value: 2 }).violations[0]?.code).toBe("capacityOverLimit");
     expect(run({ ...grow, value: { ...grow.value, provisionUs: 1_000_000 } }).violations[0]).toMatchObject({ code: "provisionTooShort", node: "sidecar" });
   });
+
+  it("one zone goes dark: the database needs a way out of zone A and each zone must carry everything; zones cannot be dodged", () => {
+    const l = get("zone-loss");
+    const run = (...patches: Patch[]) => checkSubmission(l.scenario, l.model, applyPatches(l.scenario.model, patches));
+    const db = (group: string | undefined) => ({ op: "set" as const, path: "nodes.dbb", value: { id: "dbb", kind: "database", name: "Database B", ...(group ? { group } : {}), instances: 1, concurrency: 20, queueLimit: 100, service: { dist: "lognormal", meanUs: 15000, cv: 0.5 } } });
+    const toB = { op: "set" as const, path: "edges.e5.to", value: "dbb" };
+    const room = [{ op: "set" as const, path: "nodes.weba.concurrency", value: 12 }, { op: "set" as const, path: "nodes.webb.concurrency", value: 12 }];
+    // Room alone: zone A still takes the only database. A database in zone B alone: zone A cannot carry everything.
+    expect(run(...room).pass).toBe(false);
+    expect(run(db("zone-b"), toB).pass).toBe(false);
+    expect(run(db("zone-b"), toB, ...room).pass).toBe(true);
+    // Moving the one database to zone B only moves the problem: zone B goes dark too.
+    expect(run(...room, { op: "set", path: "nodes.db.group", value: "zone-b" }).pass).toBe(false);
+    // Something that does work outside the level's zones would never be hit: refused, as is a zone taken away.
+    expect(run(db(undefined), toB, ...room).violations).toEqual([{ code: "outsideZones", node: "dbb" }]);
+    expect(run(db("zone-c"), toB, ...room, { op: "set", path: "groups.zone-c", value: { id: "zone-c", name: "C", kind: "zone" } }).violations).toEqual([{ code: "outsideZones", node: "dbb" }]);
+    expect(run(...room, { op: "remove", path: "nodes.db.group" }).violations).toEqual([{ code: "outsideZones", node: "db" }]);
+    expect(run({ op: "set", path: "nodes.weba.group", value: "zone-b" }, { op: "set", path: "nodes.db.group", value: "zone-b" }, { op: "remove", path: "groups.zone-a" }).violations).toEqual([{ code: "zoneChanged", group: "zone-a" }]);
+    // The balancer is the provider's: it lives in no zone, and that is not refused.
+    expect(run(db("zone-b"), toB, ...room).violations).toEqual([]);
+  });
 });
 
 describe("the case each exercise opens with", () => {
@@ -288,7 +309,7 @@ describe("the case each exercise opens with", () => {
   const invented = loaded.filter((l) => l.scenario.kind === "level" || l.scenario.kind === "challenge");
 
   it("every level and challenge tells an invented company's case, in both languages with the same parts", () => {
-    expect(invented.length).toBe(13);
+    expect(invented.length).toBe(14);
     for (const { scenario } of invented) {
       const es = scenario.text.es.case, en = scenario.text.en.case;
       expect(es && en, scenario.id).toBeTruthy();
@@ -314,6 +335,7 @@ describe("the case each exercise opens with", () => {
       "uneven-backends": /menos (solicitudes|conexiones)|least[ -]?(connections|busy|loaded)|fewest/i,
       "endless-backlog": /(más|otro|segundo) worker|(more|another|second) worker/i,
       "sale-day": /\bcolas?\b|queue|presupuesto|budget|backoff/i,
+      "zone-loss": /copia|r[eé]plica|replica|\bcop(y|ies)\b|(segunda|otra) base|(second|another) database|N\+1/i,
       "url-shortener": /cach[eé]|cdn/i,
       "cold-cache": /breaker|circuito|circuit|presupuesto|budget|backoff|timeout más corto|shorter timeout/i,
       "ticket-sale": /sala de espera|waiting room|l[ií]mite de|rate limit|presupuesto|budget|backoff|puerta de enlace|gateway/i,
@@ -452,6 +474,7 @@ describe("static findings agree with the library", () => {
     "load-shedding": "overloadAtPeak@db", "slow-dependency": "externalWithoutGuard@e3", "scale-out": "overloadAtPeak@api", "endless-backlog": "backlogGrows@q", "sale-day": "retriesExceedCapacity@db",
     "square-2017": "retriesExceedCapacity@store", "heroku-2013": "randomRoutingToSmallServers@router", "slack-2021": "surgeBeforeScaleUp@web", "github-2026": "retriesExceedCapacity@tokens",
     "url-shortener": "overloadAtPeak@db", "cold-cache": "retriesExceedCapacity@db", "ticket-sale": "overloadAtPeak@db",
+    "zone-loss": "singleZoneDatabase@db",
   };
   for (const l of loaded) {
     const expected = cause[l.scenario.id];
@@ -548,6 +571,14 @@ describe("break point agrees with the library", () => {
     expect(bp?.origin).toMatchObject({ node: "cache", cause: "rejecting", fault: "down" });
     expect(bp!.spread.map((e) => e.node)).toEqual(["db", "api"]);
   });
+
+  it("one zone goes dark: the database turns calls away with its zone, then zone A's server fills alone", () => {
+    const bp = breakOf("zone-loss");
+    expect(bp?.origin).toMatchObject({ node: "db", cause: "rejecting", fault: "down", faultZone: "zone-a" });
+    expect(bp!.origin!.atUs).toBeGreaterThanOrEqual(15_000_000);
+    expect(bp!.spread[0]).toMatchObject({ node: "weba", cause: "saturated" });
+    expect(bp!.spread[0]!.atUs).toBeGreaterThanOrEqual(40_000_000);
+  });
 });
 
 describe("our solution, shown once an exercise is solved", () => {
@@ -589,10 +620,11 @@ describe("the diagnosis of a break", () => {
       if (d.holdMs !== undefined) expect((d.servedPerS * d.holdMs) / 1000 / (d.instances! * d.concurrency!), id).toBeGreaterThan(0.9);
       if (d.waitsOn !== undefined) expect(d.ownMs, id).toBeDefined();
     }
-    // All but Heroku, where nothing fills up, and the lost cache, which was down.
-    expect(said).toBe(exercises.length - 2);
+    // All but Heroku, where nothing fills up, and the lost cache and the lost zone, where what broke was down.
+    expect(said).toBe(exercises.length - 3);
     expect(diagnosisOf("heroku-2013")).toBeNull();
     expect(diagnosisOf("cold-cache")).toBeNull();
+    expect(diagnosisOf("zone-loss")).toBeNull();
   });
 
   it("level one: more arrives than one API serving ten at a time, 10 ms each, can take", () => {

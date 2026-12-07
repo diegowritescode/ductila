@@ -33,9 +33,11 @@ export const UNITS: Unit[] = [
   },
   { id: "backlog", topic: "queues", lesson: "why-a-queue-fills", level: "endless-backlog", incidents: [] },
   { id: "together", topic: "retries", lesson: "why-incidents-compound", level: "sale-day", incidents: [] },
+  // Losing a zone: a different kind of failure from the load the units before it teach (10, idea 9).
+  { id: "availability", topic: "availability", lesson: "what-two-zones-are-for", level: "zone-loss", incidents: [] },
 ];
 
-/** The last stretch, after the ten units: the interview challenges. */
+/** The last stretch, after the units: the interview challenges. */
 export const FINAL = ["url-shortener", "cold-cache", "ticket-sale"];
 
 export type PathStep = { kind: "lesson"; id: string } | { kind: "exercise"; id: string };

@@ -85,6 +85,13 @@ const constraints = z.object({
    * platform takes, which the player does not choose. Absent: any.
    */
   minProvisionUs: z.number().int().positive().optional(),
+  /**
+   * The design keeps the starting design's zones, and every component that does work lives in one of them, so a
+   * zone the run takes down cannot be dodged by leaving a component out of every zone or putting it in a new one.
+   * A load balancer, a CDN and an outside service live in no zone: they stand for a provider's service that spans
+   * zones. Absent: zones are free.
+   */
+  inZones: z.boolean().optional(),
 });
 
 /** The topics of the library's filter. Stable codes: the labels live in the site's text. */

@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "id": "zone-loss",
+  "version": 1,
+  "kind": "level",
+  "order": 11,
+  "concept": "zone-redundancy",
+  "topics": ["availability", "capacity"],
+  "difficulty": 2,
+  "text": {
+    "en": {
+      "title": "One zone goes dark",
+      "brief": "The app runs in two zones behind a load balancer, which stops sending to a server that is down. Each zone has a web server that serves 6 requests at once, and the database lives in zone A only. In the drill, zone A goes dark for 15 seconds, and later zone B does.",
+      "goal": "Serve at least 99 % of requests with a p99 under 500 ms, whichever zone goes dark. Everything that does work lives in zone A or zone B.",
+      "hints": [
+        "With zone A dark, what is the web server in zone B missing to keep serving?",
+        "Each zone has to be able to carry on alone, with everything it needs inside it.",
+        "When one zone goes dark, the other gets all the traffic. Is it enough?"
+      ],
+      "lesson": "Two zones do not help if something everyone needs lives in only one of them: that is a single point of failure. Each zone has to carry on alone, with its own copy of what it needs, and with room to carry all the traffic when the other one goes dark (N+1).",
+      "case": {
+        "lead": "Pereira, a Friday after payday. Pariente is an invented app people use to send money to their families. It runs in the cloud in two zones: two separate data centres in the same region.",
+        "sections": [
+          {
+            "title": "How the app runs",
+            "body": "Every request goes through the cloud provider's load balancer, which sends it to the web server in zone A or the one in zone B. The balancer keeps checking which servers answer, and stops sending to one that is down.\n\nEach web server serves 6 requests at once. Both read and write the same database, which lives in zone A. On a Friday 400 requests arrive every second, and the two web servers together carry them comfortably."
+          },
+          {
+            "title": "The drill",
+            "body": "Before December the team runs a drill: zones fail, and it is better to find out how on a calm Friday. They switch zone A off for 15 seconds. When it is back, they switch zone B off for another 15."
+          },
+          {
+            "title": "What the team saw",
+            "body": "With zone A off, the app stopped working for everyone, although the web server in zone B was running. With zone B off, the server in zone A got every request: they piled up, waited, and some were turned away."
+          }
+        ],
+        "timeline": [
+          { "at": "Second 0", "text": "400 requests per second, half to each zone." },
+          { "at": "Second 15", "text": "The team switches zone A off." },
+          { "at": "Second 30", "text": "Zone A is back." },
+          { "at": "Second 40", "text": "The team switches zone B off." },
+          { "at": "Second 55", "text": "Zone B is back." }
+        ],
+        "role": "You run Pariente. The drill repeats the same way: your design has to survive losing either zone. Serve at least 99 % of requests, with a p99 under 500 ms. Everything that does work lives in zone A or zone B; the load balancer is the provider's and lives in neither.",
+        "simplified": [
+          "A zone goes dark all at once and comes back the same way.",
+          "The balancer stops sending to a server the moment it goes down; a real one takes a few seconds to notice.",
+          "The model does not simulate how data travels between zones or how long it takes to arrive.",
+          "Pariente does not exist: the figures are the level's."
+        ]
+      }
+    },
+    "es": {
+      "title": "Se apaga una zona",
+      "brief": "La app corre en dos zonas detrás de un balanceador, que deja de mandarle a un servidor caído. Cada zona tiene un servidor web que atiende 6 solicitudes a la vez, y la base de datos vive solo en la zona A. En el simulacro se apaga la zona A durante 15 segundos, y después la zona B.",
+      "goal": "Atiende al menos el 99 % de las solicitudes, con un p99 menor a 500 ms, se apague la zona que se apague. Todo lo que trabaja vive en la zona A o en la zona B.",
+      "hints": [
+        "Con la zona A apagada, ¿qué le falta al servidor web de la zona B para seguir atendiendo?",
+        "Cada zona tiene que poder seguir sola, con todo lo que necesita adentro.",
+        "Cuando una zona se apaga, la otra recibe todo el tráfico. ¿Le alcanza?"
+      ],
+      "lesson": "Dos zonas no sirven si algo que todos necesitan vive solo en una de ellas: es un punto único de falla. Cada zona tiene que poder seguir sola, con su propia copia de lo que necesita, y con espacio para llevar todo el tráfico cuando la otra se apaga (N+1).",
+      "names": { "client": "Usuarios", "lb": "Balanceador", "weba": "Web A", "webb": "Web B", "db": "Base de datos", "dbb": "Base de datos B" },
+      "case": {
+        "lead": "Pereira, un viernes de quincena. Pariente es una app inventada con la que la gente le manda plata a su familia. Corre en la nube en dos zonas: dos centros de datos separados de la misma región.",
+        "sections": [
+          {
+            "title": "Cómo corre la app",
+            "body": "Cada solicitud pasa por el balanceador del proveedor de nube, que la manda al servidor web de la zona A o al de la zona B. El balanceador revisa todo el tiempo qué servidores responden y deja de mandarle a uno caído.\n\nCada servidor web atiende 6 solicitudes a la vez. Los dos leen y escriben en la misma base de datos, que vive en la zona A. Un viernes llegan 400 solicitudes por segundo, y entre los dos servidores web las llevan con holgura."
+          },
+          {
+            "title": "El simulacro",
+            "body": "Antes de diciembre el equipo hace un simulacro: las zonas se caen, y es mejor saber cómo un viernes tranquilo. Apagan la zona A durante 15 segundos. Cuando vuelve, apagan la zona B otros 15."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "Con la zona A apagada, la app dejó de funcionar para todos, aunque el servidor web de la zona B estaba prendido. Con la zona B apagada, el servidor de la zona A recibió todas las solicitudes: se acumularon, esperaron, y algunas fueron rechazadas."
+          }
+        ],
+        "timeline": [
+          { "at": "Segundo 0", "text": "400 solicitudes por segundo, la mitad a cada zona." },
+          { "at": "Segundo 15", "text": "El equipo apaga la zona A." },
+          { "at": "Segundo 30", "text": "Vuelve la zona A." },
+          { "at": "Segundo 40", "text": "El equipo apaga la zona B." },
+          { "at": "Segundo 55", "text": "Vuelve la zona B." }
+        ],
+        "role": "Mantienes Pariente. El simulacro se repite igual: tu diseño tiene que aguantar perder cualquiera de las dos zonas. Atiende al menos el 99 % de las solicitudes, con un p99 menor a 500 ms. Todo lo que trabaja vive en la zona A o en la zona B; el balanceador es del proveedor y no vive en ninguna.",
+        "simplified": [
+          "Una zona se apaga de golpe y vuelve de golpe.",
+          "El balanceador deja de mandarle a un servidor en el instante en que se cae; uno real tarda unos segundos en notarlo.",
+          "El modelo no simula cómo viajan los datos entre zonas ni cuánto tardan en llegar.",
+          "Pariente no existe: las cifras son las del nivel."
+        ]
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "zone-loss",
+    "name": "One zone goes dark",
+    "nodes": {
+      "client": { "id": "client", "kind": "source", "name": "Users", "phases": [{ "fromUs": 0, "rps": 400 }], "policy": { "timeoutUs": 2000000 } },
+      "lb": { "id": "lb", "kind": "loadBalancer", "name": "Load balancer", "algorithm": "leastConnections" },
+      "weba": { "id": "weba", "kind": "service", "name": "Web A", "group": "zone-a", "instances": 1, "concurrency": 6, "queueLimit": 100, "service": { "dist": "lognormal", "meanUs": 5000, "cv": 0.5 } },
+      "webb": { "id": "webb", "kind": "service", "name": "Web B", "group": "zone-b", "instances": 1, "concurrency": 6, "queueLimit": 100, "service": { "dist": "lognormal", "meanUs": 5000, "cv": 0.5 } },
+      "db": { "id": "db", "kind": "database", "name": "Database", "group": "zone-a", "instances": 1, "concurrency": 20, "queueLimit": 100, "service": { "dist": "lognormal", "meanUs": 15000, "cv": 0.5 } }
+    },
+    "edges": {
+      "e1": { "id": "e1", "from": "client", "to": "lb", "mode": "sync" },
+      "e2": { "id": "e2", "from": "lb", "to": "weba", "mode": "sync", "policy": { "timeoutUs": 1000000 } },
+      "e3": { "id": "e3", "from": "lb", "to": "webb", "mode": "sync", "policy": { "timeoutUs": 1000000 } },
+      "e4": { "id": "e4", "from": "weba", "to": "db", "mode": "sync", "policy": { "timeoutUs": 500000 } },
+      "e5": { "id": "e5", "from": "webb", "to": "db", "mode": "sync", "policy": { "timeoutUs": 500000 } }
+    },
+    "groups": {
+      "zone-a": { "id": "zone-a", "name": "A", "kind": "zone" },
+      "zone-b": { "id": "zone-b", "name": "B", "kind": "zone" }
+    },
+    "layout": {
+      "client": { "x": 0, "y": 85 },
+      "lb": { "x": 260, "y": 85 },
+      "weba": { "x": 520, "y": 0 },
+      "webb": { "x": 520, "y": 170 },
+      "db": { "x": 800, "y": 0 }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000,
+    "faults": [
+      { "group": "zone-a", "kind": "down", "atUs": 15000000, "untilUs": 30000000 },
+      { "group": "zone-b", "kind": "down", "atUs": 40000000, "untilUs": 55000000 }
+    ]
+  },
+  "objective": { "minSuccessRatio": 0.99, "maxP99Us": 500000 },
+  "constraints": { "maxNodes": 8, "inZones": true },
+  "solution": [
+    { "op": "set", "path": "nodes.weba.concurrency", "value": 12 },
+    { "op": "set", "path": "nodes.webb.concurrency", "value": 12 },
+    { "op": "set", "path": "nodes.dbb", "value": { "id": "dbb", "kind": "database", "name": "Database B", "group": "zone-b", "instances": 1, "concurrency": 20, "queueLimit": 100, "service": { "dist": "lognormal", "meanUs": 15000, "cv": 0.5 } } },
+    { "op": "set", "path": "layout.dbb", "value": { "x": 800, "y": 170 } },
+    { "op": "set", "path": "edges.e5.to", "value": "dbb" }
+  ]
+}

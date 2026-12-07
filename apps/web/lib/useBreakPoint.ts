@@ -1,7 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import { loadModel } from "@strukt/model";
-import { breakPoint, type BreakPoint } from "@strukt/report";
+import { breakPoint, diagnose, type BreakPoint, type Diagnosis } from "@strukt/report";
 import type { CheckResult, Scenario } from "@strukt/scenarios";
 
 /** The break as the views draw it (06, section 5): its origin and the components the cascade reached, each with when. */
@@ -28,4 +28,14 @@ export function useBreakPoint(result: CheckResult | null, design: unknown, scena
     const faults = scenario.run.faults.map((f) => ({ ...(f.group !== undefined ? { group: f.group } : { node: f.node! }), kind: f.kind, atUs: f.atUs, untilUs: f.untilUs }));
     return breakPoint(m.model, run, { faults });
   }, [result, design, scenario, show]);
+}
+
+/** Why the first component gave way, in figures from the same run (10, idea 1). Nothing when there is no break to explain. */
+export function useDiagnosis(result: CheckResult | null, design: unknown, bp: BreakPoint | null): Diagnosis | null {
+  return useMemo(() => {
+    const run = result?.run;
+    if (!bp?.origin || !run) return null;
+    const m = loadModel(design);
+    return m.ok ? diagnose(m.model, run, bp) : null;
+  }, [result, design, bp]);
 }

@@ -48,10 +48,10 @@ const LONG_CHAIN = 4;
 const round1 = (x: number): number => Math.round(x * 10) / 10;
 
 type Capacity = { instances: number; concurrency: number; queueLimit: number; service: { meanUs: number } };
-const hasCapacity = (n: Node): n is Node & Capacity => "instances" in n && "service" in n;
+export const hasCapacity = (n: Node): n is Node & Capacity => "instances" in n && "service" in n;
 
 /** Mean service time with every slot busy: in a database with contention, queries that run together slow each other down. */
-function fullMeanUs(n: Node & Capacity, instances = n.instances): number {
+export function fullMeanUs(n: Node & Capacity, instances = n.instances): number {
   if (n.kind !== "database") return n.service.meanUs;
   const busy = instances * n.concurrency;
   return n.service.meanUs * (1 + n.contention * (busy - 1) + n.coherency * busy * (busy - 1));
@@ -105,9 +105,9 @@ function graphOf(model: Model): Graph {
 }
 
 /** A connection where the caller waits: it carries a call policy. Deliveries from a queue and async hand-offs do not. */
-const waits = (model: Model, e: Edge): boolean => e.mode === "sync" && model.nodes[e.from]!.kind !== "queue";
+export const waits = (model: Model, e: Edge): boolean => e.mode === "sync" && model.nodes[e.from]!.kind !== "queue";
 
-function policyOf(model: Model, e: Edge): CallPolicy | null {
+export function policyOf(model: Model, e: Edge): CallPolicy | null {
   if (!waits(model, e)) return null;
   const from = model.nodes[e.from]!;
   return e.policy ?? (from.kind === "source" ? from.policy : null);

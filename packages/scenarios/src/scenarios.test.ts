@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadModel } from "@strukt/model";
-import { breakPoint, findings } from "@strukt/report";
+import { breakPoint, diagnose, findings } from "@strukt/report";
 import { COST_NEAR, LIBRARY, SANDBOX_MAX_RPS, TOPICS, applyPatches, checkSubmission, gradeDesign, loadScenario, localizedModel, solutionDocument, verifyScenario, withFaults, type Patch } from "./index.ts";
 
 const loaded = LIBRARY.map((doc) => {
@@ -546,6 +546,83 @@ describe("break point agrees with the library", () => {
     const bp = breakOf("cold-cache");
     expect(bp?.origin).toMatchObject({ node: "cache", cause: "rejecting", fault: "down" });
     expect(bp!.spread.map((e) => e.node)).toEqual(["db", "api"]);
+  });
+});
+
+describe("the diagnosis of a break", () => {
+  const faultsOf = (id: string) => get(id).scenario.run.faults.map((f) => ({ ...(f.group !== undefined ? { group: f.group } : { node: f.node! }), kind: f.kind, atUs: f.atUs, untilUs: f.untilUs }));
+  const diagnosisOf = (id: string) => {
+    const { scenario, model } = get(id);
+    const r = checkSubmission(scenario, model, scenario.model, { sampleUs: 100_000 });
+    return diagnose(model, r.run!, breakPoint(model, r.run!, { faults: faultsOf(id) }));
+  };
+  const exercises = loaded.filter((l) => l.scenario.kind !== "sandbox").map((l) => l.scenario.id);
+
+  it("gives every starting design that fills up figures that add up: less served than arrived, and slots that match", () => {
+    let said = 0;
+    for (const id of exercises) {
+      const d = diagnosisOf(id);
+      if (!d) continue;
+      said++;
+      expect(d.servedPerS, id).toBeLessThan(d.inPerS);
+      expect(d.servedPerS, id).toBeGreaterThan(0);
+      // Every slot was busy: the calls finished each second times how long each held a slot is the slots, give or take.
+      if (d.holdMs !== undefined) expect((d.servedPerS * d.holdMs) / 1000 / (d.instances! * d.concurrency!), id).toBeGreaterThan(0.9);
+      if (d.waitsOn !== undefined) expect(d.ownMs, id).toBeDefined();
+    }
+    // All but Heroku, where nothing fills up, and the lost cache, which was down.
+    expect(said).toBe(exercises.length - 2);
+    expect(diagnosisOf("heroku-2013")).toBeNull();
+    expect(diagnosisOf("cold-cache")).toBeNull();
+  });
+
+  it("level one: more arrives than one API serving ten at a time, 10 ms each, can take", () => {
+    const d = diagnosisOf("saturation")!;
+    expect(d).toMatchObject({ node: "api", unit: "calls", instances: 1, concurrency: 10 });
+    expect(d.inPerS).toBeGreaterThan(1150);
+    expect(d.servedPerS).toBeGreaterThan(950);
+    expect(d.servedPerS).toBeLessThan(1050);
+    expect(d.holdMs).toBeCloseTo(10, 0);
+    // It worked as fast as it should, called nothing and was not retried.
+    expect(d).not.toHaveProperty("ownMs");
+    expect(d).not.toHaveProperty("waitsOn");
+    expect(d).not.toHaveProperty("retriesPerS");
+  });
+
+  it("a retry storm: most of what reaches the database is the API's retries", () => {
+    const d = diagnosisOf("retry-storm")!;
+    expect(d).toMatchObject({ node: "db", retriedBy: "api" });
+    expect(d.retriesPerS!).toBeGreaterThan(d.inPerS / 2);
+    expect(d.servedPerS).toBeLessThan(450);
+  });
+
+  it("GitHub: each call holds a sidecar slot far longer than its own work, waiting on the token service", () => {
+    const d = diagnosisOf("github-2026")!;
+    expect(d).toMatchObject({ node: "sidecar", ownMs: 0.5, waitsOn: "tokens" });
+    expect(d.holdMs!).toBeGreaterThan(100);
+  });
+
+  it("a slow dependency: the API waits on the payment provider, not on its database", () => {
+    expect(diagnosisOf("slow-dependency")).toMatchObject({ node: "api", waitsOn: "pay" });
+  });
+
+  it("Square: the slow store takes longer than its usual 20 ms, and most calls are retries from the login service", () => {
+    const d = diagnosisOf("square-2017")!;
+    expect(d).toMatchObject({ node: "store", ownMs: 20, retriedBy: "auth" });
+    expect(d).not.toHaveProperty("waitsOn");
+    expect(d.retriesPerS!).toBeGreaterThan(d.inPerS / 2);
+  });
+
+  it("a backlog: what reaches the queue is more than the worker behind it serves", () => {
+    const d = diagnosisOf("endless-backlog")!;
+    expect(d).toMatchObject({ node: "worker", unit: "messages", queue: "q" });
+    expect(d.inPerS).toBeGreaterThan(1.4 * d.servedPerS);
+  });
+
+  it("sale day: the API retries towards two components, so its retries are not put on the mailer", () => {
+    const d = diagnosisOf("sale-day")!;
+    expect(d.node).toBe("mailer");
+    expect(d).not.toHaveProperty("retriesPerS");
   });
 });
 

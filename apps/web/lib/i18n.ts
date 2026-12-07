@@ -7,6 +7,16 @@ export const isLocale = (x: string): x is Locale => (LOCALES as readonly string[
 const enNum = (x: number) => x.toLocaleString("en", { maximumFractionDigits: 2 });
 const esNum = (x: number) => x.toLocaleString("es-CO", { maximumFractionDigits: 2 });
 
+/**
+ * Why the first component gave way, in figures (10, idea 1), already written as numbers and names. `queue`: the queue
+ * its messages reach it through. `queueItself`: it is a queue. Slots, own work, waits, retries and a rate limit are
+ * said only when the run gave them.
+ */
+export interface BreakWhy {
+  name: string; inN: string; servedN: string; messages: boolean; queue?: string; queueItself?: boolean;
+  instances?: number; concurrency?: string; holdMs?: string; ownMs?: string; waitsOn?: string; retries?: string; retriedBy?: string; limit?: string;
+}
+
 /** The numbers behind a static finding. Every value a formatter reads is present for its code. */
 type V = Record<string, number>;
 const rps = (x: number | undefined) => `${Math.round(x ?? 0)}/s`;
@@ -77,6 +87,17 @@ const en = {
   breakThen: (list: string) => `Then ${list}.`,
   breakFailing: (s: string) => `Requests started failing at second ${s}.`,
   breakNoOrigin: (s: string) => `No component filled up or turned calls away, yet requests started failing at second ${s}. Look at the timeouts and the faults.`,
+  breakWhy: (w: BreakWhy) => {
+    const unit = w.messages ? "messages" : "calls", per = w.messages ? "per message" : "per call";
+    const head = w.queue ? `${w.queue} received about ${w.inN} ${unit} a second and ${w.name} served about ${w.servedN}`
+      : w.queueItself ? `${w.name} received about ${w.inN} messages a second and delivered about ${w.servedN}`
+      : `${w.name} received about ${w.inN} ${unit} a second and served about ${w.servedN}`;
+    const slots = w.instances !== undefined ? ` (${w.instances === 1 ? "1 instance" : `${w.instances} instances`}, ${w.concurrency} at a time${w.instances === 1 ? "" : " each"}, ${w.holdMs} ms ${per})` : "";
+    const own = w.ownMs === undefined ? "" : w.waitsOn !== undefined ? ` Of those ${w.holdMs} ms, ${w.ownMs} were its own work; the rest was waiting on ${w.waitsOn}.` : ` Normally it takes ${w.ownMs} ms ${per}.`;
+    const retries = w.retries !== undefined ? ` About ${w.retries} a second of what reached it were retries from ${w.retriedBy}.` : "";
+    const limit = w.limit !== undefined ? ` Its limit is ${w.limit} a second.` : "";
+    return `${head}${slots}.${own}${retries}${limit}`;
+  },
   // What a run that passed left spare (06, section 3).
   spareTitle: "What is spare",
   spareNone: "Nothing is spare in what you can change: every component did work, and each used at least 10 % of its capacity at its busiest.",
@@ -339,6 +360,17 @@ const es: typeof en = {
   breakThen: (list) => `Después, ${list}.`,
   breakFailing: (s) => `Las solicitudes empezaron a fallar en el segundo ${s}.`,
   breakNoOrigin: (s) => `Ningún componente se llenó ni rechazó llamadas, pero las solicitudes empezaron a fallar en el segundo ${s}. Mira los tiempos de espera y las fallas.`,
+  breakWhy: (w) => {
+    const unit = w.messages ? "mensajes" : "llamadas", some = w.messages ? "unos" : "unas", per = w.messages ? "por mensaje" : "por llamada";
+    const head = w.queue ? `${w.queue} recibía unos ${w.inN} mensajes por segundo y ${w.name} atendía unos ${w.servedN}`
+      : w.queueItself ? `${w.name} recibía unos ${w.inN} mensajes por segundo y entregaba unos ${w.servedN}`
+      : `${w.name} recibía ${some} ${w.inN} ${unit} por segundo y atendía ${some} ${w.servedN}`;
+    const slots = w.instances !== undefined ? ` (${w.instances === 1 ? "1 instancia" : `${w.instances} instancias`}, ${w.concurrency} a la vez${w.instances === 1 ? "" : " cada una"}, ${w.holdMs} ms ${per})` : "";
+    const own = w.ownMs === undefined ? "" : w.waitsOn !== undefined ? ` De esos ${w.holdMs} ms, ${w.ownMs} eran su propio trabajo; el resto, esperar a ${w.waitsOn}.` : ` Normalmente tarda ${w.ownMs} ms ${per}.`;
+    const retries = w.retries !== undefined ? ` De lo que le llegaba, ${some} ${w.retries} por segundo eran reintentos de ${w.retriedBy}.` : "";
+    const limit = w.limit !== undefined ? ` Su límite es de ${w.limit} por segundo.` : "";
+    return `${head}${slots}.${own}${retries}${limit}`;
+  },
   spareTitle: "Lo que sobra",
   spareNone: "En lo que puedes cambiar no sobra nada: cada componente trabajó, y cada uno usó al menos el 10 % de su capacidad en su momento de más trabajo.",
   spareNote: "Medido en esta corrida. Un diseño más pequeño cuesta menos, pero aguanta menos tráfico extra.",

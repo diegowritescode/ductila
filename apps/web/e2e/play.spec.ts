@@ -352,6 +352,8 @@ test.describe("playing", () => {
     const note = page.locator("#break-note");
     await expect(note).toContainText("Almacén de sesiones se llenó en el segundo 10");
     await expect(note).toContainText("Estaba lento por la falla programada.");
+    // Why, in figures from the run: what arrived and what it served, slower than its usual work, and the retries.
+    await expect(note.locator(".break-why")).toHaveText(/^Almacén de sesiones recibía unas [\d.]+ llamadas por segundo y atendía unas \d+ \(1 instancia, 8 a la vez, \d+ ms por llamada\)\. Normalmente tarda 20 ms por llamada\. De lo que le llegaba, unas [\d.]+ por segundo eran reintentos de Inicio de sesión\.$/);
     // The cascade: the login service gave up on its calls to the store, and retried them.
     await expect(note).toContainText(/Después, Inicio de sesión esperó de más y reintentó desde el segundo 10[,.]\d\./);
     await expect(note).toContainText("Las solicitudes empezaron a fallar en el segundo 11.");
@@ -376,6 +378,7 @@ test.describe("playing", () => {
     // A level that passes has nothing to say about a break.
     await openLevel(page, "saturation");
     await expect(page.locator("#break-note")).toContainText("API se llenó");
+    await expect(page.locator("#break-note .break-why")).toHaveText(/^API recibía unas [\d.]+ llamadas por segundo y atendía unas [\d.]+ \(1 instancia, 10 a la vez, [\d,]+ ms por llamada\)\.$/);
     await solveLevelOne(page);
     await expect(page.locator("#break-note")).toHaveCount(0);
     await expect(page.locator(".chart .break-mark")).toHaveCount(0);

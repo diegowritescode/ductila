@@ -1,7 +1,7 @@
 "use client";
 import type { CheckResult, Scenario } from "@strukt/scenarios";
-import type { BreakEvent, BreakPoint, Finding } from "@strukt/report";
-import type { Messages } from "@/lib/i18n";
+import type { BreakEvent, BreakPoint, Diagnosis, Finding } from "@strukt/report";
+import type { BreakWhy, Messages } from "@/lib/i18n";
 import { zoneLabel } from "@/lib/doc";
 
 interface Props { result: CheckResult | null; error: string | null; scenario: Scenario; tick: number; t: Messages }
@@ -48,7 +48,22 @@ export function NodeTotals({ result, id, t }: { result: CheckResult | null; id: 
 const SPREAD_SHOWN = 3;
 
 /** Where a run that failed gave way first, and what gave way after it, in order of time. */
-export function BreakNote({ bp, names, t, onSeek }: { bp: BreakPoint; names: Record<string, string>; t: Messages; onSeek?: (atUs: number) => void }) {
+/** The diagnosis written as the sentence needs it: about two significant digits, as the figures are measured, and names. */
+function whyText(d: Diagnosis, name: (id: string) => string, t: Messages): BreakWhy {
+  const approx = (x: number) => x.toLocaleString(t.numberLocale, { maximumSignificantDigits: 2 });
+  return {
+    name: name(d.node), inN: approx(d.inPerS), servedN: approx(d.servedPerS), messages: d.unit === "messages",
+    ...(d.queue !== undefined ? { queue: name(d.queue) } : d.unit === "messages" ? { queueItself: true } : {}),
+    ...(d.instances !== undefined && d.concurrency !== undefined && d.holdMs !== undefined ? { instances: d.instances, concurrency: d.concurrency.toLocaleString(t.numberLocale), holdMs: approx(d.holdMs) } : {}),
+    ...(d.ownMs !== undefined ? { ownMs: approx(d.ownMs) } : {}),
+    ...(d.waitsOn !== undefined ? { waitsOn: name(d.waitsOn) } : {}),
+    ...(d.retriesPerS !== undefined && d.retriedBy !== undefined ? { retries: approx(d.retriesPerS), retriedBy: name(d.retriedBy) } : {}),
+    ...(d.limitPerS !== undefined ? { limit: d.limitPerS.toLocaleString(t.numberLocale) } : {}),
+  };
+}
+
+/** `why`: the origin's figures from the run, when it filled up or turned calls away for a reason they show. */
+export function BreakNote({ bp, why, names, t, onSeek }: { bp: BreakPoint; why?: Diagnosis | null; names: Record<string, string>; t: Messages; onSeek?: (atUs: number) => void }) {
   const sec = (us: number) => (us / 1_000_000).toLocaleString(t.numberLocale, { maximumFractionDigits: 1 });
   const name = (id: string) => names[id] ?? id;
   const o = bp.origin;
@@ -66,6 +81,7 @@ export function BreakNote({ bp, names, t, onSeek }: { bp: BreakPoint; names: Rec
           : o.cause === "timingOut" ? t.breakTimingOut(name(o.node), sec(o.atUs), num(o.values.timeouts), num(o.values.retries))
           : t.breakRejecting(name(o.node), sec(o.atUs), num(o.values.rejected))}{o.fault ? ` ${t.breakFault[o.fault]}` : ""}</p>
       ) : bp.failingFromUs !== undefined && <p>{t.breakNoOrigin(sec(bp.failingFromUs))}</p>}
+      {o && why && <p className="break-why">{t.breakWhy(whyText(why, name, t))}</p>}
       {o && bp.failingFromUs !== undefined && <p>{t.breakFailing(sec(bp.failingFromUs))}</p>}
       {items.length > 0 && <p>{t.breakThen(new Intl.ListFormat(t.numberLocale, { type: "conjunction" }).format(items))}</p>}
       {o && onSeek && <button type="button" onClick={() => onSeek(o.atUs)}>{t.breakSeek}</button>}

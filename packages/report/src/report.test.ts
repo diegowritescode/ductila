@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel, type Model } from "@strukt/model";
 import { MS, SEC, fanOutModel, mustLoad, retryStormModel, saturationModel } from "@strukt/engine/testkit";
-import { breakPoint, compare, costUnits, designCost, evaluate, findings, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, surplus, trafficMargin, type Objective } from "./index.ts";
+import { breakPoint, compare, diagnose, costUnits, designCost, evaluate, findings, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, surplus, trafficMargin, type Objective } from "./index.ts";
 
 /** After the spike ends, at least 95 % of requests must succeed. */
 const recovers: Objective = { minSuccessRatio: 0.95, fromUs: 50 * SEC, toUs: 70 * SEC };
@@ -127,16 +127,18 @@ describe("sensitivity", () => {
   });
 });
 
+// Small models written by hand: nodes and connections by id, a source with a rate per 10-second phase, a service.
+const MSu = 1000, S = 1_000_000;
+const build = (nodes: Record<string, object>, edges: Record<string, object>): Model => {
+  const withIds = (o: Record<string, object>) => Object.fromEntries(Object.entries(o).map(([id, v]) => [id, { id, name: id, ...v }]));
+  const r = loadModel({ schemaVersion: 1, id: "m", name: "m", nodes: withIds(nodes), edges: withIds(edges) });
+  if (!r.ok) throw new Error(JSON.stringify(r.issues));
+  return r.model;
+};
+const source = (rps: number | number[], policy: object = { timeoutUs: 1 * S }) => ({ kind: "source", phases: (Array.isArray(rps) ? rps : [rps]).map((r, i) => ({ fromUs: i * 10 * S, rps: r })), policy });
+const service = (concurrency: number, meanMs: number, more: object = {}) => ({ kind: "service", instances: 1, concurrency, queueLimit: 0, service: { dist: "const", meanUs: meanMs * MSu }, ...more });
+
 describe("static findings", () => {
-  const MSu = 1000, S = 1_000_000;
-  const build = (nodes: Record<string, object>, edges: Record<string, object>): Model => {
-    const withIds = (o: Record<string, object>) => Object.fromEntries(Object.entries(o).map(([id, v]) => [id, { id, name: id, ...v }]));
-    const r = loadModel({ schemaVersion: 1, id: "m", name: "m", nodes: withIds(nodes), edges: withIds(edges) });
-    if (!r.ok) throw new Error(JSON.stringify(r.issues));
-    return r.model;
-  };
-  const source = (rps: number | number[], policy: object = { timeoutUs: 1 * S }) => ({ kind: "source", phases: (Array.isArray(rps) ? rps : [rps]).map((r, i) => ({ fromUs: i * 10 * S, rps: r })), policy });
-  const service = (concurrency: number, meanMs: number, more: object = {}) => ({ kind: "service", instances: 1, concurrency, queueLimit: 0, service: { dist: "const", meanUs: meanMs * MSu }, ...more });
   const codes = (m: Model) => findings(m).map((f) => `${f.code}@${f.node ?? f.edge}`);
 
   describe("the shape of the design", () => {
@@ -421,6 +423,53 @@ describe("break point", () => {
     const bp = breakPoint(m, simulate(m, { seed: 1, endUs: 70 * SEC }));
     expect(bp?.origin).toBeUndefined();
     expect(bp?.failingFromUs).toBeGreaterThanOrEqual(20 * SEC);
+  });
+});
+
+describe("diagnosis", () => {
+  const sampled = (m: Model, endUs: number, faults: Parameters<typeof simulate>[1]["faults"] = []) => simulate(m, { seed: 1, endUs, sampleUs: 100 * MS, faults });
+  const diagnosed = (m: Model, endUs: number, faults: Parameters<typeof simulate>[1]["faults"] = []) => {
+    const run = sampled(m, endUs, faults);
+    return diagnose(m, run, breakPoint(m, run, { faults: faults ?? [] }));
+  };
+
+  it("says what arrived, what was served, and how long each call held a slot", () => {
+    const m = build({ c: source(500), api: service(10, 50, { instances: 2, queueLimit: 100 }) }, { e1: { from: "c", to: "api", mode: "sync" } });
+    const d = diagnosed(m, 20 * SEC)!;
+    expect(d).toMatchObject({ node: "api", unit: "calls", instances: 2, concurrency: 10 });
+    // Measured, not read from the design: within a millisecond or so of its 50 ms of work.
+    expect(d.holdMs).toBeCloseTo(50, -0.5);
+    expect(d.inPerS).toBeGreaterThan(450);
+    expect(d.servedPerS).toBeGreaterThan(380);
+    expect(d.servedPerS).toBeLessThanOrEqual(410);
+  });
+
+  it("names a gateway's rate limit when it turns away what is over it", () => {
+    const m = build({ c: source(500), gw: { kind: "gateway", instances: 1, concurrency: 1000, queueLimit: 0, service: { dist: "const", meanUs: 1 * MSu }, rateLimitRps: 200 } }, { e1: { from: "c", to: "gw", mode: "sync" } });
+    const d = diagnosed(m, 10 * SEC)!;
+    expect(d).toMatchObject({ node: "gw", limitPerS: 200 });
+    expect(d.rejectedPerS).toBeGreaterThan(250);
+  });
+
+  it("behind a queue, speaks of messages and counts what reached the queue, and what the full queue turned away", () => {
+    const m = build({ c: source(200), api: service(100, 1, { queueLimit: 100 }), q: { kind: "queue", capacityMessages: 50 }, w: { kind: "worker", instances: 1, concurrency: 5, queueLimit: 0, service: { dist: "const", meanUs: 50 * MSu } } },
+      { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "q", mode: "async" }, e3: { from: "q", to: "w", mode: "async" } });
+    const d = diagnosed(m, 20 * SEC)!;
+    expect(d).toMatchObject({ node: "w", unit: "messages", queue: "q", instances: 1, concurrency: 5 });
+    expect(d.inPerS).toBeGreaterThan(180);
+    expect(d.servedPerS).toBeLessThanOrEqual(101);
+    expect(d.rejectedPerS).toBeGreaterThan(80);
+  });
+
+  it("says nothing without a component that filled up, without samples, or when the fault took it down", () => {
+    const calm = build({ c: source(10), api: service(10, 10) }, { e1: { from: "c", to: "api", mode: "sync" } });
+    expect(diagnosed(calm, 10 * SEC)).toBeNull();
+    const m = retryStormModel("naive");
+    const run = simulate(m, { seed: 1, endUs: 70 * SEC });
+    expect(diagnose(m, run, breakPoint(m, run))).toBeNull();
+    const down = [{ node: "db", kind: "down" as const, atUs: 5 * SEC, untilUs: 10 * SEC }];
+    const shop = build({ c: source(50), api: service(100, 1, { queueLimit: 100 }), db: service(20, 5, { queueLimit: 10 }) }, { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "db", mode: "sync", policy: { timeoutUs: 200 * MSu } } });
+    expect(diagnosed(shop, 15 * SEC, down)).toBeNull();
   });
 });
 

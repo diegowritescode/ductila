@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -437,3 +437,50 @@ describe("lesson 13: what happened at Slack in 2021", () => {
   it("practises its incident", () => practises(lesson, "slack-2021"));
 });
 
+describe("lesson 14: what happened at GitHub in 2026", () => {
+  const lesson = LESSONS.find((l) => l.order === 14)!;
+  const runs = runAll(lesson);
+  const f = githubFigures(lesson, runs);
+
+  it("stays down with either change alone, and recovers with both", () => {
+    expect(f).toEqual({
+      calmRps: 300, peakRps: 650, peakFrom: 10, timeoutS: 1, retries: 9, gatewaySlots: 800, gatewayRate: 4000,
+      sidecarSlots: 80, sidecarRate: 400, sidecarMax: 3, tokenMs: 200, tokenSlots: 140, tokenRate: 700, tokenMax: 3,
+      fullS: 10, tokenBusy: 80, stormCalls: 6400, stormX: 10, fromS: 25, endS: 60, served0: 0,
+      growPass: 1050, stormGrow: 6400, servedGrow: 0, fixRetries: 2, budgetPct: 10, gentleCalls: 710, servedGentle: 0,
+      backAt: 20, served1: 100,
+    });
+    // What the text claims in words: the sidecar is what fills; growing lets through more than people ask for;
+    // retrying less cuts the calls; the token service had room to spare.
+    expect(f.sidecarRate).toBeLessThan(f.peakRps);
+    expect(f.gatewayRate).toBeGreaterThan(f.peakRps);
+    expect(f.tokenRate).toBeGreaterThan(f.peakRps);
+    expect(f.growPass).toBeGreaterThan(f.peakRps);
+    expect(f.gentleCalls).toBeLessThan(f.stormCalls / 5);
+    expect(f.tokenBusy).toBeLessThan(f.tokenSlots);
+    // The boxes at the end of those scenes read about what the text says.
+    const box = (run: number, step: string, node: string) => lastSecond(runs[run]!, lesson.steps.find((s) => s.id === step)!.scene.to * 10 - 1)![node]!.received * 10;
+    expect(Math.abs(box(0, "storm", "gateway") - f.stormCalls) / f.stormCalls).toBeLessThan(0.1);
+    // "And turns most of them away": over the seconds the text measures, and on the box.
+    const turned = avg(runs[0]!, "gateway", f.fromS, f.endS, (s) => s.rejected) / avg(runs[0]!, "gateway", f.fromS, f.endS, (s) => s.received);
+    expect(turned).toBeGreaterThan(0.5);
+    const door = lastSecond(runs[0]!, lesson.steps.find((s) => s.id === "storm")!.scene.to * 10 - 1)!.gateway!;
+    expect(door.rejected / door.received).toBeGreaterThan(0.5);
+    expect(Math.abs(box(1, "grow-only", "gateway") - f.stormGrow) / f.stormGrow).toBeLessThan(0.1);
+    expect(Math.abs(box(1, "grow-only", "sidecar") - f.growPass) / f.growPass).toBeLessThan(0.1);
+  });
+
+  it("is the scenario's model: the same parts, start and solution", () => {
+    type Doc = (typeof lesson.designs)[number];
+    const s = allScenarios().find((x) => x.id === "github-2026")!;
+    const model = s.model as Doc;
+    const fix = (path: string) => s.solution.flatMap((o) => (o.op === "set" && o.path === path ? [o.value] : []))[0];
+    const strip = (d: Doc) => Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, { ...n, name: undefined }]));
+    expect(strip(lesson.designs[0]!)).toEqual(strip(model));
+    expect(lesson.designs[0]!.edges).toEqual(model.edges);
+    expect(lesson.designs[3]!.nodes.sidecar!.autoscale).toEqual(fix("nodes.sidecar.autoscale"));
+    expect(lesson.designs[3]!.nodes.client!.policy).toEqual(fix("nodes.client.policy"));
+  });
+
+  it("practises its incident", () => practises(lesson, "github-2026"));
+});

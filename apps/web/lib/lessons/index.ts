@@ -18,11 +18,12 @@ import { lesson as whyIncidentsCompound, incidentFigures } from "./10-why-incide
 import { lesson as whatHappenedAtSquare, squareFigures } from "./11-what-happened-at-square.ts";
 import { lesson as whatHappenedAtHeroku, herokuFigures } from "./12-what-happened-at-heroku.ts";
 import { lesson as whatHappenedAtSlack, slackFigures } from "./13-what-happened-at-slack.ts";
+import { lesson as whatHappenedAtGithub, githubFigures } from "./14-what-happened-at-github.ts";
 
 export * from "./model.ts";
-export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures };
+export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures };
 
-export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound, whatHappenedAtSquare, whatHappenedAtHeroku, whatHappenedAtSlack];
+export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound, whatHappenedAtSquare, whatHappenedAtHeroku, whatHappenedAtSlack, whatHappenedAtGithub];
 
 /** Each lesson's figures, by its id. */
 const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<string, number>> = {
@@ -39,6 +40,7 @@ const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<stri
   [whatHappenedAtSquare.id]: squareFigures,
   [whatHappenedAtHeroku.id]: herokuFigures,
   [whatHappenedAtSlack.id]: slackFigures,
+  [whatHappenedAtGithub.id]: githubFigures,
 };
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null;

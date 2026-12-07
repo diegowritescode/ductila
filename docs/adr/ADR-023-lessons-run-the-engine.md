@@ -240,3 +240,28 @@ the footer and the landing page's main button all lead to them. Waiting for E-12
 education part out of sight with no study running: it had no sessions. Diego chose instead to have the
 study ask whether the person had used Ductila before, and to leave out whoever says yes (ADR-025
 amendment). The pages stay `noindex` like the rest of the site while `ALLOW_INDEXING` is off.
+
+## Amendment, 2026-12-07: lesson 14, GitHub 2026, in 2D only
+
+The fourth incident has its lesson, with the same rules and format as lessons 11 to 13 (point 5 of
+[08](../08-ruta.md)'s work order, Spanish). Claude wrote it.
+
+- **Lesson 14, "What happened at GitHub in 2026?"** (`what-happened-at-github`, incident 4
+  `github-2026`). Its starting design is the scenario's model, and its last design the scenario's
+  solution; a test checks both. 300 requests per second go through a front door and a mesh sidecar
+  to a token service. Each call holds its sidecar slot while the token service answers, about 200 ms,
+  so the sidecar's 80 slots serve about 400 per second, and it does not grow; the token service grows
+  from 2 to 3 servers. The peak, 650 per second at second 10, fills the sidecar at once, while the
+  token service uses 80 of its 140 slots. Answers take longer than 1 s, and the clients retry at once,
+  up to nine times: the front door gets about 6,400 calls per second, 10 times what people make, and
+  0 % is served from second 25 to 60. Growing the sidecar to 3 servers lets through about 1,050 per
+  second and still serves 0 %, since the queues hold calls whose client gave up; at most two retries
+  with a wait and a budget of 10 % bring the calls down to about 710 per second and still serve 0 %,
+  since the sidecar serves 400 of the 650. With both, requests are served again from second 20, and
+  100 % from second 25 to 60. A slide says what GitHub did and what its analysis promises, and that the
+  load balancers' exhausted network flows are left out. The last question carries the lesson to a
+  proxy with 100 slots and calls of 50 ms, which fills from about 2,000 per second whatever the
+  service's CPU says.
+- It has four designs, one more than it shows: the one that only retries less is quoted in an answer
+  and never played, so the text can say what it serves.
+- The front door is named so in the lesson, as in the scenario since H65.

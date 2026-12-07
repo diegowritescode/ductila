@@ -6,7 +6,7 @@ test.describe("playing", () => {
     const errors = watchErrors(page);
     await page.goto("/es");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu ruta");
-    await expect(page.locator(".board .count")).toHaveText("0 de 30 pasos");
+    await expect(page.locator(".board .count")).toHaveText("0 de 31 pasos");
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/learn/why-apis-fall");
     await expect(page.locator(".unit")).toHaveCount(11);
     // A unit: its lesson, its level, and the real outage that uses it, with that outage's own lesson first.
@@ -33,7 +33,7 @@ test.describe("playing", () => {
       await expect(counter).not.toHaveText(step);
     }
     await back.click();
-    await expect(page.locator(".board .count")).toHaveText("1 de 30 pasos");
+    await expect(page.locator(".board .count")).toHaveText("1 de 31 pasos");
     await expect(page.locator(".step.done")).toHaveAttribute("data-step", "why-apis-fall");
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
     // The other orders, a click away; the menu puts the path first.
@@ -389,7 +389,9 @@ test.describe("playing", () => {
     const skip = page.getByRole("button", { name: "Saltar la repetición del quiebre" });
     const tick = page.locator("#tick");
     // Once the run has played, it goes back to just before the break and plays it again, centred on the store.
-    await expect(skip).toBeVisible({ timeout: 30_000 });
+    // The cursor counts at most 100 ms per frame, so a browser drawing few frames plays slower than real time:
+    // late in a full run, WebKit took more than 30 s to play the first 7.5 s.
+    await expect(skip).toBeVisible({ timeout: 120_000 });
     expect(Number(await tick.inputValue())).toBeLessThan(170);
     await expect(page.locator(".react-flow__viewport")).toHaveAttribute("style", /scale\(1\.25\)/);
     await expect(page.locator(".comp.break-origin")).toContainText("Almacén de sesiones");

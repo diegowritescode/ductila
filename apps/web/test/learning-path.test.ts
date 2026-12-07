@@ -29,8 +29,9 @@ describe("the path", () => {
     expect(stepAfter({ kind: "exercise", id: "saturation" })).toEqual({ kind: "lesson", id: "what-a-cache-does" });
     expect(stepAfter({ kind: "exercise", id: "retry-storm" })).toEqual({ kind: "lesson", id: "what-happened-at-square" });
     expect(stepAfter({ kind: "exercise", id: "square-2017" })).toEqual({ kind: "lesson", id: "what-a-queue-is-for" });
-    // GitHub 2026 has no lesson of its own yet: it follows Slack, in the same unit.
-    expect(stepAfter({ kind: "exercise", id: "slack-2021" })).toEqual({ kind: "exercise", id: "github-2026" });
+    // GitHub 2026 follows Slack, in the same unit, with its own lesson first.
+    expect(stepAfter({ kind: "exercise", id: "slack-2021" })).toEqual({ kind: "lesson", id: "what-happened-at-github" });
+    expect(stepAfter({ kind: "exercise", id: "github-2026" })).toEqual({ kind: "lesson", id: "what-a-balancer-decides" });
     expect(stepAfter({ kind: "exercise", id: "sale-day" })).toEqual({ kind: "exercise", id: FINAL[0] });
     expect(stepAfter({ kind: "exercise", id: "ticket-sale" })).toBeNull();
     // A sandbox template is not on the path.
@@ -40,9 +41,10 @@ describe("the path", () => {
   it("names the lessons worth seeing before a level and before a real outage", () => {
     expect(lessonBefore("read-cache")).toBe("what-a-cache-does");
     expect(lessonBefore("square-2017")).toBe("what-happened-at-square");
-    expect(lessonBefore("github-2026")).toBeNull();
+    expect(lessonBefore("github-2026")).toBe("what-happened-at-github");
+    expect(lessonBefore("url-shortener")).toBeNull();
     expect(lessonsFor("square-2017")).toEqual(["why-outages-stay", "what-happened-at-square"]);
-    expect(lessonsFor("github-2026")).toEqual(["why-scaling-lags", "why-outages-stay"]);
+    expect(lessonsFor("github-2026")).toEqual(["why-scaling-lags", "why-outages-stay", "what-happened-at-github"]);
     expect(lessonsFor("read-cache")).toEqual([]);
   });
 

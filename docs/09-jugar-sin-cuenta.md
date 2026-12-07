@@ -1,0 +1,75 @@
+# 09 · Jugar sin cuenta
+
+- **Estado:** propuesta, 2026-12-07. Falta la decisión de Diego.
+- **Pidió:** es la decisión que quedó abierta en [08](08-ruta.md), sección 6 ("Jugar sin cuenta es otra decisión,
+  todavía abierta"), y en el análisis del proyecto del 2026-12-07.
+- **Base:** [E-15](experiments/E-15-clips-de-caidas.md) (los clips y su señal), [ADR-027](adr/ADR-027-shared-exercise-links.md)
+  (los enlaces con `?ref=`) y el código de hoy.
+- **Propone:** Claude. **Decide:** Diego.
+
+## 1. Por qué decidir ahora
+
+El plan de los clips los publica el miércoles 9 de diciembre. Quien llega de un clip lee el caso completo y
+puede ver las lecciones sin cuenta. Para correr el ejercicio, que es lo que Ductila tiene de distinto, tiene
+que crear una cuenta con correo y contraseña.
+
+Si la regla cambia después de publicar, las cifras de antes y de después no se comparan. Conviene decidir
+antes del 9.
+
+## 2. Lo que hay hoy
+
+- **Una lección se ve sin cuenta; un ejercicio, no.** Sin sesión, `/play/<id>` muestra `LevelGate`: el caso,
+  la meta, las lecciones de antes y los botones para entrar.
+- **El motor corre en el navegador.** Una corrida sin cuenta no le cuesta nada al servidor.
+- **El avance ya vive en el navegador.** `lib/progress.ts` lo guarda en `localStorage` y, con sesión, también
+  en el servidor, que corre el diseño otra vez y lo califica. Al iniciar sesión conserva lo local; un nivel que
+  solo estaba en el navegador se sube en su siguiente corrida. Las estrellas también se miden en el navegador.
+- **Los intentos y las lecciones vistas** viven solo en el navegador, con cuenta o sin ella.
+- **No hay correo saliente.** Quien olvida su contraseña no puede recuperarla.
+- **`pnpm refs` cuenta cuatro pasos por lugar:** la visita, una cuenta creada en el camino, la primera
+  corrida y el primer pase.
+
+Abrir el juego es poco código: casi todo ya funciona sin sesión.
+
+## 3. Las opciones
+
+| | Qué cambia | A favor | En contra |
+|---|---|---|---|
+| A | Nada: la cuenta se pide para jugar | La regla de E-15 queda como se fijó. Cada cuenta es alguien con intención | Hay un muro entre el clip y lo distinto del producto. Una contraseña nueva, sin forma de recuperarla, es un costo alto para probar |
+| B | Todo abierto. La cuenta solo guarda el avance entre navegadores | La menor fricción. Coincide con la ruta, cuyas lecciones ya son abiertas | Nada invita a crear cuenta: se pierde el contacto con quien juega |
+| C | Abierto, y la cuenta se ofrece después del primer pase: "Guarda tu avance y tus estrellas" | La fricción llega después del valor. La cuenta sigue midiendo intención, ahora de alguien que ya jugó | Más trabajo que B: una tarjeta y su texto |
+
+## 4. Recomendación: C, antes del 9
+
+- **El ejercicio se abre sin cuenta.** El caso se abre primero, como hoy con cuenta (`CaseView`). Las lecciones
+  de antes siguen arriba.
+- **Después del primer pase sin sesión,** una tarjeta bajo el veredicto ofrece crear la cuenta para guardar el
+  avance y las estrellas en cualquier navegador. Lleva `next` y `?ref=`, así que la cuenta sigue contándose para
+  el lugar del enlace.
+- **Al crear la cuenta, todo el avance del navegador se sube de una vez,** no nivel por nivel en la siguiente
+  corrida.
+- **No cambia:** la ruta, las lecciones, el Lab, los replays compartidos, el estudio E-12 (no usa cuenta) ni
+  `/api/progress`, que sigue pidiendo sesión.
+
+**La señal de E-15 no cambia: un lugar trae 100 cuentas.** Abrir el juego no la hace más fácil, sino más
+difícil, porque nadie necesita una cuenta para probar. Una cuenta creada después de pasar un ejercicio dice
+más que una creada para poder empezar. `pnpm refs` sigue mostrando además las corridas y los pases por lugar,
+para ver dónde se pierde la gente.
+
+## 5. Riesgos
+
+- **Menos cuentas en números absolutos.** Es el costo de C. Las corridas y los pases por lugar dicen si la
+  gente juega igual.
+- **Avance perdido.** Quien juega sin cuenta y borra el navegador pierde su avance. La tarjeta lo dice.
+- **Abuso.** Sin cuenta no se escribe nada en el servidor salvo lo que ya se cuenta sin identificador (eventos
+  con consentimiento, `ref_step`). No se abre ninguna superficie nueva.
+
+## 6. Si Diego elige C
+
+Un PR antes del 9 con lo siguiente:
+
+- el ejercicio sin la puerta (`LevelGate` se retira; el caso lo abre `CaseView`);
+- la tarjeta después del primer pase;
+- la subida del avance al crear la cuenta;
+- sus pruebas de punta a punta;
+- las enmiendas a ADR-027 y a E-15.

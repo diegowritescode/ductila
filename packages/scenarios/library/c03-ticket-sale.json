@@ -77,7 +77,8 @@
       "names": {
         "client": "Fans",
         "api": "API de entradas",
-        "db": "Base de datos de asientos"
+        "db": "Base de datos de asientos",
+        "gw": "Sala de espera"
       },
       "case": {
         "lead": "Bogotá, 10 de la mañana. Taquilla es una boletería inventada. Hoy abre la preventa de un concierto en el estadio, y miles de fans esperan frente a la pantalla.",

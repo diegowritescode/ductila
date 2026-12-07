@@ -4,7 +4,7 @@ import Link from "next/link";
 import { site } from "@/lib/site-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
-import { localizedModel, withFaults, type Scenario, type ScenarioFault } from "@strukt/scenarios";
+import { localizedModel, localizedSolution, withFaults, type Scenario, type ScenarioFault } from "@strukt/scenarios";
 import { autoLayout, freshId, NODE_KINDS, template, zoneLabel, type Json, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { decodeReplay, encodeReplay, makeReplay } from "@strukt/replay";
@@ -24,6 +24,7 @@ import { cameFromOutside, sendRefStepOnce } from "@/lib/refs";
 import { useSession } from "@/lib/session";
 import CaseView from "./CaseView";
 import Compare from "./Compare";
+import OurSolution from "./OurSolution";
 import Faults from "./Faults";
 import Findings from "./Findings";
 import Inspector from "./Inspector";
@@ -361,6 +362,19 @@ export default function Play({ scenario: base, locale, next = null, before = [],
     : asked && (error !== null || (result !== null && !result.pass)) ? "retry"
     : "change";
 
+  // Our solution, once the exercise is solved here or before at its current version (10, idea 4). Not in a sandbox,
+  // which has none, nor in the E-12 study.
+  const kept = progress[base.id];
+  const solved = !sandbox && !inStudy && (phase === "done" || (kept?.everPassed === true && kept.scenarioVersion === base.version));
+  const solution = useMemo(() => (solved ? (localizedSolution(base, locale) as ModelDoc) : null), [solved, base, locale]);
+  const toolsRef = useRef<HTMLDetailsElement>(null);
+  const [compareAsk, setCompareAsk] = useState(0);
+  const compareWithSolution = () => {
+    if (toolsRef.current) toolsRef.current.open = true;
+    setCompareAsk((n) => n + 1);
+    requestAnimationFrame(() => document.getElementById("compare-card")?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
+
   const endStudy = () => study?.onEnd({ design: submitted, runs: runs.current, hints, seconds: Math.round((Date.now() - startedAt.current) / 1000), stars: earned });
 
   const reset = () => { setFaults([]); setDoc(structuredClone(start)); setPositions({ ...autoLayout(start), ...(start.layout ?? {}) }); setSelected(null); setLayoutKey((k) => k + 1); };
@@ -457,6 +471,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           {backend.enabled && email === null && !pending && !sandbox && !inStudy && phase === "done" && <SaveCard locale={locale} path={`/${locale}/play/${base.id}${from ? `?ref=${from}` : ""}`} />}
           {broke && <BreakNote bp={broke} why={why} review={review} names={runNames} t={t} onSeek={seekTo} />}
           {spare && <SpareNote list={spare} names={runNames} t={t} onSelect={(id) => setSelected({ type: "node", id })} />}
+          {solution && <OurSolution start={start} solution={solution} grade={phase === "done" ? grade : null} t={t} onCompare={compareWithSolution} />}
           <section className={`card design${selNode || selEdge ? " picked" : ""}`} id="design-card">
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}
@@ -473,10 +488,10 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           {!inStudy && attemptsCard}
           {!sandbox && !inStudy && briefCards}
           {/* Everything a player does not need to get through the level, folded away. */}
-          <details className="tools">
+          <details className="tools" ref={toolsRef}>
             <summary>{t.tools}</summary>
             <p className="muted">{t.toolsNote}</p>
-            <Compare scenario={scenario} start={start} current={doc} locale={locale} t={t} />
+            <Compare scenario={scenario} start={start} current={doc} locale={locale} t={t} solution={solution} ask={compareAsk} />
             {result?.run && (
               <section className="card">
                 <h2>{t.share}</h2>

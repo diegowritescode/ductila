@@ -48,3 +48,12 @@ Validación de esquema en CI y pruebas de solución por escenario.
   rechaza con `provisionTooShort`. El campo es opcional, así que ningún escenario anterior cambia y la versión
   del formato no sube. Lo estrena el cuarto incidente, GitHub 2026 (17 de agosto de 2026): el sidecar de la malla
   no crecía con la carga, y los reintentos de los clientes multiplicaron las solicitudes al servicio de tokens.
+- **2026-12-07, la referencia se muestra después de resolver ([10](../10-que-mas-construir.md), idea 4, pregunta 2
+  de la sección 7):** Diego decidió ("sí a la referencia") que la solución de referencia deja de estar oculta
+  para siempre. Cuando quien juega resuelve un ejercicio, en esa visita o antes en su versión actual, la página
+  ofrece "Así lo resolvimos": qué cambia la referencia del diseño inicial, dicho componente por componente
+  (`diffModels` en `packages/model`), lo que cuestan y aguantan las dos cuando hay calificación, y la comparación
+  que ya existe con la referencia como uno de los lados. Se pide con un botón, para que quien busca la tercera
+  estrella por su cuenta no la vea sin querer. Los nombres de los componentes que la referencia agrega viven en
+  `text.<idioma>.names`, como los del diseño inicial. El juez no cambia: el servidor corre el diseño que recibe,
+  así que conocer la referencia no permite falsificar un resultado. La versión de los escenarios no sube.

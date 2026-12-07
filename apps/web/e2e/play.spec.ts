@@ -346,6 +346,31 @@ test.describe("playing", () => {
     expect(errors).toEqual([]);
   });
 
+  test("once solved, our solution says what it changes, what it costs, and compares with the player's design", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openLevel(page, "saturation");
+    // Not before it is solved.
+    await expect(page.locator(".card.solution")).toHaveCount(0);
+    await solveLevelOne(page);
+    const card = page.locator(".card.solution");
+    await expect(card).toContainText("Así lo resolvimos");
+    // Asked for: a player after the third star alone does not see it by accident.
+    await expect(card).not.toContainText("Lo que cambia");
+    await card.getByRole("button", { name: "Ver cómo lo resolvimos" }).click();
+    await expect(card.locator(".changes")).toHaveText("API: instancias: 1 → 2.");
+    await expect(card).toContainText(/Cuesta [\d,]+ unidades y aguanta/);
+    await card.getByRole("button", { name: "Compararla con la tuya" }).click();
+    const compare = page.locator("#compare-card");
+    await expect(compare).toBeInViewport();
+    await expect(compare.locator("thead")).toContainText("Nuestra solución");
+    await expect(compare.locator(".cmp-verdict")).toBeVisible({ timeout: 30_000 });
+    // Solved before, in this browser: it is there when the player comes back.
+    await page.reload();
+    await startCase(page);
+    await expect(page.locator(".card.solution")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test("a run that fails says where it broke first, marks it on the chart, and goes there", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "square-2017");

@@ -84,7 +84,8 @@
       "names": {
         "client": "Cliente",
         "db": "Base de datos",
-        "mailer": "Correos"
+        "mailer": "Correos",
+        "q": "Cola de correos"
       },
       "case": {
         "lead": "Día sin IVA en Colombia, medianoche. Enchufe es una tienda inventada de electrodomésticos en línea. Cuando empieza el día sin impuesto, los pedidos se triplican.",

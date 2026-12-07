@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadModel, modelJsonSchema, SCHEMA_VERSION } from "./index.ts";
+import { diffModels, loadModel, modelJsonSchema, SCHEMA_VERSION, type Model } from "./index.ts";
 
 const MS = 1000;
 const policy = { timeoutUs: 500 * MS, maxRetries: 3, backoffBaseUs: 100 * MS, jitter: true, budgetRatio: 0.1 };
@@ -88,5 +88,41 @@ describe("open specification", () => {
     const s = modelJsonSchema() as { type?: string; properties?: Record<string, unknown> };
     expect(s.type).toBe("object");
     expect(Object.keys(s.properties ?? {})).toEqual(expect.arrayContaining(["schemaVersion", "nodes", "edges", "groups"]));
+  });
+});
+
+describe("diffModels", () => {
+  const load = (doc: unknown): Model => { const r = loadModel(doc); if (!r.ok) throw new Error(JSON.stringify(r.issues)); return r.model; };
+
+  it("finds nothing between a design and itself, nor in names and positions", () => {
+    const a = load(valid());
+    const b = load({ ...valid(), name: "Other", layout: { api: { x: 1, y: 2 } }, nodes: { ...valid().nodes, api: { ...valid().nodes.api, name: "Renamed" } } });
+    expect(diffModels(a, a)).toEqual([]);
+    expect(diffModels(a, b)).toEqual([]);
+  });
+
+  it("lists every setting that changed, an absent one read as its default", () => {
+    const doc = valid();
+    const b = load({ ...doc, nodes: { ...doc.nodes, db: { ...doc.nodes.db, instances: 2, readReplicas: 0 } }, edges: { ...doc.edges, e2: { ...doc.edges.e2, policy: { ...policy, maxRetries: 1, breaker: { failureThreshold: 5, openUs: 1000 * MS } } } } });
+    expect(diffModels(load(doc), b)).toEqual([
+      { op: "nodeChanged", node: "db", field: "instances", before: 1, after: 2 },
+      { op: "edgeChanged", edge: "e2", from: "api", to: "db", field: "policy.breaker.failureThreshold", before: undefined, after: 5 },
+      { op: "edgeChanged", edge: "e2", from: "api", to: "db", field: "policy.breaker.openUs", before: undefined, after: 1_000_000 },
+      { op: "edgeChanged", edge: "e2", from: "api", to: "db", field: "policy.maxRetries", before: 3, after: 1 },
+    ]);
+  });
+
+  it("says what was added and removed, and leaves out the policy of a connection that no longer waits", () => {
+    const doc = valid();
+    const b = load({ ...doc,
+      nodes: { client: doc.nodes.client, api: doc.nodes.api, q: { id: "q", name: "Q", kind: "queue", capacityMessages: 100 } },
+      edges: { e1: doc.edges.e1, e2: { id: "e2", from: "api", to: "q", mode: "async" } } });
+    expect(diffModels(load(doc), b)).toEqual([
+      { op: "nodeRemoved", node: "db", kind: "database" },
+      // What was added carries its settings, defaults left out.
+      { op: "nodeAdded", node: "q", kind: "queue", settings: [{ field: "capacityMessages", value: 100 }] },
+      { op: "edgeChanged", edge: "e2", from: "api", to: "q", field: "mode", before: "sync", after: "async" },
+      { op: "edgeChanged", edge: "e2", from: "api", to: "q", field: "to", before: "db", after: "q" },
+    ]);
   });
 });

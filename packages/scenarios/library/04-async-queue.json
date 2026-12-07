@@ -68,7 +68,8 @@
       "lesson": "Cuando quien llama no necesita el resultado de inmediato, entrega el trabajo a una cola y responde. La cola absorbe el pico y el consumidor la vacía a su ritmo. El costo es la demora: mira cuánto tarda en vaciarse el atraso.",
       "names": {
         "client": "Cliente",
-        "mailer": "Correos"
+        "mailer": "Correos",
+        "q": "Cola de correos"
       },
       "case": {
         "lead": "Bogotá, la víspera del Día de la Madre. Pétalo es una floristería en línea inventada. A las 8 de la noche lanza una oferta relámpago, y los pedidos pasan de 50 a 300 por segundo.",

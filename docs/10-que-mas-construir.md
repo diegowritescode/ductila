@@ -5,8 +5,9 @@
   números, idea 1) y H72 (las reglas ligadas al quiebre y cuatro reglas nuevas, idea 2). Pregunta 2: Diego dijo que
   sí a mostrar la referencia después de resolver; la idea 4 está en H73 y "¿hasta dónde aguanta?" (idea 5) en H74. Pregunta 3: Diego dijo que se puede saltar; el
   punto 4, predecir antes de correr (idea 7), está en H75. El punto 5 empezó con la unidad de disponibilidad (idea
-  9) en H76: la lección 15 y el nivel 11, sin caída real todavía. La pregunta 5 de la sección 7 se decide al llegar
-  a su punto.
+  9) en H76: la lección 15 y el nivel 11, sin caída real todavía. Siguió con la idea 10 en H77: el límite de
+  conexiones de la base, con la lección 16 y el nivel 12. La pregunta 5 de la sección 7 se decide al llegar a su
+  punto.
 - **Pidió:** Diego, el 2026-12-07: analizar todo lo que hay y la visión, y evaluar qué más se le puede meter al
   producto que agregue valor. "Tenemos tiempo, no hay afán, me gustaría hacer un buen producto."
 - **Base:** [F](research/F-mercado-y-diferenciacion.md) (mercado), [07](07-rumbo.md) (rumbo), [08](08-ruta.md) (ruta),

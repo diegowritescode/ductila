@@ -63,3 +63,13 @@ dark"), and no real outage yet. It comes after "All together" and before the cha
 is about load, and this one is about a failure of the infrastructure, which needs the balancer of unit 8 and the
 capacity of unit 1. Levels keep their numbers, so level 11 comes last among the levels. The path has 12 units
 with the challenges, 33 steps, 15 lessons and 18 exercises.
+
+## Amendment, 2026-12-07: a twelfth unit, too many at once
+
+Idea 10 in point 5 of [10](../10-que-mas-construir.md)'s order (Spanish): the engine simulates a database past
+its best point (contention and coherency), and the design review names it (`connectionsPastPeak`), but no
+exercise taught it. Unit 12, "Too many
+at once", has lesson 16 ("Why do more connections serve less?") and level 12 ("More connections, fewer answers"),
+and no real outage yet. Its topic is capacity, but it comes after "Losing a zone", as new units do: levels keep
+their numbers, so level 12 comes last among the levels. The path has 13 units with the challenges, 35 steps, 16
+lessons and 19 exercises.

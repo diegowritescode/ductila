@@ -3,7 +3,7 @@ import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
 import { downAt } from "@/lib/doc";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -516,5 +516,34 @@ describe("lesson 15: what two zones are for", () => {
     const end = lesson.steps.at(-1)!;
     expect(end.kind === "end" && end.practice).toBe("zone-loss");
     expect(allScenarios().find((s) => s.id === "zone-loss")!.kind).toBe("level");
+  });
+});
+
+describe("lesson 16: why more connections serve less", () => {
+  const lesson = LESSONS.find((l) => l.order === 16)!;
+  const runs = runAll(lesson);
+  const f = poolFigures(lesson, runs);
+
+  it("stays stuck after the peak with 80 queries at once, and comes back with 16", () => {
+    expect(f).toEqual({
+      rps: 400, peakRps: 850, peakFrom: 10, peakS: 10, conc0: 80, conc1: 16, aloneMs: 8, calmBusy: 4, calmMs: 11,
+      stuckBusy: 80, stuckMs: 230, stuckServed: 350, afterS: 25, served0: 89, best: 15, bestRps: 830, fixedPeak: 830, served1: 100,
+    });
+    // What the text claims in words: stuck, it serves less than a normal second brings; the peak is over what its
+    // best point serves, and near that point it serves almost all of the peak.
+    expect(f.stuckServed).toBeLessThan(f.rps);
+    expect(f.stuckMs).toBeGreaterThan(10 * f.calmMs);
+    expect(f.peakRps).toBeGreaterThan(f.bestRps);
+    expect(f.fixedPeak).toBeGreaterThan(0.9 * f.peakRps);
+    expect(Math.abs(f.conc1 - f.best)).toBeLessThanOrEqual(2);
+    // The box at the end of the stuck scene reads about what the text says.
+    const db = lastSecond(runs[0]!, lesson.steps.find((s) => s.id === "stuck")!.scene.to * 10 - 1)!.db!;
+    expect(Math.round(db.busy)).toBe(f.stuckBusy);
+  });
+
+  it("practises the level where more connections serve less", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("too-many-connections");
+    expect(allScenarios().find((s) => s.id === "too-many-connections")!.kind).toBe("level");
   });
 });

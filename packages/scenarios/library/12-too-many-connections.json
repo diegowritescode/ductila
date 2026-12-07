@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "too-many-connections",
+  "version": 1,
+  "kind": "level",
+  "order": 12,
+  "concept": "connection-limit",
+  "topics": ["capacity", "dependencies"],
+  "difficulty": 3,
+  "text": {
+    "en": {
+      "title": "More connections, fewer answers",
+      "brief": "The database serves up to 100 queries at once. A ten-second peak fills it, and with so many queries in progress each one gets much slower. When the peak is over the database stays stuck: it serves less than a normal day brings.",
+      "goal": "Serve at least 99 % of requests with a p99 under 500 ms, through the peak and after it. You cannot add components.",
+      "hints": [
+        "After the peak, how many queries does the database have in progress, and how many does it serve each second?",
+        "With more queries at once, each one takes longer. Is there a number of queries at once with which the database serves more?",
+        "Let the database serve fewer queries at once, and let the rest wait in its queue."
+      ],
+      "lesson": "A database does not serve more because it gets more queries at once: the queries in progress get in each other's way (locks, memory, coordination), and past its best point each one more makes it serve less. A peak can leave it stuck there even after the traffic is back to normal. Limiting how many queries run at once, and letting the rest wait in a queue, keeps it at its best point.",
+      "case": {
+        "lead": "Bogotá, 7 in the morning. Agenda is an invented health insurer that opens the day's medical appointments at that hour, and many people come in the moment it opens.",
+        "sections": [
+          {
+            "title": "How it works",
+            "body": "Every request goes through the API, which queries the appointments database. The API has 3 instances that serve 40 requests at once each, and the database takes up to 100 queries at once. On its own, a query takes about 10 ms. On a normal day 500 requests arrive every second."
+          },
+          {
+            "title": "What happened",
+            "body": "At 7 sharp, for ten seconds, 900 requests arrived every second. Then it went back to the usual 500."
+          },
+          {
+            "title": "What the team saw",
+            "body": "The peak passed, but the site did not recover. The database kept its 100 queries in progress, each one far slower than usual, and served fewer than a normal day brings. Patients waited more than a second, and many gave up."
+          }
+        ],
+        "timeline": [
+          { "at": "Second 0", "text": "500 requests per second." },
+          { "at": "Second 10", "text": "Appointments open: 900 per second." },
+          { "at": "Second 20", "text": "Back to 500 per second." },
+          { "at": "Second 40", "text": "The database is still stuck." }
+        ],
+        "role": "You run Agenda's site. Tomorrow's peak will be the same. Serve at least 99 % of requests, with a p99 under 500 ms, through the peak and after it. You cannot add components.",
+        "simplified": [
+          "Every patient arrives as a single client.",
+          "All queries are alike: the model does not simulate locks or indexes, only how much the queries in progress get in each other's way.",
+          "Agenda does not exist: the figures are the level's."
+        ]
+      }
+    },
+    "es": {
+      "title": "Más conexiones, menos respuestas",
+      "brief": "La base de datos atiende hasta 100 consultas a la vez. Un pico de diez segundos la llena, y con tantas consultas en curso cada una se vuelve mucho más lenta. Cuando el pico termina, la base sigue trabada: atiende menos de lo que llega un día normal.",
+      "goal": "Atiende al menos el 99 % de las solicitudes, con un p99 menor a 500 ms, durante el pico y después. No puedes agregar componentes.",
+      "hints": [
+        "Después del pico, ¿cuántas consultas tiene la base en curso, y cuántas atiende por segundo?",
+        "Con más consultas a la vez, cada una tarda más. ¿Hay un número de consultas a la vez con el que la base atiende más?",
+        "Que la base atienda menos consultas a la vez, y que las demás esperen en su cola."
+      ],
+      "lesson": "Una base de datos no atiende más por recibir más consultas a la vez: las consultas en curso se estorban (bloqueos, memoria, coordinación), y pasado su mejor punto cada una de más la hace atender menos. Un pico puede dejarla trabada ahí aunque el tráfico vuelva a lo normal. Limitar cuántas consultas corren a la vez, y dejar que las demás esperen en cola, la mantiene en su mejor punto.",
+      "names": { "client": "Pacientes", "db": "Base de datos" },
+      "case": {
+        "lead": "Bogotá, 7 de la mañana. Agenda es una EPS inventada que abre a esa hora las citas médicas del día, y mucha gente entra apenas abren.",
+        "sections": [
+          {
+            "title": "Cómo funciona",
+            "body": "Cada solicitud pasa por la API, que consulta la base de datos de citas. La API tiene 3 instancias que atienden 40 solicitudes a la vez cada una, y la base de datos acepta hasta 100 consultas a la vez. Sola, una consulta tarda unos 10 ms. Un día normal llegan 500 solicitudes por segundo."
+          },
+          {
+            "title": "Lo que pasó",
+            "body": "A las 7 en punto, durante diez segundos, llegaron 900 solicitudes por segundo. Después volvió a las 500 de siempre."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "El pico pasó, pero el sitio no se recuperó. La base de datos siguió con sus 100 consultas en curso, cada una muchísimo más lenta que de costumbre, y atendía menos de lo que llega un día normal. Los pacientes esperaban más de un segundo, y muchos se iban."
+          }
+        ],
+        "timeline": [
+          { "at": "Segundo 0", "text": "500 solicitudes por segundo." },
+          { "at": "Segundo 10", "text": "Abren las citas: 900 por segundo." },
+          { "at": "Segundo 20", "text": "Vuelve a 500 por segundo." },
+          { "at": "Segundo 40", "text": "La base de datos sigue trabada." }
+        ],
+        "role": "Mantienes el sitio de Agenda. Mañana el pico va a ser igual. Atiende al menos el 99 % de las solicitudes, con un p99 menor a 500 ms, durante el pico y después. No puedes agregar componentes.",
+        "simplified": [
+          "Todos los pacientes llegan como un solo cliente.",
+          "Las consultas son todas iguales: el modelo no simula bloqueos ni índices, solo cuánto se estorban entre sí las consultas en curso.",
+          "Agenda no existe: las cifras son las del nivel."
+        ]
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "too-many-connections",
+    "name": "More connections, fewer answers",
+    "nodes": {
+      "client": { "id": "client", "kind": "source", "name": "Patients", "phases": [{ "fromUs": 0, "rps": 500 }, { "fromUs": 10000000, "rps": 900 }, { "fromUs": 20000000, "rps": 500 }], "policy": { "timeoutUs": 2000000 } },
+      "api": { "id": "api", "kind": "service", "name": "API", "instances": 3, "concurrency": 40, "queueLimit": 200, "service": { "dist": "lognormal", "meanUs": 2000, "cv": 0.5 } },
+      "db": { "id": "db", "kind": "database", "name": "Database", "instances": 1, "concurrency": 100, "queueLimit": 200, "service": { "dist": "lognormal", "meanUs": 10000, "cv": 0.5 }, "contention": 0.02, "coherency": 0.002 }
+    },
+    "edges": {
+      "e1": { "id": "e1", "from": "client", "to": "api", "mode": "sync" },
+      "e2": { "id": "e2", "from": "api", "to": "db", "mode": "sync", "policy": { "timeoutUs": 1000000 } }
+    },
+    "layout": {
+      "client": { "x": 0, "y": 0 },
+      "api": { "x": 280, "y": 0 },
+      "db": { "x": 560, "y": 0 }
+    }
+  },
+  "run": { "seed": 1, "endUs": 40000000 },
+  "objective": { "minSuccessRatio": 0.99, "maxP99Us": 500000 },
+  "constraints": { "maxNodes": 3 },
+  "solution": [{ "op": "set", "path": "nodes.db.concurrency", "value": 24 }]
+}

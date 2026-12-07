@@ -221,6 +221,8 @@ export function findings(model: Model): Finding[] {
   };
 
   const zones = Object.values(model.groups).filter((z) => z.kind === "zone").length;
+  // The zones databases live in. A database in a second zone is a way to survive losing the first.
+  const dbZones = new Set(Object.values(model.nodes).flatMap((n) => (n.kind === "database" && n.group !== undefined && model.groups[n.group]?.kind === "zone" ? [n.group] : [])));
   for (const id of g.ids) {
     const n = model.nodes[id]!;
     const cap = capacityRps(n, n.kind === "service" && n.autoscale ? Math.max(n.instances, n.autoscale.max) : undefined);
@@ -285,8 +287,9 @@ export function findings(model: Model): Finding[] {
       if (now > best && at(now) < 0.9 * at(best)) out.push({ code: "connectionsPastPeak", severity: "note", node: id, values: { connections: now, bestConnections: best, capacityRps: round1(at(now)), bestRps: round1(at(best)) } });
     }
 
-    // Copies of a database are not placed in zones: the zone it lives in takes all of them with it.
-    if (n.kind === "database" && zones >= 2 && n.group !== undefined && model.groups[n.group]?.kind === "zone") {
+    // Copies of a database are not placed in zones: the zone it lives in takes all of them with it. Said only when
+    // every database lives in that zone; with one in another zone, the design has somewhere to go.
+    if (n.kind === "database" && zones >= 2 && n.group !== undefined && dbZones.size === 1 && dbZones.has(n.group)) {
       out.push({ code: "singleZoneDatabase", severity: "note", node: id, values: { zones } });
     }
 

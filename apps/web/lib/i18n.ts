@@ -33,7 +33,7 @@ const en = {
   sandboxFree: "Free canvas", ideas: "Ideas to try",
   trafficTitle: "Traffic", phaseFrom: "From second", phaseRps: "Requests/s", addPhase: "Add a change of traffic", removePhase: "Remove this change",
   faultsTitle: "Faults", faultsNote: "Break a component during the run. Put components in a zone to break the whole zone, or to cut it off from the rest. Faults travel with the link when you share it.", addFault: "Add a fault", removeFault: "Remove this fault",
-  zone: "Zone", noZone: "No zone", zoneWhole: (z: string): string => `All of zone ${z}`, faultPartition: "Is cut off from the rest",
+  zone: "Zone", noZone: "No zone", pickZone: "Pick a zone", zoneWhole: (z: string): string => `All of zone ${z}`, faultPartition: "Is cut off from the rest",
   faultLine: (name: string, kind: string, from: number, to: number, factor: number): string => (kind === "down" ? `${name} goes down from second ${from} to ${to}.` : kind === "partition" ? `${name} is cut off from the rest from second ${from} to ${to}.` : `${name} runs ${factor} times slower from second ${from} to ${to}.`),
   faultNode: "Component", faultKind: "What happens", faultDown: "Goes down", faultSlow: "Gets slower", faultFrom: "From second", faultTo: "To second", faultFactor: "Times slower",
   consentTitle: "May we measure how the site is used?", consentText: "Only three events, with a random identifier: a comparison was run, a scenario was solved, a run was shared. No designs, no email, no IP address. It works the same if you say no.", consentMore: "What is recorded",
@@ -78,6 +78,8 @@ const en = {
   breakSaturated: (name: string, s: string) => `${name} filled up at second ${s}: every slot busy and its queue growing.`,
   breakRejecting: (name: string, s: string, n: string) => `${name} started turning calls away at second ${s} (${n} in the first second).`,
   breakFault: { slow: "It was slow because of the planned fault.", down: "It was down because of the planned fault.", partition: "Its zone was cut off by the planned fault." } as Record<"slow" | "down" | "partition", string>,
+  /** The same, when the fault hit the component's whole zone. */
+  breakZoneDown: (z: string): string => `It was down: the planned fault took its zone, ${z}, down.`,
   breakItemSaturated: (name: string, s: string) => `${name} filled up at second ${s}`,
   breakItemRejecting: (name: string, s: string) => `${name} started turning calls away at second ${s}`,
   breakTimingOut: (name: string, s: string, timeouts: string, retries: string) =>
@@ -131,7 +133,7 @@ const en = {
   clientPolicy: "How the client calls",
   view2d: "2D", viewIso: "Isometric", viewLabel: "View", isoNote: "Click a structure or a bridge to edit it. Drag a structure to move it, and the ground to turn the maquette; pinch or Ctrl + wheel to zoom.", isoCamera: "Camera", isoTurnLeft: "Turn left", isoTurnRight: "Turn right", isoZoomIn: "Zoom in", isoZoomOut: "Zoom out", isoHome: "Reset view", isoFigures: "Figures", isoLink: "Connect", isoLinkFrom: "Click the structure that makes the call.", isoLinkTo: (from: string) => `From ${from}: now click the structure it calls.`, isoUnsupported: "This browser cannot draw the isometric view. Use the 2D view.",
   isoKey: "Each floor is an instance and each lit window a request in progress; red windows mean the building is full. Parcels on a queue's racks are messages waiting, and figures on the bridges are calls. Cracks appear under sustained overload and close when it eases. A tilted structure has been overloaded for several seconds.",
-  util: "use", queue: "queue", calls: "calls/s", rejected: "rejected/s", capacity: "capacity",
+  util: "use", off: "Down", queue: "queue", calls: "calls/s", rejected: "rejected/s", capacity: "capacity",
   cmpTitle: "Compare with the starting design",
   cmpWhat: (a: string) => `Runs ${a} and yours on exactly the same traffic, five times with different random arrivals, and says which holds better and why.`,
   cmpStart: "the starting design", cmpPinned: "your reference design", cmpCurrent: "yours", cmpSolution: "our solution",
@@ -340,7 +342,7 @@ const en = {
     groupMissing: "Unknown group", selfLoop: "A component calls itself", sourceHasInbound: "Nothing can call the client", syncCycle: "Synchronous calls form a loop", noSource: "There is no client", syncPolicyMissing: "A waiting connection needs a timeout",
     missingPolicy: "A waiting connection needs a timeout", balancerNeedsTarget: "The load balancer has no target", queueNeedsConsumer: "The queue has no consumer",
   } as Record<string, string>,
-  violations: { lockedNodeChanged: "You changed a locked component", lockedNodeRemoved: "You removed a locked component", kindNotAllowed: "That kind of component is not allowed in this level", tooManyNodes: "Too many components", capacityOverLimit: "Capacity is over the limit of this level", provisionTooShort: "In this level a new server takes longer to be ready", trafficChanged: "You changed the traffic. In a level the traffic is the problem to solve", tooMuchTraffic: "Too much traffic: the sandbox runs up to 5,000 requests per second in total" } as Record<string, string>,
+  violations: { lockedNodeChanged: "You changed a locked component", lockedNodeRemoved: "You removed a locked component", kindNotAllowed: "That kind of component is not allowed in this level", tooManyNodes: "Too many components", capacityOverLimit: "Capacity is over the limit of this level", provisionTooShort: "In this level a new server takes longer to be ready", trafficChanged: "You changed the traffic. In a level the traffic is the problem to solve", tooMuchTraffic: "Too much traffic: the sandbox runs up to 5,000 requests per second in total", outsideZones: "In this level everything that does work lives in one of its zones", zoneChanged: "In this level the zones stay as they are" } as Record<string, string>,
 };
 
 const es: typeof en = {
@@ -354,7 +356,7 @@ const es: typeof en = {
   sandboxFree: "Lienzo libre", ideas: "Ideas para probar",
   trafficTitle: "Tráfico", phaseFrom: "Desde el segundo", phaseRps: "Solicitudes/s", addPhase: "Agregar un cambio de tráfico", removePhase: "Quitar este cambio",
   faultsTitle: "Fallas", faultsNote: "Rompe un componente durante la corrida. Pon componentes en una zona para romper la zona entera, o para aislarla del resto. Las fallas viajan con el link cuando lo compartes.", addFault: "Agregar una falla", removeFault: "Quitar esta falla",
-  zone: "Zona", noZone: "Sin zona", zoneWhole: (z) => `Toda la zona ${z}`, faultPartition: "Queda aislada del resto",
+  zone: "Zona", noZone: "Sin zona", pickZone: "Elige una zona", zoneWhole: (z) => `Toda la zona ${z}`, faultPartition: "Queda aislada del resto",
   faultLine: (name, kind, from, to, factor) => (kind === "down" ? `${name} se cae del segundo ${from} al ${to}.` : kind === "partition" ? `${name} queda aislada del resto del segundo ${from} al ${to}.` : `${name} va ${factor} veces más lento del segundo ${from} al ${to}.`),
   faultNode: "Componente", faultKind: "Qué pasa", faultDown: "Se cae", faultSlow: "Se pone lento", faultFrom: "Desde el segundo", faultTo: "Hasta el segundo", faultFactor: "Veces más lento",
   consentTitle: "¿Podemos medir cómo se usa el sitio?", consentText: "Solo tres eventos, con un identificador aleatorio: se corrió una comparación, se resolvió un escenario, se compartió una corrida. Sin diseños, sin correo, sin dirección IP. Funciona igual si dices que no.", consentMore: "Qué se registra",
@@ -399,6 +401,7 @@ const es: typeof en = {
   breakSaturated: (name, s) => `${name} se llenó en el segundo ${s}: todos sus espacios ocupados y su cola creciendo.`,
   breakRejecting: (name, s, n) => `${name} empezó a rechazar llamadas en el segundo ${s} (${n} en el primer segundo).`,
   breakFault: { slow: "Estaba lento por la falla programada.", down: "Estaba caído por la falla programada.", partition: "Su zona quedó aislada por la falla programada." },
+  breakZoneDown: (z) => `Estaba caído: la falla programada apagó su zona, la ${z}.`,
   breakItemSaturated: (name, s) => `${name} se llenó en el segundo ${s}`,
   breakItemRejecting: (name, s) => `${name} empezó a rechazar en el segundo ${s}`,
   breakTimingOut: (name, s, timeouts, retries) =>
@@ -450,7 +453,7 @@ const es: typeof en = {
   clientPolicy: "Cómo llama el cliente",
   view2d: "2D", viewIso: "Isométrica", viewLabel: "Vista", isoNote: "Haz clic en una estructura o en un puente para editarlo. Arrastra una estructura para moverla, y el suelo para girar la maqueta; pellizca o usa Ctrl + rueda para acercar.", isoCamera: "Cámara", isoTurnLeft: "Girar a la izquierda", isoTurnRight: "Girar a la derecha", isoZoomIn: "Acercar", isoZoomOut: "Alejar", isoHome: "Vista inicial", isoFigures: "Cifras", isoLink: "Conectar", isoLinkFrom: "Haz clic en la estructura que hace la llamada.", isoLinkTo: (from) => `Desde ${from}: ahora haz clic en la estructura a la que llama.`, isoUnsupported: "Este navegador no puede dibujar la vista isométrica. Usa la vista 2D.",
   isoKey: "Cada piso es una instancia y cada ventana encendida, una petición en curso; las ventanas rojas dicen que el edificio está lleno. Los paquetes en los estantes de una cola son mensajes esperando, y las figuras en los puentes son llamadas. Las grietas aparecen con la sobrecarga sostenida y se cierran cuando cede. Una estructura inclinada lleva varios segundos sobrecargada.",
-  util: "uso", queue: "cola", calls: "llamadas/s", rejected: "rechazadas/s", capacity: "capacidad",
+  util: "uso", off: "Apagado", queue: "cola", calls: "llamadas/s", rejected: "rechazadas/s", capacity: "capacidad",
   cmpTitle: "Comparar con el diseño inicial",
   cmpWhat: (a) => `Corre ${a} y el tuyo con exactamente el mismo tráfico, cinco veces con llegadas al azar distintas, y dice cuál aguanta mejor y por qué.`,
   cmpStart: "el diseño inicial", cmpPinned: "tu diseño de referencia", cmpCurrent: "el tuyo", cmpSolution: "nuestra solución",
@@ -655,7 +658,7 @@ const es: typeof en = {
     groupMissing: "Grupo desconocido", selfLoop: "Un componente se llama a sí mismo", sourceHasInbound: "Nada puede llamar al cliente", syncCycle: "Las llamadas que esperan forman un ciclo", noSource: "No hay cliente", syncPolicyMissing: "Una conexión que espera necesita timeout",
     missingPolicy: "Una conexión que espera necesita timeout", balancerNeedsTarget: "El balanceador no tiene destino", queueNeedsConsumer: "La cola no tiene consumidor",
   },
-  violations: { lockedNodeChanged: "Cambiaste un componente bloqueado", lockedNodeRemoved: "Quitaste un componente bloqueado", kindNotAllowed: "Ese tipo de componente no se permite en este nivel", tooManyNodes: "Demasiados componentes", capacityOverLimit: "La capacidad supera el límite de este nivel", provisionTooShort: "En este nivel, un servidor nuevo tarda más en estar listo", trafficChanged: "Cambiaste el tráfico. En un nivel el tráfico es el problema por resolver", tooMuchTraffic: "Demasiado tráfico: el sandbox corre hasta 5.000 solicitudes por segundo en total" },
+  violations: { lockedNodeChanged: "Cambiaste un componente bloqueado", lockedNodeRemoved: "Quitaste un componente bloqueado", kindNotAllowed: "Ese tipo de componente no se permite en este nivel", tooManyNodes: "Demasiados componentes", capacityOverLimit: "La capacidad supera el límite de este nivel", provisionTooShort: "En este nivel, un servidor nuevo tarda más en estar listo", trafficChanged: "Cambiaste el tráfico. En un nivel el tráfico es el problema por resolver", tooMuchTraffic: "Demasiado tráfico: el sandbox corre hasta 5.000 solicitudes por segundo en total", outsideZones: "En este nivel todo lo que trabaja vive en una de sus zonas", zoneChanged: "En este nivel las zonas se quedan como están" },
 };
 
 export type Messages = typeof en;

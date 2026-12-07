@@ -8,13 +8,17 @@ import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
 import { applyPatches } from "./patch.ts";
 import { scenario as scenarioSchema, type Locale, type Scenario, type ScenarioFault } from "./schema.ts";
 
-export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "tooMuchTraffic";
+export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "tooMuchTraffic" | "zoneChanged" | "outsideZones";
 
 /** What a sandbox accepts, so that a run stays quick in a browser and cheap on the server. */
 export const SANDBOX_MAX_RPS = 5000;
 export const SANDBOX_MAX_FAULTS = 4;
 
-export interface Violation { code: ViolationCode; node?: string; limit?: number; value?: number }
+/** `group` names the zone a `zoneChanged` is about. */
+export interface Violation { code: ViolationCode; node?: string; group?: string; limit?: number; value?: number }
+
+/** Kinds that stand for a provider's service spanning zones: in a level with `inZones`, they live in none. */
+export const ZONELESS_KINDS: readonly string[] = ["source", "loadBalancer", "cdn", "external"];
 
 export interface CheckResult {
   engineVersion: string;
@@ -96,6 +100,14 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
     if (limit !== undefined && capacityOf(n) > limit) out.push({ code: "capacityOverLimit", node: id, limit, value: capacityOf(n) });
     if (c.minProvisionUs !== undefined && n.kind === "service" && n.autoscale && n.autoscale.provisionUs < c.minProvisionUs) {
       out.push({ code: "provisionTooShort", node: id, limit: c.minProvisionUs, value: n.autoscale.provisionUs });
+    }
+    // A component that does work outside the level's zones would never be hit when one of them goes down.
+    if (c.inZones && !ZONELESS_KINDS.includes(n.kind) && !(n.group !== undefined && n.group in start.groups)) out.push({ code: "outsideZones", node: id });
+  }
+  if (c.inZones) {
+    for (const g of Object.keys(start.groups).sort()) {
+      // Its name is a label; what matters is that it is still there, still a zone.
+      if (submitted.groups[g]?.kind !== start.groups[g]!.kind) out.push({ code: "zoneChanged", group: g });
     }
   }
   return out;

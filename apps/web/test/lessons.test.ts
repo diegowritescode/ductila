@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { downAt } from "@/lib/doc";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -483,4 +484,37 @@ describe("lesson 14: what happened at GitHub in 2026", () => {
   });
 
   it("practises its incident", () => practises(lesson, "github-2026"));
+});
+
+describe("lesson 15: what two zones are for", () => {
+  const lesson = LESSONS.find((l) => l.order === 15)!;
+  const runs = runAll(lesson);
+  const f = zoneFigures(lesson, runs);
+
+  it("serves nothing with the only database in the dark zone, two thirds with a database in each, everything with room in each", () => {
+    expect(f).toEqual({
+      rps: 300, half: 150, concurrency: 4, holdMs: 20, serverCapacity: 200, lossAt: 10, endS: 40,
+      served0: 0, served1: 66, bServed1: 200, concurrency2: 8, serverCapacity2: 400, served2: 100,
+    });
+    // What the text claims in words: two servers carry a normal day, one alone does not, twice the room does.
+    expect(2 * f.serverCapacity).toBeGreaterThan(f.rps);
+    expect(f.serverCapacity).toBeLessThan(f.rps);
+    expect(f.serverCapacity2).toBeGreaterThan(f.rps);
+    // "About two thirds".
+    expect(Math.abs(f.served1 - 67)).toBeLessThanOrEqual(3);
+    // The dark zone's boxes are down from the second it goes dark, and only those.
+    const off = (design: number, s: number) => downAt(lesson.run.faults!, lesson.designs[design]!, s * 1_000_000).sort();
+    expect(off(0, 5)).toEqual([]);
+    // The prediction stands at the second the zone goes dark, before it shows.
+    expect(off(0, 10)).toEqual([]);
+    expect(off(0, 40)).toEqual(["a", "db"]);
+    expect(off(0, 15)).toEqual(["a", "db"]);
+    expect(off(1, 15)).toEqual(["a", "db"]);
+  });
+
+  it("practises the level that loses a zone, on the path's last unit", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("zone-loss");
+    expect(allScenarios().find((s) => s.id === "zone-loss")!.kind).toBe("level");
+  });
 });

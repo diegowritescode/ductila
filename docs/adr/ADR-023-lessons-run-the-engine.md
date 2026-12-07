@@ -265,3 +265,18 @@ The fourth incident has its lesson, with the same rules and format as lessons 11
 - It has four designs, one more than it shows: the one that only retries less is quoted in an answer
   and never played, so the text can say what it serves.
 - The front door is named so in the lesson, as in the scenario since H65.
+
+## Amendment, 2026-12-07: lesson 15, losing a zone, in 2D only
+
+Lesson 15, "What are two zones for?", is the lesson of the availability unit (point 5 of
+[10](../10-que-mas-construir.md)'s order, idea 9). It ends in level 11, "One zone goes dark".
+
+- Two web servers in two zones behind the provider's load balancer serve 300 requests per second, each with
+  room for about 200. Zone A goes dark at second 10. With the only database in zone A, 0 % is served: server B
+  is running but has no database. With a database in each zone, server B alone fills and serves 66 %. With room
+  for everything in each zone (8 at a time), 100 %. The last question carries it to three zones: each needs room
+  for half the traffic.
+- It is numbered 15 because the four outage lessons took 11 to 14. The index lists it with the levels' lessons.
+- While a zone is dark, its boxes say "Down" (`downAt` in `lib/doc.ts`), here and on a level's or a replay's
+  canvas: the samples alone showed a dark box as one at rest. A fault that starts at the second on screen does
+  not show yet, so the prediction asked at second 10 does not give the answer away.

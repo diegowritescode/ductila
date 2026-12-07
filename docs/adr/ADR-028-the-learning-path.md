@@ -54,3 +54,12 @@ Lesson 14, "What happened at GitHub in 2026?", is the incident's own lesson (poi
 [ADR-023](ADR-023-lessons-run-the-engine.md) amendment). In unit 7 it comes after Slack 2021 and before
 GitHub 2026, as every outage's lesson does: the path has 31 steps, 14 lessons and 17 exercises. GitHub 2026
 still names the lessons of units 7 and 3 before its own.
+
+## Amendment, 2026-12-07: an eleventh unit, losing a zone
+
+Point 5 of [10](../10-que-mas-construir.md)'s order (Spanish), idea 9: availability had no lesson and no
+exercise. Unit 11, "Losing a zone", has lesson 15 ("What are two zones for?") and level 11 ("One zone goes
+dark"), and no real outage yet. It comes after "All together" and before the challenges: every unit before it
+is about load, and this one is about a failure of the infrastructure, which needs the balancer of unit 8 and the
+capacity of unit 1. Levels keep their numbers, so level 11 comes last among the levels. The path has 12 units
+with the challenges, 33 steps, 15 lessons and 18 exercises.

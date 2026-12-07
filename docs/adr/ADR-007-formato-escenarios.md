@@ -57,3 +57,14 @@ Validación de esquema en CI y pruebas de solución por escenario.
   estrella por su cuenta no la vea sin querer. Los nombres de los componentes que la referencia agrega viven en
   `text.<idioma>.names`, como los del diseño inicial. El juez no cambia: el servidor corre el diseño que recibe,
   así que conocer la referencia no permite falsificar un resultado. La versión de los escenarios no sube.
+- **2026-12-07, las zonas del nivel no se esquivan ([10](../10-que-mas-construir.md), idea 9):** las
+  restricciones aceptan `inZones`. Con él, el diseño conserva las zonas del diseño inicial (`zoneChanged` si
+  falta una o deja de ser zona) y todo componente que trabaja vive en una de ellas (`outsideZones` si vive en
+  ninguna o en una zona nueva). Sin esto, sacar la base de datos de toda zona, o ponerla en una zona C que nadie
+  apaga, resolvía el nivel sin entenderlo. El balanceador, la CDN y el servicio externo no viven en zonas:
+  representan un servicio del proveedor que las abarca (`ZONELESS_KINDS`). En un nivel con `inZones`, el editor
+  ofrece solo las zonas del nivel y no "Sin zona". El campo es opcional, así que ningún escenario anterior
+  cambia. Lo estrena el nivel 11, "Se apaga una zona": la zona A se apaga del segundo 15 al 30 y la zona B del
+  40 al 55, así que pasar la base de datos a la zona B solo mueve el problema; hace falta que cada zona pueda
+  seguir sola, con su base de datos y espacio para todo el tráfico. Un rechazo dice el nombre del componente,
+  no su id.

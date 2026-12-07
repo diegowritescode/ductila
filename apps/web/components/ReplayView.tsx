@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
 import { decodeReplay, encodeReplay, type Envelope } from "@strukt/replay";
 import { withFaults, type Scenario } from "@strukt/scenarios";
-import { autoLayout, zoneLabel, type ModelDoc } from "@/lib/doc";
+import { autoLayout, downAt, zoneLabel, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { useSim } from "@/lib/useSim";
 import { useTimeline } from "@/lib/useTimeline";
@@ -59,6 +59,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
 
   const fracture = useMemo(() => (broke?.origin ? { origin: broke.origin, spread: broke.spread } : null), [broke]);
   const nowUs = (tick + 1) * (result?.run?.sampleUs ?? 0);
+  const off = useMemo(() => (result?.run && ranScenario && doc ? downAt(ranScenario.run.faults, doc, nowUs) : []), [result, ranScenario, doc, nowUs]);
   const runNames = useMemo(() => Object.fromEntries(Object.values(doc?.nodes ?? {}).map((n) => [String(n.id), String(n.name)])), [doc]);
   const seekTo = (us: number) => { const step = result?.run?.sampleUs ?? 0; if (step > 0) seek(Math.max(0, Math.min(lastTick, Math.round(us / step) - 1))); };
 
@@ -84,7 +85,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
         </header>
         <div className="canvas">
           {!drawable ? null : view === "2d"
-            ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} fracture={fracture} nowUs={nowUs} lookAt={replaying ? fracture?.origin.node ?? null : null} />
+            ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} fracture={fracture} nowUs={nowUs} lookAt={replaying ? fracture?.origin.node ?? null : null} off={off} />
             : <IsoView doc={doc} positions={positions} run={result!.run} tick={tick} playing={playing} t={t} fracture={fracture} lookAt={replaying ? fracture?.origin.node ?? null : null} />}
         </div>
         <div className="timeline">
@@ -122,7 +123,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
           </div>
           <div className="canvas">
             {!drawable ? null : view === "2d"
-              ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} fracture={fracture} nowUs={nowUs} lookAt={replaying ? fracture?.origin.node ?? null : null} />
+              ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} fracture={fracture} nowUs={nowUs} lookAt={replaying ? fracture?.origin.node ?? null : null} off={off} />
               : <IsoView doc={doc} positions={positions} run={result!.run} tick={tick} playing={playing} t={t} fracture={fracture} lookAt={replaying ? fracture?.origin.node ?? null : null} />}
           </div>
           {view === "iso" && <p className="assumptions">{t.isoKey}</p>}

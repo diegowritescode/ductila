@@ -298,9 +298,10 @@ describe("static findings", () => {
   });
 
   it("flags a database in one zone of a design spread over zones", () => {
-    const zoned = (dbZone: string | undefined, zones: string[]) => {
+    const zoned = (dbZone: string | undefined, zones: string[], second?: string) => {
       const r = loadModel({ schemaVersion: 1, id: "m", name: "m",
-        nodes: { c: { id: "c", name: "c", ...source(10, { timeoutUs: 5 * S }) }, api: { id: "api", name: "api", ...service(100, 1), group: "a" }, db: { id: "db", name: "db", ...service(100, 5), kind: "database", ...(dbZone ? { group: dbZone } : {}) } },
+        nodes: { c: { id: "c", name: "c", ...source(10, { timeoutUs: 5 * S }) }, api: { id: "api", name: "api", ...service(100, 1), group: "a" }, db: { id: "db", name: "db", ...service(100, 5), kind: "database", ...(dbZone ? { group: dbZone } : {}) },
+          ...(second ? { db2: { id: "db2", name: "db2", ...service(100, 5), kind: "database", group: second } } : {}) },
         edges: { e1: { id: "e1", from: "c", to: "api", mode: "sync" }, e2: { id: "e2", from: "api", to: "db", mode: "sync", policy: { timeoutUs: 1 * S } } },
         groups: Object.fromEntries(zones.map((z) => [z, { id: z, name: z, kind: "zone" }])) });
       if (!r.ok) throw new Error(JSON.stringify(r.issues));
@@ -311,6 +312,9 @@ describe("static findings", () => {
     // One zone, or a database outside the zones, says nothing about losing a zone.
     expect(codes(zoned("a", ["a"]))).toEqual([]);
     expect(codes(zoned(undefined, ["a", "b"]))).toEqual([]);
+    // A second database in another zone is somewhere to go; a second one in the same zone is not.
+    expect(codes(zoned("a", ["a", "b"], "b"))).toEqual([]);
+    expect(codes(zoned("a", ["a", "b"], "a")).sort()).toEqual(["singleZoneDatabase@db", "singleZoneDatabase@db2"]);
   });
 
   it("flags a queue that delivers once to a consumer that depends on a failing outside service", () => {

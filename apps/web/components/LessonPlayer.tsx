@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { messages, type Locale } from "@/lib/i18n";
 import { fill, lastSecond, lessonFigures, stepsFor, versionFor, wordsFor, type Lesson, type Step, type Version } from "@/lib/lessons";
+import { downAt } from "@/lib/doc";
 import { markLessonSeen } from "@/lib/lessons-seen";
 import { site } from "@/lib/site-text";
 import { useNarrow } from "@/lib/useNarrow";
@@ -103,6 +104,8 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
   const to = clamp(Math.round(scene.to * PER_S) - 1);
   const { tick, playing, replay } = usePlayback(`${step.id}:${run ? "ready" : "waiting"}`, from, to, !!scene.play && run !== null);
   const samples = useMemo(() => (run && !scene.bare ? lastSecond(run, tick) : null), [run, tick, scene.bare]);
+  // A zone the run takes down: its boxes say so while it is dark.
+  const off = useMemo(() => (samples && lesson.run.faults ? downAt(lesson.run.faults, docs[scene.design]!, (tick + 1) * SAMPLE_US) : []), [samples, lesson, docs, scene.design, tick]);
   // The city draws the API; a lesson without a city may have no API at all (lesson 8 has servers).
   const api = lesson.designs[scene.design]!.nodes.api ?? {};
   const cityText = useMemo(() => ({
@@ -159,7 +162,7 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
             <div className={view === "morph" ? "lesson-overlay" : "lesson-diagram"}>
               <Canvas
                 key={narrow ? "column" : "row"} doc={docs[scene.design]!} positions={layout} samples={samples} locked={[]} selected={null}
-                t={boxText} readOnly focus={scene.focus} vertical={narrow}
+                t={boxText} readOnly focus={scene.focus} vertical={narrow} off={off}
               />
             </div>
           )}

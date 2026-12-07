@@ -57,3 +57,18 @@ export const ZONES = ["a", "b", "c"] as const;
 export const zoneId = (letter: string): string => `zone-${letter}`;
 /** The letter of a zone made here, or the id itself for a group that came from a file. */
 export const zoneLabel = (group: string): string => (group.startsWith("zone-") ? group.slice(5).toUpperCase() : group);
+
+/** A fault as a scenario or a lesson states it. */
+interface FaultLike { node?: string; group?: string; kind: string; atUs: number; untilUs: number }
+/**
+ * The components of a design that a fault has taken down by `nowUs`, the end of the stretch on screen: one by itself,
+ * or all of a zone's but its clients. A fault that starts right at `nowUs` has not shown yet.
+ */
+export function downAt(faults: readonly FaultLike[], doc: ModelDoc, nowUs: number): string[] {
+  const out = new Set<string>();
+  for (const f of faults) {
+    if (f.kind !== "down" || nowUs <= f.atUs || nowUs > f.untilUs) continue;
+    for (const n of Object.values(doc.nodes)) if (n.kind !== "source" && (f.node !== undefined ? n.id === f.node : n.group === f.group)) out.add(String(n.id));
+  }
+  return [...out];
+}

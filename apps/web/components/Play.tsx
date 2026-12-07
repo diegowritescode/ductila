@@ -5,7 +5,7 @@ import { site } from "@/lib/site-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
 import { localizedModel, localizedSolution, withFaults, type Scenario, type ScenarioFault } from "@strukt/scenarios";
-import { autoLayout, freshId, NODE_KINDS, template, zoneLabel, type Json, type ModelDoc } from "@/lib/doc";
+import { autoLayout, downAt, freshId, NODE_KINDS, template, ZONES, zoneId, zoneLabel, type Json, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { decodeReplay, encodeReplay, makeReplay } from "@strukt/replay";
 import { loadModel } from "@strukt/model";
@@ -281,6 +281,8 @@ export default function Play({ scenario: base, locale, next = null, before = [],
   // The break as the canvas draws it, up to the time on screen (06, section 5).
   const fracture = useMemo(() => (broke?.origin ? { origin: broke.origin, spread: broke.spread } : null), [broke]);
   const nowUs = (tick + 1) * (result?.run?.sampleUs ?? 0);
+  // What the run's faults have taken down at the time on screen: a dark zone's boxes say so.
+  const off = useMemo(() => (result?.run ? downAt(ran.run.faults, submitted, nowUs) : []), [result, ran, submitted, nowUs]);
 
   const sampleById = useMemo(() => {
     const row = samples[tick];
@@ -297,6 +299,9 @@ export default function Play({ scenario: base, locale, next = null, before = [],
   }, [selected]);
 
   const locked = scenario.constraints.locked;
+  // Where a component can live: any zone or none in a sandbox; one of the level's own zones when they go down.
+  const zoneChoice = useMemo(() => (sandbox ? { options: ZONES.map(zoneId), required: false }
+    : scenario.constraints.inZones ? { options: Object.keys(start.groups ?? {}).sort(), required: true } : null), [sandbox, scenario.constraints.inZones, start]);
   const allowed = scenario.constraints.allowedKinds ?? [...NODE_KINDS];
   const selNode = selected?.type === "node" ? doc.nodes[selected.id] ?? null : null;
   const selEdge = selected?.type === "edge" ? doc.edges[selected.id] ?? null : null;
@@ -466,7 +471,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           </div>
           <div className="canvas">
             {view === "2d" ? (
-              <Canvas key={`${layoutKey}${column ? "-column" : ""}`} doc={doc} positions={drawn} samples={sampleById} locked={locked} selected={selected} t={t} fracture={fracture} nowUs={nowUs} lookAt={replaying ? fracture?.origin.node ?? null : null}
+              <Canvas key={`${layoutKey}${column ? "-column" : ""}`} doc={doc} positions={drawn} samples={sampleById} locked={locked} selected={selected} t={t} fracture={fracture} nowUs={nowUs} lookAt={replaying ? fracture?.origin.node ?? null : null} off={off}
                 vertical={column} onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: column ? fromColumn({ x, y }) : { x, y } }))} onSelect={setSelected} onConnect={connect} />
             ) : <IsoView doc={doc} positions={positions} run={result?.run ?? null} tick={tick} playing={playing} t={t} selected={selected} linking={linking} fracture={fracture} lookAt={replaying ? fracture?.origin.node ?? null : null}
               onSelect={setSelected} onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: { x, y } }))} onConnect={(from, to) => { connect(from, to); setLinking(false); }} onLinkFrom={setLinkFrom} />}
@@ -495,7 +500,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
               takeaway={text.lesson} next={next} board={`/${locale}`} t={t}
               study={study && { onContinue: endStudy, continueLabel: study.continueLabel, onGiveUp: endStudy, giveUpLabel: study.giveUpLabel }} />
           )}
-          <Verdict result={result} error={error} t={t} />
+          <Verdict result={result} error={error} t={t} names={runNames} />
           {/* Solved without an account (09): the offer to keep it, once there is something to keep. */}
           {backend.enabled && email === null && !pending && !sandbox && !inStudy && phase === "done" && <SaveCard locale={locale} path={`/${locale}/play/${base.id}${from ? `?ref=${from}` : ""}`} />}
           {broke && <BreakNote bp={broke} why={why} review={review} names={runNames} t={t} onSeek={seekTo} />}
@@ -506,7 +511,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           <section className={`card design${selNode || selEdge ? " picked" : ""}`} id="design-card">
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}
-              locked={selNode ? locked.includes(selNode.id) : false} traffic={sandbox} zones={sandbox} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
+              locked={selNode ? locked.includes(selNode.id) : false} traffic={sandbox} zones={zoneChoice} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />
             {selNode && <NodeTotals result={result} id={String(selNode.id)} t={t} />}
           </section>
           {sandbox && <Faults faults={faults} doc={doc} endUs={base.run.endUs} t={t} onChange={setFaults} />}

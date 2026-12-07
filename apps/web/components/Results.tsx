@@ -7,10 +7,11 @@ import type { ReviewAtBreak } from "@/lib/useBreakPoint";
 
 interface Props { result: CheckResult | null; error: string | null; scenario: Scenario; tick: number; t: Messages }
 
-export function Verdict({ result, error, t }: Pick<Props, "result" | "error" | "t">) {
+/** `names` gives each component of the design that ran its name, so a refusal can say which one. */
+export function Verdict({ result, error, t, names = {} }: Pick<Props, "result" | "error" | "t"> & { names?: Record<string, string> }) {
   if (error) return <div className="verdict fail"><strong>{t.failed}</strong><p>{t.issues[error] ?? error}</p></div>;
   if (!result) return <div className="verdict idle"><strong>{t.notRun}</strong></div>;
-  const problems = [...result.modelIssues.map((i) => `${t.issues[i.code] ?? i.code} (${i.path})`), ...result.violations.map((v) => `${t.violations[v.code] ?? v.code}${v.node ? ` (${v.node})` : ""}`)];
+  const problems = [...result.modelIssues.map((i) => `${t.issues[i.code] ?? i.code} (${i.path})`), ...result.violations.map((v) => `${t.violations[v.code] ?? v.code}${v.node ? ` (${names[v.node] ?? v.node})` : v.group ? ` (${t.zone} ${zoneLabel(v.group)})` : ""}`)];
   return (
     <div className={`verdict ${result.pass ? "pass" : "fail"}`}>
       <strong>{result.pass ? t.passed : t.failed}</strong>
@@ -94,7 +95,7 @@ export function BreakLines({ bp, why, review = [], names, t }: { bp: BreakPoint;
       {o ? (
         <p>{o.cause === "saturated" ? t.breakSaturated(name(o.node), sec(o.atUs))
           : o.cause === "timingOut" ? t.breakTimingOut(name(o.node), sec(o.atUs), num(o.values.timeouts), num(o.values.retries))
-          : t.breakRejecting(name(o.node), sec(o.atUs), num(o.values.rejected))}{o.fault ? ` ${t.breakFault[o.fault]}` : ""}</p>
+          : t.breakRejecting(name(o.node), sec(o.atUs), num(o.values.rejected))}{o.fault ? ` ${o.fault === "down" && o.faultZone ? t.breakZoneDown(zoneLabel(o.faultZone)) : t.breakFault[o.fault]}` : ""}</p>
       ) : bp.failingFromUs !== undefined && <p>{t.breakNoOrigin(sec(bp.failingFromUs))}</p>}
       {o && why && <p className="break-why">{t.breakWhy(whyText(why, name, t))}</p>}
       {o && bp.failingFromUs !== undefined && <p>{t.breakFailing(sec(bp.failingFromUs))}</p>}

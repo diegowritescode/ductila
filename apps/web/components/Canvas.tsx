@@ -10,12 +10,12 @@ import type { Fracture } from "@/lib/useBreakPoint";
 /** Where a component stands in the break on screen: where it started, or reached by the cascade. */
 type Broken = "origin" | "reached" | null;
 
-interface CompData extends Record<string, unknown> { node: Json; sample: NodeSample | null; locked: boolean; dim: boolean; vertical: boolean; broken: Broken; t: Messages }
+interface CompData extends Record<string, unknown> { node: Json; sample: NodeSample | null; locked: boolean; dim: boolean; vertical: boolean; broken: Broken; off: boolean; t: Messages }
 
 function level(u: number): string { return u >= 0.95 ? "hot" : u >= 0.7 ? "warm" : "calm"; }
 
 function Comp({ data, selected }: NodeProps<Node<CompData>>) {
-  const { node, sample, locked, dim, vertical, broken, t } = data;
+  const { node, sample, locked, dim, vertical, broken, off, t } = data;
   const kind = node.kind as keyof Messages["kinds"];
   const finite = sample !== null && Number.isFinite(sample.servers) && sample.servers > 0;
   const util = finite ? Math.min(1, sample!.busy / sample!.servers) : 0;
@@ -28,9 +28,9 @@ function Comp({ data, selected }: NodeProps<Node<CompData>>) {
     : finite && typeof node.concurrency === "number" ? Math.round(sample!.servers / node.concurrency) : 1;
   const state = sample ? (finite ? level(Math.max(util, qf > 0.5 ? 1 : 0)) : qf > 0.5 ? "hot" : "calm") : "idle";
   return (
-    <div className={`comp ${state}${selected ? " selected" : ""}${node.kind === "source" ? " is-client" : ""}${dim ? " dim" : ""}${broken ? ` break-${broken}` : ""}`}>
+    <div className={`comp ${state}${selected ? " selected" : ""}${node.kind === "source" ? " is-client" : ""}${dim ? " dim" : ""}${broken ? ` break-${broken}` : ""}${off ? " off" : ""}`}>
       {node.kind !== "source" && <Handle type="target" position={vertical ? Position.Top : Position.Left} />}
-      <div className="comp-head"><span className="comp-kind">{t.kinds[kind] ?? node.kind}</span>{instances > 1 && <span className="comp-inst" title={`${t.instances}: ${instances}`}>×{instances}</span>}{typeof node.group === "string" && <span className={`zone-tag z-${zoneLabel(node.group).toLowerCase()}`} title={`${t.zone} ${zoneLabel(node.group)}`}>{zoneLabel(node.group)}</span>}{locked && <span className="lock" title={t.locked}>●</span>}</div>
+      <div className="comp-head"><span className="comp-kind">{t.kinds[kind] ?? node.kind}</span>{instances > 1 && <span className="comp-inst" title={`${t.instances}: ${instances}`}>×{instances}</span>}{typeof node.group === "string" && <span className={`zone-tag z-${zoneLabel(node.group).toLowerCase()}`} title={`${t.zone} ${zoneLabel(node.group)}`}>{zoneLabel(node.group)}</span>}{locked && <span className="lock" title={t.locked}>●</span>}{off && <span className="off-tag">{t.off}</span>}</div>
       <div className="comp-name">{node.name}</div>
       {sample && node.kind !== "source" && (
         <div className="comp-stats">
@@ -137,9 +137,14 @@ interface Props {
   nowUs?: number;
   /** A component to centre on, as the replay of the break does; null fits the whole design again. */
   lookAt?: string | null;
+  /** The components a fault has taken down at the time on screen, as when their zone goes dark. */
+  off?: string[];
 }
 
-export default function Canvas({ doc, positions, samples, locked, selected, t, onMove, onSelect, onConnect, readOnly = false, focus, vertical = false, fracture = null, nowUs = 0, lookAt = null }: Props) {
+/** No component down: one array for every render, so the effect that builds the boxes does not run again for nothing. */
+const NONE: string[] = [];
+
+export default function Canvas({ doc, positions, samples, locked, selected, t, onMove, onSelect, onConnect, readOnly = false, focus, vertical = false, fracture = null, nowUs = 0, lookAt = null, off = NONE }: Props) {
   // React Flow owns position and measured size; the model owns everything else.
   const [nodes, setNodes] = useState<Node<CompData>[]>([]);
   // `positions` only seeds new nodes; later moves live in React Flow's state. A ref keeps it out of the effect's dependencies.
@@ -158,12 +163,12 @@ export default function Canvas({ doc, positions, samples, locked, selected, t, o
       const known = new Map(prev.map((n) => [n.id, n]));
       return Object.values(doc.nodes).map((n) => {
         const old = known.get(n.id);
-        const data: CompData = { node: n, sample: samples?.[n.id] ?? null, locked: locked.includes(n.id), dim: !!focus?.length && !focus.includes(n.id), vertical, broken: brokenOf(n.id), t };
+        const data: CompData = { node: n, sample: samples?.[n.id] ?? null, locked: locked.includes(n.id), dim: !!focus?.length && !focus.includes(n.id), vertical, broken: brokenOf(n.id), off: off.includes(n.id), t };
         const isSelected = selected?.type === "node" && selected.id === n.id;
         return old ? { ...old, data, selected: isSelected } : { id: n.id, type: "comp", position: seed.current[n.id] ?? { x: 0, y: 0 }, sourcePosition: vertical ? Position.Bottom : Position.Right, targetPosition: vertical ? Position.Top : Position.Left, data, selected: isSelected };
       });
     });
-  }, [doc, samples, locked, selected, t, focus, vertical, brokenAt, fracture]);
+  }, [doc, samples, locked, selected, t, focus, vertical, brokenAt, fracture, off]);
 
   const edges = useMemo<Edge[]>(() => Object.values(doc.edges).map((e) => {
     const flowing = samples ? (samples[e.to]?.received ?? 0) > 0 : false;

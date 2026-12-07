@@ -1,6 +1,7 @@
 "use client";
 import type { Messages } from "@/lib/i18n";
-import { ZONES, zoneId, zoneLabel, type Json } from "@/lib/doc";
+import { zoneLabel, type Json } from "@/lib/doc";
+import { ZONELESS_KINDS } from "@strukt/scenarios";
 
 interface FieldProps { id: string; label: string; value: number; step?: number; min?: number; max?: number; disabled?: boolean; onChange: (v: number) => void }
 
@@ -52,8 +53,11 @@ interface Props {
   locked: boolean;
   /** Sandbox: the client's traffic can be edited too. In a level the traffic is the problem. */
   traffic?: boolean;
-  /** Sandbox: a component can be placed in a zone, so that a fault can hit the whole zone. */
-  zones?: boolean;
+  /**
+   * Where a component can be placed, so that a fault can hit a whole zone: in a sandbox any of three zones or none;
+   * in a level whose zones go down (`inZones`), one of its own zones, and only for what does work.
+   */
+  zones?: { options: string[]; required: boolean } | null;
   t: Messages;
   onNode: (n: Json) => void;
   onEdge: (e: Json) => void;
@@ -117,15 +121,16 @@ export default function Inspector({ node, edge, edgeFromKind, locked, traffic, z
       <h3>{t.kinds[n.kind as keyof Messages["kinds"]] ?? n.kind}: {n.name}</h3>
       {locked && <p className="muted">{t.locked}</p>}
       <label className="field" htmlFor="node-name"><span>{t.name}</span><input id="node-name" type="text" value={n.name} maxLength={60} disabled={locked} onChange={(e) => onNode({ ...n, name: e.target.value })} /></label>
-      {zones && n.kind !== "source" && (
+      {zones && !(zones.required ? ZONELESS_KINDS : ["source"]).includes(n.kind) && (
         <label className="field wide" htmlFor="node-zone"><span>{t.zone}</span>
           <select id="node-zone" value={n.group ?? ""} disabled={locked} onChange={(e) => {
             const { group: _drop, ...rest } = n; void _drop;
             onNode(e.target.value ? { ...rest, group: e.target.value } : rest);
           }}>
-            <option value="">{t.noZone}</option>
-            {ZONES.map((z) => <option key={z} value={zoneId(z)}>{t.zone} {z.toUpperCase()}</option>)}
-            {typeof n.group === "string" && !ZONES.some((z) => zoneId(z) === n.group) && <option value={n.group}>{t.zone} {zoneLabel(n.group)}</option>}
+            {/* In a level with zones, a component in none is refused: the empty choice only asks for one. */}
+            {zones.required ? (n.group === undefined && <option value="" disabled>{t.pickZone}</option>) : <option value="">{t.noZone}</option>}
+            {zones.options.map((z) => <option key={z} value={z}>{t.zone} {zoneLabel(z)}</option>)}
+            {typeof n.group === "string" && !zones.options.includes(n.group) && <option value={n.group}>{t.zone} {zoneLabel(n.group)}</option>}
           </select>
         </label>
       )}

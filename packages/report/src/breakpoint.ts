@@ -27,6 +27,8 @@ export interface BreakEvent {
   atUs: number;
   /** A fault of the run that touched this component at or before `atUs`. */
   fault?: Fault["kind"];
+  /** The zone that fault hit, when it hit a whole zone and not the component alone. */
+  faultZone?: string;
   /**
    * saturated: slots, and the queue at the end of the streak. rejecting: calls turned away in the first second.
    * timingOut: its calls that timed out, and its retries, in the first second.
@@ -167,7 +169,7 @@ export function breakPoint(model: Model, run: RunResult, opts: BreakPointOptions
   const withFault = (e: BreakEvent): BreakEvent => {
     const node = model.nodes[e.node];
     const fault = (opts.faults ?? []).find((f) => (f.node === e.node || (f.group !== undefined && node?.group === f.group)) && f.atUs <= e.atUs);
-    return fault ? { ...e, fault: fault.kind } : e;
+    return fault ? { ...e, fault: fault.kind, ...(fault.group !== undefined ? { faultZone: fault.group } : {}) } : e;
   };
   // Ties go to the component deeper in the chain: callers fill up, and give up, because what they call did.
   const depth = depths(model);

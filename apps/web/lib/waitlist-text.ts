@@ -18,7 +18,7 @@ export interface WaitlistText {
 
 export const waitlistText: Record<Locale, WaitlistText> = {
   en: {
-    meta: { title: "Join the waitlist", description: "Architecture exercises graded by running your design. Join the list to hear when the exercise library opens." },
+    meta: { title: "Join the waitlist", description: "Architecture exercises graded by running your design. Join the list to hear when the paid plan opens, with a founder's price." },
     messages: {
       judge: {
         eyebrow: "An architecture judge",
@@ -63,14 +63,14 @@ export const waitlistText: Record<Locale, WaitlistText> = {
     },
     form: {
       title: "Join the waitlist",
-      text: "Ductila is being built. We will write when the exercise library opens.",
+      text: "The exercises are open and free. Join to hear when the paid plan opens: whoever joins first gets a founder's price.",
       email: "Your email",
-      consent: "I allow Ductila to keep my email to tell me when the exercise library opens and to offer me early access. I am 18 or older, and I can ask for it to be deleted at any time.",
+      consent: "I allow Ductila to keep my email to tell me when the paid plan opens, to offer me its founder's price and early access to what is new. I am 18 or older, and I can ask for it to be deleted at any time.",
       privacy: "How your data is handled",
       submit: "Join",
       sending: "Sending…",
       doneTitle: "Done, you are on the list.",
-      done: "We will write to that address when it opens. If you change your mind, write to us and we will delete it.",
+      done: "We will write to that address when the paid plan opens. If you change your mind, write to us and we will delete it.",
       tryNow: "Meanwhile, read the Square case and try the incident",
       errors: {
         email: "Write a valid email address.",
@@ -82,7 +82,7 @@ export const waitlistText: Record<Locale, WaitlistText> = {
     },
   },
   es: {
-    meta: { title: "Lista de espera", description: "Ejercicios de arquitectura que se califican corriendo tu diseño. Apúntate para saber cuándo abre la biblioteca de ejercicios." },
+    meta: { title: "Lista de espera", description: "Ejercicios de arquitectura que se califican corriendo tu diseño. Apúntate para saber cuándo abre el plan de pago, con precio de fundador." },
     messages: {
       judge: {
         eyebrow: "Juez de arquitectura, en español",
@@ -127,14 +127,14 @@ export const waitlistText: Record<Locale, WaitlistText> = {
     },
     form: {
       title: "Apúntate a la lista de espera",
-      text: "Ductila está en construcción. Te escribimos cuando abra la biblioteca de ejercicios.",
+      text: "Los ejercicios ya están abiertos y son gratis. Apúntate para saber cuándo abre el plan de pago: quien se apunta primero tiene precio de fundador.",
       email: "Tu correo",
-      consent: "Autorizo a Ductila a guardar mi correo para avisarme cuando abra la biblioteca de ejercicios y ofrecerme acceso anticipado. Tengo 18 años o más y puedo pedir que lo borren cuando quiera.",
+      consent: "Autorizo a Ductila a guardar mi correo para avisarme cuando abra el plan de pago, ofrecerme su precio de fundador y acceso anticipado a lo nuevo. Tengo 18 años o más y puedo pedir que lo borren cuando quiera.",
       privacy: "Cómo se tratan tus datos",
       submit: "Apúntame",
       sending: "Enviando…",
       doneTitle: "Listo, estás en la lista.",
-      done: "Te escribimos a ese correo cuando abra. Si cambias de idea, escríbenos y lo borramos.",
+      done: "Te escribimos a ese correo cuando abra el plan de pago. Si cambias de idea, escríbenos y lo borramos.",
       tryNow: "Mientras tanto, lee el caso de Square y prueba el incidente",
       errors: {
         email: "Escribe un correo válido.",

@@ -56,3 +56,20 @@ needs neither to count visits, and it does need the person's authorization to ke
 - The privacy page names Ductila and the contact address (`PRIVACY_CONTACT`). Whether it should also
   name the person responsible for the data is Diego's decision.
 - What is shared, where, and whether anything is ever charged stays Diego's decision (07, section 5).
+
+## Amendment, 2026-12-07: the list promises the paid plan, and the privacy page names who is responsible
+
+- **Decided by:** Diego, taking the recommendation ("si, vamos con todo eso").
+- **The promise.** The library opened with #84, so "we will write when the exercise library opens" was out
+  of date. The page and the authorization now say the list is for the paid plan: to hear when it opens, its
+  founder's price for whoever joined, and early access to what is new. That is what experiment 2 (presale)
+  needs. `CONSENT_VERSION` is `waitlist-2026-12-07`; the list had no addresses when it changed. Each address
+  is written to only for what its version says.
+- **Who is responsible.** Ley 1581 and its decree ask the privacy policy to name who is responsible for the
+  data: name, domicile, address, email and phone. The page now shows them in a section "Quién es responsable
+  de tus datos", from `PRIVACY_OWNER`, `PRIVACY_CITY`, `PRIVACY_ADDRESS`, `PRIVACY_PHONE` and
+  `PRIVACY_CONTACT`. The values are written by hand into `deploy/.env` on the server, not into the public
+  repository; a field left empty is not shown, and with no name the section is not shown. Diego is the
+  responsible, as a natural person. The page also says how a query (10 business days, 5 more) and a claim
+  (15 business days, 8 more) are answered, that the Superintendencia de Industria y Comercio comes after
+  that, and the date the policy applies from.

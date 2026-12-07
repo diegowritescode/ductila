@@ -23,9 +23,20 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
   if (!isLocale(locale)) notFound();
   const text = pages[locale].privacy;
   const names = Object.keys(EVENTS) as (keyof typeof EVENTS)[];
+  const owner = env.privacyOwner;
   return (
     <main className="home prose">
       <header><h1>{text.title}</h1><p className="lede">{text.lede}</p></header>
+      {owner.name !== "" && (
+        <section id="owner">
+          <h2>{text.ownerTitle}</h2>
+          <p>{text.ownerIntro}</p>
+          <ul>
+            {(["name", "city", "address", "phone"] as const).filter((f) => owner[f] !== "").map((f) => <li key={f}><strong>{text.ownerFields[f]}:</strong> {owner[f]}</li>)}
+            {env.privacyContact !== "" && <li><strong>{text.ownerFields.email}:</strong> <a href={`mailto:${env.privacyContact}`}>{env.privacyContact}</a></li>}
+          </ul>
+        </section>
+      )}
       {text.sections.map((s) => (
         <section key={s.title} id={s.id}>
           <h2>{s.title}</h2>
@@ -40,10 +51,12 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
         <ul id="event-list">{names.map((n) => <li key={n}><strong>{text.events[n].name}.</strong> {text.events[n].purpose}</li>)}</ul>
         <ConsentControls locale={locale} />
       </section>
-      <section>
+      <section id="rights">
         <h2>{text.rightsTitle}</h2>
         <p>{text.rights}</p>
         {env.privacyContact !== "" && <p>{text.contact} <a href={`mailto:${env.privacyContact}`}>{env.privacyContact}</a></p>}
+        <ul>{text.procedure.map((item) => <li key={item}>{item}</li>)}</ul>
+        <p className="muted">{text.effective}</p>
       </section>
       <Link href={`/${locale}`} className="back">← {pages[locale].model.back}</Link>
     </main>

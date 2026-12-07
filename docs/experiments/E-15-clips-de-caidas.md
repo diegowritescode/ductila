@@ -82,8 +82,8 @@ https://ductila.deviego.xyz/es/play/slack-2021?ref=sysarmy
   `discord-backend`. El reporte separa por ejercicio, así que no hace falta poner el incidente en el
   nombre.
 - **Nunca el nombre de una persona.**
-- **No uses aquí el enlace de la lista de espera.** La lista queda para la preventa (experimento 2), y su
-  promesa de avisar cuando abra la biblioteca ya no aplica, porque la biblioteca abrió.
+- **No uses aquí el enlace de la lista de espera.** La lista queda para la preventa (experimento 2): promete
+  avisar cuando abra el plan de pago.
 - Quien abre el enlace sin cuenta ve el caso completo y puede crear una cuenta ahí mismo.
 
 **Textos de ejemplo,** para ajustar a la voz de cada lugar:

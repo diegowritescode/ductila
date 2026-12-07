@@ -17,6 +17,9 @@ const serverEnv = {
   // Every test creates an account from the same address: the count of sign-in attempts is off.
   DUCTILA_AUTH_RATE_LIMIT: "off",
   GITHUB_CLIENT_ID: "", GITHUB_CLIENT_SECRET: "", RESEND_API_KEY: "", EMAIL_FROM: "",
+  // Who the privacy page names: made-up values.
+  PRIVACY_CONTACT: "privacidad@example.com", PRIVACY_OWNER: "Persona de prueba", PRIVACY_CITY: "Medellín, Colombia",
+  PRIVACY_ADDRESS: "Calle 1 # 2-3", PRIVACY_PHONE: "+57 300 000 0000",
   // One embed licence, for the pages the tests serve as "client.example" (ADR-017).
   DUCTILA_EMBED_LICENCES: JSON.stringify([{ key: "e2e-licence-key", domains: ["client.example"] }]),
 };

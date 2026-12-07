@@ -14,6 +14,16 @@ export const env = {
   emailFrom: process.env.EMAIL_FROM ?? "",
   /** Where a visitor writes about their data. Shown on the privacy page. */
   privacyContact: process.env.PRIVACY_CONTACT ?? "",
+  /**
+   * Who is responsible for the personal data (Ley 1581 of 2012), as the privacy page names them: kept on the
+   * server, not in the public repository. Empty, the page names no one.
+   */
+  privacyOwner: {
+    name: process.env.PRIVACY_OWNER ?? "",
+    city: process.env.PRIVACY_CITY ?? "",
+    address: process.env.PRIVACY_ADDRESS ?? "",
+    phone: process.env.PRIVACY_PHONE ?? "",
+  },
 };
 
 /** Accounts, saved progress and short links need a database and a secret. Without them the app still runs. */

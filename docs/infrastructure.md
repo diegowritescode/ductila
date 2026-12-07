@@ -261,6 +261,7 @@ in git); each developer's live in `apps/web/.env.local`. The app sees only the v
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | env.ts | "Continue with GitHub", when both are set | Optional; written into `deploy/.env` by hand (step 2 of the move) |
 | `RESEND_API_KEY`, `EMAIL_FROM` | env.ts | An email provider. Nothing sends email yet; `/api/health` reports it as `email` | Not set |
 | `PRIVACY_CONTACT` | env.ts | Address shown on the privacy page | Optional; written into `deploy/.env` by hand |
+| `PRIVACY_OWNER`, `PRIVACY_CITY`, `PRIVACY_ADDRESS`, `PRIVACY_PHONE` | env.ts | Who the privacy page names as responsible for the data (Ley 1581; ADR-026 amendment). Kept on the server, not in the public repository | Written into `deploy/.env` by hand by the owner. With no name, the page names no one |
 | `ALLOW_INDEXING` | [next.config.mjs](../apps/web/next.config.mjs), [site.ts](../apps/web/lib/site.ts) | The launch switch: exactly `1` lets search engines in | **Must stay empty** until the owner decides (runbook 8.6) |
 | `DUCTILA_EMBED_LICENCES` | [embed.ts](../apps/web/lib/server/embed.ts) | JSON list of embed licences, `[{"key","domains"}]`; malformed entries are dropped | Optional; written into `deploy/.env` by hand |
 | `DUCTILA_AUTH_RATE_LIMIT` | env.ts | `off` turns off the count of sign-in attempts | **Must not be set**: only the tests use it, and compose.yml does not pass it |

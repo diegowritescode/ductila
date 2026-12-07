@@ -311,6 +311,46 @@ describe("break point", () => {
     expect(breakPoint(m, sampled(m, 20 * SEC))).toBeNull();
   });
 
+  /**
+   * A run that holds, with the service's samples (one every 100 ms) replaced: while `full[k]`, every slot is busy
+   * and the queue grows by one; otherwise the service is idle. At sample `rejectAt` it turns one call away.
+   */
+  const crafted = (full: boolean[], rejectAt?: number) => {
+    const m = saturationModel(500, 10);
+    const run = sampled(m, full.length * 100 * MS);
+    const i = run.nodes.findIndex((n) => n.id === "svc");
+    let queued = 0;
+    const samples = run.samples.map((row, k) => row.map((x, j) => {
+      if (j !== i) return x;
+      queued = full[k] ? queued + 1 : 0;
+      return { ...x, busy: full[k] ? x.servers : 0, queued, rejected: k === rejectAt ? 1 : 0 };
+    }));
+    return { m, run: { ...run, samples } };
+  };
+  const streak = (before: number, during: number, after: number) => [...Array(before).fill(false), ...Array(during).fill(true), ...Array(after).fill(false)] as boolean[];
+
+  it("a queue that comes and goes is not a break; one that holds three seconds is, from where it began", () => {
+    // Full for two seconds, then free again: a server with one slot does this whenever two requests arrive close together.
+    const brief = crafted(streak(10, 20, 30));
+    expect(breakPoint(brief.m, brief.run)).toBeNull();
+    const held = crafted(streak(10, 30, 20));
+    expect(breakPoint(held.m, held.run)?.origin).toMatchObject({ node: "svc", cause: "saturated", atUs: 1100 * MS });
+    // The hold can be shorter.
+    expect(breakPoint(brief.m, brief.run, { holdUs: SEC })?.origin).toMatchObject({ node: "svc", cause: "saturated", atUs: 1100 * MS });
+  });
+
+  it("a saturation that turns calls away, or lasts to the end of the run, counts before it has held", () => {
+    // Full for one second, then a call turned away: it gave way where the streak began, not where it rejected.
+    const rejects = crafted(streak(10, 10, 40), 20);
+    expect(breakPoint(rejects.m, rejects.run)?.origin).toMatchObject({ node: "svc", cause: "saturated", atUs: 1100 * MS });
+    // A call turned away with no saturation before it.
+    const alone = crafted(streak(60, 0, 0), 30);
+    expect(breakPoint(alone.m, alone.run)?.origin).toMatchObject({ node: "svc", cause: "rejecting", atUs: 3100 * MS });
+    // Full for the last second of the run.
+    const late = crafted(streak(50, 10, 0));
+    expect(breakPoint(late.m, late.run)?.origin).toMatchObject({ node: "svc", cause: "saturated", atUs: 5100 * MS });
+  });
+
   it("names the fault that touched the origin", () => {
     const m = retryStormModel("none");
     const bp = breakPoint(m, sampled(m, 15 * SEC, [{ node: "db", kind: "down", atUs: 5 * SEC, untilUs: 10 * SEC }]), { faults: [{ node: "db", kind: "down", atUs: 5 * SEC, untilUs: 10 * SEC }] });

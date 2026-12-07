@@ -96,6 +96,22 @@ Lo demás sale del reporte, sin tocar el motor.
 En pantalla: un marcador de "quiebre" en la línea de tiempo y una frase. Por ejemplo, "Pagos se saturó en el
 segundo 12. Desde ahí Pedidos esperó y reintentó, y la entrada empezó a rechazar en el segundo 15".
 
+**Cuándo cuenta una saturación** (agregado el 2026-12-06, H60). Un servidor que atiende una solicitud a la vez
+se llena un momento cada vez que llegan dos seguidas, aunque le sobre capacidad. Con la regla de medio segundo,
+el incidente de Heroku marcaba un dyno lleno en el segundo 0,9 y a los demás poco después. La tarjeta contaba una
+cascada que no existió, y la maqueta derrumbaba todos los dynos desde el primer segundo. Ahora una saturación
+cuenta si se sostiene **3 segundos** desde que empieza. También cuenta, desde su inicio, si antes termina
+rechazando o si dura hasta el final de la corrida. Una fila que se vacía antes no es un quiebre. Así:
+
+- **Heroku** no tiene punto de quiebre. Nada se rompe ni falla: solo la latencia de la solicitud más lenta de cada
+  cien pasa el límite. No hay tarjeta, y el intento dice "no cumple la meta".
+- **El acortador de URLs** se rompe en el segundo 15, cuando llega el tráfico viral, y no en el 11.
+- **La tormenta de reintentos** (prueba del reporte) nombra a la API por sus llamadas que vencen, desde el
+  segundo 21. Antes la nombraba por llenarse un segundo.
+
+Los demás ejercicios dan el mismo origen y la misma propagación. Arreglado en el mismo cambio: una llamada que
+venció en un momento tranquilo, mucho antes del origen, ya no oculta las que vencen en la cascada.
+
 ## 5. Animaciones de rotura, en 2D y en 3D
 
 Todas salen de las muestras de la corrida y de la semilla, sin motor de física ([ADR-014](adr/ADR-014-vistas-isometrica-y-2d.md)):

@@ -5,7 +5,9 @@
   "kind": "level",
   "order": 6,
   "concept": "circuit-breaker",
-  "topics": ["dependencies"],
+  "topics": [
+    "dependencies"
+  ],
   "difficulty": 2,
   "text": {
     "en": {
@@ -17,7 +19,48 @@
         "A call that will fail anyway should fail fast.",
         "After several failures in a row, stop calling for a while."
       ],
-      "lesson": "A slow dependency is worse than a dead one: callers wait, hold their resources, and starve unrelated work. Short timeouts bound the wait, and a circuit breaker stops sending calls that are bound to fail, so the rest of the system keeps working."
+      "lesson": "A slow dependency is worse than a dead one: callers wait, hold their resources, and starve unrelated work. Short timeouts bound the wait, and a circuit breaker stops sending calls that are bound to fail, so the rest of the system keeps working.",
+      "case": {
+        "lead": "Bucaramanga, first day of enrolment. An invented technical institute opens, at 7 in the morning, the portal where its students enrol, check their timetables and pay their fees.",
+        "sections": [
+          {
+            "title": "The portal",
+            "body": "One request in five is a fee payment. Payments go to an outside payment provider, which normally answers in 50 ms. Everything else, timetables and grades, is read from the institute's database.\n\nThe API works on 60 requests at a time. Each call to the provider holds one of those slots until it answers, or for up to 2 seconds, when the API gives up."
+          },
+          {
+            "title": "What happened",
+            "body": "At second 10 the payment provider started answering a hundred times slower, about 5 seconds per payment, and stayed that way for thirty seconds. It gave no warning: its payments did not fail, they just took longer."
+          },
+          {
+            "title": "What the team saw",
+            "body": "Within a few seconds the portal stopped answering for everyone, including those who only wanted their timetable. The database was calm. Every slot of the API was taken, and almost all of them were waiting for the provider."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "Enrolment opens: 200 requests per second, one in five a payment."
+          },
+          {
+            "at": "Second 10",
+            "text": "The payment provider becomes a hundred times slower."
+          },
+          {
+            "at": "Second 15",
+            "text": "From here on, the run checks whether the portal holds."
+          },
+          {
+            "at": "Second 40",
+            "text": "The provider is back to its normal speed."
+          }
+        ],
+        "role": "You look after the institute's portal. You cannot change the payment provider or the database. While the provider is slow (seconds 15 to 40), serve at least 75 % of requests.",
+        "simplified": [
+          "The provider always answers in the end, however late: in real life it could also fail.",
+          "Every student arrives as one client, at 200 requests per second.",
+          "The institute does not exist: the figures are the level's."
+        ]
+      }
     },
     "es": {
       "title": "Una dependencia lenta, todo caído",
@@ -33,6 +76,47 @@
         "client": "Cliente",
         "db": "Base de datos",
         "pay": "Pagos"
+      },
+      "case": {
+        "lead": "Bucaramanga, primer día de inscripciones. Un instituto técnico inventado abre a las 7 de la mañana el portal donde sus estudiantes se inscriben, revisan horarios y pagan la matrícula.",
+        "sections": [
+          {
+            "title": "El portal",
+            "body": "Una de cada cinco solicitudes es un pago de matrícula. Los pagos van a un proveedor de pagos externo, que normalmente responde en 50 ms. Lo demás, horarios y notas, se lee de la base de datos del instituto.\n\nLa API atiende 60 solicitudes a la vez. Cada llamada al proveedor ocupa uno de esos turnos hasta que responde, o hasta 2 segundos, cuando la API se rinde."
+          },
+          {
+            "title": "Lo que pasó",
+            "body": "En el segundo 10 el proveedor de pagos empezó a responder cien veces más lento, unos 5 segundos por pago, y siguió así durante treinta segundos. No avisó de nada: sus pagos no fallaban, solo tardaban."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "En pocos segundos el portal dejó de responder para todos, también para quienes solo querían ver su horario. La base de datos estaba tranquila. La API tenía todos sus turnos ocupados, y casi todos esperaban al proveedor."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Abren las inscripciones: 200 solicitudes por segundo, y una de cada cinco es un pago."
+          },
+          {
+            "at": "Segundo 10",
+            "text": "El proveedor de pagos se vuelve cien veces más lento."
+          },
+          {
+            "at": "Segundo 15",
+            "text": "Desde aquí se mide si el portal aguanta."
+          },
+          {
+            "at": "Segundo 40",
+            "text": "El proveedor vuelve a su velocidad normal."
+          }
+        ],
+        "role": "Mantienes el portal del instituto. No puedes cambiar el proveedor de pagos ni la base de datos. Mientras el proveedor está lento (segundos 15 a 40), atiende al menos el 75 % de las solicitudes.",
+        "simplified": [
+          "El proveedor siempre termina respondiendo, aunque tarde: en la realidad también podría fallar.",
+          "Todos los estudiantes llegan como un solo cliente, con 200 solicitudes por segundo.",
+          "El instituto no existe: las cifras son las del nivel."
+        ]
       }
     }
   },

@@ -132,6 +132,7 @@ test.describe("playing", () => {
 
     await guide.getByRole("link", { name: /^Siguiente: Nivel 2/ }).click();
     await expect(page).toHaveURL(/\/es\/play\/read-cache$/);
+    await startCase(page);
     await expect(page.locator(".verdict.fail")).toBeVisible();
     await expect(page.locator(".guide")).toHaveAttribute("data-phase", "watch");
     await page.goto("/es");
@@ -260,13 +261,19 @@ test.describe("playing", () => {
     await expect(kase).toBeVisible();
     await kase.getByRole("button", { name: "Volver al ejercicio" }).click();
     await expect(page.locator(".verdict.fail")).toBeVisible();
-    // In English, and an exercise without a case opens on its workspace.
+    // In English; a level tells an invented company's case, with no source; a sandbox template opens on its workspace.
     await page.goto("/en/play/heroku-2013");
     await expect(kase).toContainText("February 2013");
     await startCase(page);
     await expect(page.locator(".verdict.fail")).toBeVisible();
     await page.goto("/en/play/saturation");
+    await expect(kase).toContainText("Corrientazo is an invented app");
+    await expect(kase.locator(".case-timeline li")).toHaveCount(3);
+    await expect(kase.locator(".case-source")).toHaveCount(0);
+    await startCase(page);
     await expect(page.locator(".verdict.fail")).toBeVisible();
+    await page.goto("/en/play/sandbox-monolith");
+    await expect(page.locator(".verdict.pass")).toBeVisible();
     await expect(kase).toHaveCount(0);
     expect(errors).toEqual([]);
   });

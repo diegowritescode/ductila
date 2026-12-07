@@ -5,7 +5,10 @@
   "kind": "level",
   "order": 10,
   "concept": "resilience-review",
-  "topics": ["queues", "retries"],
+  "topics": [
+    "queues",
+    "retries"
+  ],
   "difficulty": 3,
   "text": {
     "en": {
@@ -17,7 +20,56 @@
         "Does the customer have to wait for the email?",
         "Then look at what the retries do to the database after its three slow seconds."
       ],
-      "lesson": "Real incidents rarely have one cause. Here a synchronous call to a slow worker made the spike fatal, and unbounded retries kept the system down afterwards. Take work that can wait off the request path, and cap retries so an overload can end."
+      "lesson": "Real incidents rarely have one cause. Here a synchronous call to a slow worker made the spike fatal, and unbounded retries kept the system down afterwards. Take work that can wait off the request path, and cap retries so an overload can end.",
+      "case": {
+        "lead": "VAT-free day in Colombia, midnight. Enchufe is an invented online appliance shop. When the tax-free day starts, orders triple.",
+        "sections": [
+          {
+            "title": "The shop",
+            "body": "Every order reads stock and price from the database, then calls the mailer to send the invoice, and waits for it to finish. On a normal day 100 orders per second arrive. The database serves about 400 and the mailer sends about 150.\n\nSo that nobody sees an error, the app and the API retry three times, right away, whenever something fails."
+          },
+          {
+            "title": "VAT-free day",
+            "body": "At second 15 the sale opens and 300 orders per second arrive for fifteen seconds.\n\nIn the middle of the sale, the database becomes three times slower for three seconds: the stock team runs a price update right at that time."
+          },
+          {
+            "title": "What the team saw",
+            "body": "The shop started failing as soon as the sale opened. And when the sale ended, it stayed down: traffic was normal again, but orders kept failing.\n\nTwo people on the team were watching two different dashboards, and each saw a different problem."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "Before the sale: 100 orders per second."
+          },
+          {
+            "at": "Second 15",
+            "text": "VAT-free day opens: 300 orders per second."
+          },
+          {
+            "at": "Second 20",
+            "text": "The database becomes three times slower."
+          },
+          {
+            "at": "Second 23",
+            "text": "The database is back to its normal speed."
+          },
+          {
+            "at": "Second 30",
+            "text": "The wave ends and orders go back to 100 per second."
+          },
+          {
+            "at": "Second 40",
+            "text": "Ten seconds later, the shop is still failing."
+          }
+        ],
+        "role": "You lead Enchufe's technical team that night. You cannot change the database or the mailer. During the sale (seconds 15 to 30) serve at least 30 % of orders, and from second 40, at least 97 %. Your design must hold in 8 of 10 variations.",
+        "simplified": [
+          "The wave lasts fifteen seconds: the real VAT-free day lasts all day.",
+          "A single database and a single mailer.",
+          "Enchufe does not exist: the figures are the level's."
+        ]
+      }
     },
     "es": {
       "title": "Día de ofertas",
@@ -33,6 +85,55 @@
         "client": "Cliente",
         "db": "Base de datos",
         "mailer": "Correos"
+      },
+      "case": {
+        "lead": "Día sin IVA en Colombia, medianoche. Enchufe es una tienda inventada de electrodomésticos en línea. Cuando empieza el día sin impuesto, los pedidos se triplican.",
+        "sections": [
+          {
+            "title": "La tienda",
+            "body": "Cada pedido lee existencias y precio en la base de datos, después llama al servicio de correos para enviar la factura, y espera a que termine. Un día normal llegan 100 pedidos por segundo. La base de datos atiende unos 400 y el servicio de correos envía unos 150.\n\nPara que nadie vea un error, la app y la API reintentan tres veces, de inmediato, cuando algo falla."
+          },
+          {
+            "title": "El día sin IVA",
+            "body": "En el segundo 15 abre la venta y llegan 300 pedidos por segundo durante quince segundos.\n\nEn plena venta, la base de datos se pone tres veces más lenta durante tres segundos: el equipo de inventario corre una actualización de precios justo a esa hora."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "La tienda empezó a fallar apenas abrió la venta. Y cuando la venta terminó, siguió caída: el tráfico era otra vez normal, pero los pedidos no paraban de fallar.\n\nDos personas del equipo miraban dos tableros distintos, y cada una veía un problema diferente."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Antes de la venta: 100 pedidos por segundo."
+          },
+          {
+            "at": "Segundo 15",
+            "text": "Abre el día sin IVA: 300 pedidos por segundo."
+          },
+          {
+            "at": "Segundo 20",
+            "text": "La base de datos se pone tres veces más lenta."
+          },
+          {
+            "at": "Segundo 23",
+            "text": "La base de datos vuelve a su velocidad normal."
+          },
+          {
+            "at": "Segundo 30",
+            "text": "Termina la oleada y los pedidos vuelven a 100 por segundo."
+          },
+          {
+            "at": "Segundo 40",
+            "text": "Diez segundos después, la tienda sigue fallando."
+          }
+        ],
+        "role": "Diriges el equipo técnico de Enchufe esa noche. No puedes cambiar la base de datos ni el servicio de correos. Durante la venta (segundos 15 a 30) atiende al menos el 30 % de los pedidos, y desde el segundo 40, al menos el 97 %. Tu diseño debe aguantar en 8 de 10 variaciones.",
+        "simplified": [
+          "La oleada dura quince segundos: el día sin IVA real dura todo el día.",
+          "Una sola base de datos y un solo servicio de correos.",
+          "Enchufe no existe: las cifras son las del nivel."
+        ]
       }
     }
   },

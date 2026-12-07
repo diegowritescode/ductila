@@ -5,7 +5,9 @@
   "kind": "level",
   "order": 8,
   "concept": "load-balancing",
-  "topics": ["balancing"],
+  "topics": [
+    "balancing"
+  ],
   "difficulty": 2,
   "text": {
     "en": {
@@ -16,7 +18,44 @@
         "Alternating is fair only when both servers are equally fast.",
         "Which server has fewer requests in progress right now?"
       ],
-      "lesson": "Round robin assumes every backend is equally healthy. Sending each request to the backend with the fewest requests in progress shifts traffic away from a slow one automatically, with no health check involved."
+      "lesson": "Round robin assumes every backend is equally healthy. Sending each request to the backend with the fewest requests in progress shifts traffic away from a slow one automatically, with no health check involved.",
+      "case": {
+        "lead": "Pereira, report card day. Libreta is an invented platform where schools publish grades and families look them up. By mid-morning 300 requests per second arrive.",
+        "sections": [
+          {
+            "title": "The platform",
+            "body": "Two identical servers answer the lookups, behind a load balancer that takes turns between them: one request to A, the next to B. Either one could carry all the traffic alone."
+          },
+          {
+            "title": "What happened",
+            "body": "At second 10, a backup meant for the small hours started by mistake on server B. From then on B answers ten times slower. It does not go down: it keeps answering, slowly.\n\nThe backup cannot be stopped before it ends."
+          },
+          {
+            "title": "What the team saw",
+            "body": "Roughly half the families saw their grades at once. The other half waited until the page failed. Meanwhile, server A was almost idle."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "300 requests per second, split half and half."
+          },
+          {
+            "at": "Second 10",
+            "text": "Server B becomes ten times slower. The balancer keeps sending it half."
+          },
+          {
+            "at": "Second 15",
+            "text": "From here on, the run checks whether the platform holds."
+          }
+        ],
+        "role": "You run Libreta that day. You cannot change the servers or stop the backup. From second 15, serve at least 97 % of requests.",
+        "simplified": [
+          "The backup lasts until the end of the run.",
+          "Two servers with no database behind them.",
+          "Libreta does not exist: the figures are the level's."
+        ]
+      }
     },
     "es": {
       "title": "La mitad del tráfico va al servidor enfermo",
@@ -32,6 +71,43 @@
         "lb": "Balanceador",
         "a": "Servidor A",
         "b": "Servidor B"
+      },
+      "case": {
+        "lead": "Pereira, día de entrega de boletines. Libreta es una plataforma inventada donde los colegios publican las notas y las familias las consultan. A media mañana llegan 300 solicitudes por segundo.",
+        "sections": [
+          {
+            "title": "La plataforma",
+            "body": "Dos servidores idénticos atienden las consultas, detrás de un balanceador que alterna entre ellos: una solicitud para el A, la siguiente para el B. Cada uno podría atender todo el tráfico solo."
+          },
+          {
+            "title": "Lo que pasó",
+            "body": "En el segundo 10, una copia de respaldo programada para la madrugada arrancó por error en el servidor B. Desde ese momento el B responde diez veces más lento. No se cae: sigue contestando, despacio.\n\nEl respaldo no se puede detener antes de que termine."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "Más o menos la mitad de las familias veía las notas al instante. La otra mitad esperaba hasta que la página fallaba. Mientras tanto, el servidor A estaba casi desocupado."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "300 solicitudes por segundo, repartidas mitad y mitad."
+          },
+          {
+            "at": "Segundo 10",
+            "text": "El servidor B se vuelve diez veces más lento. El balanceador le sigue mandando la mitad."
+          },
+          {
+            "at": "Segundo 15",
+            "text": "Desde aquí se mide si la plataforma aguanta."
+          }
+        ],
+        "role": "Operas Libreta ese día. No puedes cambiar los servidores ni detener el respaldo. Desde el segundo 15, atiende al menos el 97 % de las solicitudes.",
+        "simplified": [
+          "El respaldo dura hasta el final de la corrida.",
+          "Dos servidores sin base de datos detrás.",
+          "Libreta no existe: las cifras son las del nivel."
+        ]
       }
     }
   },

@@ -5,7 +5,9 @@
   "kind": "sandbox",
   "order": 5,
   "concept": "two-zones",
-  "topics": ["availability"],
+  "topics": [
+    "availability"
+  ],
   "text": {
     "en": {
       "title": "Two zones",

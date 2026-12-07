@@ -5,7 +5,9 @@
   "kind": "incident",
   "order": 2,
   "concept": "random-routing",
-  "topics": ["balancing"],
+  "topics": [
+    "balancing"
+  ],
   "difficulty": 2,
   "source": {
     "title": "Updated Network Routing for Improved Performance",

@@ -5,7 +5,10 @@
   "kind": "challenge",
   "order": 3,
   "concept": "admission-control",
-  "topics": ["admission", "retries"],
+  "topics": [
+    "admission",
+    "retries"
+  ],
   "difficulty": 3,
   "text": {
     "en": {
@@ -18,7 +21,48 @@
         "Look at what the retries do once the sale is over."
       ],
       "lesson": "When demand is five times the capacity, the design question is not how to serve everyone but how to refuse well. Decide at the door how many requests get in, refuse the rest at once, and the ones admitted are served quickly. That is what a virtual waiting room does. Without it every request waits, none finishes in time, and the retries keep the system down after the peak.",
-      "names": {}
+      "names": {},
+      "case": {
+        "lead": "Bogotá, 10 in the morning. Taquilla is an invented ticket seller. Today the presale for a stadium concert opens, and thousands of fans are waiting in front of their screens.",
+        "sections": [
+          {
+            "title": "The ticket seller",
+            "body": "Every purchase goes through the tickets API, which reads and writes the seats database so that two people do not end up with the same seat. That database serves about 500 purchases per second, and it cannot be changed.\n\nSo that nobody sees an error, the page and the API retry three times, right away, whenever something fails."
+          },
+          {
+            "title": "What is at stake",
+            "body": "At second 15 the sale opens, and for twenty seconds 2,500 requests per second arrive: five times what the database can serve. Then the crowd leaves and 300 per second remain.\n\nThere are not seats for everyone. But every fan left staring at an error thinks the sale was rigged."
+          },
+          {
+            "title": "What the team saw",
+            "body": "At the last presale, the site went down as soon as the sale opened, and stayed down after the crowd had left. The database worked at its limit the whole time, and almost nobody managed to buy."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "Before opening: 100 requests per second."
+          },
+          {
+            "at": "Second 15",
+            "text": "The sale opens: 2,500 requests per second."
+          },
+          {
+            "at": "Second 35",
+            "text": "The crowd leaves: 300 requests per second remain."
+          },
+          {
+            "at": "Second 45",
+            "text": "From here on, the ticket seller must be up again."
+          }
+        ],
+        "role": "You design Taquilla's sale. You cannot change the seats database. During the sale (seconds 15 to 35) serve at least 15 % of requests, and from second 45, at least 98 %. Your design must hold in 8 of 10 variations.",
+        "simplified": [
+          "A purchase is a single request: in real life there is picking a seat, paying and confirming.",
+          "Every fan arrives as one client.",
+          "Taquilla does not exist: the figures are the challenge's."
+        ]
+      }
     },
     "es": {
       "title": "Diseña una venta de entradas",
@@ -34,6 +78,47 @@
         "client": "Fans",
         "api": "API de entradas",
         "db": "Base de datos de asientos"
+      },
+      "case": {
+        "lead": "Bogotá, 10 de la mañana. Taquilla es una boletería inventada. Hoy abre la preventa de un concierto en el estadio, y miles de fans esperan frente a la pantalla.",
+        "sections": [
+          {
+            "title": "La boletería",
+            "body": "Cada compra pasa por la API de entradas, que lee y escribe en la base de datos de asientos para que dos personas no se queden con la misma silla. Esa base atiende unas 500 compras por segundo, y no se puede cambiar.\n\nPara que nadie vea un error, la página y la API reintentan tres veces, de inmediato, cuando algo falla."
+          },
+          {
+            "title": "Lo que está en juego",
+            "body": "En el segundo 15 abre la venta, y durante veinte segundos llegan 2.500 solicitudes por segundo: cinco veces lo que la base de datos puede atender. Después la multitud se va y quedan 300 por segundo.\n\nNo hay asientos para todos. Pero cada fan que se queda mirando un error piensa que la venta estuvo arreglada."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "En la preventa anterior, el sitio se cayó apenas abrió la venta, y siguió caído cuando la multitud ya se había ido. La base de datos trabajó al tope todo el tiempo, y casi nadie logró comprar."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Antes de abrir: 100 solicitudes por segundo."
+          },
+          {
+            "at": "Segundo 15",
+            "text": "Abre la venta: 2.500 solicitudes por segundo."
+          },
+          {
+            "at": "Segundo 35",
+            "text": "La multitud se va: quedan 300 solicitudes por segundo."
+          },
+          {
+            "at": "Segundo 45",
+            "text": "Desde aquí, la boletería tiene que estar de pie otra vez."
+          }
+        ],
+        "role": "Diseñas la venta de Taquilla. No puedes cambiar la base de datos de asientos. Durante la venta (segundos 15 a 35) atiende al menos el 15 % de las solicitudes, y desde el segundo 45, al menos el 98 %. Tu diseño debe aguantar en 8 de 10 variaciones.",
+        "simplified": [
+          "Una compra es una sola solicitud: en la realidad hay elegir silla, pagar y confirmar.",
+          "Todos los fans llegan como un solo cliente.",
+          "Taquilla no existe: las cifras son las del reto."
+        ]
       }
     }
   },

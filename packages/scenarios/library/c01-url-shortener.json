@@ -5,12 +5,15 @@
   "kind": "challenge",
   "order": 1,
   "concept": "read-heavy-design",
-  "topics": ["caching", "capacity"],
+  "topics": [
+    "caching",
+    "capacity"
+  ],
   "difficulty": 2,
   "text": {
     "en": {
       "title": "Design a URL shortener",
-      "brief": "The classic interview question. Visitors follow short links 400 times per second; a few people create new ones. Every redirect reads the database, which serves about 500 requests per second. At second 15 one link goes viral and redirects jump to 1,600 per second. Creating links stops working too.",
+      "brief": "The classic interview question. Visitors follow short links 400 times per second; a few people create new ones. Every redirect reads the database, which serves about 500 requests per second. At second 15 one link goes viral and redirects jump to 1,600 per second. Creating links gets slow too.",
       "goal": "From second 22 on, serve at least 99 % of all requests, with a p99 latency of 250 ms or less. Your design must hold in 8 of 10 variations. You cannot change the database or the traffic.",
       "hints": [
         "How often does a short link change after it is created?",
@@ -18,11 +21,48 @@
         "There is more than one place to put the answer: next to the database, or in front of the redirect service."
       ],
       "lesson": "A URL shortener is read almost all the time and written almost never, and a link does not change once it exists. So the answer to a redirect can be kept close to the visitor, and the database is left for the work only it can do: creating links. Putting reads behind a cache also protects the writes, because both shared one database.",
-      "names": {}
+      "names": {},
+      "case": {
+        "lead": "A World Cup qualifier night. Corto is an invented link shortener that Colombian news sites and radio stations use to share their stories. At second 15, a link to a video of the goal goes viral.",
+        "sections": [
+          {
+            "title": "The service",
+            "body": "Corto does two things. Visitors follow short links, about 400 times per second, and each redirect looks up in the database where the link goes. Newsrooms create new links, about 30 per second.\n\nBoth share a single database, which serves about 500 requests per second. It cannot be changed: the media group's IT department runs it, and it is there for Corto alone."
+          },
+          {
+            "title": "What happened",
+            "body": "The goal came in the last minute. A radio station posted the link to the video, thousands of accounts shared it, and redirects jumped to 1,600 per second.\n\nAlmost no redirect reached its page. In the newsrooms, creating a new link for a match story took about seven times longer than usual."
+          },
+          {
+            "title": "The interview question",
+            "body": "This is how the night was told to the person who came to interview for Corto's team: \"Design the service so this does not happen again\". Traffic is what it is: people cannot be asked to click less."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "A normal match: 400 redirects and 30 new links per second."
+          },
+          {
+            "at": "Second 15",
+            "text": "The goal's link goes viral: 1,600 redirects per second."
+          },
+          {
+            "at": "Second 22",
+            "text": "From here on, the run checks whether the service holds."
+          }
+        ],
+        "role": "You are the designer. You cannot change the database or the traffic. From second 22, serve at least 99 % of all requests, redirects and new links alike, with a p99 of 250 ms or less. Your design must hold in 8 of 10 variations.",
+        "simplified": [
+          "Two kinds of request at fixed rates: in real life each link would have its own traffic.",
+          "A single database for reading and writing.",
+          "Corto does not exist: the figures are the challenge's."
+        ]
+      }
     },
     "es": {
       "title": "Diseña un acortador de URLs",
-      "brief": "La pregunta clásica de entrevista. Los visitantes siguen enlaces cortos 400 veces por segundo; unas pocas personas crean enlaces nuevos. Cada redirección lee la base de datos, que atiende unas 500 solicitudes por segundo. En el segundo 15 un enlace se vuelve viral y las redirecciones saltan a 1.600 por segundo. Crear enlaces también deja de funcionar.",
+      "brief": "La pregunta clásica de entrevista. Los visitantes siguen enlaces cortos 400 veces por segundo; unas pocas personas crean enlaces nuevos. Cada redirección lee la base de datos, que atiende unas 500 solicitudes por segundo. En el segundo 15 un enlace se vuelve viral y las redirecciones saltan a 1.600 por segundo. Crear enlaces también se vuelve lento.",
       "goal": "Desde el segundo 22, atiende al menos el 99 % de todas las solicitudes, con una latencia p99 de 250 ms o menos. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar la base de datos ni el tráfico.",
       "hints": [
         "¿Cada cuánto cambia un enlace corto después de creado?",
@@ -36,6 +76,43 @@
         "redirect": "Redirección",
         "create": "Crear enlace",
         "db": "Base de datos"
+      },
+      "case": {
+        "lead": "Una noche de eliminatorias al Mundial. Corto es un acortador de enlaces inventado que usan medios y emisoras de radio de Colombia para compartir sus notas. En el segundo 15, un enlace a un video del gol se vuelve viral.",
+        "sections": [
+          {
+            "title": "El servicio",
+            "body": "Corto hace dos cosas. Los visitantes siguen enlaces cortos, unas 400 veces por segundo, y cada redirección busca en la base de datos a dónde lleva el enlace. Las redacciones crean enlaces nuevos, unos 30 por segundo.\n\nLas dos cosas comparten una sola base de datos, que atiende unas 500 solicitudes por segundo. No se puede cambiar: la administra el área de sistemas del grupo de medios, y solo la usa Corto."
+          },
+          {
+            "title": "Lo que pasó",
+            "body": "El gol llegó en el último minuto. Una emisora publicó el enlace al video, lo compartieron miles de cuentas, y las redirecciones saltaron a 1.600 por segundo.\n\nCasi ninguna redirección llegaba a su destino. En las redacciones, crear un enlace nuevo para las notas del partido tardaba unas siete veces más que de costumbre."
+          },
+          {
+            "title": "La pregunta de la entrevista",
+            "body": "Así le contaron la noche a quien llegaba a entrevistarse para el equipo de Corto: \"Diseña el servicio para que esto no vuelva a pasar\". El tráfico es el que es: no se puede pedir a la gente que haga menos clics."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Un partido normal: 400 redirecciones y 30 enlaces nuevos por segundo."
+          },
+          {
+            "at": "Segundo 15",
+            "text": "El enlace del gol se vuelve viral: 1.600 redirecciones por segundo."
+          },
+          {
+            "at": "Segundo 22",
+            "text": "Desde aquí se mide si el servicio aguanta."
+          }
+        ],
+        "role": "Eres quien diseña. No puedes cambiar la base de datos ni el tráfico. Desde el segundo 22, atiende al menos el 99 % de todas las solicitudes, redirecciones y enlaces nuevos, con un p99 de 250 ms o menos. Tu diseño debe aguantar en 8 de 10 variaciones.",
+        "simplified": [
+          "Dos clases de solicitud con cifras fijas: en la realidad cada enlace tendría su propio tráfico.",
+          "Una sola base de datos para leer y escribir.",
+          "Corto no existe: las cifras son las del reto."
+        ]
       }
     }
   },

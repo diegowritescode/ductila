@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { openTools, PASSWORD, run, select, test, watchErrors } from "./helpers";
+import { openTools, PASSWORD, run, select, startCase, test, watchErrors } from "./helpers";
 
 /** Opens a sandbox template and waits for its first run, which holds: a template is a working design. */
 async function openTemplate(page: import("@playwright/test").Page, id: string) {
@@ -31,6 +31,7 @@ test.describe("sandbox", () => {
 
     // The same edit has no place in a level: its inspector shows no traffic.
     await page.goto("/es/play/saturation");
+    await startCase(page);
     await expect(page.locator(".verdict.fail")).toBeVisible();
     await select(page, "Cliente");
     await expect(page.locator("#client-timeout")).toBeVisible();

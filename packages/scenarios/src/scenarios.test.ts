@@ -252,7 +252,7 @@ describe("incidents", () => {
   });
 });
 
-describe("the case each incident opens with", () => {
+describe("the case each exercise opens with", () => {
   const incidents = loaded.filter((l) => l.scenario.kind === "incident");
 
   it("every incident tells its case in both languages, cites its source and says what the model changes", () => {
@@ -266,6 +266,49 @@ describe("the case each incident opens with", () => {
       expect(en!.sections.length, scenario.id).toBe(es!.sections.length);
       expect(en!.timeline.length, scenario.id).toBe(es!.timeline.length);
       expect(en!.simplified.length, scenario.id).toBe(es!.simplified.length);
+    }
+  });
+
+  // A level or a challenge tells an invented company's situation (07, section 3): it says so, and names no real one.
+  const invented = loaded.filter((l) => l.scenario.kind === "level" || l.scenario.kind === "challenge");
+
+  it("every level and challenge tells an invented company's case, in both languages with the same parts", () => {
+    expect(invented.length).toBe(13);
+    for (const { scenario } of invented) {
+      const es = scenario.text.es.case, en = scenario.text.en.case;
+      expect(es && en, scenario.id).toBeTruthy();
+      expect(es!.lead, scenario.id).toMatch(/inventad[oa]/);
+      expect(en!.lead, scenario.id).toMatch(/invented/);
+      expect(en!.sections.length, scenario.id).toBe(es!.sections.length);
+      expect(en!.timeline.length, scenario.id).toBe(es!.timeline.length);
+      expect(en!.simplified.length, scenario.id).toBe(es!.simplified.length);
+      // It is not based on a public account, so it has no source to cite.
+      expect(scenario.source, scenario.id).toBeUndefined();
+    }
+  });
+
+  it("an invented case does not give away its fix", () => {
+    const fix: Record<string, RegExp> = {
+      saturation: /instancia|instance/i,
+      "read-cache": /cach[eé]/i,
+      "retry-storm": /backoff|presupuesto|budget|jitter/i,
+      "async-queue": /\bcolas?\b|queue/i,
+      "load-shedding": /l[ií]mite de (tasa|solicitudes)|rate limit|descart|shed/i,
+      "slow-dependency": /breaker|circuito|circuit|timeout más corto|shorter timeout/i,
+      "scale-out": /autoescal|autoscal/i,
+      "uneven-backends": /menos (solicitudes|conexiones)|least[ -]?(connections|busy|loaded)|fewest/i,
+      "endless-backlog": /(más|otro|segundo) worker|(more|another|second) worker/i,
+      "sale-day": /\bcolas?\b|queue|presupuesto|budget|backoff/i,
+      "url-shortener": /cach[eé]|cdn/i,
+      "cold-cache": /breaker|circuito|circuit|presupuesto|budget|backoff|timeout más corto|shorter timeout/i,
+      "ticket-sale": /sala de espera|waiting room|l[ií]mite de|rate limit|presupuesto|budget|backoff|puerta de enlace|gateway/i,
+    };
+    for (const { scenario } of invented) {
+      for (const locale of ["es", "en"] as const) {
+        const c = scenario.text[locale].case!;
+        const told = [c.lead, ...c.sections.map((s) => s.body), ...c.timeline.map((m) => m.text), c.role].join(" ");
+        expect(told, `${scenario.id} (${locale})`).not.toMatch(fix[scenario.id]!);
+      }
     }
   });
 

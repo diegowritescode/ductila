@@ -5,7 +5,10 @@
   "kind": "level",
   "order": 9,
   "concept": "queue-capacity",
-  "topics": ["queues", "capacity"],
+  "topics": [
+    "queues",
+    "capacity"
+  ],
   "difficulty": 2,
   "text": {
     "en": {
@@ -16,7 +19,44 @@
         "A queue hides the problem; it does not solve it.",
         "Compare what arrives per second with what the worker finishes per second."
       ],
-      "lesson": "A queue absorbs a spike, not a permanent excess. If consumers are slower than producers on average, the backlog grows until the queue is full, and then messages are lost. The fix is on the consuming side."
+      "lesson": "A queue absorbs a spike, not a permanent excess. If consumers are slower than producers on average, the backlog grows until the queue is full, and then messages are lost. The fix is on the consuming side.",
+      "case": {
+        "lead": "Cartagena, flu season. Botica is an invented pharmacy that sells online and delivers to the door. This week 150 orders per second arrive at peak hours.",
+        "sections": [
+          {
+            "title": "How an order goes out",
+            "body": "Checkout puts each order on a queue and answers right away: \"we got your order\". A worker takes orders from the queue, assigns each to a branch and alerts the courier. It finishes about 100 per second.\n\nThe queue holds up to 4,000 orders. The platform team runs it, and it stays as it is."
+          },
+          {
+            "title": "What is at stake",
+            "body": "A pharmacy order is not just any purchase: sometimes it is medicine for someone with a fever. Arriving late is bad. Not arriving is worse."
+          },
+          {
+            "title": "What the team saw",
+            "body": "Nothing failed on screen: checkout answered fast and every customer saw their order received. But the orders on the queue kept piling up, and once it was full, new ones started to vanish without anyone noticing."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "150 orders per second arrive. The worker finishes about 100."
+          },
+          {
+            "at": "Every second",
+            "text": "About 50 more orders are left waiting on the queue."
+          },
+          {
+            "at": "Around second 80",
+            "text": "The queue reaches 4,000 orders and is full. From then on, orders are lost."
+          }
+        ],
+        "role": "You are in charge of Botica's deliveries. The queue stays as it is. Lose no order: the queue may not drop a single message in the whole run.",
+        "simplified": [
+          "A single worker for every branch, with no couriers or stock.",
+          "Orders at a steady pace for two minutes.",
+          "Botica does not exist: the figures are the level's."
+        ]
+      }
     },
     "es": {
       "title": "La cola que nunca se vacía",
@@ -30,6 +70,43 @@
       "names": {
         "client": "Cliente",
         "q": "Pedidos"
+      },
+      "case": {
+        "lead": "Cartagena, temporada de gripa. Botica es una droguería inventada que vende en línea y despacha a domicilio. Esta semana llegan 150 pedidos por segundo en las horas pico.",
+        "sections": [
+          {
+            "title": "Cómo se despacha un pedido",
+            "body": "El checkout guarda cada pedido en una cola y responde al momento: \"recibimos tu pedido\". Un worker toma los pedidos de la cola, los asigna a una sede y avisa al domiciliario. Termina unos 100 por segundo.\n\nLa cola guarda hasta 4.000 pedidos. La maneja el equipo de plataforma y no se toca."
+          },
+          {
+            "title": "Lo que está en juego",
+            "body": "Un pedido de droguería no es una compra cualquiera: a veces es el remedio de alguien con fiebre. Que llegue tarde es malo. Que no llegue es peor."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "En la pantalla nada fallaba: el checkout respondía rápido y cada cliente veía su pedido recibido. Pero los pedidos en la cola crecían sin parar, y cuando se llenó, los nuevos empezaron a perderse sin que nadie se enterara."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Llegan 150 pedidos por segundo. El worker termina unos 100."
+          },
+          {
+            "at": "Cada segundo",
+            "text": "Quedan unos 50 pedidos más esperando en la cola."
+          },
+          {
+            "at": "Hacia el segundo 80",
+            "text": "La cola llega a 4.000 pedidos y se llena. Desde ahí se pierden pedidos."
+          }
+        ],
+        "role": "Respondes por los despachos de Botica. La cola se queda como está. No pierdas ni un pedido: la cola no puede descartar ni un mensaje en toda la corrida.",
+        "simplified": [
+          "Un solo worker para todas las sedes, sin domiciliarios ni inventario.",
+          "Pedidos a ritmo constante durante dos minutos.",
+          "Botica no existe: las cifras son las del nivel."
+        ]
       }
     }
   },

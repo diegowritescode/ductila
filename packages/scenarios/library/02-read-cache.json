@@ -5,7 +5,9 @@
   "kind": "level",
   "order": 2,
   "concept": "cache",
-  "topics": ["caching"],
+  "topics": [
+    "caching"
+  ],
   "difficulty": 1,
   "text": {
     "en": {
@@ -16,7 +18,48 @@
         "What if most reads never reached the database?",
         "A cache starts empty. Give it time to warm up."
       ],
-      "lesson": "A cache in front of a slow dependency removes most of its load, as long as reads repeat. It also starts cold: until it fills, the dependency sees the full traffic. Remember that when a cache restarts."
+      "lesson": "A cache in front of a slow dependency removes most of its load, as long as reads repeat. It also starts cold: until it fills, the dependency sees the full traffic. Remember that when a cache restarts.",
+      "case": {
+        "lead": "Medellín, the day a long-awaited phone reaches Colombia. Señal is an invented shop that sells phones online and in twelve stores. From 8 in the morning, 400 requests per second ask about the same models.",
+        "sections": [
+          {
+            "title": "The shop",
+            "body": "Every product page asks the inventory database for price and stock, the same database the twelve stores use. It serves about 330 reads per second.\n\nThe database cannot be made bigger: it comes from a vendor that charges per server, and the contract stays as it is until the end of the year."
+          },
+          {
+            "title": "What is at stake",
+            "body": "Launch day is the best sales day of the half year. Almost every visit looks at the same things: the new phone, its three colours and a couple of cases.\n\nWhoever does not see the price within a few seconds goes to another shop, and the phone is the same everywhere."
+          },
+          {
+            "title": "What the team saw",
+            "body": "The shop opened slow, and within a few seconds no page would load. The API was doing almost nothing of its own: nearly all its time went into waiting for the database, which was at its limit with a line of reads that kept growing."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "The sale opens: 400 requests per second, and each one reads the database."
+          },
+          {
+            "at": "From the first second",
+            "text": "The database serves about 330 reads per second. The other 70 wait, and the wait grows."
+          },
+          {
+            "at": "Around second 5",
+            "text": "Every read now waits longer than the API will, and the database's line is full. Almost no page loads."
+          },
+          {
+            "at": "Second 15",
+            "text": "From here on, the run checks whether the shop holds."
+          }
+        ],
+        "role": "You look after Señal's online shop. You cannot change the inventory database, but you can add components to the shop. After the first 15 seconds, serve at least 99 % of requests.",
+        "simplified": [
+          "The stores are not in the model: the database serves only the online shop.",
+          "A single API and a single database.",
+          "Señal does not exist: the figures are the level's."
+        ]
+      }
     },
     "es": {
       "title": "La base de datos no da abasto",
@@ -30,6 +73,47 @@
       "names": {
         "client": "Cliente",
         "db": "Base de datos"
+      },
+      "case": {
+        "lead": "Medellín, el día que llega a Colombia un teléfono muy esperado. Señal es una tienda inventada que vende celulares en línea y en doce locales. Desde las 8 de la mañana, 400 solicitudes por segundo preguntan por los mismos modelos.",
+        "sections": [
+          {
+            "title": "La tienda",
+            "body": "Cada página de producto pregunta precio y existencias a la base de datos de inventario, la misma de los doce locales. Esa base atiende unas 330 lecturas por segundo.\n\nLa base no se puede agrandar: es de un proveedor que cobra por servidor, y el contrato no se toca antes de fin de año."
+          },
+          {
+            "title": "Lo que está en juego",
+            "body": "El lanzamiento es el día de más ventas del semestre. Casi todas las visitas miran lo mismo: el teléfono nuevo, sus tres colores y un par de forros.\n\nQuien no ve el precio en pocos segundos se va a otra tienda, y el teléfono es el mismo en todas."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "La tienda abrió lenta, y en pocos segundos ninguna página cargaba. La API no hacía casi nada propio: casi todo su tiempo se iba en esperar a la base de datos, que estaba al tope y con una fila de lecturas que no paraba de crecer."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Abre la venta: 400 solicitudes por segundo, y cada una lee la base de datos."
+          },
+          {
+            "at": "Desde el primer segundo",
+            "text": "La base atiende unas 330 lecturas por segundo. Las otras 70 esperan, y la espera crece."
+          },
+          {
+            "at": "Hacia el segundo 5",
+            "text": "Cada lectura ya espera más de lo que la API aguanta, y la fila de la base de datos se llena. Casi ninguna página carga."
+          },
+          {
+            "at": "Segundo 15",
+            "text": "Desde aquí se mide si la tienda aguanta."
+          }
+        ],
+        "role": "Mantienes la tienda en línea de Señal. No puedes cambiar la base de datos de inventario, pero sí agregar componentes a la tienda. Después de los primeros 15 segundos, atiende al menos el 99 % de las solicitudes.",
+        "simplified": [
+          "Los locales no están en el modelo: la base de datos solo atiende a la tienda en línea.",
+          "Una sola API y una sola base de datos.",
+          "Señal no existe: las cifras son las del nivel."
+        ]
       }
     }
   },

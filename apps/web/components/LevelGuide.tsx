@@ -34,6 +34,13 @@ interface Props {
   takeaway?: string;
   next: { href: string; label: string; title: string } | null;
   board: string;
+  /**
+   * Before the first run of a visit, where the player thinks the design breaks (10, idea 7): the components to pick
+   * from, "it passes", or running without predicting. Absent once asked, and in a sandbox or the E-12 study.
+   */
+  predict?: { choices: { id: string; name: string }[]; onPick: (id: string | null) => void; onSkip: () => void } | null;
+  /** The prediction against what the run did, said after it. */
+  predicted?: { said: string | null; actual: string | null; passed: boolean; refused: boolean } | null;
   /** In the E-12 study the level ends in one button that goes on, and can be left unsolved (ADR-025). */
   study?: { onContinue: () => void; continueLabel: string; onGiveUp: () => void; giveUpLabel: string };
   t: Messages;
@@ -43,11 +50,12 @@ interface Props {
  * The thread of a level, in one card: see it fail, change the design, run it, result. It says what to do
  * now and offers one button for it; when the level is solved it gives the stars and the next level.
  */
-export default function LevelGuide({ phase, running, onAck, onRun, hints, shown, onHint, earned, best, grade, grading, takeaway, next, board, study, t }: Props) {
+export default function LevelGuide({ phase, running, onAck, onRun, hints, shown, onHint, earned, best, grade, grading, takeaway, next, board, predict = null, predicted = null, study, t }: Props) {
   const g = t.guide;
   const step = STEP[phase];
-  const title = { watch: g.watchTitle, change: g.changeTitle, retry: g.retryTitle, run: g.runTitle, done: g.doneTitle }[phase];
-  const body = { watch: g.watchBody, change: g.changeBody, retry: study ? g.retryBody : g.retryBodyFree, run: g.runBody, done: null }[phase];
+  const asking = phase === "run" && predict !== null && !running;
+  const title = asking ? g.predictTitle : { watch: g.watchTitle, change: g.changeTitle, retry: g.retryTitle, run: g.runTitle, done: g.doneTitle }[phase];
+  const body = asking ? g.predictBody : { watch: g.watchBody, change: g.changeBody, retry: study ? g.retryBody : g.retryBodyFree, run: g.runBody, done: null }[phase];
   const canHint = phase !== "done" && shown < hints.length;
   return (
     <section className="card guide" data-phase={phase} aria-labelledby="guide-title">
@@ -64,7 +72,16 @@ export default function LevelGuide({ phase, running, onAck, onRun, hints, shown,
       {shown > 0 && phase !== "done" && <ol className="hints">{hints.slice(0, shown).map((h) => <li key={h}>{h}</li>)}</ol>}
 
       {phase === "watch" && <button type="button" className="primary" onClick={onAck}>{g.watchNext}</button>}
-      {phase === "run" && <button type="button" className="primary" disabled={running} onClick={onRun}>{running ? t.running : t.run}</button>}
+      {predicted && (phase === "retry" || phase === "done") && <p className="predicted">{g.predicted(predicted)}</p>}
+      {asking ? (
+        <div className="predict">
+          <div className="predict-choices" role="group" aria-label={g.predictTitle}>
+            {predict.choices.map((c) => <button type="button" key={c.id} onClick={() => predict.onPick(c.id)}>{c.name}</button>)}
+            <button type="button" onClick={() => predict.onPick(null)}>{g.predictPass}</button>
+          </div>
+          <button type="button" className="link" onClick={predict.onSkip}>{g.predictSkip}</button>
+        </div>
+      ) : phase === "run" && <button type="button" className="primary" disabled={running} onClick={onRun}>{running ? t.running : t.run}</button>}
 
       {phase === "done" && (
         <div className="guide-done">

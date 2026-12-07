@@ -145,3 +145,17 @@ the verdict and where it broke, then the chart, then the rest. Picking a box scr
 enough to read; only the drawing turns, and the design keeps its own positions. The components to add are one row
 that scrolls sideways. Undo, reset and Run stay fixed at the bottom of the screen; redo has no room there. The
 consent notice is smaller. A computer's page does not change.
+
+## Amendment, 2026-12-07: predict before running
+
+Point 4 of [10](../10-que-mas-construir.md)'s order (Spanish), idea 7. Diego answered its question 3 on 2026-12-07:
+the prediction can be skipped. The lessons already ask the learner to predict before each reveal; a level did not,
+so a player could change things at random and run until something passed. Now, at step 3, before the first run the
+player asks for in a visit, the guide asks "where will it break?". The choices are the components of the design about
+to run, except the traffic's source, and "It passes". A link beside them runs without predicting, and so does Run in
+the header or the keyboard. After the run the guide says what became of the prediction: right when the run passed
+and the player said it would, or when the component they picked is where the run broke first; wrong otherwise,
+including a design refused for breaking a limit. The attempt keeps the component named and whether it was right, in
+this browser, so the attempts card can say "You predicted it." It is asked once per visit: later runs show the
+plain Run button. No stars depend on it. Not in a sandbox, which has nothing to solve, nor in the E-12 study's
+level, which stays as it was when the study began.

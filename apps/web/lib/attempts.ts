@@ -19,7 +19,13 @@ export type AttemptOutcome =
   /** The design could not run at all. */
   | { kind: "error" };
 
-export interface Attempt { n: number; at: number; version: number; design: ModelDoc; outcome: AttemptOutcome; stars?: number }
+/**
+ * What the player predicted before the run (10, idea 7): the component they thought would give way first, by its
+ * name then, or null for "it passes"; and whether it was right.
+ */
+export interface Prediction { said: string | null; right: boolean }
+
+export interface Attempt { n: number; at: number; version: number; design: ModelDoc; outcome: AttemptOutcome; stars?: number; prediction?: Prediction }
 
 const KEY = "ductila.attempts.v1";
 /** The latest attempts kept per level. Numbering goes on past it. */

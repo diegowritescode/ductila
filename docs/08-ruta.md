@@ -1,7 +1,8 @@
 # 08 · La ruta: aprender primero, el juez dentro
 
-- **Estado:** propuesta, 2026-12-07. Diego aprobó la idea y la salida 1 para E-12 ese día ("opción 1 para
-  E-12"), y pidió verla construida antes de decidir si lo convence.
+- **Estado:** decidido y construido el 2026-12-07. Diego aprobó la idea y la salida 1 para E-12 ese día
+  ("opción 1 para E-12"), la vio construida y la aprobó (#93). El punto 4 del orden, la página del nivel
+  ordenada, va en H65. Falta el punto 5, la lección de GitHub 2026.
 - **Pidió:** Diego, el 2026-12-07: el sitio se siente partido, con muchas funciones que no se conectan entre sí. La
   parte educativa es la más potente y está desconectada: el inicio lleva a resolver de una, sin el flujo
   educativo antes. Los incidentes reales famosos le gustan mucho.

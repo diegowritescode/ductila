@@ -29,7 +29,7 @@
       "lesson": "A peak became almost eight hours because of two things: a part that did not grow with the load, and clients that retried without measure. Scaling the sidecar is not enough once the storm has started, and retrying less is not enough without capacity. GitHub's analysis goes both ways: autoscaling that counts the sidecar's concurrency, and retry limits, retry budgets and variable timeouts between services. The load balancers' exhausted network flows and the scraping attacks are left out of the model.",
       "names": {
         "client": "Clients",
-        "gateway": "Load balancers and gateway",
+        "gateway": "Front door",
         "sidecar": "Mesh sidecar",
         "tokens": "Token service"
       },
@@ -90,7 +90,7 @@
         "clock": "UTC, as GitHub's analysis gives it.",
         "role": "You are responsible for the authentication path. The peak arrives at second 10, the sidecar cannot have more fixed capacity, and a new server takes 5 seconds to be ready. Make the system recover from the peak instead of staying caught in it.",
         "simplified": [
-          "Four parts: the clients, the load balancers with the gateway, the sidecar and the token service. In the model the sidecar sits in front of the token service; the analysis does not say which service it belonged to.",
+          "Four parts: the clients, the load balancers with the gateway (the front door), the sidecar and the token service. In the model the sidecar sits in front of the token service; the analysis does not say which service it belonged to.",
           "The clients retry up to nine times without waiting: up to ten attempts per request, like the analysis's \"about ten times\". They bring together in one part the VS Code bug and the optimistic retry logic.",
           "A new server takes 5 seconds to be ready. The peak is a jump in traffic at second 10, and one minute of run stands for almost eight hours.",
           "The traffic and capacity figures are illustrative, not GitHub's."
@@ -109,7 +109,7 @@
       "lesson": "Un pico se volvió casi ocho horas por dos cosas: una pieza que no crecía con la carga y clientes que reintentaban sin medida. Escalar el sidecar no basta si la tormenta ya empezó, y reintentar menos no basta si falta capacidad. El análisis de GitHub va en las dos direcciones: autoescalado que cuente la concurrencia del sidecar, y límites, presupuestos de reintento y timeouts variables entre servicios. Los flujos de red agotados en los balanceadores y los ataques de scraping quedan fuera del modelo.",
       "names": {
         "client": "Clientes",
-        "gateway": "Balanceadores y gateway",
+        "gateway": "Puerta de entrada",
         "sidecar": "Sidecar de la malla",
         "tokens": "Servicio de tokens"
       },
@@ -170,7 +170,7 @@
         "clock": "Hora UTC, como la da el análisis de GitHub.",
         "role": "Eres responsable del camino de autenticación. El pico llega en el segundo 10, el sidecar no puede tener más capacidad fija, y un servidor nuevo tarda 5 segundos en estar listo. Haz que el sistema se recupere del pico en vez de quedarse atrapado en él.",
         "simplified": [
-          "Cuatro piezas: los clientes, los balanceadores con el gateway, el sidecar y el servicio de tokens. En el modelo, el sidecar está delante del servicio de tokens; el análisis no dice de qué servicio era.",
+          "Cuatro piezas: los clientes, los balanceadores con el gateway (la puerta de entrada), el sidecar y el servicio de tokens. En el modelo, el sidecar está delante del servicio de tokens; el análisis no dice de qué servicio era.",
           "Los clientes reintentan hasta nueve veces sin esperar: hasta diez intentos por solicitud, como el «unas diez veces» del análisis. Juntan en una sola pieza el bug de VS Code y la lógica de reintentos optimista.",
           "Un servidor nuevo tarda 5 segundos en estar listo. El pico es un salto de tráfico en el segundo 10, y un minuto de corrida reemplaza casi ocho horas.",
           "Las cifras de tráfico y de capacidad son ilustrativas, no las de GitHub."
@@ -204,7 +204,7 @@
       },
       "gateway": {
         "id": "gateway",
-        "name": "Load balancers and gateway",
+        "name": "Front door",
         "kind": "gateway",
         "instances": 4,
         "concurrency": 200,

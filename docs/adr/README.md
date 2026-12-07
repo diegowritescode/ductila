@@ -55,5 +55,6 @@ from ADR-019 on are in English ([ADR-020](ADR-020-documentation-in-the-repositor
 | [024](ADR-024-level-flow-and-stars.md) | A level is played as one thread, and scored in stars by the hints seen | accepted 2026-12-05 | Diego chose stars by hints and folding the comparison; Claude designed it |
 | [025](ADR-025-the-e12-study-in-the-product.md) | The E-12 study runs in the product, anonymous, with its criteria fixed in code | accepted 2026-12-05 | Diego asked for the next block and approved the thresholds; Claude designed it |
 | [026](ADR-026-the-waitlist-experiment.md) | The waitlist tests four messages, counts visits without identifying anyone, and keeps an address only with an authorization | accepted 2026-12-06 | Diego set the direction and asked to start the step; Claude designed it |
+| [027](ADR-027-shared-exercise-links.md) | A shared exercise link names its place, and four steps are counted from it without identifying anyone | accepted 2026-12-06 | Diego took the recommendation for the clips' links (experiment 3); Claude designed the counting |
 
 Later decisions get the next number when they are taken.

@@ -44,6 +44,9 @@ describe("safeNext", () => {
     expect(safeNext("/en", "/es")).toBe("/en");
     // A design shared in the fragment survives signing in.
     expect(safeNext("/es/play/saturation#d=XVF_NT8-Mw", "/es")).toBe("/es/play/saturation#d=XVF_NT8-Mw");
-    for (const bad of ["https://evil.example/", "//evil.example", "/\\evil.example", "/es//evil.example", "/es/play/x?y=1", "/es/play/x#a b", "/es#<script>", "javascript:alert(1)", "", undefined, null]) expect(safeNext(bad, "/es"), String(bad)).toBe("/es");
+    // So does the place a shared link names (ADR-027), and no other query.
+    expect(safeNext("/es/play/square-2017?ref=sysarmy", "/es")).toBe("/es/play/square-2017?ref=sysarmy");
+    expect(safeNext("/es/play/square-2017?ref=sysarmy#d=XVF", "/es")).toBe("/es/play/square-2017?ref=sysarmy#d=XVF");
+    for (const bad of ["https://evil.example/", "//evil.example", "/\\evil.example", "/es//evil.example", "/es/play/x?y=1", "/es/play/x?ref=Ana Perez", "/es/play/x?ref=a&y=1", "/es/play/x?ref=//evil", "/es/play/x#a b", "/es#<script>", "javascript:alert(1)", "", undefined, null]) expect(safeNext(bad, "/es"), String(bad)).toBe("/es");
   });
 });

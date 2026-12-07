@@ -143,6 +143,14 @@ export const pages: Record<Locale, PagesText> = {
           ],
         },
         {
+          id: "refs",
+          title: "Exercise links that say where they were shared",
+          items: [
+            "Some links we share to an exercise end in ?ref= and the name of a place, such as a community. From those links the site counts four steps: the exercise was opened, an account was made, a design was run, the exercise was solved.",
+            "Each count keeps only the place, the step, the exercise, the language and the date. No identifier, no cookie, nothing stored in your browser and nothing tied to your account. It is not personal data.",
+          ],
+        },
+        {
           title: "Who processes the data",
           items: [
             "The site and its database run on a server Ductila rents from Hostinger, in the United States.",
@@ -282,6 +290,14 @@ export const pages: Record<Locale, PagesText> = {
             "Para qué: avisarte cuando abra la biblioteca de ejercicios, ofrecerte acceso anticipado y saber qué mensaje le interesa más a la gente. No se vende ni se comparte con nadie, y no se usa para publicidad.",
             "La página también cuenta cuántas veces se mostró cada mensaje, sin identificador, sin cookie y sin guardar nada en tu navegador. Ese conteo no es un dato personal.",
             "Tu correo se borra cuando lo pidas, o 24 meses después de apuntarte.",
+          ],
+        },
+        {
+          id: "refs",
+          title: "Links a un ejercicio que dicen dónde se compartieron",
+          items: [
+            "Algunos links que compartimos a un ejercicio terminan en ?ref= y el nombre de un lugar, por ejemplo una comunidad. Desde esos links el sitio cuenta cuatro pasos: se abrió el ejercicio, se creó una cuenta, se corrió un diseño, se resolvió el ejercicio.",
+            "Cada conteo guarda solo el lugar, el paso, el ejercicio, el idioma y la fecha. Sin identificador, sin cookie, sin guardar nada en tu navegador y sin relación con tu cuenta. No es un dato personal.",
           ],
         },
         {

@@ -203,18 +203,18 @@ in [`next.config.mjs`](../apps/web/next.config.mjs)).
 |---|---|
 | `/` | Redirects to `/es` or `/en` from `Accept-Language`, Spanish by default ([`page.tsx`](../apps/web/app/page.tsx)) |
 | `/[locale]` | Signed out with accounts on: the landing page. Signed in, or accounts off: the library of exercises ([`page.tsx`](../apps/web/app/[locale]/page.tsx)), its filters in the query (`?kind=incident&topic=retries&difficulty=2&progress=solved`) |
-| `/[locale]/play/[id]` | Signed out with accounts on: `LevelGate` (title, the case when the scenario has one or else the brief, goal, way in). Otherwise: `Play` |
+| `/[locale]/play/[id]` | Signed out with accounts on: `LevelGate` (title, the case when the scenario has one or else the brief, goal, way in). Otherwise: `Play`. `?ref=` names where the link was shared, and four steps are counted from it ([ADR-027](adr/ADR-027-shared-exercise-links.md)) |
 | `/[locale]/learn` | Every lesson in order, with the level or incident it ends in; reachable only by its link while E-12 runs: no link in the site, not in the sitemap, `noindex` ([ADR-023](adr/ADR-023-lessons-run-the-engine.md)) |
 | `/[locale]/learn/[id]` | A lesson (`LessonPlayer`), in 2D or, with `?v=city`, in the city; open without an account; reachable only by its link while E-12 runs: no link in the site, not in the sitemap, `noindex` ([ADR-023](adr/ADR-023-lessons-run-the-engine.md)) |
 | `/[locale]/study/[id]` | The E-12 study (`Study`), only `e12`: consent, the lesson in an assigned version, three questions, level 1, a preference; no account, `noindex`, closed in `robots.txt` ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)) |
 | `/[locale]/study/[id]/results` | The study's answers (`StudyPanel`), only for accounts the owner granted with `pnpm study grant`; a 404 for anyone else; `noindex` ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)) |
 | `/[locale]/waitlist` | The waitlist experiment (`Waitlist`): one of four messages drawn per visit (`?m=` previews one, `?ref=` names where the link was shared) and an email with an authorization; no account, `noindex`, closed in `robots.txt`, linked from nowhere ([ADR-026](adr/ADR-026-the-waitlist-experiment.md)) |
-| `/[locale]/login`, `/[locale]/register` | `AuthPage` with `AuthForm`; `?next=` is checked by `safeNext` ([`next-path.ts`](../apps/web/lib/next-path.ts)) |
+| `/[locale]/login`, `/[locale]/register` | `AuthPage` with `AuthForm`; `?next=` is checked by `safeNext` ([`next-path.ts`](../apps/web/lib/next-path.ts)), which keeps a fragment and a `?ref=`, and no other query |
 | `/[locale]/replay` | A replay carried in the address fragment, which the server never sees |
 | `/[locale]/r/[id]` | A stored replay, public, with its own link preview picture |
 | `/[locale]/lab`, `/[locale]/model`, `/[locale]/privacy` | Strukt Lab, the scope statement, privacy and consent |
 | `/embed/[locale]`, `/embed/[locale]/r/[id]` | The player frame, with its own layout and no navigation |
-| `/api/auth/[...all]`, `/api/progress`, `/api/replays`, `/api/events`, `/api/study`, `/api/waitlist`, `/api/health`, `/api/lab/[id]` | API routes |
+| `/api/auth/[...all]`, `/api/progress`, `/api/replays`, `/api/events`, `/api/study`, `/api/waitlist`, `/api/refs`, `/api/health`, `/api/lab/[id]` | API routes |
 
 **Server and client.** Pages are server components. The locale layout
 ([`layout.tsx`](../apps/web/app/[locale]/layout.tsx)) is rendered per request and passes whether
@@ -377,6 +377,11 @@ experiments are still to come.
   identifies anyone, so it needs no consent and the banner is not shown there. An address goes to
   `waitlist_signup` only with the authorization ticked, with its version and date; it is deleted on
   request (`pnpm waitlist delete`) or after 24 months.
+- **Nor are shared exercise links** ([ADR-027](adr/ADR-027-shared-exercise-links.md)): a link to an
+  exercise can end in `?ref=` and a place. The visit, an account made with the form on the way in, the
+  first run and the first pass of that visit are rows in `ref_step` with the place, the step, the
+  exercise and the language. Nothing identifies anyone or ties a row to an account, so it needs no
+  consent. `pnpm refs` reads them.
 
 ## 10. Internationalisation
 

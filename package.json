@@ -20,7 +20,8 @@
     "build:web": "pnpm --filter @strukt/web build",
     "ship": "bash deploy/ship.sh",
     "study": "bash deploy/study.sh",
-    "waitlist": "bash deploy/waitlist.sh"
+    "waitlist": "bash deploy/waitlist.sh",
+    "refs": "bash deploy/refs.sh"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",

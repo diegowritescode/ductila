@@ -24,6 +24,8 @@ export const telemetryEnabled = env.databaseUrl !== "";
 export const studyEnabled = env.databaseUrl !== "";
 /** The waitlist needs only the database: whoever signs up has no account (ADR-026). */
 export const waitlistEnabled = env.databaseUrl !== "";
+/** Counting where exercise links were shared needs only the database: a count has no identifier (ADR-027). */
+export const refsEnabled = env.databaseUrl !== "";
 export const githubEnabled = env.githubId !== "" && env.githubSecret !== "";
 /** Whether an email provider is configured. Nothing sends email yet: password reset and address checks wait for it. */
 export const emailEnabled = env.resendKey !== "" && env.emailFrom !== "";

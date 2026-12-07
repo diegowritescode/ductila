@@ -7,11 +7,11 @@ test.describe("playing", () => {
     await page.goto("/es");
     // What to play next comes first: for a new account, level 1.
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
-    await expect(page.locator(".board .count")).toHaveText("0 de 16 resueltos");
+    await expect(page.locator(".board .count")).toHaveText("0 de 17 resueltos");
     const rows = page.locator("table.library tbody tr");
-    await expect(rows).toHaveCount(21);
-    await expect(page.locator(".filters .shown")).toHaveText("21 ejercicios");
-    for (const [kind, count] of [["incident", 3], ["challenge", 3], ["sandbox", 5], ["level", 10]] as const) {
+    await expect(rows).toHaveCount(22);
+    await expect(page.locator(".filters .shown")).toHaveText("22 ejercicios");
+    for (const [kind, count] of [["incident", 4], ["challenge", 3], ["sandbox", 5], ["level", 10]] as const) {
       await page.locator("#f-kind").selectOption(kind);
       await expect(rows).toHaveCount(count);
     }
@@ -21,7 +21,7 @@ test.describe("playing", () => {
     await page.locator("#f-difficulty").selectOption("1");
     await expect(rows).toHaveCount(1);
     await expect(page).toHaveURL(/\/es\?kind=level&topic=queues&difficulty=1$/);
-    await expect(page.locator(".filters .shown")).toHaveText("1 de 21 ejercicios");
+    await expect(page.locator(".filters .shown")).toHaveText("1 de 22 ejercicios");
     const row = rows.first();
     await expect(row).toHaveAttribute("data-id", "async-queue");
     await expect(row.locator(".topics li")).toHaveText(["Colas"]);
@@ -32,21 +32,21 @@ test.describe("playing", () => {
     await expect(rows).toHaveCount(0);
     await expect(page.locator(".library-none")).toHaveText("Ningún ejercicio con esos filtros.");
     await page.getByRole("button", { name: "Quitar los filtros" }).click();
-    await expect(rows).toHaveCount(21);
+    await expect(rows).toHaveCount(22);
     await expect(page).toHaveURL(/\/es$/);
     // A sandbox template has nothing to solve: no difficulty, no stars, no attempts.
     await page.locator("#f-kind").selectOption("sandbox");
     await expect(page.locator("table.library .none")).toHaveCount(15);
     // A link opens the same list, the old board's #incident too, and an unknown filter is ignored.
     await page.goto("/en?topic=retries&difficulty=3");
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4);
     await expect(page.locator("#f-topic")).toHaveValue("retries");
     await page.goto("/en#incident");
     await expect(page.locator("#f-kind")).toHaveValue("incident");
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4);
     await expect(page).toHaveURL(/\/en\?kind=incident$/);
     await page.goto("/en?kind=nope&difficulty=9");
-    await expect(rows).toHaveCount(21);
+    await expect(rows).toHaveCount(22);
     expect(errors).toEqual([]);
   });
 
@@ -68,7 +68,7 @@ test.describe("playing", () => {
     expect((await guide.locator(".takeaway h4").boundingBox())!.width).toBeGreaterThan(card.width / 2);
 
     await page.goto("/es");
-    await expect(page.locator(".board .count")).toHaveText("1 de 16 resueltos");
+    await expect(page.locator(".board .count")).toHaveText("1 de 17 resueltos");
     const solved = page.locator("table.library tr.row-solved");
     await expect(solved).toHaveCount(1);
     await expect(solved).toHaveAttribute("data-id", "saturation");
@@ -77,7 +77,7 @@ test.describe("playing", () => {
     await page.locator("#f-progress").selectOption("solved");
     await expect(page.locator("table.library tbody tr")).toHaveCount(1);
     await page.locator("#f-progress").selectOption("unsolved");
-    await expect(page.locator("table.library tbody tr")).toHaveCount(15);
+    await expect(page.locator("table.library tbody tr")).toHaveCount(16);
     // The next thing to play is now level 2.
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/read-cache");
     // Coming back, the saved design is restored and runs again, and the guide grades it again.

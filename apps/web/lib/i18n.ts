@@ -269,7 +269,7 @@ const en = {
     groupMissing: "Unknown group", selfLoop: "A component calls itself", sourceHasInbound: "Nothing can call the client", syncCycle: "Synchronous calls form a loop", noSource: "There is no client", syncPolicyMissing: "A waiting connection needs a timeout",
     missingPolicy: "A waiting connection needs a timeout", balancerNeedsTarget: "The load balancer has no target", queueNeedsConsumer: "The queue has no consumer",
   } as Record<string, string>,
-  violations: { lockedNodeChanged: "You changed a locked component", lockedNodeRemoved: "You removed a locked component", kindNotAllowed: "That kind of component is not allowed in this level", tooManyNodes: "Too many components", capacityOverLimit: "Capacity is over the limit of this level", trafficChanged: "You changed the traffic. In a level the traffic is the problem to solve", tooMuchTraffic: "Too much traffic: the sandbox runs up to 5,000 requests per second in total" } as Record<string, string>,
+  violations: { lockedNodeChanged: "You changed a locked component", lockedNodeRemoved: "You removed a locked component", kindNotAllowed: "That kind of component is not allowed in this level", tooManyNodes: "Too many components", capacityOverLimit: "Capacity is over the limit of this level", provisionTooShort: "In this level a new server takes longer to be ready", trafficChanged: "You changed the traffic. In a level the traffic is the problem to solve", tooMuchTraffic: "Too much traffic: the sandbox runs up to 5,000 requests per second in total" } as Record<string, string>,
 };
 
 const es: typeof en = {
@@ -526,7 +526,7 @@ const es: typeof en = {
     groupMissing: "Grupo desconocido", selfLoop: "Un componente se llama a sí mismo", sourceHasInbound: "Nada puede llamar al cliente", syncCycle: "Las llamadas que esperan forman un ciclo", noSource: "No hay cliente", syncPolicyMissing: "Una conexión que espera necesita timeout",
     missingPolicy: "Una conexión que espera necesita timeout", balancerNeedsTarget: "El balanceador no tiene destino", queueNeedsConsumer: "La cola no tiene consumidor",
   },
-  violations: { lockedNodeChanged: "Cambiaste un componente bloqueado", lockedNodeRemoved: "Quitaste un componente bloqueado", kindNotAllowed: "Ese tipo de componente no se permite en este nivel", tooManyNodes: "Demasiados componentes", capacityOverLimit: "La capacidad supera el límite de este nivel", trafficChanged: "Cambiaste el tráfico. En un nivel el tráfico es el problema por resolver", tooMuchTraffic: "Demasiado tráfico: el sandbox corre hasta 5.000 solicitudes por segundo en total" },
+  violations: { lockedNodeChanged: "Cambiaste un componente bloqueado", lockedNodeRemoved: "Quitaste un componente bloqueado", kindNotAllowed: "Ese tipo de componente no se permite en este nivel", tooManyNodes: "Demasiados componentes", capacityOverLimit: "La capacidad supera el límite de este nivel", provisionTooShort: "En este nivel, un servidor nuevo tarda más en estar listo", trafficChanged: "Cambiaste el tráfico. En un nivel el tráfico es el problema por resolver", tooMuchTraffic: "Demasiado tráfico: el sandbox corre hasta 5.000 solicitudes por segundo en total" },
 };
 
 export type Messages = typeof en;

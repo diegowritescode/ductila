@@ -19,6 +19,12 @@ export function labVerdicts(f: LandingFigures) {
   return { satAgrees, retryAgrees: f.retry.agrees, miss, tol };
 }
 
+/** A count at the start of a title reads better in words, from ten to twenty; past that, in figures. */
+const SPELLED: Record<Locale, string[]> = {
+  en: ["Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"],
+  es: ["Diez", "Once", "Doce", "Trece", "Catorce", "Quince", "Dieciséis", "Diecisiete", "Dieciocho", "Diecinueve", "Veinte"],
+};
+
 export function landingText(locale: Locale, f: LandingFigures) {
   const n = formatter(locale);
   const L = f.level1;
@@ -26,6 +32,7 @@ export function landingText(locale: Locale, f: LandingFigures) {
   const capacity = Math.round((L.concurrency * 1000) / L.serviceMs);
   const count = { level: f.tracks.level.length, incident: f.tracks.incident.length, challenge: f.tracks.challenge.length, sandbox: f.tracks.sandbox.length };
   const broken = count.level + count.incident + count.challenge;
+  const brokenWords = SPELLED[locale][broken - 10] ?? n(broken);
   const v = labVerdicts(f);
   const s = f.saturation;
   const p = (x: number, d = 0) => `${n(x, d)}${locale === "en" ? "" : NB}%`;
@@ -76,7 +83,7 @@ export function landingText(locale: Locale, f: LandingFigures) {
       },
       inside: {
         eyebrow: "What is inside",
-        title: `${broken === 16 ? "Sixteen" : n(broken)} broken designs. *And a free canvas.*`,
+        title: `${brokenWords} broken designs. *And a free canvas.*`,
         lede: "Each one starts with an architecture that fails. None has a single answer: the test is whether yours holds.",
         tracks: [
           { key: "level", title: "Levels", tag: `${count.level} levels`, body: "One idea each, in order: capacity, caching, retries, queues, load shedding, autoscaling." },
@@ -159,7 +166,7 @@ export function landingText(locale: Locale, f: LandingFigures) {
     },
     inside: {
       eyebrow: "Qué hay adentro",
-      title: `${broken === 16 ? "Dieciséis" : n(broken)} diseños rotos. *Y un lienzo libre.*`,
+      title: `${brokenWords} diseños rotos. *Y un lienzo libre.*`,
       lede: "Cada uno empieza con una arquitectura que falla. Ninguno tiene una sola respuesta: la prueba es si la tuya aguanta.",
       tracks: [
         { key: "level", title: "Niveles", tag: `${count.level} niveles`, body: "Una idea cada uno, en orden: capacidad, caché, reintentos, colas, descarte de carga, autoescalado." },

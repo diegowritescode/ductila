@@ -1,0 +1,326 @@
+{
+  "schemaVersion": 1,
+  "id": "github-2026",
+  "version": 1,
+  "kind": "incident",
+  "order": 4,
+  "concept": "unscaled-sidecar-retries",
+  "topics": [
+    "scaling",
+    "retries"
+  ],
+  "difficulty": 3,
+  "source": {
+    "title": "Incident with GitHub.com (root cause analysis)",
+    "publisher": "GitHub",
+    "url": "https://www.githubstatus.com/incidents/zkxwbgr0cnmx",
+    "date": "2026-08-17"
+  },
+  "text": {
+    "en": {
+      "title": "A new peak",
+      "brief": "On 17 August 2026, a new peak in traffic filled a sidecar in GitHub's service mesh that did not grow with the load. The load balancers saturated, sign-ins failed, and a retry bug in VS Code multiplied the traffic to the token service by ten. Here the peak arrives at second 10, and the clients retry up to nine times without waiting.",
+      "goal": "From second 25 to 60, serve at least 95 % of the requests. Your design must hold in 8 of 10 variations.",
+      "hints": [
+        "The sidecar fills up at second 10. Does it grow with the load, as the token service does?",
+        "Look at the clients' retries: when an answer takes more than a second, each request can become ten.",
+        "It takes two changes: the sidecar must grow with the load, and the clients must retry less, waiting between one attempt and the next."
+      ],
+      "lesson": "A peak became almost eight hours because of two things: a part that did not grow with the load, and clients that retried without measure. Scaling the sidecar is not enough once the storm has started, and retrying less is not enough without capacity. GitHub's analysis goes both ways: autoscaling that counts the sidecar's concurrency, and retry limits, retry budgets and variable timeouts between services. The load balancers' exhausted network flows and the scraping attacks are left out of the model.",
+      "names": {
+        "client": "Clients",
+        "gateway": "Load balancers and gateway",
+        "sidecar": "Mesh sidecar",
+        "tokens": "Token service"
+      },
+      "case": {
+        "lead": "Monday 17 August 2026. GitHub's traffic reaches a new peak, higher than any before.",
+        "sections": [
+          {
+            "title": "A part that did not grow",
+            "body": "GitHub's services run in a service mesh, Istio. Next to each service runs a sidecar, a proxy its calls go through.\n\nIn the Central US datacenter, a sidecar reached its concurrency limit and did not scale. The autoscaling rule watched the service, not the sidecar's limits: to the rule, there was capacity to spare."
+          },
+          {
+            "title": "The cascade",
+            "body": "One failure led to others. Four HAProxy nodes, the load balancers, ran out of network flows. The gateway's authentication path degraded, and sign-ins became slow or failed across the site.\n\nOptimistic retry logic made it worse, overloading the internal load balancers. Issues, pull requests, the APIs, Actions and Copilot failed."
+          },
+          {
+            "title": "What the team did",
+            "body": "Pausing HAProxy on those nodes brought a broad recovery at once. Part of the traffic moved from Central US to Northern Virginia, where it was served well while the Central US network was debugged."
+          },
+          {
+            "title": "Why the token service took longer",
+            "body": "An internal endpoint began to answer late, and that triggered a latent retry bug in VS Code that multiplied the traffic about ten times. Copilot's token service went from its normal 7,000 to 9,000 requests per second to between 70,000 and 100,000.\n\nA token operation that failed could generate many extra requests and enter a retry loop. Most of GitHub was fine by then; the token service kept falling over."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "13:28",
+            "text": "Errors and slowness begin."
+          },
+          {
+            "at": "13:40",
+            "text": "GitHub opens the incident."
+          },
+          {
+            "at": "13:45",
+            "text": "About 20 % errors on pull requests, issues and other services."
+          },
+          {
+            "at": "14:04",
+            "text": "Archive downloads reach about 50 % errors."
+          },
+          {
+            "at": "14:24",
+            "text": "SAML/OIDC, SCIM and Team Sync fail too."
+          },
+          {
+            "at": "16:36",
+            "text": "They find the faulty component. Most services recover."
+          },
+          {
+            "at": "21:02",
+            "text": "Copilot's token service fully recovers."
+          },
+          {
+            "at": "21:15",
+            "text": "GitHub closes the incident: 7 hours and 47 minutes."
+          }
+        ],
+        "clock": "UTC, as GitHub's analysis gives it.",
+        "role": "You are responsible for the authentication path. The peak arrives at second 10, the sidecar cannot have more fixed capacity, and a new server takes 5 seconds to be ready. Make the system recover from the peak instead of staying caught in it.",
+        "simplified": [
+          "Four parts: the clients, the load balancers with the gateway, the sidecar and the token service. In the model the sidecar sits in front of the token service; the analysis does not say which service it belonged to.",
+          "The clients retry up to nine times without waiting: up to ten attempts per request, like the analysis's \"about ten times\". They bring together in one part the VS Code bug and the optimistic retry logic.",
+          "A new server takes 5 seconds to be ready. The peak is a jump in traffic at second 10, and one minute of run stands for almost eight hours.",
+          "The traffic and capacity figures are illustrative, not GitHub's."
+        ]
+      }
+    },
+    "es": {
+      "title": "Un pico nuevo",
+      "brief": "El 17 de agosto de 2026, un pico nuevo de tráfico llenó un sidecar de la malla de servicios de GitHub que no crecía con la carga. Los balanceadores se saturaron, los inicios de sesión fallaron, y un bug de reintentos en VS Code multiplicó por diez el tráfico al servicio de tokens. Aquí el pico llega en el segundo 10, y los clientes reintentan hasta nueve veces sin esperar.",
+      "goal": "Del segundo 25 al 60, atiende al menos el 95 % de las solicitudes. Tu diseño debe aguantar en 8 de 10 variaciones.",
+      "hints": [
+        "El sidecar se llena en el segundo 10. ¿Crece con la carga, como el servicio de tokens?",
+        "Mira los reintentos de los clientes: cuando una respuesta tarda más de un segundo, cada solicitud puede volverse diez.",
+        "Hacen falta dos cambios: que el sidecar crezca con la carga, y que los clientes reintenten menos, esperando entre un intento y otro."
+      ],
+      "lesson": "Un pico se volvió casi ocho horas por dos cosas: una pieza que no crecía con la carga y clientes que reintentaban sin medida. Escalar el sidecar no basta si la tormenta ya empezó, y reintentar menos no basta si falta capacidad. El análisis de GitHub va en las dos direcciones: autoescalado que cuente la concurrencia del sidecar, y límites, presupuestos de reintento y timeouts variables entre servicios. Los flujos de red agotados en los balanceadores y los ataques de scraping quedan fuera del modelo.",
+      "names": {
+        "client": "Clientes",
+        "gateway": "Balanceadores y gateway",
+        "sidecar": "Sidecar de la malla",
+        "tokens": "Servicio de tokens"
+      },
+      "case": {
+        "lead": "Lunes 17 de agosto de 2026. El tráfico de GitHub llega a un pico nuevo, más alto que cualquiera antes.",
+        "sections": [
+          {
+            "title": "Una pieza que no creció",
+            "body": "Los servicios de GitHub corren en una malla de servicios, Istio. Junto a cada servicio corre un sidecar, un proxy por el que pasan sus llamadas.\n\nEn el datacenter de Central US, un sidecar llegó a su límite de concurrencia y no escaló. La regla de autoescalado miraba el servicio, no los límites del sidecar: para ella, había capacidad de sobra."
+          },
+          {
+            "title": "La cascada",
+            "body": "Una falla llevó a otras. Cuatro nodos HAProxy, los balanceadores, agotaron sus límites de flujos de red. El camino de autenticación del gateway se degradó, y los inicios de sesión se volvieron lentos o fallaron en todo el sitio.\n\nLo empeoró una lógica de reintentos optimista, que sobrecargó los balanceadores internos. Fallaron issues, pull requests, las APIs, Actions y Copilot."
+          },
+          {
+            "title": "Lo que hizo el equipo",
+            "body": "Pausar HAProxy en esos nodos trajo de inmediato una recuperación amplia. Parte del tráfico pasó de Central US a Virginia del Norte, donde se atendió bien mientras depuraban la red de Central US."
+          },
+          {
+            "title": "Por qué el servicio de tokens tardó más",
+            "body": "Un endpoint interno empezó a responder tarde, y eso activó un bug latente de reintentos en VS Code que multiplicó el tráfico unas diez veces. El servicio de tokens de Copilot pasó de 7.000 a 9.000 solicitudes por segundo, lo normal, a entre 70.000 y 100.000.\n\nUna operación de token que fallaba podía generar muchas solicitudes de más y entrar en un ciclo de reintentos. La mayoría de GitHub ya estaba bien; el servicio de tokens seguía cayéndose."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "13:28",
+            "text": "Empiezan los errores y la lentitud."
+          },
+          {
+            "at": "13:40",
+            "text": "GitHub abre el incidente."
+          },
+          {
+            "at": "13:45",
+            "text": "Cerca del 20 % de errores en pull requests, issues y otros servicios."
+          },
+          {
+            "at": "14:04",
+            "text": "Las descargas de archivos llegan a cerca del 50 % de errores."
+          },
+          {
+            "at": "14:24",
+            "text": "Fallan también SAML/OIDC, SCIM y Team Sync."
+          },
+          {
+            "at": "16:36",
+            "text": "Encuentran el componente con problemas. La mayoría de los servicios se recupera."
+          },
+          {
+            "at": "21:02",
+            "text": "El servicio de tokens de Copilot se recupera del todo."
+          },
+          {
+            "at": "21:15",
+            "text": "GitHub cierra el incidente: 7 horas y 47 minutos."
+          }
+        ],
+        "clock": "Hora UTC, como la da el análisis de GitHub.",
+        "role": "Eres responsable del camino de autenticación. El pico llega en el segundo 10, el sidecar no puede tener más capacidad fija, y un servidor nuevo tarda 5 segundos en estar listo. Haz que el sistema se recupere del pico en vez de quedarse atrapado en él.",
+        "simplified": [
+          "Cuatro piezas: los clientes, los balanceadores con el gateway, el sidecar y el servicio de tokens. En el modelo, el sidecar está delante del servicio de tokens; el análisis no dice de qué servicio era.",
+          "Los clientes reintentan hasta nueve veces sin esperar: hasta diez intentos por solicitud, como el «unas diez veces» del análisis. Juntan en una sola pieza el bug de VS Code y la lógica de reintentos optimista.",
+          "Un servidor nuevo tarda 5 segundos en estar listo. El pico es un salto de tráfico en el segundo 10, y un minuto de corrida reemplaza casi ocho horas.",
+          "Las cifras de tráfico y de capacidad son ilustrativas, no las de GitHub."
+        ]
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "github-2026",
+    "name": "A new peak",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Clients",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 300
+          },
+          {
+            "fromUs": 10000000,
+            "rps": 650
+          }
+        ],
+        "policy": {
+          "timeoutUs": 1000000,
+          "maxRetries": 9
+        }
+      },
+      "gateway": {
+        "id": "gateway",
+        "name": "Load balancers and gateway",
+        "kind": "gateway",
+        "instances": 4,
+        "concurrency": 200,
+        "queueLimit": 2000,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 1000,
+          "cv": 0.5
+        }
+      },
+      "sidecar": {
+        "id": "sidecar",
+        "name": "Mesh sidecar",
+        "kind": "service",
+        "instances": 1,
+        "concurrency": 80,
+        "queueLimit": 1000,
+        "service": {
+          "dist": "const",
+          "meanUs": 500,
+          "cv": 1
+        }
+      },
+      "tokens": {
+        "id": "tokens",
+        "name": "Token service",
+        "kind": "service",
+        "instances": 2,
+        "concurrency": 70,
+        "queueLimit": 2000,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 200000,
+          "cv": 0.5
+        },
+        "autoscale": {
+          "min": 2,
+          "max": 3,
+          "targetUtilization": 0.7,
+          "provisionUs": 5000000
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "gateway",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "gateway",
+        "to": "sidecar",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 3000000
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "sidecar",
+        "to": "tokens",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 3000000
+        }
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000,
+    "faults": []
+  },
+  "objective": {
+    "minSuccessRatio": 0.95,
+    "fromUs": 25000000,
+    "toUs": 60000000
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "gateway",
+      "tokens"
+    ],
+    "maxNodes": 4,
+    "maxCapacity": {
+      "sidecar": 80
+    },
+    "minProvisionUs": 5000000
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.sidecar.autoscale",
+      "value": {
+        "min": 1,
+        "max": 3,
+        "targetUtilization": 0.7,
+        "provisionUs": 5000000
+      }
+    },
+    {
+      "op": "set",
+      "path": "nodes.client.policy",
+      "value": {
+        "timeoutUs": 1000000,
+        "maxRetries": 2,
+        "backoffBaseUs": 100000,
+        "jitter": true,
+        "budgetRatio": 0.1
+      }
+    }
+  ]
+}

@@ -80,6 +80,11 @@ const constraints = z.object({
   maxNodes: z.number().int().positive().optional(),
   /** Upper limit of instances x concurrency per node id: stops "just add servers". */
   maxCapacity: z.record(id, z.number().int().positive()).default({}),
+  /**
+   * The shortest time, in microseconds, an autoscaled service may take to bring a new server: how long the
+   * platform takes, which the player does not choose. Absent: any.
+   */
+  minProvisionUs: z.number().int().positive().optional(),
 });
 
 /** The topics of the library's filter. Stable codes: the labels live in the site's text. */

@@ -87,6 +87,7 @@ const en = {
   breakThen: (list: string) => `Then ${list}.`,
   breakFailing: (s: string) => `Requests started failing at second ${s}.`,
   breakNoOrigin: (s: string) => `No component filled up or turned calls away, yet requests started failing at second ${s}. Look at the timeouts and the faults.`,
+  breakReview: (name: string) => `What the design review says about ${name} and its connections:`,
   breakWhy: (w: BreakWhy) => {
     const unit = w.messages ? "messages" : "calls", per = w.messages ? "per message" : "per call";
     const head = w.queue ? `${w.queue} received about ${w.inN} ${unit} a second and ${w.name} served about ${w.servedN}`
@@ -202,6 +203,10 @@ const en = {
     randomRoutingToSmallServers: (v: V) => `Sends each call to one of ${v.targets} servers at random, and each serves one or two calls at a time. A call can wait behind another while other servers are free.`,
     noTraffic: () => "No request went through it during the run. It can go, unless it is missing a connection.",
     idleAtPeak: (v: V) => `At its busiest it used ${enNum(v.usedPct ?? 0)} % of its capacity (${v.busy} of ${v.slots} at once). It could be smaller.`,
+    retryWithoutJitter: (v: V) => `Waits ${dur(v.backoffUs)} before retrying, the same wait for every caller, with no jitter. Calls that failed together retry together, and arrive again at the same moment.`,
+    externalWithoutGuard: (v: V) => `The caller waits on an outside service (${dur(v.serviceUs)} a call on average) with no limit on calls at the same time and no circuit breaker. If the service slows down, it holds the caller's slots.`,
+    singleZoneDatabase: (v: V) => `The design spreads over ${v.zones} zones, and the database lives in one of them, its copies too. Losing that zone loses the database.`,
+    singleDeliveryLoses: (v: V) => `Delivers each message once, and what processes it depends on an outside service that fails ${enNum(v.errorPct ?? 0)} % of the time. Each failure loses a message.`,
   },
   assumptions: (seed: number, engine: string) => `Assumptions: seed ${seed} · engine ${engine} · values are illustrative: use them to compare, not to predict.`,
   lessonPlayer: {
@@ -360,6 +365,7 @@ const es: typeof en = {
   breakThen: (list) => `Después, ${list}.`,
   breakFailing: (s) => `Las solicitudes empezaron a fallar en el segundo ${s}.`,
   breakNoOrigin: (s) => `Ningún componente se llenó ni rechazó llamadas, pero las solicitudes empezaron a fallar en el segundo ${s}. Mira los tiempos de espera y las fallas.`,
+  breakReview: (name) => `Lo que la revisión del diseño dice de ${name} y sus conexiones:`,
   breakWhy: (w) => {
     const unit = w.messages ? "mensajes" : "llamadas", some = w.messages ? "unos" : "unas", per = w.messages ? "por mensaje" : "por llamada";
     const head = w.queue ? `${w.queue} recibía unos ${w.inN} mensajes por segundo y ${w.name} atendía unos ${w.servedN}`
@@ -472,6 +478,10 @@ const es: typeof en = {
     randomRoutingToSmallServers: (v) => `Envía cada llamada a uno de ${v.targets} servidores al azar, y cada uno atiende una o dos llamadas a la vez. Una llamada puede esperar detrás de otra mientras otros servidores están libres.`,
     noTraffic: () => "Ningún pedido pasó por aquí en toda la corrida. Se puede quitar, salvo que le falte una conexión.",
     idleAtPeak: (v) => `En su momento de más trabajo usó el ${esNum(v.usedPct ?? 0)} % de su capacidad (${v.busy} de ${v.slots} a la vez). Podría ser más pequeño.`,
+    retryWithoutJitter: (v) => `Espera ${dur(v.backoffUs)} antes de reintentar, la misma espera para todos, sin jitter. Las llamadas que fallaron juntas reintentan juntas, y vuelven a llegar al mismo tiempo.`,
+    externalWithoutGuard: (v) => `Quien llama espera a un servicio externo (${dur(v.serviceUs)} por llamada en promedio) sin límite de llamadas al mismo tiempo ni circuit breaker. Si el servicio se pone lento, ocupa los cupos de quien lo llama.`,
+    singleZoneDatabase: (v) => `El diseño está repartido en ${v.zones} zonas y la base de datos vive en una de ellas, con sus copias. Si se pierde esa zona, se pierde la base de datos.`,
+    singleDeliveryLoses: (v) => `Entrega cada mensaje una sola vez, y quien lo procesa depende de un servicio externo que falla el ${esNum(v.errorPct ?? 0)} % de las veces. Cada falla pierde un mensaje.`,
   },
   assumptions: (seed, engine) => `Supuestos: semilla ${seed} · motor ${engine} · los valores son ilustrativos: sirven para comparar, no para predecir.`,
   lessonPlayer: {

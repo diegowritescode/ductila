@@ -26,6 +26,10 @@ export type FindingCode =
   | "randomRoutingToSmallServers" // random routing to servers that take one or two requests at a time
   | "singlePointOfFailure"      // every request waits for this one component, and nothing takes its place
   | "longSyncChain"             // a request waits through four or more components in a row
+  | "retryWithoutJitter"        // a caller waits before retrying, the same wait for every caller
+  | "externalWithoutGuard"      // a caller waits on an outside service with neither a bulkhead nor a breaker
+  | "singleZoneDatabase"        // the design spreads over zones, and the database lives in one of them
+  | "singleDeliveryLoses"       // a queue delivers each message once, to a consumer that depends on a failing service
   // Measured on a run (surplus.ts), not read from the design:
   | "noTraffic"                 // no request reached the component during the run
   | "idleAtPeak";               // the component's busiest moment used less than 10 % of its slots
@@ -216,6 +220,7 @@ export function findings(model: Model): Finding[] {
     return meanUs(n) + below;
   };
 
+  const zones = Object.values(model.groups).filter((z) => z.kind === "zone").length;
   for (const id of g.ids) {
     const n = model.nodes[id]!;
     const cap = capacityRps(n, n.kind === "service" && n.autoscale ? Math.max(n.instances, n.autoscale.max) : undefined);
@@ -280,6 +285,18 @@ export function findings(model: Model): Finding[] {
       if (now > best && at(now) < 0.9 * at(best)) out.push({ code: "connectionsPastPeak", severity: "note", node: id, values: { connections: now, bestConnections: best, capacityRps: round1(at(now)), bestRps: round1(at(best)) } });
     }
 
+    // Copies of a database are not placed in zones: the zone it lives in takes all of them with it.
+    if (n.kind === "database" && zones >= 2 && n.group !== undefined && model.groups[n.group]?.kind === "zone") {
+      out.push({ code: "singleZoneDatabase", severity: "note", node: id, values: { zones } });
+    }
+
+    if (n.kind === "queue" && n.maxDeliveries === 1) {
+      // A consumer whose call to an outside service fails loses the message, which no one hands out again.
+      const failing = g.out.get(id)!.flatMap((c) => [model.nodes[c.to]!, ...g.out.get(c.to)!.filter((x) => waits(model, x)).map((x) => model.nodes[x.to]!)])
+        .flatMap((t) => (t.kind === "external" && t.errorRate > 0 ? [t.errorRate] : []));
+      if (failing.length) out.push({ code: "singleDeliveryLoses", severity: "risk", node: id, values: { errorPct: round1(Math.max(...failing) * 100) } });
+    }
+
     if ((n.kind === "service" || n.kind === "worker") && n.pause) {
       const patience = g.inn.get(id)!.filter((e) => waits(model, e)).map((e) => policyOf(model, e)?.timeoutUs).filter((x): x is number => x !== undefined);
       const shortest = patience.length ? Math.min(...patience) : Infinity;
@@ -290,11 +307,19 @@ export function findings(model: Model): Finding[] {
   for (const id of Object.keys(model.edges).sort()) {
     const e = model.edges[id]!;
     if (!(e.from in model.nodes) || !(e.to in model.nodes)) continue;
+    const to = model.nodes[e.to]!;
+    // Whatever the timeout, a slow outside service keeps the caller's slots busy unless something caps or cuts the calls.
+    if (to.kind === "external" && waits(model, e) && !e.policy?.breaker && e.policy?.maxConcurrent === undefined) {
+      out.push({ code: "externalWithoutGuard", severity: "note", edge: id, values: { serviceUs: to.service.meanUs } });
+    }
     const p = policyOf(model, e);
     if (!p) continue;
-    const to = model.nodes[e.to]!;
     if (p.maxRetries > 0 && p.backoffBaseUs === 0) out.push({ code: "retryWithoutBackoff", severity: "risk", edge: id, values: { maxRetries: p.maxRetries } });
-    else if (p.maxRetries > 0 && p.budgetRatio === 0 && !p.breaker) out.push({ code: "retryWithoutBudget", severity: "note", edge: id, values: { maxRetries: p.maxRetries } });
+    else {
+      if (p.maxRetries > 0 && p.budgetRatio === 0 && !p.breaker) out.push({ code: "retryWithoutBudget", severity: "note", edge: id, values: { maxRetries: p.maxRetries } });
+      // Callers that failed together retry together: the same wait sends their retries back at the same moment.
+      if (p.maxRetries > 0 && !p.jitter) out.push({ code: "retryWithoutJitter", severity: "note", edge: id, values: { backoffUs: p.backoffBaseUs } });
+    }
 
     const normal = typical.get(e.to) ?? 0;
     if (normal > 0 && p.timeoutUs < normal) out.push({ code: "timeoutShorterThanWork", severity: "risk", edge: id, values: { timeoutUs: p.timeoutUs, typicalUs: Math.round(normal) } });
@@ -307,4 +332,16 @@ export function findings(model: Model): Finding[] {
 
   const rank = (f: Finding): string => `${f.severity === "risk" ? 0 : 1}|${f.node ?? f.edge ?? ""}|${f.code}`;
   return out.sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0));
+}
+
+/**
+ * The findings about one component and the connections to and from it: what the review says where a run gave way
+ * (10, idea 2). The shape of the design (`structure`) is left out: it says the same of most components.
+ */
+export function findingsAt(model: Model, node: string): Finding[] {
+  return findings(model).filter((f) => {
+    if (f.node !== undefined) return f.node === node;
+    const e = f.edge !== undefined ? model.edges[f.edge] : undefined;
+    return e !== undefined && (e.from === node || e.to === node);
+  });
 }

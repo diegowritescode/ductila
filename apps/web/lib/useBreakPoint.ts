@@ -1,7 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import { loadModel } from "@strukt/model";
-import { breakPoint, diagnose, type BreakPoint, type Diagnosis } from "@strukt/report";
+import { breakPoint, diagnose, findingsAt, type BreakPoint, type Diagnosis, type Finding } from "@strukt/report";
 import type { CheckResult, Scenario } from "@strukt/scenarios";
 
 /** The break as the views draw it (06, section 5): its origin and the components the cascade reached, each with when. */
@@ -38,4 +38,31 @@ export function useDiagnosis(result: CheckResult | null, design: unknown, bp: Br
     const m = loadModel(design);
     return m.ok ? diagnose(m.model, run, bp) : null;
   }, [result, design, bp]);
+}
+
+/** A finding of the review shown at the break, with the component or the two ends of the connection it is about. */
+export interface ReviewAtBreak { f: Finding; at: string[] }
+/** The most findings shown at the break: the rest stay in the design review. */
+const REVIEW_SHOWN = 4;
+/** The diagnosis already gives these in figures measured on the run. */
+const SAID_BY_DIAGNOSIS = new Set<string>(["overloadAtPeak", "littleHeadroom"]);
+
+/**
+ * What the design review says about the component where the run gave way and its connections (10, idea 2), shown
+ * with the break rather than folded away. The other findings stay in the design review.
+ */
+export function useBreakReview(design: unknown, bp: BreakPoint | null, why: Diagnosis | null): ReviewAtBreak[] {
+  return useMemo(() => {
+    if (!bp?.origin) return [];
+    const m = loadModel(design);
+    if (!m.ok) return [];
+    const model = m.model;
+    return findingsAt(model, bp.origin.node)
+      .filter((f) => !(why && SAID_BY_DIAGNOSIS.has(f.code)))
+      .slice(0, REVIEW_SHOWN)
+      .map((f) => {
+        const e = f.edge !== undefined ? model.edges[f.edge] : undefined;
+        return { f, at: f.node !== undefined ? [f.node] : e ? [e.from, e.to] : [] };
+      });
+  }, [design, bp, why]);
 }

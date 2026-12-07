@@ -9,7 +9,7 @@ import { autoLayout, zoneLabel, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { useSim } from "@/lib/useSim";
 import { useTimeline } from "@/lib/useTimeline";
-import { encoreTicks, useBreakPoint, useDiagnosis } from "@/lib/useBreakPoint";
+import { encoreTicks, useBreakPoint, useBreakReview, useDiagnosis } from "@/lib/useBreakPoint";
 import { BreakNote, Chart, Verdict } from "./Results";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
@@ -45,6 +45,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
   const ranScenario = useMemo(() => (scenario ? withFaults(scenario, env?.faults) : null), [scenario, env]);
   const broke = useBreakPoint(result, doc, ranScenario);
   const why = useDiagnosis(result, doc, broke);
+  const review = useBreakReview(doc, broke, why);
   const encore = useMemo(() => encoreTicks(broke, result?.run?.sampleUs ?? 0), [broke, result]);
   const { tick, playing, lastTick, toggle, seek, replaying, skip } = useTimeline(result, samples.length, encore);
   const positions = useMemo(() => (doc?.nodes && doc.edges ? { ...autoLayout(doc), ...(doc.layout ?? {}) } : {}), [doc]);
@@ -144,7 +145,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
             </section>
           )}
           <Verdict result={result} error={error} t={t} />
-          {broke && <BreakNote bp={broke} why={why} names={runNames} t={t} onSeek={seekTo} />}
+          {broke && <BreakNote bp={broke} why={why} review={review} names={runNames} t={t} onSeek={seekTo} />}
         </aside>
       </div>
     </main>

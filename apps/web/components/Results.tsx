@@ -3,6 +3,7 @@ import type { CheckResult, Scenario } from "@strukt/scenarios";
 import type { BreakEvent, BreakPoint, Diagnosis, Finding } from "@strukt/report";
 import type { BreakWhy, Messages } from "@/lib/i18n";
 import { zoneLabel } from "@/lib/doc";
+import type { ReviewAtBreak } from "@/lib/useBreakPoint";
 
 interface Props { result: CheckResult | null; error: string | null; scenario: Scenario; tick: number; t: Messages }
 
@@ -62,8 +63,11 @@ function whyText(d: Diagnosis, name: (id: string) => string, t: Messages): Break
   };
 }
 
-/** `why`: the origin's figures from the run, when it filled up or turned calls away for a reason they show. */
-export function BreakNote({ bp, why, names, t, onSeek }: { bp: BreakPoint; why?: Diagnosis | null; names: Record<string, string>; t: Messages; onSeek?: (atUs: number) => void }) {
+/**
+ * `why`: the origin's figures from the run, when it filled up or turned calls away for a reason they show. `review`:
+ * what the design review says about the origin and its connections.
+ */
+export function BreakNote({ bp, why, review = [], names, t, onSeek }: { bp: BreakPoint; why?: Diagnosis | null; review?: ReviewAtBreak[]; names: Record<string, string>; t: Messages; onSeek?: (atUs: number) => void }) {
   const sec = (us: number) => (us / 1_000_000).toLocaleString(t.numberLocale, { maximumFractionDigits: 1 });
   const name = (id: string) => names[id] ?? id;
   const o = bp.origin;
@@ -84,6 +88,16 @@ export function BreakNote({ bp, why, names, t, onSeek }: { bp: BreakPoint; why?:
       {o && why && <p className="break-why">{t.breakWhy(whyText(why, name, t))}</p>}
       {o && bp.failingFromUs !== undefined && <p>{t.breakFailing(sec(bp.failingFromUs))}</p>}
       {items.length > 0 && <p>{t.breakThen(new Intl.ListFormat(t.numberLocale, { type: "conjunction" }).format(items))}</p>}
+      {o && review.length > 0 && (
+        <div className="break-review">
+          <p>{t.breakReview(name(o.node))}</p>
+          <ul>
+            {review.map(({ f, at }) => (
+              <li key={`${f.code}|${f.node ?? f.edge}`} className={f.severity}><strong>{at.map(name).join(" → ")}</strong>: {t.findings[f.code](f.values)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {o && onSeek && <button type="button" onClick={() => onSeek(o.atUs)}>{t.breakSeek}</button>}
     </section>
   );

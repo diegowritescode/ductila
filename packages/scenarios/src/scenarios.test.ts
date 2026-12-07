@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadModel } from "@strukt/model";
-import { breakPoint, diagnose, findings } from "@strukt/report";
+import { breakPoint, diagnose, findings, findingsAt } from "@strukt/report";
 import { COST_NEAR, LIBRARY, SANDBOX_MAX_RPS, TOPICS, applyPatches, checkSubmission, gradeDesign, loadScenario, localizedModel, solutionDocument, verifyScenario, withFaults, type Patch } from "./index.ts";
 
 const loaded = LIBRARY.map((doc) => {
@@ -449,7 +449,7 @@ describe("static findings agree with the library", () => {
   // The cause each scenario is about, as a finding on its starting design. The reference solution must clear it.
   const cause: Record<string, string> = {
     "saturation": "overloadAtPeak@api", "read-cache": "overloadAtPeak@db", "retry-storm": "retriesExceedCapacity@db", "async-queue": "syncCallToWorker@e2",
-    "load-shedding": "overloadAtPeak@db", "scale-out": "overloadAtPeak@api", "endless-backlog": "backlogGrows@q", "sale-day": "retriesExceedCapacity@db",
+    "load-shedding": "overloadAtPeak@db", "slow-dependency": "externalWithoutGuard@e3", "scale-out": "overloadAtPeak@api", "endless-backlog": "backlogGrows@q", "sale-day": "retriesExceedCapacity@db",
     "square-2017": "retriesExceedCapacity@store", "heroku-2013": "randomRoutingToSmallServers@router", "slack-2021": "surgeBeforeScaleUp@web", "github-2026": "retriesExceedCapacity@tokens",
     "url-shortener": "overloadAtPeak@db", "cold-cache": "retriesExceedCapacity@db", "ticket-sale": "overloadAtPeak@db",
   };
@@ -463,8 +463,9 @@ describe("static findings agree with the library", () => {
   }
 
   it("says nothing about the cause of a scenario that needs a fault to show it", () => {
-    // These two break only when a component slows down during the run. Reading the design cannot see that.
-    expect(Object.keys(cause)).not.toContain("slow-dependency");
+    // This one breaks only when a server slows down during the run. Reading the design cannot see that. (The slow
+    // dependency can: an outside service with nothing to cap or cut the calls is a risk before it slows down.)
+    expect(Object.keys(cause)).not.toContain("uneven-backends");
     expect(of(get("uneven-backends").scenario.model)).toEqual([]);
   });
 
@@ -617,6 +618,22 @@ describe("the diagnosis of a break", () => {
     const d = diagnosisOf("endless-backlog")!;
     expect(d).toMatchObject({ node: "worker", unit: "messages", queue: "q" });
     expect(d.inPerS).toBeGreaterThan(1.4 * d.servedPerS);
+  });
+
+  it("ties the review to the break: the rules about the component that gave way and its connections", () => {
+    const at = (id: string) => {
+      const { scenario, model } = get(id);
+      const r = checkSubmission(scenario, model, scenario.model, { sampleUs: 100_000 });
+      const o = breakPoint(model, r.run!, { faults: faultsOf(id) })!.origin!;
+      return findingsAt(model, o.node).map((f) => `${f.code}@${f.node ?? f.edge}`);
+    };
+    // The call that filled it retries at once.
+    expect(at("retry-storm")).toContain("retryWithoutBackoff@e2");
+    expect(at("square-2017")).toContain("retryWithoutBackoff@e2");
+    // The API waits on an outside service with nothing to cap or cut the calls.
+    expect(at("slow-dependency")).toContain("externalWithoutGuard@e3");
+    // The shape of the design is left out: it says the same of most components.
+    expect(at("saturation")).not.toContain("singlePointOfFailure@api");
   });
 
   it("sale day: the API retries towards two components, so its retries are not put on the mailer", () => {

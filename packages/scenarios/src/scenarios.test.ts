@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { loadModel } from "@strukt/model";
+import { diffModels, loadModel } from "@strukt/model";
 import { breakPoint, diagnose, findings, findingsAt } from "@strukt/report";
-import { COST_NEAR, LIBRARY, SANDBOX_MAX_RPS, TOPICS, applyPatches, checkSubmission, gradeDesign, loadScenario, localizedModel, solutionDocument, verifyScenario, withFaults, type Patch } from "./index.ts";
+import { COST_NEAR, LIBRARY, SANDBOX_MAX_RPS, TOPICS, applyPatches, checkSubmission, gradeDesign, loadScenario, localizedModel, localizedSolution, solutionDocument, verifyScenario, withFaults, type Patch } from "./index.ts";
 
 const loaded = LIBRARY.map((doc) => {
   const r = loadScenario(doc);
@@ -192,9 +192,9 @@ describe("levels 6 to 10", () => {
 });
 
 describe("names in the player's language", () => {
-  it("names every starting component in Spanish, for ids that exist", () => {
+  it("names every starting component in Spanish, for ids that exist in the start or in the solution", () => {
     for (const l of loaded) {
-      const ids = Object.keys((l.scenario.model as { nodes: object }).nodes);
+      const ids = [...Object.keys((l.scenario.model as { nodes: object }).nodes), ...Object.keys((solutionDocument(l.scenario) as { nodes: object }).nodes)];
       for (const id of Object.keys(l.scenario.text.es.names)) expect(ids, `${l.scenario.id}: ${id}`).toContain(id);
       for (const id of Object.keys(l.scenario.text.en.names)) expect(ids, `${l.scenario.id}: ${id}`).toContain(id);
     }
@@ -547,6 +547,24 @@ describe("break point agrees with the library", () => {
     const bp = breakOf("cold-cache");
     expect(bp?.origin).toMatchObject({ node: "cache", cause: "rejecting", fault: "down" });
     expect(bp!.spread.map((e) => e.node)).toEqual(["db", "api"]);
+  });
+});
+
+describe("our solution, shown once an exercise is solved", () => {
+  it("differs from every exercise's start, and names in Spanish every component it adds", () => {
+    for (const l of loaded.filter((x) => x.scenario.kind !== "sandbox")) {
+      const ref = loadModel(localizedSolution(l.scenario, "es"));
+      if (!ref.ok) throw new Error(l.scenario.id);
+      const changes = diffModels(l.model, ref.model);
+      expect(changes.length, l.scenario.id).toBeGreaterThan(0);
+      for (const c of changes.filter((x) => x.op === "nodeAdded")) expect(l.scenario.text.es.names[c.node], `${l.scenario.id}: ${c.node}`).toBeDefined();
+    }
+  });
+
+  it("says what changed in words a level can show: level one adds an instance, the queue level puts a queue in between", () => {
+    const changes = (id: string) => { const l = get(id); const ref = loadModel(solutionDocument(l.scenario)); if (!ref.ok) throw new Error(id); return diffModels(l.model, ref.model); };
+    expect(changes("saturation")).toEqual([{ op: "nodeChanged", node: "api", field: "instances", before: 1, after: 2 }]);
+    expect(changes("async-queue").map((c) => `${c.op}:${"field" in c ? c.field : ""}`)).toEqual(["nodeAdded:", "edgeChanged:mode", "edgeChanged:to", "edgeAdded:"]);
   });
 });
 

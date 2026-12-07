@@ -118,7 +118,7 @@ export const scenario = z.object({
   /** To pass, the design must also hold in at least `minPasses` of `variations` runs. */
   robustness: z.object({ variations: z.number().int().min(2).max(50), minPasses: z.number().int().min(1) }).optional(),
   constraints: constraints.default({ locked: [], maxCapacity: {} }),
-  /** Reference solution as edits of the starting model. Never shown to the player. A sandbox template has none. */
+  /** Reference solution as edits of the starting model. Shown to the player only once the exercise is solved (ADR-007 amendment). A sandbox template has none. */
   solution: z.array(patch).default([]),
 }).superRefine((s, ctx) => {
   // A sandbox template is a working design to start from. Everything else is a problem with an answer.

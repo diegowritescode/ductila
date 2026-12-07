@@ -11,7 +11,7 @@ Product code. Shared core of every Strukt product line (see `docs/05-mvp.md`, se
 | `@strukt/replay` | Version 0.1.0 | Replay envelope (scenario, submitted design, engine version, fingerprint), verification by running again on the engine version that made it, and a compact link encoding with size limits for untrusted input. | 008 |
 | `@strukt/lab` | Version 0.1.0 | Strukt Lab: two canonical experiments (saturation, retry storm) run on a real system in containers and on the engine with the same parameters, and a third that checks the law the engine uses for database contention against a real PostgreSQL under pgbench. Bench, raw runs, analysis and the published summaries. A test fails when the summaries are not of the current engine. | R-03 |
 | `@strukt/engine-archive` | Version 0.1.0 | Every published engine version, frozen as one self-contained file and loaded by its number, in the browser and on the server. Each frozen version keeps the pinned cases and the fingerprints it produced; a test runs them on every check. | 008 |
-| `@strukt/model` | First version | Open architecture model format: Zod schema (version 1), validation with language-neutral issue codes, forward-only migrations and JSON Schema export. | 006, 012 |
+| `@strukt/model` | First version | Open architecture model format: Zod schema (version 1), validation with language-neutral issue codes, forward-only migrations, JSON Schema export, and the changes from one design to another as codes (`diffModels`). | 006, 012 |
 
 Rules:
 

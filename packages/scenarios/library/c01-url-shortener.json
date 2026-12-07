@@ -75,7 +75,8 @@
         "writers": "Creadores de enlaces",
         "redirect": "Redirección",
         "create": "Crear enlace",
-        "db": "Base de datos"
+        "db": "Base de datos",
+        "cache": "Cache"
       },
       "case": {
         "lead": "Una noche de eliminatorias al Mundial. Corto es un acortador de enlaces inventado que usan medios y emisoras de radio de Colombia para compartir sus notas. En el segundo 15, un enlace a un video del gol se vuelve viral.",

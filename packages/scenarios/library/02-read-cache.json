@@ -72,7 +72,8 @@
       "lesson": "Una cache delante de una dependencia lenta le quita casi toda la carga, siempre que las lecturas se repitan. También arranca fría: hasta que se llena, la dependencia recibe todo el tráfico. Recuérdalo cuando una cache se reinicie.",
       "names": {
         "client": "Cliente",
-        "db": "Base de datos"
+        "db": "Base de datos",
+        "cache": "Cache"
       },
       "case": {
         "lead": "Medellín, el día que llega a Colombia un teléfono muy esperado. Señal es una tienda inventada que vende celulares en línea y en doce locales. Desde las 8 de la mañana, 400 solicitudes por segundo preguntan por los mismos modelos.",

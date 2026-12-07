@@ -7,7 +7,11 @@ import { track } from "@/lib/consent";
 import { COMPARE_SEEDS, useCompare } from "@/lib/useCompare";
 import { measuredWindows } from "./Results";
 
-interface Props { scenario: Scenario; start: ModelDoc; current: ModelDoc; locale: string; t: Messages }
+/**
+ * `solution`: our solution, once the exercise is solved (10, idea 4). `ask`: a number that changes when the player
+ * asks, from elsewhere on the page, to compare theirs with our solution; the comparison then runs.
+ */
+interface Props { scenario: Scenario; start: ModelDoc; current: ModelDoc; locale: string; t: Messages; solution?: ModelDoc | null; ask?: number }
 
 const pct = (v: number) => `${(v * 100).toFixed(1)} %`;
 const ms = (us: number) => `${Math.round(us / 1000)} ms`;
@@ -17,15 +21,26 @@ const ms = (us: number) => `${Math.round(us / 1000)} ms`;
  * kept as the reference. Both run on the same seeds, so the difference comes from the design. In the code
  * the other design is A and the player's is B; on screen they are "Starting" (or "Reference") and "Yours".
  */
-export default function Compare({ scenario, start, current, locale, t }: Props) {
+export default function Compare({ scenario, start, current, locale, t, solution = null, ask = 0 }: Props) {
   const [pinned, setPinned] = useState<ModelDoc | null>(null);
+  const [againstSolution, setAgainstSolution] = useState(false);
   const [compared, setCompared] = useState<string | null>(null);
   const { running, data, error, compare, clear } = useCompare(scenario);
-  const a = pinned ?? start;
+  const ours = againstSolution && solution !== null;
+  const a = ours ? solution : pinned ?? start;
   const key = JSON.stringify([a, current]);
-  const nameA = pinned ? t.cmpPinned : t.cmpStart;
-  const colA = pinned ? t.cmpColPinned : t.cmpColStart;
+  const nameA = ours ? t.cmpSolution : pinned ? t.cmpPinned : t.cmpStart;
+  const colA = ours ? t.cmpColSolution : pinned ? t.cmpColPinned : t.cmpColStart;
   const go = () => { setCompared(key); compare(a, current); };
+  // Asked from our solution's card: compare against it now.
+  const asked = useRef(ask);
+  useEffect(() => {
+    if (ask === asked.current || !solution) return;
+    asked.current = ask;
+    setAgainstSolution(true);
+    setCompared(JSON.stringify([solution, current]));
+    compare(solution, current);
+  }, [ask, solution, current, compare]);
   const stale = data !== null && compared !== key;
   const c = data?.comparison;
   // The north metric (ADR-016): one event per comparison that finished. Sent only with consent.
@@ -37,13 +52,14 @@ export default function Compare({ scenario, start, current, locale, t }: Props) 
   }, [data, scenario.id, locale]);
 
   return (
-    <section className="card compare" aria-label={t.cmpTitle}>
+    <section className="card compare" id="compare-card" aria-label={t.cmpTitle}>
       <h2>{t.cmpTitle}</h2>
       <p className="muted">{t.cmpWhat(nameA)}</p>
       <div className="row">
         <button type="button" className="primary" disabled={running} onClick={go}>{running ? t.cmpRunning : t.cmpRun}</button>
-        <button type="button" onClick={() => { setPinned(structuredClone(current)); clear(); }}>{t.cmpPin}</button>
-        {pinned && <button type="button" onClick={() => { setPinned(null); clear(); }}>{t.cmpUnpin}</button>}
+        <button type="button" onClick={() => { setPinned(structuredClone(current)); setAgainstSolution(false); clear(); }}>{t.cmpPin}</button>
+        {(pinned || ours) && <button type="button" onClick={() => { setPinned(null); setAgainstSolution(false); clear(); }}>{t.cmpUnpin}</button>}
+        {solution && !ours && <button type="button" onClick={() => { setAgainstSolution(true); clear(); }}>{t.cmpUseSolution}</button>}
       </div>
       {error && <p className="bad">{t.cmpError(error.side === "a" ? nameA : error.side === "b" ? t.cmpCurrent : "", t.issues[error.code] ?? error.code)}</p>}
       {c && data && (

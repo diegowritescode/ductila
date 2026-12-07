@@ -130,8 +130,11 @@ export function checkSubmission(s: Scenario, start: Model, submission: unknown, 
 
 /** The starting architecture with its components named in the given language. Names never change a result. */
 export function localizedModel(s: Scenario, locale: Locale): unknown {
-  const names = s.text[locale].names;
-  const doc = structuredClone(s.model) as { nodes?: Record<string, { name?: unknown }> };
+  return named(s.model, s.text[locale].names);
+}
+
+function named(model: unknown, names: Record<string, string>): unknown {
+  const doc = structuredClone(model) as { nodes?: Record<string, { name?: unknown }> };
   for (const [id, name] of Object.entries(names)) {
     const node = doc.nodes?.[id];
     if (node) node.name = name;
@@ -142,6 +145,14 @@ export function localizedModel(s: Scenario, locale: Locale): unknown {
 /** The reference solution as a model document. */
 export function solutionDocument(s: Scenario): unknown {
   return applyPatches(s.model, s.solution);
+}
+
+/**
+ * The reference solution in the player's language, shown once the exercise is solved (10, idea 4; ADR-007
+ * amendment). The names cover the components the solution adds.
+ */
+export function localizedSolution(s: Scenario, locale: Locale): unknown {
+  return named(solutionDocument(s), s.text[locale].names);
 }
 
 export interface Fairness { startFails: boolean; solutionPasses: boolean; solution: CheckResult; start: CheckResult }

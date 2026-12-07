@@ -80,9 +80,11 @@ is not sent on a framed request from another site. No route sends CORS headers. 
   sessions by code and see their times in the `csv` ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)).
 - **The reference solution reaches the browser.** The play page passes the whole scenario to the
   client component `Play` ([`page.tsx`](../apps/web/app/[locale]/play/[id]/page.tsx)), including its
-  `solution`, which the schema says is "never shown to the player"
-  ([`schema.ts`](../packages/scenarios/src/schema.ts)). A player who reads the page's data can see
-  the answer. Progress is still verified on the server, so this spoils the game but forges nothing.
+  `solution`, which the schema said was "never shown to the player"
+  ([`schema.ts`](../packages/scenarios/src/schema.ts)). Since 2026-12-07 the page shows it once the
+  exercise is solved ([ADR-007](adr/ADR-007-formato-escenarios.md) amendment); before that, a player who
+  reads the page's data can still see the answer. Progress is verified on the server, so this spoils the
+  game but forges nothing.
 - **`sameOrigin` stops other sites' pages, not scripts.** A client that sets its own `Origin` header
   and a new random id per request can fill `event` with invented events and skew the north metric;
   the limit is per id because no IP is kept (ADR-016).

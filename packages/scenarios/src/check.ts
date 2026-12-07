@@ -8,7 +8,7 @@ import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
 import { applyPatches } from "./patch.ts";
 import { scenario as scenarioSchema, type Locale, type Scenario, type ScenarioFault } from "./schema.ts";
 
-export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "trafficChanged" | "tooMuchTraffic";
+export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "tooMuchTraffic";
 
 /** What a sandbox accepts, so that a run stays quick in a browser and cheap on the server. */
 export const SANDBOX_MAX_RPS = 5000;
@@ -94,6 +94,9 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
     if (c.allowedKinds && !(id in start.nodes) && !c.allowedKinds.includes(n.kind)) out.push({ code: "kindNotAllowed", node: id });
     const limit = c.maxCapacity[id];
     if (limit !== undefined && capacityOf(n) > limit) out.push({ code: "capacityOverLimit", node: id, limit, value: capacityOf(n) });
+    if (c.minProvisionUs !== undefined && n.kind === "service" && n.autoscale && n.autoscale.provisionUs < c.minProvisionUs) {
+      out.push({ code: "provisionTooShort", node: id, limit: c.minProvisionUs, value: n.autoscale.provisionUs });
+    }
   }
   return out;
 }

@@ -91,6 +91,35 @@ export const CLIPS = {
       note: "A simplified model of Slack's public report: seconds here, not hours.",
     },
   },
+  "github-2026": {
+    pace: [{ from: 0, rate: 3.5 }, { from: 9.5, rate: 1.2 }, { from: 14.5, rate: 5 }, { from: 26, rate: 8 }],
+    es: {
+      kicker: "Incidente real · GitHub · 17 de agosto de 2026",
+      hook: "El 17 de agosto de 2026, un pico nuevo de tráfico dejó a GitHub con errores en issues, pull requests, Actions y Copilot durante casi ocho horas.",
+      captions: [
+        { at: 0, text: "Tráfico normal. Cada solicitud pasa por el gateway y por un sidecar antes del servicio de tokens." },
+        { at: 10, text: "Llega un pico nuevo. El sidecar se llena: no crece con la carga." },
+        { at: 12, text: "Las respuestas tardan más de un segundo. Los clientes reintentan sin esperar, hasta diez veces." },
+        { at: 13.5, text: "Los balanceadores y el gateway se llenan detrás. Ninguna solicitud sale bien." },
+        { at: 26, text: "Y el sistema se queda atrapado." },
+      ],
+      question: "¿Qué cambiarías para que el sistema se recupere del pico?",
+      note: "Modelo simplificado del análisis público de GitHub: aquí es un minuto, no casi ocho horas.",
+    },
+    en: {
+      kicker: "Real incident · GitHub · August 17, 2026",
+      hook: "On August 17, 2026, a new peak in traffic left GitHub with errors on issues, pull requests, Actions and Copilot for almost eight hours.",
+      captions: [
+        { at: 0, text: "Normal traffic. Each request goes through the gateway and a sidecar before the token service." },
+        { at: 10, text: "A new peak arrives. The sidecar fills up: it does not grow with the load." },
+        { at: 12, text: "Answers take more than a second. The clients retry without waiting, up to ten times." },
+        { at: 13.5, text: "The load balancers and the gateway fill up behind it. No request gets through." },
+        { at: 26, text: "And the system stays caught." },
+      ],
+      question: "What would you change so the system recovers from the peak?",
+      note: "A simplified model of GitHub's public analysis: one minute here, not almost eight hours.",
+    },
+  },
 };
 
 /** Words around the clips, by language. */

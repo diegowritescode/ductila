@@ -41,3 +41,10 @@ Validación de esquema en CI y pruebas de solución por escenario.
   permita su límite) tiene que fallar o ser rechazado. Las excepciones se nombran en la prueba, con su razón:
   el nivel 1, donde la lección es agregar capacidad; el 9, donde los trabajadores tienen que vaciar la cola;
   y Heroku 2013, donde más concurrencia por dyno fue uno de los dos arreglos reales.
+- **2026-12-06, el tiempo de arranque es de la plataforma ([E-15](../experiments/E-15-clips-de-caidas.md), el
+  cuarto clip):** las restricciones aceptan `minProvisionUs`, el menor tiempo que un servicio con autoescalado
+  puede tardar en traer un servidor nuevo. Es cuánto tarda la plataforma, y quien juega no lo elige: sin este
+  límite, bajar el arranque a un milisegundo resolvía GitHub 2026 sin tocar los reintentos. Un valor menor se
+  rechaza con `provisionTooShort`. El campo es opcional, así que ningún escenario anterior cambia y la versión
+  del formato no sube. Lo estrena el cuarto incidente, GitHub 2026 (17 de agosto de 2026): el sidecar de la malla
+  no crecía con la carga, y los reintentos de los clientes multiplicaron las solicitudes al servicio de tokens.

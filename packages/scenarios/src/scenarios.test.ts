@@ -20,9 +20,9 @@ describe("library", () => {
     }
   });
 
-  it("has the sixteen scenarios of the first release, and five sandbox templates", () => {
+  it("has the ten levels, four incidents and three challenges, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([10, 3, 3, 5]);
+    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([10, 4, 3, 5]);
   });
 
   it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {
@@ -250,6 +250,21 @@ describe("incidents", () => {
     expect(as({}, 6).pass).toBe(false);
     expect(as({ min: 4 }, 4).pass).toBe(true);
   });
+
+  it("GitHub 2026: the sidecar must grow with the load and the clients must retry less; either alone stays caught", () => {
+    const l = get("github-2026");
+    const grow = { op: "set" as const, path: "nodes.sidecar.autoscale", value: { min: 1, max: 3, targetUtilization: 0.7, provisionUs: 5_000_000 } };
+    const retries = (policy: object) => ({ op: "set" as const, path: "nodes.client.policy", value: { timeoutUs: 1_000_000, ...policy } });
+    const run = (...patches: Patch[]) => checkSubmission(l.scenario, l.model, applyPatches(l.scenario.model, patches));
+    expect(run(grow).pass).toBe(false);
+    expect(run(retries({ maxRetries: 2, backoffBaseUs: 100_000, jitter: true, budgetRatio: 0.1 })).pass).toBe(false);
+    // A wait between attempts is not enough while each request can still become ten.
+    expect(run(grow, retries({ maxRetries: 9, backoffBaseUs: 100_000, jitter: true })).pass).toBe(false);
+    expect(run(grow, retries({ maxRetries: 0 })).pass).toBe(true);
+    // The sidecar cannot take more fixed capacity, and a new server cannot be ready sooner than the platform allows.
+    expect(run({ op: "set", path: "nodes.sidecar.instances", value: 2 }).violations[0]?.code).toBe("capacityOverLimit");
+    expect(run({ ...grow, value: { ...grow.value, provisionUs: 1_000_000 } }).violations[0]).toMatchObject({ code: "provisionTooShort", node: "sidecar" });
+  });
 });
 
 describe("the case each exercise opens with", () => {
@@ -317,6 +332,14 @@ describe("the case each exercise opens with", () => {
     const square = get("square-2017").scenario.text.es.case!;
     const told = [square.lead, ...square.sections.map((s) => s.body), ...square.timeline.map((m) => m.text), square.role].join(" ");
     expect(told).not.toMatch(/11:4|11:5|12:00|reducir los reintentos/);
+  });
+
+  it("GitHub's case stops before the retries were cut: the fixes stay in the takeaway", () => {
+    for (const locale of ["es", "en"] as const) {
+      const c = get("github-2026").scenario.text[locale].case!;
+      const told = [c.lead, ...c.sections.map((s) => s.body), ...c.timeline.map((m) => m.text), c.role].join(" ");
+      expect(told, locale).not.toMatch(/19:13|403|presupuesto|budget|backoff|reduc\w* (los |the )?(gateway )?(reintentos|retr)/i);
+    }
   });
 });
 
@@ -427,7 +450,7 @@ describe("static findings agree with the library", () => {
   const cause: Record<string, string> = {
     "saturation": "overloadAtPeak@api", "read-cache": "overloadAtPeak@db", "retry-storm": "retriesExceedCapacity@db", "async-queue": "syncCallToWorker@e2",
     "load-shedding": "overloadAtPeak@db", "scale-out": "overloadAtPeak@api", "endless-backlog": "backlogGrows@q", "sale-day": "retriesExceedCapacity@db",
-    "square-2017": "retriesExceedCapacity@store", "heroku-2013": "randomRoutingToSmallServers@router", "slack-2021": "surgeBeforeScaleUp@web",
+    "square-2017": "retriesExceedCapacity@store", "heroku-2013": "randomRoutingToSmallServers@router", "slack-2021": "surgeBeforeScaleUp@web", "github-2026": "retriesExceedCapacity@tokens",
     "url-shortener": "overloadAtPeak@db", "cold-cache": "retriesExceedCapacity@db", "ticket-sale": "overloadAtPeak@db",
   };
   for (const l of loaded) {
@@ -511,7 +534,15 @@ describe("break point agrees with the library", () => {
     expect(bp!.origin!.atUs).toBeLessThan(11_000_000);
   });
 
-  it("a lost cache: the cache turns calls away, then the database and the API fill up", () => {
+  it("GitHub: the sidecar fills up at the peak, then the load balancers and the gateway", () => {
+    const bp = breakOf("github-2026");
+    expect(bp?.origin).toMatchObject({ node: "sidecar", cause: "saturated" });
+    expect(bp!.origin!.atUs).toBeGreaterThanOrEqual(10_000_000);
+    expect(bp!.origin!.atUs).toBeLessThan(11_000_000);
+    expect(bp!.spread[0]?.node).toBe("gateway");
+  });
+
+    it("a lost cache: the cache turns calls away, then the database and the API fill up", () => {
     const bp = breakOf("cold-cache");
     expect(bp?.origin).toMatchObject({ node: "cache", cause: "rejecting", fault: "down" });
     expect(bp!.spread.map((e) => e.node)).toEqual(["db", "api"]);

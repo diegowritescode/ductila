@@ -124,3 +124,13 @@ Claude measured it on the run instead, for the reason below.
 Consequences: what is spare changes no star and no verdict; it is a pointer, like the review. The share
 changes in one place.
 
+
+## Amendment, 2026-12-07: what matters now comes first, and Next follows the path
+
+On a laptop screen the verdict and the "Where it broke" card fell below the fold. Above them were the brief,
+the source, the guide and the design panel. The side column of a level now starts with the guide. Then come
+what the last run said (verdict, where it broke, what is spare), the design panel and the attempts. The
+brief and the source close it: the case told them before the workspace opened, and the verdict states the
+goal's numbers. A sandbox template has no guide, so its brief stays on top. So does the E-12 study's level,
+which stays as it was when the study began. "Next" on a passed level opens the next step of the path
+([ADR-028](ADR-028-the-learning-path.md)), not the next scenario in the board's order.

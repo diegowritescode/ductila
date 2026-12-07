@@ -340,6 +340,25 @@ export default function Play({ scenario: base, locale, next = null, before = [],
   const removable = selected !== null && (selected.type === "edge" || (doc.nodes[selected.id]?.kind !== "source" && !locked.includes(selected.id)));
   keys.current = { submit: () => { if (!running) submit(doc); }, remove: () => { if (removable) remove(); }, undo, redo, toggle, clear: () => { setSelected(null); setLinking(false); } };
 
+  const briefCards = (
+    <>
+      <section className="card brief">
+        <p>{text.brief}</p>
+        <h2>{sandbox ? t.sandboxFree : t.goal}</h2>
+        <p>{text.goal}</p>
+        {kase && <button type="button" className="link" onClick={readCase}>{t.caseRead}</button>}
+      </section>
+      {scenario.source && (
+        <section className="card source">
+          <h2>{t.sourceTitle}</h2>
+          <p><a href={scenario.source.url} target="_blank" rel="noopener noreferrer">{scenario.source.title}</a><br /><span className="muted">{scenario.source.publisher} · {scenario.source.date}</span></p>
+          <p className="muted">{t.sourceNote}</p>
+        </section>
+      )}
+    </>
+  );
+  const attemptsCard = <Attempts attempts={attempts} current={onScreen} t={t} onOpen={openAttempt} />;
+
   return (
     <main className="play">
       <header className="play-head">
@@ -393,19 +412,10 @@ export default function Play({ scenario: base, locale, next = null, before = [],
         </section>
 
         <aside className="side">
-          <section className="card brief">
-            <p>{text.brief}</p>
-            <h2>{sandbox ? t.sandboxFree : t.goal}</h2>
-            <p>{text.goal}</p>
-            {kase && <button type="button" className="link" onClick={readCase}>{t.caseRead}</button>}
-          </section>
-          {scenario.source && (
-            <section className="card source">
-              <h2>{t.sourceTitle}</h2>
-              <p><a href={scenario.source.url} target="_blank" rel="noopener noreferrer">{scenario.source.title}</a><br /><span className="muted">{scenario.source.publisher} · {scenario.source.date}</span></p>
-              <p className="muted">{t.sourceNote}</p>
-            </section>
-          )}
+          {/* What matters now first (08, section 4): the guide, then what the last run said, then the design and
+              the attempts. The brief and the source follow, since the case told them before. A sandbox has no guide, so its
+              brief stays on top; so does the E-12 study's level, which stays as it was when the study began. */}
+          {(sandbox || inStudy) && briefCards}
           {!sandbox && (
             <LevelGuide phase={phase} running={running} onAck={() => setAck(true)} onRun={() => submit(doc)}
               hints={text.hints} shown={hints} onHint={() => setHints((h) => h + 1)} earned={earned} best={inStudy ? null : progress[scenario.id]?.grade ?? null}
@@ -416,7 +426,6 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           <Verdict result={result} error={error} t={t} />
           {broke && <BreakNote bp={broke} names={runNames} t={t} onSeek={seekTo} />}
           {spare && <SpareNote list={spare} names={runNames} t={t} onSelect={(id) => setSelected({ type: "node", id })} />}
-          {!inStudy && <Attempts attempts={attempts} current={onScreen} t={t} onOpen={openAttempt} />}
           <section className="card">
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}
@@ -430,6 +439,8 @@ export default function Play({ scenario: base, locale, next = null, before = [],
               <ol className="hints">{text.hints.map((h) => <li key={h}>{h}</li>)}</ol>
             </section>
           )}
+          {!inStudy && attemptsCard}
+          {!sandbox && !inStudy && briefCards}
           {/* Everything a player does not need to get through the level, folded away. */}
           <details className="tools">
             <summary>{t.tools}</summary>

@@ -280,3 +280,20 @@ Lesson 15, "What are two zones for?", is the lesson of the availability unit (po
 - While a zone is dark, its boxes say "Down" (`downAt` in `lib/doc.ts`), here and on a level's or a replay's
   canvas: the samples alone showed a dark box as one at rest. A fault that starts at the second on screen does
   not show yet, so the prediction asked at second 10 does not give the answer away.
+
+## Amendment, 2026-12-07: lesson 16, a database past its best point
+
+Lesson 16, "Why do more connections serve less?", is the lesson of unit 12 (idea 10 in point 5 of
+[10](../10-que-mas-construir.md)'s order). It ends in level 12, "More connections, fewer answers".
+
+- An API with 2 instances of 50 in front of a database whose queries in progress get in each other's way
+  (contention 0.03, coherency 0.004: its best point is 15 at once, about 830 per second). 400 requests per second
+  arrive, and 850 from second 10 to 20. With 80 at once, the peak fills the database and it stays at 80 queries in
+  progress, each about 230 ms instead of 11, serving about 350 per second, fewer than the 400 a normal second
+  brings: from second 25 on, 89 % is served. With 16 at once, the peak waits in its queue, it serves about 830 per
+  second through it, and 100 % is served. The last question carries it to a table of three points (20, 50 and 100 at
+  once) and asks for the one that serves most.
+- The best point is the one the design review finds (`connectionsPastPeak`), computed from the same formula, so the
+  lesson and the review say the same number.
+- Its peak is a little above the best point on purpose: at 700 per second the database never tipped, and the lesson
+  had nothing to show.

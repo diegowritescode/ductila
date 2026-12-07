@@ -20,9 +20,9 @@ describe("library", () => {
     }
   });
 
-  it("has the eleven levels, four incidents and three challenges, and five sandbox templates", () => {
+  it("has the twelve levels, four incidents and three challenges, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([11, 4, 3, 5]);
+    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([12, 4, 3, 5]);
   });
 
   it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {
@@ -286,6 +286,24 @@ describe("incidents", () => {
     // The balancer is the provider's: it lives in no zone, and that is not refused.
     expect(run(db("zone-b"), toB, ...room).violations).toEqual([]);
   });
+
+  it("more connections, fewer answers: the database recovers with fewer queries at once, not with more of anything", () => {
+    const l = get("too-many-connections");
+    const run = (...patches: Patch[]) => checkSubmission(l.scenario, l.model, applyPatches(l.scenario.model, patches));
+    const db = (concurrency: number) => ({ op: "set" as const, path: "nodes.db.concurrency", value: concurrency });
+    // Near its best point (22 at once) it holds the peak and comes back; at 40 it still falls behind.
+    for (const c of [16, 20, 24, 30]) expect(run(db(c)).pass, `${c} at once`).toBe(true);
+    expect(run(db(40)).pass).toBe(false);
+    // Fewer at once from the API's side works too: the queries wait in the API instead.
+    expect(run({ op: "set", path: "nodes.api.concurrency", value: 8 }).pass).toBe(true);
+    // More instances of either do not: the database gets even more queries at once.
+    expect(run({ op: "set", path: "nodes.db.instances", value: 4 }).pass).toBe(false);
+    expect(run({ op: "set", path: "nodes.api.instances", value: 12 }).pass).toBe(false);
+    // Giving up sooner only fails the queries it gives up on.
+    expect(run({ op: "set", path: "edges.e2.policy", value: { timeoutUs: 100_000 } }).pass).toBe(false);
+    // A cache would take reads away, but there is no room for another component.
+    expect(run({ op: "set", path: "nodes.cache", value: { id: "cache", kind: "cache", name: "Cache", instances: 1, concurrency: 200, queueLimit: 100, service: { dist: "const", meanUs: 1000 }, steadyHitRatio: 0.8 } }).violations[0]?.code).toBe("tooManyNodes");
+  });
 });
 
 describe("the case each exercise opens with", () => {
@@ -309,7 +327,7 @@ describe("the case each exercise opens with", () => {
   const invented = loaded.filter((l) => l.scenario.kind === "level" || l.scenario.kind === "challenge");
 
   it("every level and challenge tells an invented company's case, in both languages with the same parts", () => {
-    expect(invented.length).toBe(14);
+    expect(invented.length).toBe(15);
     for (const { scenario } of invented) {
       const es = scenario.text.es.case, en = scenario.text.en.case;
       expect(es && en, scenario.id).toBeTruthy();
@@ -336,6 +354,7 @@ describe("the case each exercise opens with", () => {
       "endless-backlog": /(más|otro|segundo) worker|(more|another|second) worker/i,
       "sale-day": /\bcolas?\b|queue|presupuesto|budget|backoff/i,
       "zone-loss": /copia|r[eé]plica|replica|\bcop(y|ies)\b|(segunda|otra) base|(second|another) database|N\+1/i,
+      "too-many-connections": /menos (consultas|conexiones)|fewer (queries|connections)|\bpool\b|mejor punto|best point|contenci[oó]n|contention|l[ií]mite de conexiones|connection limit/i,
       "url-shortener": /cach[eé]|cdn/i,
       "cold-cache": /breaker|circuito|circuit|presupuesto|budget|backoff|timeout más corto|shorter timeout/i,
       "ticket-sale": /sala de espera|waiting room|l[ií]mite de|rate limit|presupuesto|budget|backoff|puerta de enlace|gateway/i,
@@ -475,6 +494,7 @@ describe("static findings agree with the library", () => {
     "square-2017": "retriesExceedCapacity@store", "heroku-2013": "randomRoutingToSmallServers@router", "slack-2021": "surgeBeforeScaleUp@web", "github-2026": "retriesExceedCapacity@tokens",
     "url-shortener": "overloadAtPeak@db", "cold-cache": "retriesExceedCapacity@db", "ticket-sale": "overloadAtPeak@db",
     "zone-loss": "singleZoneDatabase@db",
+    "too-many-connections": "connectionsPastPeak@db",
   };
   for (const l of loaded) {
     const expected = cause[l.scenario.id];
@@ -579,6 +599,14 @@ describe("break point agrees with the library", () => {
     expect(bp!.spread[0]).toMatchObject({ node: "weba", cause: "saturated" });
     expect(bp!.spread[0]!.atUs).toBeGreaterThanOrEqual(40_000_000);
   });
+
+  it("more connections, fewer answers: the database fills at the peak and never empties; then the API turns calls away", () => {
+    const bp = breakOf("too-many-connections");
+    expect(bp?.origin).toMatchObject({ node: "db", cause: "saturated" });
+    expect(bp!.origin!.atUs).toBeGreaterThanOrEqual(10_000_000);
+    expect(bp!.origin!.atUs).toBeLessThan(13_000_000);
+    expect(bp!.spread[0]).toMatchObject({ node: "api", cause: "rejecting" });
+  });
 });
 
 describe("our solution, shown once an exercise is solved", () => {
@@ -625,6 +653,13 @@ describe("the diagnosis of a break", () => {
     expect(diagnosisOf("heroku-2013")).toBeNull();
     expect(diagnosisOf("cold-cache")).toBeNull();
     expect(diagnosisOf("zone-loss")).toBeNull();
+  });
+
+  it("more connections, fewer answers: every slot held, each query far slower than alone, less served than a normal day", () => {
+    const d = diagnosisOf("too-many-connections")!;
+    expect(d).toMatchObject({ node: "db", instances: 1, concurrency: 100 });
+    expect(d.holdMs!).toBeGreaterThan(15 * 10);
+    expect(d.servedPerS).toBeLessThan(500);
   });
 
   it("level one: more arrives than one API serving ten at a time, 10 ms each, can take", () => {

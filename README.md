@@ -39,7 +39,7 @@ figure says the engine version and the assumptions it rests on.
 
 | What there is | What it teaches | Where |
 |---|---|---|
-| 11 levels | One idea each, in order: capacity, caching, retries, queues, load shedding, autoscaling, losing a zone | `/play/<level>` |
+| 12 levels | One idea each, in order: capacity, caching, retries, queues, load shedding, autoscaling, losing a zone, too many connections | `/play/<level>` |
 | 4 real incidents | Simplified models of failures that a company described in public | `/play/<incident>` |
 | 3 interview challenges | Classic system design questions, as designs that must hold under variations | `/play/<challenge>` |
 | A sandbox | 5 working designs to load, break and compare freely | `/play/<template>` |
@@ -113,7 +113,7 @@ run it again and refuse one that was tampered with.
 
 ## By the numbers
 
-- **18 broken designs** to fix (11 levels, 4 real incidents, 3 interview challenges) and 5 sandbox
+- **19 broken designs** to fix (12 levels, 4 real incidents, 3 interview challenges) and 5 sandbox
   templates, each in English and Spanish.
 - **311 unit and API tests**, and **61 browser journeys** run in Chromium, Firefox and WebKit.
 - **11 golden runs** checked bit for bit in three browsers and two operating systems.
@@ -196,7 +196,7 @@ pnpm ci:local             # everything: API, three browsers, golden runs, a Linu
 <summary><b>Status, milestone by milestone</b></summary>
 
 See [history.md](docs/history.md#milestones-at-a-glance) for the table of milestones (H0 to H13),
-each with its pull request and date. In short: the engine, the 18 scenarios, compare, replays, the
+each with its pull request and date. In short: the engine, the 19 scenarios, compare, replays, the
 isometric view, accounts, the embed and Strukt Lab are live at
 [ductila.deviego.xyz](https://ductila.deviego.xyz). Password sign-in, the board and this landing
 page are on a branch, not merged yet. Billing is not built

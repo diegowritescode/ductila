@@ -35,6 +35,8 @@ export const UNITS: Unit[] = [
   { id: "together", topic: "retries", lesson: "why-incidents-compound", level: "sale-day", incidents: [] },
   // Losing a zone: a different kind of failure from the load the units before it teach (10, idea 9).
   { id: "availability", topic: "availability", lesson: "what-two-zones-are-for", level: "zone-loss", incidents: [] },
+  // A database past its best point: more queries at once serve less, and a peak can leave it stuck.
+  { id: "connections", topic: "capacity", lesson: "why-more-connections-serve-less", level: "too-many-connections", incidents: [] },
 ];
 
 /** The last stretch, after the units: the interview challenges. */

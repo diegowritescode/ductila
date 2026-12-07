@@ -50,3 +50,20 @@ experiment measures nothing.
 - The study level (E-12) counts nothing: it never carries a ref.
 - The waitlist stays for the presale (experiment 2). Its promise to tell people when the library opens
   is out of date since #84. Changing it is Diego's decision.
+
+## Amendment, 2026-12-07: the steps without an account, each once per tab
+
+Levels open without an account ([ADR-022](ADR-022-accounts-with-a-password.md) amendment;
+[09](../09-jugar-sin-cuenta.md), Spanish). The four steps stay. For most visitors their order changes: `visit`,
+`run` and `solved` come signed out, and `account` comes after the pass, from the card under the verdict, whose
+links carry the ref in `next`. An account made from the menu instead carries no ref and is not counted for the
+place.
+
+Each step is counted once per browser tab, not once per page load. The tab remembers which steps it counted
+(`sessionStorage`, `ductila.ref-steps`), so the run and the pass after creating the account are not counted
+again, and a reload of the shared link is not a second visit. That memory holds no identifier, is never sent and
+goes when the tab closes. It replaces "nothing kept in the browser" above, and the privacy page says so in both
+languages.
+
+The signal stays at 100 accounts from one place. It is harder to reach than before, since nobody needs an
+account to try; an account made after a pass says more than one made to start.

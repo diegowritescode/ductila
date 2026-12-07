@@ -133,3 +133,18 @@ Conviene esperar una semana después de cada publicación antes de leerla.
 - **Ninguno llega:** se mira dónde se pierde la gente. Si casi nadie abre el enlace, el problema es el clip
   o el canal. Si abren y no crean cuenta, es la entrada al ejercicio. Si crean cuenta y no corren nada, es el
   ejercicio. Cada caso pide un cambio distinto antes de publicar otra vez.
+
+## Enmienda, 2026-12-07: el ejercicio se juega sin cuenta
+
+Diego eligió la opción C de [09](../09-jugar-sin-cuenta.md) antes de publicar: quien llega de un clip juega el
+ejercicio sin cuenta, y la cuenta se ofrece después del primer pase. La señal de la sección 2 no cambia: un lugar
+trae 100 cuentas o más. Es más difícil de cumplir que antes, porque nadie necesita una cuenta para probar.
+
+Cambia el orden de los pasos y, con él, la lectura de la sección 7. `pnpm refs` muestra los mismos cuatro
+conteos, pero ahora la gente abre, corre, resuelve y después crea la cuenta:
+
+- Si abren y no corren nada, el problema es la entrada al ejercicio: el caso o el primer paso.
+- Si corren y no resuelven, es el ejercicio.
+- Si resuelven y no crean cuenta, es la oferta de guardar el avance.
+
+Cada paso se cuenta una vez por pestaña ([ADR-027](../adr/ADR-027-shared-exercise-links.md), enmienda).

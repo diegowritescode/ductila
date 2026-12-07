@@ -92,6 +92,11 @@ ssh aitera-vps 'cd ~/apps/ductila/deploy && docker compose --profile ops run --r
 ssh aitera-vps 'cd ~/apps/ductila/deploy && docker compose --profile ops run --rm migrate node scripts/study.mjs delete K7P2QX'
 ```
 
+`report` prints each version and stratum, how many finished sessions are still missing before every
+criterion can answer, and what the criteria say; `csv` one line per session;
+`delete` removes the answers of the person who was shown that code. Node prints a warning about the
+module type of `db.ts` first; it is harmless, as in the migration.
+
 ## The waitlist
 
 The waitlist experiment's numbers and addresses ([ADR-026](../docs/adr/ADR-026-the-waitlist-experiment.md),
@@ -106,10 +111,18 @@ pnpm waitlist delete ana@example.com   # when someone asks to be deleted
 
 The CSV holds personal data: keep it off shared drives and delete it when done.
 
-`report` prints each version and stratum, how many finished sessions are still missing before every
-criterion can answer, and what the criteria say; `csv` one line per session;
-`delete` removes the answers of the person who was shown that code. Node prints a warning about the
-module type of `db.ts` first; it is harmless, as in the migration.
+## Shared exercise links
+
+Where exercise links were shared ([ADR-027](../docs/adr/ADR-027-shared-exercise-links.md)): a link like
+`https://ductila.deviego.xyz/es/play/square-2017?ref=sysarmy` counts the visit, an account made on the way
+in, the first run and the first pass. Read them with `scripts/refs.mjs`, in the same `migrate` container.
+From your machine:
+
+```bash
+pnpm refs    # the four steps per place, and per place and exercise; the signal
+```
+
+The counts hold no personal data.
 
 ## Backups
 

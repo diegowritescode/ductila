@@ -4,6 +4,7 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useBackend } from "@/lib/backend";
 import type { Locale } from "@/lib/i18n";
+import { refTarget, sendRefStep } from "@/lib/refs";
 import { site } from "@/lib/site-text";
 
 /** Signing in and creating an account: the same form, with a name asked only for a new account. */
@@ -40,6 +41,9 @@ export default function AuthForm({ mode, locale, next, minPassword }: { mode: "l
       ? await authClient.signUp.email({ email: address, password, name: name.trim() || address.split("@")[0] || address })
       : await authClient.signIn.email({ email: address, password });
     if (failed) { setError(explain(failed)); setBusy(false); return; }
+    // An account made on the way in from a shared exercise link (ADR-027).
+    const shared = register ? refTarget(next) : null;
+    if (shared) sendRefStep("account", shared.ref, shared.scenario, locale);
     // A full page load: every part of the page is drawn again for the signed-in visitor.
     window.location.assign(next);
   };

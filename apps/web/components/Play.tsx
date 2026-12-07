@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
 import { localizedModel, withFaults, type Scenario, type ScenarioFault } from "@strukt/scenarios";
 import { autoLayout, freshId, NODE_KINDS, template, zoneLabel, type Json, type ModelDoc } from "@/lib/doc";
@@ -18,6 +18,7 @@ import { useBackend } from "@/lib/backend";
 import { track } from "@/lib/consent";
 import { useProgress } from "@/lib/progress";
 import { useAttempts, type Attempt, type AttemptOutcome } from "@/lib/attempts";
+import { cameFromOutside, sendRefStep } from "@/lib/refs";
 import { useSession } from "@/lib/session";
 import CaseView from "./CaseView";
 import Compare from "./Compare";
@@ -53,7 +54,11 @@ export interface LevelStudy {
   onEnd: (r: { design: ModelDoc; runs: number; hints: number; seconds: number; stars: number | null }) => void;
 }
 
-export default function Play({ scenario: base, locale, next = null, study }: { scenario: Scenario; locale: Locale; next?: NextLevel | null; study?: LevelStudy }) {
+/**
+ * `from` is the place a shared link names (ADR-027): the visit, the first run and the first pass of this visit
+ * are counted for it, with no identifier.
+ */
+export default function Play({ scenario: base, locale, next = null, study, from = null }: { scenario: Scenario; locale: Locale; next?: NextLevel | null; study?: LevelStudy; from?: string | null }) {
   const t = messages[locale];
   const text = base.text[locale];
   // A sandbox template runs with the faults the player injects. Any other scenario keeps its own.
@@ -107,6 +112,14 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
   const savedRef = useRef(progress[scenario.id]);
   savedRef.current = progress[scenario.id];
   const pendingSave = useRef(false);
+  // The steps already counted for the shared link this visit came from.
+  const counted = useRef(new Set<string>());
+  const countStep = useCallback((step: "visit" | "run" | "solved") => {
+    if (!from || inStudy || counted.current.has(step)) return;
+    counted.current.add(step);
+    sendRefStep(step, from, base.id, locale);
+  }, [from, inStudy, base.id, locale]);
+  useEffect(() => { if (cameFromOutside()) countStep("visit"); }, [countStep]);
   const submit = (d: ModelDoc) => { setSubmitted(d); setRan(scenario); setShare(null); setAsked(true); runs.current++; pendingSave.current = true; pendingAttempt.current = true; lastAttempt.current = null; run(d); };
   // Save once the result of a run the player asked for arrives.
   useEffect(() => {
@@ -120,9 +133,11 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
       return;
     }
     if (result.pass && !sandbox && !savedRef.current?.everPassed) track("scenarioCompleted", { scenarioId: scenario.id }, locale);
+    countStep("run");
+    if (result.pass && !sandbox) countStep("solved");
     // Saved now, so leaving right after the verdict keeps it.
     save(scenario.id, scenario.version, submitted, result.pass, hints);
-  }, [result, running, save, scenario.id, scenario.version, submitted, sandbox, locale, hints, inStudy]);
+  }, [result, running, save, scenario.id, scenario.version, submitted, sandbox, locale, hints, inStudy, countStep]);
   // The grade of a design that passed: kept in this browser as the best stars when it beats them (ADR-024 amendment).
   useEffect(() => { if (grade) noteGrade(scenario.id, grade.stars); }, [grade, noteGrade, scenario.id]);
   useEffect(() => {

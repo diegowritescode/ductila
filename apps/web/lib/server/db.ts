@@ -109,4 +109,15 @@ create table if not exists waitlist_signup (
   consent text not null,
   created_at timestamptz not null default now()
 );
+-- Where an exercise link was shared (ADR-027): one row per step a visitor took from it. No identifier, no
+-- address, no browser, no account.
+create table if not exists ref_step (
+  id bigserial primary key,
+  ref text not null,
+  step text not null check (step in ('visit', 'account', 'run', 'solved')),
+  scenario text not null,
+  locale text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists ref_step_time on ref_step(created_at);
 `;

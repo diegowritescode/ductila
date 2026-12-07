@@ -79,12 +79,31 @@ export interface MarginOptions { seed: number; endUs: number; faults?: Fault[]; 
  * level's own seed and faults, until the objective is missed. 1 means it holds only the traffic it was given.
  */
 export function trafficMargin(model: Model, opts: MarginOptions): number {
+  return climb(model, MARGIN_LADDER, opts).holds;
+}
+
+/** The steps "how far does it hold" climbs (10, idea 5): the margin's ladder, then on to five times the traffic. */
+export const STRESS_LADDER = [...MARGIN_LADDER, 2.5, 3, 4, 5] as const;
+
+/** How far a design holds. `breaksAt`: the first step it misses the objective at; absent when it holds every step. */
+export interface Stress { holds: number; breaksAt?: number }
+
+/**
+ * Every traffic phase multiplied by each step of a ladder, on the level's own seed and faults, until the objective is
+ * missed. `holds` is 1 when even the first step misses it.
+ */
+function climb(model: Model, ladder: readonly number[], opts: MarginOptions): Stress {
   const engine = opts.engine ?? CURRENT_ENGINE;
-  let held = 1;
-  for (const factor of MARGIN_LADDER) {
+  let holds = 1;
+  for (const factor of ladder) {
     const run = engine.simulate(scaleTraffic(model, factor), { seed: opts.seed, endUs: opts.endUs, ...(opts.faults ? { faults: opts.faults } : {}) });
-    if (!evaluate(run, opts.objective).pass) break;
-    held = factor;
+    if (!evaluate(run, opts.objective).pass) return { holds, breaksAt: factor };
+    holds = factor;
   }
-  return held;
+  return { holds };
+}
+
+/** How far a design holds on the stress ladder, and the step where it gives way (10, idea 5). */
+export function stressTraffic(model: Model, opts: MarginOptions): Stress {
+  return climb(model, STRESS_LADDER, opts);
 }

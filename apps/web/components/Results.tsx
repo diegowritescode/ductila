@@ -68,6 +68,18 @@ function whyText(d: Diagnosis, name: (id: string) => string, t: Messages): Break
  * what the design review says about the origin and its connections.
  */
 export function BreakNote({ bp, why, review = [], names, t, onSeek }: { bp: BreakPoint; why?: Diagnosis | null; review?: ReviewAtBreak[]; names: Record<string, string>; t: Messages; onSeek?: (atUs: number) => void }) {
+  const o = bp.origin;
+  return (
+    <section className="card break" id="break-note" aria-labelledby="break-title">
+      <h2 id="break-title">{t.breakTitle}</h2>
+      <BreakLines bp={bp} why={why} review={review} names={names} t={t} />
+      {o && onSeek && <button type="button" onClick={() => onSeek(o.atUs)}>{t.breakSeek}</button>}
+    </section>
+  );
+}
+
+/** What a break note says, without its card: also told for the run at the traffic a design gave way at (10, idea 5). */
+export function BreakLines({ bp, why, review = [], names, t }: { bp: BreakPoint; why?: Diagnosis | null | undefined; review?: ReviewAtBreak[]; names: Record<string, string>; t: Messages }) {
   const sec = (us: number) => (us / 1_000_000).toLocaleString(t.numberLocale, { maximumFractionDigits: 1 });
   const name = (id: string) => names[id] ?? id;
   const o = bp.origin;
@@ -78,8 +90,7 @@ export function BreakNote({ bp, why, review = [], names, t, onSeek }: { bp: Brea
   const items = bp.spread.slice(0, SPREAD_SHOWN).map(item);
   if (bp.spread.length > SPREAD_SHOWN) items.push(t.breakMore(bp.spread.length - SPREAD_SHOWN));
   return (
-    <section className="card break" id="break-note" aria-labelledby="break-title">
-      <h2 id="break-title">{t.breakTitle}</h2>
+    <>
       {o ? (
         <p>{o.cause === "saturated" ? t.breakSaturated(name(o.node), sec(o.atUs))
           : o.cause === "timingOut" ? t.breakTimingOut(name(o.node), sec(o.atUs), num(o.values.timeouts), num(o.values.retries))
@@ -98,8 +109,7 @@ export function BreakNote({ bp, why, review = [], names, t, onSeek }: { bp: Brea
           </ul>
         </div>
       )}
-      {o && onSeek && <button type="button" onClick={() => onSeek(o.atUs)}>{t.breakSeek}</button>}
-    </section>
+    </>
   );
 }
 

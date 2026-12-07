@@ -14,7 +14,7 @@ import { useSim } from "@/lib/useSim";
 import { useUndoable } from "@/lib/useUndoable";
 import { useTimeline } from "@/lib/useTimeline";
 import { useNarrow } from "@/lib/useNarrow";
-import { encoreTicks, useBreakPoint } from "@/lib/useBreakPoint";
+import { encoreTicks, useBreakPoint, useDiagnosis } from "@/lib/useBreakPoint";
 import { caseRead, markCaseRead } from "@/lib/cases";
 import { useBackend } from "@/lib/backend";
 import { track } from "@/lib/consent";
@@ -211,6 +211,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
 
   const samples = useMemo(() => result?.run?.samples ?? [], [result]);
   const broke = useBreakPoint(result, submitted, ran, !inStudy);
+  const why = useDiagnosis(result, submitted, broke);
   const encore = useMemo(() => encoreTicks(broke, result?.run?.sampleUs ?? 0), [broke, result]);
   const { tick, playing, lastTick, toggle, seek, replaying, skip } = useTimeline(result, samples.length, encore);
   // Leaving the case, the run on screen plays from its start, as it would on opening the exercise.
@@ -453,7 +454,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           <Verdict result={result} error={error} t={t} />
           {/* Solved without an account (09): the offer to keep it, once there is something to keep. */}
           {backend.enabled && email === null && !pending && !sandbox && !inStudy && phase === "done" && <SaveCard locale={locale} path={`/${locale}/play/${base.id}${from ? `?ref=${from}` : ""}`} />}
-          {broke && <BreakNote bp={broke} names={runNames} t={t} onSeek={seekTo} />}
+          {broke && <BreakNote bp={broke} why={why} names={runNames} t={t} onSeek={seekTo} />}
           {spare && <SpareNote list={spare} names={runNames} t={t} onSelect={(id) => setSelected({ type: "node", id })} />}
           <section className={`card design${selNode || selEdge ? " picked" : ""}`} id="design-card">
             <h2>{t.design}</h2>

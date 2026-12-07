@@ -1,11 +1,12 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { messages, type Locale } from "@/lib/i18n";
 import { fill, lastSecond, lessonFigures, stepsFor, versionFor, wordsFor, type Lesson, type Step, type Version } from "@/lib/lessons";
 import { markLessonSeen } from "@/lib/lessons-seen";
 import { site } from "@/lib/site-text";
+import { useNarrow } from "@/lib/useNarrow";
 import { useRuns } from "@/lib/useRuns";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
@@ -41,8 +42,6 @@ function usePlayback(key: string, from: number, to: number, play: boolean) {
   return { tick, playing, replay: () => setRound((r) => r + 1) };
 }
 
-const NARROW = "(max-width: 600px)";
-const subscribeNarrow = (on: () => void) => { const m = window.matchMedia(NARROW); m.addEventListener("change", on); return () => m.removeEventListener("change", on); };
 
 /** A lesson (E-12): one step at a time over a scene that the engine runs in the browser. */
 function hasWebGL() {
@@ -92,7 +91,7 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
     nodes: Object.fromEntries(Object.entries(d.nodes).map(([id, n]) => [id, { ...n, name: lesson.names[id]?.[locale] ?? n.name }])),
   })), [lesson, locale]);
   // On a narrow screen the calls flow down, so the boxes stay big enough to read.
-  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const narrow = useNarrow();
   const layout = useMemo(() => (narrow
     ? Object.fromEntries(Object.entries(lesson.layout).map(([id, p]) => [id, { x: p.y, y: Math.round(p.x * 0.65) }]))
     : lesson.layout), [lesson, narrow]);

@@ -91,6 +91,28 @@ test.describe("playing", () => {
     expect(errors).toEqual([]);
   });
 
+  test("on a phone the diagram is a column, Run stays at the bottom, and a picked box brings its card", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openLevel(page, "saturation");
+    // The calls flow down, so the boxes stay big enough to read.
+    const client = (await page.locator(".react-flow__node", { hasText: "Cliente" }).boundingBox())!;
+    const api = (await page.locator(".react-flow__node", { hasText: "API" }).boundingBox())!;
+    expect(api.y).toBeGreaterThan(client.y + client.height);
+    expect(Math.abs(api.x - client.x)).toBeLessThan(10);
+    expect(api.width).toBeGreaterThan(150);
+    // Run is at the bottom of the screen, wherever the page is scrolled.
+    const runButton = page.locator(".play-head button.primary");
+    expect((await runButton.boundingBox())!.y).toBeGreaterThan(844 - 80);
+    // Picking a box brings the design card into view, right under the canvas.
+    await select(page, "API");
+    await expect(page.locator("#design-card")).toBeInViewport();
+    await page.locator("#node-inst").fill("2");
+    await runButton.click();
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test("a level starts broken, the fix passes, and the result is remembered in this browser", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "saturation");

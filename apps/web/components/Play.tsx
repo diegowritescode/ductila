@@ -13,6 +13,7 @@ import { surplus } from "@strukt/report";
 import { useSim } from "@/lib/useSim";
 import { useUndoable } from "@/lib/useUndoable";
 import { useTimeline } from "@/lib/useTimeline";
+import { useNarrow } from "@/lib/useNarrow";
 import { encoreTicks, useBreakPoint } from "@/lib/useBreakPoint";
 import { caseRead, markCaseRead } from "@/lib/cases";
 import { useBackend } from "@/lib/backend";
@@ -35,6 +36,21 @@ const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
 const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
 
 type Selection = { type: "node" | "edge"; id: string } | null;
+type Point = { x: number; y: number };
+
+/*
+ * On a phone the diagram is drawn as a column, so the boxes stay big enough to read: a design's depth goes down and
+ * its siblings go across. Only what is drawn turns; the design keeps its own positions, so a file exported on a
+ * phone opens the same on a computer. The factors keep the boxes apart (190 px wide; a step of 250 across becomes
+ * 175 down, a step of 170 down becomes 221 across).
+ */
+const toColumn = (p: Point): Point => ({ x: Math.round(p.y * 1.3), y: Math.round(p.x * 0.7) });
+const fromColumn = (p: Point): Point => ({ x: Math.round(p.y / 0.7), y: Math.round(p.x / 1.3) });
+/** A design laid out wider than tall is the one that turns. Heroku's, already a column, stays as it is. */
+function wide(ps: Record<string, Point>): boolean {
+  const xs = Object.values(ps).map((p) => p.x), ys = Object.values(ps).map((p) => p.y);
+  return xs.length > 1 && Math.max(...xs) - Math.min(...xs) > Math.max(...ys) - Math.min(...ys);
+}
 
 /** The page code that shows a shared run with the embeddable player (ADR-017). */
 function embedSnippet(link: string, locale: string): string {
@@ -74,6 +90,11 @@ export default function Play({ scenario: base, locale, next = null, before = [],
   // Edits can be undone. Loading a design (a saved one, or one from a link) starts a new history.
   const { value: doc, set: setDoc, replace: loadDoc, undo, redo, canUndo, canRedo } = useUndoable<ModelDoc>(() => structuredClone(start));
   const [positions, setPositions] = useState(() => ({ ...autoLayout(start), ...(start.layout ?? {}) }));
+  // On a phone a wide design is drawn as a column (see `toColumn`). Decided from the level's design, so it does not
+  // flip while the player moves boxes.
+  const narrow = useNarrow();
+  const column = useMemo(() => narrow && wide({ ...autoLayout(start), ...(start.layout ?? {}) }), [narrow, start]);
+  const drawn = useMemo(() => (column ? Object.fromEntries(Object.entries(positions).map(([id, p]) => [id, toColumn(p)])) : positions), [column, positions]);
   const [selected, setSelected] = useState<Selection>(null);
   const [hints, setHints] = useState(0);
   // The level's thread (LevelGuide): the player has looked at the failure, has run a design in this visit,
@@ -242,6 +263,12 @@ export default function Play({ scenario: base, locale, next = null, before = [],
     return out;
   }, [samples, tick, result]);
 
+  // On a one-column screen the design card comes right under the canvas when something is picked (globals.css):
+  // bring it into view, as a computer shows it beside the canvas.
+  useEffect(() => {
+    if (selected && window.matchMedia("(max-width: 980px)").matches) document.getElementById("design-card")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [selected]);
+
   const locked = scenario.constraints.locked;
   const allowed = scenario.constraints.allowedKinds ?? [...NODE_KINDS];
   const selNode = selected?.type === "node" ? doc.nodes[selected.id] ?? null : null;
@@ -269,8 +296,9 @@ export default function Play({ scenario: base, locale, next = null, before = [],
     const id = freshId(doc.nodes, kind === "loadBalancer" ? "lb" : kind);
     const name = t.kinds[kind as keyof typeof t.kinds] ?? kind;
     setDoc((d) => ({ ...d, nodes: { ...d.nodes, [id]: template(kind, id, name) } }));
-    const ys = Object.values(positions).map((p) => p.y);
-    setPositions((p) => ({ ...p, [id]: { x: 415, y: (ys.length ? Math.max(...ys) : 0) + 170 } }));
+    const ys = Object.values(positions).map((p) => p.y), xs = Object.values(positions).map((p) => p.x);
+    // Drawn as a column, a new box goes at the bottom: past the deepest one.
+    setPositions((p) => ({ ...p, [id]: column ? { x: (xs.length ? Math.max(...xs) : 0) + 250, y: 60 } : { x: 415, y: (ys.length ? Math.max(...ys) : 0) + 170 } }));
     setSelected({ type: "node", id });
   };
   const connect = (from: string, to: string) => {
@@ -394,8 +422,8 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           </div>
           <div className="canvas">
             {view === "2d" ? (
-              <Canvas key={layoutKey} doc={doc} positions={positions} samples={sampleById} locked={locked} selected={selected} t={t} fracture={fracture} nowUs={nowUs} lookAt={replaying ? fracture?.origin.node ?? null : null}
-                onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: { x, y } }))} onSelect={setSelected} onConnect={connect} />
+              <Canvas key={`${layoutKey}${column ? "-column" : ""}`} doc={doc} positions={drawn} samples={sampleById} locked={locked} selected={selected} t={t} fracture={fracture} nowUs={nowUs} lookAt={replaying ? fracture?.origin.node ?? null : null}
+                vertical={column} onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: column ? fromColumn({ x, y }) : { x, y } }))} onSelect={setSelected} onConnect={connect} />
             ) : <IsoView doc={doc} positions={positions} run={result?.run ?? null} tick={tick} playing={playing} t={t} selected={selected} linking={linking} fracture={fracture} lookAt={replaying ? fracture?.origin.node ?? null : null}
               onSelect={setSelected} onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: { x, y } }))} onConnect={(from, to) => { connect(from, to); setLinking(false); }} onLinkFrom={setLinkFrom} />}
           </div>
@@ -407,7 +435,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
             {replaying && <button type="button" className="encore-skip" onClick={skip}>{t.encoreSkip}</button>}
           </div>
           <Chart result={result} scenario={ran} tick={tick} t={t} names={Object.fromEntries(Object.values(doc.nodes).map((n) => [String(n.id), String(n.name)]))} breakAtUs={broke?.origin?.atUs} />
-          <p className="assumptions">{t.assumptions(scenario.run.seed, ENGINE_VERSION)}</p>
+          <p className="assumptions run-note">{t.assumptions(scenario.run.seed, ENGINE_VERSION)}</p>
         </section>
 
         <aside className="side">
@@ -427,7 +455,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           {backend.enabled && email === null && !pending && !sandbox && !inStudy && phase === "done" && <SaveCard locale={locale} path={`/${locale}/play/${base.id}${from ? `?ref=${from}` : ""}`} />}
           {broke && <BreakNote bp={broke} names={runNames} t={t} onSeek={seekTo} />}
           {spare && <SpareNote list={spare} names={runNames} t={t} onSelect={(id) => setSelected({ type: "node", id })} />}
-          <section className="card">
+          <section className={`card design${selNode || selEdge ? " picked" : ""}`} id="design-card">
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}
               locked={selNode ? locked.includes(selNode.id) : false} traffic={sandbox} zones={sandbox} t={t} onNode={setNode} onEdge={setEdge} onRemove={remove} />

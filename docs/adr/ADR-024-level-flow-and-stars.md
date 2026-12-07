@@ -134,3 +134,14 @@ brief and the source close it: the case told them before the workspace opened, a
 goal's numbers. A sandbox template has no guide, so its brief stays on top. So does the E-12 study's level,
 which stays as it was when the study began. "Next" on a passed level opens the next step of the path
 ([ADR-028](ADR-028-the-learning-path.md)), not the next scenario in the board's order.
+
+## Amendment, 2026-12-07: the level page on a phone
+
+Point 1 of [10](../10-que-mas-construir.md)'s order (Spanish), chosen by Diego on 2026-12-07. Whoever arrives from
+a clip opens the exercise on a phone, and [05](../05-mvp.md) had left editing on a phone out. On one column (980 px
+or less) the page puts the canvas and the timeline first, then the design card when a box is picked, then the guide,
+the verdict and where it broke, then the chart, then the rest. Picking a box scrolls its card into view. On a phone
+(600 px or less), as in the lessons, a design laid out wider than tall is drawn as a column, so the boxes stay big
+enough to read; only the drawing turns, and the design keeps its own positions. The components to add are one row
+that scrolls sideways. Undo, reset and Run stay fixed at the bottom of the screen; redo has no room there. The
+consent notice is smaller. A computer's page does not change.

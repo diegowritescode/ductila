@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadModel } from "@strukt/model";
 import { breakPoint, findings } from "@strukt/report";
-import { COST_NEAR, LIBRARY, SANDBOX_MAX_RPS, applyPatches, checkSubmission, gradeDesign, loadScenario, localizedModel, solutionDocument, verifyScenario, withFaults } from "./index.ts";
+import { COST_NEAR, LIBRARY, SANDBOX_MAX_RPS, TOPICS, applyPatches, checkSubmission, gradeDesign, loadScenario, localizedModel, solutionDocument, verifyScenario, withFaults, type Patch } from "./index.ts";
 
 const loaded = LIBRARY.map((doc) => {
   const r = loadScenario(doc);
@@ -57,6 +57,41 @@ describe("library", () => {
       expect(f.solution.modelIssues).toEqual([]);
       expect(f.solution.violations).toEqual([]);
       expect(f.solutionPasses).toBe(true);
+    });
+  }
+
+  it("gives every exercise its topics and a difficulty, and a sandbox template its topics only", () => {
+    for (const { scenario } of loaded) {
+      expect(scenario.topics.length, scenario.id).toBeGreaterThan(0);
+      if (scenario.kind === "sandbox") expect(scenario.difficulty, scenario.id).toBeUndefined();
+      else expect([1, 2, 3], scenario.id).toContain(scenario.difficulty);
+    }
+    // Every topic of the filter finds something, and every difficulty too.
+    for (const topic of TOPICS) expect(loaded.some((l) => l.scenario.topics.includes(topic)), topic).toBe(true);
+    for (const d of [1, 2, 3]) expect(loaded.some((l) => l.scenario.difficulty === d), `difficulty ${d}`).toBe(true);
+  });
+
+  // The library takes only verified exercises (07, section 4, point 6): they fail when what they teach is ignored.
+  // The plainest way to ignore it is to buy capacity: every component the player may change gets four times its
+  // instances, or as many as its limit allows. That must fail or be refused, except where capacity is the lesson.
+  const capacityIsTheLesson: Record<string, string> = {
+    saturation: "the lesson is to add capacity",
+    "endless-backlog": "the workers must drain faster than orders arrive, and the queue is locked",
+    "heroku-2013": "more concurrency per dyno was one of the two real fixes; the limit stops at it",
+  };
+  for (const { scenario, model } of loaded) {
+    if (scenario.kind === "sandbox") continue;
+    it(`${scenario.id}: buying capacity alone ${scenario.id in capacityIsTheLesson ? "passes, by design" : "does not pass"}`, () => {
+      const locked = new Set(scenario.constraints.locked);
+      const brute: Patch[] = [];
+      for (const [id, n] of Object.entries(model.nodes)) {
+        if (locked.has(id) || !("instances" in n) || typeof n.instances !== "number") continue;
+        const limit = scenario.constraints.maxCapacity[id];
+        const per = "concurrency" in n && typeof n.concurrency === "number" ? n.concurrency : 1;
+        brute.push({ op: "set", path: `nodes.${id}.instances`, value: limit ? Math.max(n.instances, Math.floor(limit / per)) : n.instances * 4 });
+      }
+      const r = checkSubmission(scenario, model, applyPatches(scenario.model, brute));
+      expect(r.pass, capacityIsTheLesson[scenario.id] ?? "buying capacity passed").toBe(scenario.id in capacityIsTheLesson);
     });
   }
 });
@@ -392,6 +427,14 @@ describe("patches and loading", () => {
     const doc = structuredClone(LIBRARY[0]) as { run: { faults: unknown[] } };
     doc.run.faults = [{ node: "ghost", kind: "down", atUs: 0, untilUs: 1 }];
     expect(loadScenario(doc).ok).toBe(false);
+    // An exercise needs a difficulty and known topics, each once; a sandbox template has no difficulty.
+    const level = LIBRARY[0] as object, sandbox = LIBRARY.at(-1) as object;
+    expect(loadScenario({ ...level, difficulty: undefined })).toMatchObject({ ok: false, detail: expect.stringContaining("difficulty") });
+    expect(loadScenario({ ...level, topics: [] }).ok).toBe(false);
+    expect(loadScenario({ ...level, topics: ["luck"] }).ok).toBe(false);
+    expect(loadScenario({ ...level, topics: ["capacity", "capacity"] })).toMatchObject({ ok: false, detail: expect.stringContaining("twice") });
+    expect(loadScenario({ ...sandbox, difficulty: 1 })).toMatchObject({ ok: false, detail: expect.stringContaining("difficulty") });
+    expect(loadScenario(sandbox).ok).toBe(true);
   });
 });
 

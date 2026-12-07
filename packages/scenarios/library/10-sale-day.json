@@ -5,6 +5,8 @@
   "kind": "level",
   "order": 10,
   "concept": "resilience-review",
+  "topics": ["queues", "retries"],
+  "difficulty": 3,
   "text": {
     "en": {
       "title": "Sale day",

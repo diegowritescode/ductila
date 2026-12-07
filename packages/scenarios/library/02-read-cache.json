@@ -5,6 +5,8 @@
   "kind": "level",
   "order": 2,
   "concept": "cache",
+  "topics": ["caching"],
+  "difficulty": 1,
   "text": {
     "en": {
       "title": "The database cannot keep up",

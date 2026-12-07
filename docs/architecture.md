@@ -167,7 +167,7 @@ the contract between the editor, the engine, the server and stored data.
 | `packages/replay` | Replays | Envelope, `verifyReplay`, `reproduceReplay` on the archived engine, link codec with size limits ([ADR-008](adr/ADR-008-replay-y-versionado.md)). |
 | `packages/lab` | Strukt Lab | Experiments defined once for the real bench and the engine, raw runs, analysis, published summaries; section 8 ([ADR-015](adr/ADR-015-supuestos-visibles.md)). |
 | `apps/web/app` | Routes | Pages under `[locale]`, API routes under `api/`, the embed frame under `embed/`, sitemap, robots, link preview pictures ([ADR-012](adr/ADR-012-i18n.md), [ADR-017](adr/ADR-017-embed-licenciable.md)). |
-| `apps/web/components` | Interface | `Play` (editor page), `CaseView` (the case an exercise opens with) around `CaseStory` (the story, also on `LevelGate`), `Attempts` (the numbered runs of a level, from `lib/attempts.ts`), `LevelGuide` (the level's steps, hints and stars), `Canvas` (React Flow; it also draws where a run broke, up to the time on screen), `IsoView` (three.js) with `iso-pieces` (its maquette pieces), `Compare`, `ReplayView`, `Board`, `AuthForm`, `LessonPlayer`, `lesson-city/` (the maquette of the city version, and the kit both maquettes share), `Study` (the E-12 study's parts), `landing/` ([ADR-014](adr/ADR-014-vistas-isometrica-y-2d.md), [ADR-015](adr/ADR-015-supuestos-visibles.md), [ADR-023](adr/ADR-023-lessons-run-the-engine.md), [ADR-024](adr/ADR-024-level-flow-and-stars.md), [ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)). |
+| `apps/web/components` | Interface | `Play` (editor page), `CaseView` (the case an exercise opens with) around `CaseStory` (the story, also on `LevelGate`), `Attempts` (the numbered runs of a level, from `lib/attempts.ts`), `LevelGuide` (the level's steps, hints and stars), `Canvas` (React Flow; it also draws where a run broke, up to the time on screen), `IsoView` (three.js) with `iso-pieces` (its maquette pieces), `Compare`, `ReplayView`, `Library` (the home page of someone signed in: every exercise, with filters), `AuthForm`, `LessonPlayer`, `lesson-city/` (the maquette of the city version, and the kit both maquettes share), `Study` (the E-12 study's parts), `landing/` ([ADR-014](adr/ADR-014-vistas-isometrica-y-2d.md), [ADR-015](adr/ADR-015-supuestos-visibles.md), [ADR-023](adr/ADR-023-lessons-run-the-engine.md), [ADR-024](adr/ADR-024-level-flow-and-stars.md), [ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)). |
 | `apps/web/lib` | Client logic and text | `sim.worker.ts`, `useSim`, `useCompare`, `useRuns`, `progress.ts`, `consent.ts`, `telemetry.ts`, `i18n.ts`, `landing-figures.ts`, `lessons/` (one file per lesson, `model.ts` with what they share, `index.ts` with the list and the figures), `study.ts` (the study's questions, parsers and criteria) ([ADR-009](adr/ADR-009-worker-sin-memoria-compartida.md), [ADR-012](adr/ADR-012-i18n.md), [ADR-016](adr/ADR-016-telemetria-y-privacidad.md), [ADR-023](adr/ADR-023-lessons-run-the-engine.md)). |
 | `apps/web/lib/server` | Server only | `env.ts`, `db.ts` (pool and app schema), `auth.ts` (Better Auth), `session.ts` (`whoAmI`, personal organization), `stored.ts`, `embed.ts` (licences), `events.ts` ([ADR-011](adr/ADR-011-multi-tenant.md), [ADR-017](adr/ADR-017-embed-licenciable.md)). |
 | `apps/web/public/player.js` | Embeddable element | Defines `<ductila-player>`, which opens a sandboxed frame on `/embed/...` ([ADR-017](adr/ADR-017-embed-licenciable.md)). |
@@ -202,7 +202,7 @@ in [`next.config.mjs`](../apps/web/next.config.mjs)).
 | Route | What it shows |
 |---|---|
 | `/` | Redirects to `/es` or `/en` from `Accept-Language`, Spanish by default ([`page.tsx`](../apps/web/app/page.tsx)) |
-| `/[locale]` | Signed out with accounts on: the landing page. Signed in, or accounts off: the board ([`page.tsx`](../apps/web/app/[locale]/page.tsx)) |
+| `/[locale]` | Signed out with accounts on: the landing page. Signed in, or accounts off: the library of exercises ([`page.tsx`](../apps/web/app/[locale]/page.tsx)), its filters in the query (`?kind=incident&topic=retries&difficulty=2&progress=solved`) |
 | `/[locale]/play/[id]` | Signed out with accounts on: `LevelGate` (title, the case when the scenario has one or else the brief, goal, way in). Otherwise: `Play` |
 | `/[locale]/learn` | Every lesson in order, with the level or incident it ends in; reachable only by its link while E-12 runs: no link in the site, not in the sitemap, `noindex` ([ADR-023](adr/ADR-023-lessons-run-the-engine.md)) |
 | `/[locale]/learn/[id]` | A lesson (`LessonPlayer`), in 2D or, with `?v=city`, in the city; open without an account; reachable only by its link while E-12 runs: no link in the site, not in the sitemap, `noindex` ([ADR-023](adr/ADR-023-lessons-run-the-engine.md)) |
@@ -219,7 +219,7 @@ in [`next.config.mjs`](../apps/web/next.config.mjs)).
 **Server and client.** Pages are server components. The locale layout
 ([`layout.tsx`](../apps/web/app/[locale]/layout.tsx)) is rendered per request and passes whether
 accounts are on and who is signed in to client components (`BackendProvider`, `SessionProvider`).
-`Play`, `Board`, `ReplayView`, `AuthForm`, `LessonPlayer`, `Study` and the landing are client components.
+`Play`, `Library`, `ReplayView`, `AuthForm`, `LessonPlayer`, `Study` and the landing are client components.
 
 **The worker** ([ADR-009](adr/ADR-009-worker-sin-memoria-compartida.md)). A level page starts two
 workers from [`sim.worker.ts`](../apps/web/lib/sim.worker.ts), one for runs and replays (`useSim`)
@@ -301,7 +301,7 @@ from it ([infrastructure.md](infrastructure.md), section 4).
   `ductila.progress.v1`; signed in, also sent to `PUT /api/progress`
   ([`route.ts`](../apps/web/app/api/progress/route.ts)), which runs the design again with
   `checkSubmission` and stores its own verdict, so a client cannot mark a level solved. `ever_passed`
-  only goes from false to true. The board counts solved levels from it (16 to solve).
+  only goes from false to true. The library counts solved levels from it (16 to solve).
 
 ## 7. Replays and sharing
 

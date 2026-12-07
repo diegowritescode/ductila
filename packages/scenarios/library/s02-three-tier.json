@@ -5,6 +5,7 @@
   "kind": "sandbox",
   "order": 2,
   "concept": "three-tier",
+  "topics": ["caching", "balancing"],
   "text": {
     "en": {
       "title": "Three tiers",

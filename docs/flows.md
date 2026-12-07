@@ -58,7 +58,7 @@ sequenceDiagram
 1. `/` redirects to the first language the browser asks for, Spanish by default
    ([`app/page.tsx`](../apps/web/app/page.tsx)). Signed out, `/es` is the landing
    ([`[locale]/page.tsx`](../apps/web/app/[locale]/page.tsx)), whose buttons open `/es/register`
-   without `next`; after sign-up that leads to the board.
+   without `next`; after sign-up that leads to the library.
 2. A level address (a shared link, the sitemap, or "Open this design in the editor" on a replay)
    renders [`LevelGate`](../apps/web/components/LevelGate.tsx) when there is no session
    ([`play/[id]/page.tsx`](../apps/web/app/[locale]/play/[id]/page.tsx)). Its
@@ -161,7 +161,7 @@ sequenceDiagram
     participant L as localStorage
     participant S as Server at /api/progress
     participant DB as Postgres
-    participant B2 as Board, second browser
+    participant B2 as Library, second browser
     UI->>L: ductila.progress.v1: passed, everPassed, design, scenario version
     UI->>S: PUT scenarioId and design
     S->>S: whoAmI: the session and its personal organization
@@ -181,7 +181,7 @@ sequenceDiagram
    verdict ([ADR-008](adr/ADR-008-replay-y-versionado.md)). `whoAmI` creates the personal
    organization on the first request, under an advisory lock
    ([ADR-011](adr/ADR-011-multi-tenant.md)).
-3. On another browser the signed-in home page is the [`Board`](../apps/web/components/Board.tsx).
+3. On another browser the signed-in home page is the [`Library`](../apps/web/components/Library.tsx).
    It keeps local-only levels (uploaded on their next run), counts `everPassed` over the 16
    solvable scenarios and suggests the first started, unsolved level, else the first unsolved one.
    In [`account.spec.ts`](../apps/web/e2e/account.spec.ts) browser 2 shows "1 de 16 resueltos".

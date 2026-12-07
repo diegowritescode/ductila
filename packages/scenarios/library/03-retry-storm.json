@@ -5,6 +5,8 @@
   "kind": "level",
   "order": 3,
   "concept": "retry-budget",
+  "topics": ["retries"],
+  "difficulty": 2,
   "text": {
     "en": {
       "title": "The spike ended. The outage did not.",

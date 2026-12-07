@@ -5,6 +5,8 @@
   "kind": "incident",
   "order": 1,
   "concept": "retry-amplification",
+  "topics": ["retries"],
+  "difficulty": 2,
   "source": {
     "title": "Incident Summary: 2017-03-16",
     "publisher": "Square Engineering",

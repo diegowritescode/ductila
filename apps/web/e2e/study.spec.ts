@@ -79,7 +79,7 @@ test.describe("the E-12 study", () => {
     // The level, as on the site but leading nowhere else; nothing is saved as the person's progress.
     await expect(page.locator(".study-bar")).toContainText("Parte 3 de 4 · Nivel");
     await expect(page.locator(".verdict.fail")).toBeVisible();
-    await expect(page.getByRole("link", { name: /Todos los niveles/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Todos los ejercicios/ })).toHaveCount(0);
     // Solved on the 2D diagram, as the protocol says: the isometric view, which may look like the city, is not offered.
     await expect(page.getByRole("button", { name: "Isométrica" })).toHaveCount(0);
     // The study's level stays as it was when the study began: no note on where the run broke, no mark on the chart.

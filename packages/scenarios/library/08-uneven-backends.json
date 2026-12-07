@@ -5,6 +5,8 @@
   "kind": "level",
   "order": 8,
   "concept": "load-balancing",
+  "topics": ["balancing"],
+  "difficulty": 2,
   "text": {
     "en": {
       "title": "Half the traffic goes to the sick server",

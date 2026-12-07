@@ -60,3 +60,13 @@ export function useAttempts(scenarioId: string, enabled: boolean) {
 
   return { attempts, add, setStars };
 }
+
+/** How many runs each level has had in this browser: the number of its latest attempt, as older ones are dropped. */
+export function attemptCounts(): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, list] of Object.entries(readAll())) {
+    const n = Array.isArray(list) ? list.at(-1)?.n : undefined;
+    if (typeof n === "number" && n > 0) out[id] = n;
+  }
+  return out;
+}

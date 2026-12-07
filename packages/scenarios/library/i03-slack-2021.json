@@ -5,6 +5,8 @@
   "kind": "incident",
   "order": 3,
   "concept": "slow-scale-up",
+  "topics": ["scaling"],
+  "difficulty": 3,
   "source": {
     "title": "Slack's Outage on January 4th 2021",
     "publisher": "Slack Engineering",

@@ -5,6 +5,8 @@
   "kind": "level",
   "order": 6,
   "concept": "circuit-breaker",
+  "topics": ["dependencies"],
+  "difficulty": 2,
   "text": {
     "en": {
       "title": "One slow dependency, everything down",

@@ -5,6 +5,8 @@
   "kind": "level",
   "order": 1,
   "concept": "capacity",
+  "topics": ["capacity"],
+  "difficulty": 1,
   "text": {
     "en": {
       "title": "More traffic than servers",

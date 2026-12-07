@@ -1,7 +1,7 @@
 /* Runs submissions and replays off the main thread: one worker, no shared memory (ADR-009). */
 import { checkSubmission, gradeDesign, limitViolations, loadScenario, type CheckResult, type Grade, type Scenario } from "@strukt/scenarios";
 import { compile, CompileError, simulate, type Fault, type RunResult } from "@strukt/engine";
-import { compare, type Comparison } from "@strukt/report";
+import { breakPoint, compare, diagnose, evaluate, scaleTraffic, stressTraffic, type BreakPoint, type CheckCode, type Comparison, type Diagnosis } from "@strukt/report";
 import { loadModel, type Model } from "@strukt/model";
 import { reproduceReplay, type Envelope, type ReplayStatus } from "@strukt/replay";
 
@@ -25,6 +25,19 @@ export type CompareResponse = { id: number; ok: true; data: CompareData } | { id
 /** One model, run as it is: the scenes of a lesson, which have no level to check. */
 export interface RunRequest { id: number; runModel: true; model: unknown; seed: number; endUs: number; sampleUs: number; faults?: Fault[] }
 export type RunResponse = { id: number; ok: true; run: RunResult } | { id: number; ok: false; error: string };
+
+/** How far a design that passed holds (10, idea 5): the traffic climbed until the level's objective is missed. */
+export interface StressRequest { id: number; stress: true; scenario: unknown; submission: unknown; sampleUs: number }
+export interface StressData {
+  holds: number;
+  /** The first step it missed the objective at; absent when it held every step. */
+  breaksAt?: number;
+  /** At that step: where it broke and why, and the checks it missed. */
+  breakPoint?: BreakPoint | null;
+  diagnosis?: Diagnosis | null;
+  missed?: CheckCode[];
+}
+export type StressResponse = { id: number; ok: true; data: StressData } | { id: number; ok: false; error: string };
 
 type Loaded = { ok: true; model: Model } | { ok: false; error: string };
 function load(doc: unknown): Loaded {
@@ -55,8 +68,33 @@ function runCompare(s: Scenario, start: Model, req: CompareRequest): CompareResp
   };
 }
 
-self.onmessage = async (ev: MessageEvent<SimRequest | CompareRequest | RunRequest>) => {
-  const post = (m: SimResponse | CompareResponse | RunResponse | GradeResponse) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
+function runStress(s: Scenario, req: StressRequest): StressResponse {
+  const m = load(req.submission);
+  if (!m.ok) return { id: req.id, ok: false, error: m.error };
+  const faults: Fault[] = s.run.faults.map((f) => ({ ...(f.group !== undefined ? { group: f.group } : { node: f.node! }), kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) }));
+  const opts = { seed: s.run.seed, endUs: s.run.endUs, faults, objective: s.objective };
+  const { holds, breaksAt } = stressTraffic(m.model, opts);
+  if (breaksAt === undefined) return { id: req.id, ok: true, data: { holds } };
+  // The run at the step it missed, sampled, to say where it gave way and why, as after any run that fails.
+  const scaled = scaleTraffic(m.model, breaksAt);
+  const run = simulate(scaled, { seed: s.run.seed, endUs: s.run.endUs, sampleUs: req.sampleUs, faults });
+  const bp = breakPoint(scaled, run, { faults });
+  const missed = evaluate(run, s.objective).checks.filter((c) => !c.pass).map((c) => c.code);
+  return { id: req.id, ok: true, data: { holds, breaksAt, breakPoint: bp, diagnosis: diagnose(scaled, run, bp), missed } };
+}
+
+self.onmessage = async (ev: MessageEvent<SimRequest | CompareRequest | RunRequest | StressRequest>) => {
+  const post = (m: SimResponse | CompareResponse | RunResponse | GradeResponse | StressResponse) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
+  if ("stress" in ev.data) {
+    const req = ev.data;
+    try {
+      const s = loadScenario(req.scenario);
+      post(s.ok ? runStress(s.scenario, req) : { id: req.id, ok: false, error: s.detail });
+    } catch (e) {
+      post({ id: req.id, ok: false, error: e instanceof Error ? e.message : String(e) });
+    }
+    return;
+  }
   if ("runModel" in ev.data) {
     const { id, model, seed, endUs, sampleUs, faults } = ev.data;
     try {

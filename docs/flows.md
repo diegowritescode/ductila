@@ -124,7 +124,8 @@ sequenceDiagram
    each window, the p99 and rejections. Samples every 100 ms feed the timeline, both views, where a
    failed run broke (`breakPoint`) and why, in figures (`diagnose`), and what a run that passed left spare
    (`surplus`); never the verdict.
-4. On a pass: the lesson, what is spare, our solution on request (`localizedSolution`, `diffModels`), a save (flow 4) and, the first time in this browser, `scenarioCompleted`
+4. On a pass: the lesson, what is spare, our solution on request (`localizedSolution`, `diffModels`), how far the design
+   holds on request (`stressTraffic`, then the break at that step), a save (flow 4) and, the first time in this browser, `scenarioCompleted`
    with consent (flow 7). "Design review" ([`findings.ts`](../packages/report/src/findings.ts))
    reads the design without running it, only on request: it can reveal part of a level's answer. After a run
    that broke, the findings about the component that gave way and its connections (`findingsAt`) are shown with

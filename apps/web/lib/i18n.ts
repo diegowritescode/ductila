@@ -291,6 +291,17 @@ const en = {
     groups: { "2d": "2D", city: "City", starting: "Starting", experienced: "Experienced" },
     commands: "Delete someone's answers: pnpm study delete CODE. Every session as a spreadsheet: pnpm study csv.",
   },
+  // How far a design that passed holds (10, idea 5).
+  far: {
+    title: "How far does it hold?",
+    what: "Raises the traffic step by step, up to five times, until your design misses the goal, and says where it gave way.",
+    go: "Raise the traffic", running: "Raising the traffic…",
+    holdsAll: (max: string) => `It holds ${max} times the traffic and still meets the goal.`,
+    breaks: (holds: string, at: string, only: boolean) => (only ? `It holds only this traffic. At ${at} times it misses the goal.` : `It holds ${holds} times the traffic. At ${at} times it misses the goal.`),
+    onlyP99: "No component fills up, but the slowest requests take longer than the goal allows.",
+    missed: "No component gives way, yet it misses the goal.",
+    error: "It could not be measured.",
+  },
   // Our solution, shown once the exercise is solved (10, idea 4).
   sol: {
     title: "How we solved it", show: "See how we solved it", hide: "Hide it",
@@ -586,6 +597,16 @@ const es: typeof en = {
     cols: { seen: "Vistas", finished: "Terminadas", solved: "Resuelven el nivel", quiz: "Preguntas (0 a 3)", predictions: "Predicciones acertadas", seconds: "Segundos en el nivel (mediana)", runs: "Corridas (mediana)", stars: "Estrellas", prefers: "Prefieren 2D / ciudad / igual" },
     groups: { "2d": "2D", city: "Ciudad", starting: "Empieza", experienced: "Sabe" },
     commands: "Borrar las respuestas de alguien: pnpm study delete CÓDIGO. Todas las sesiones en una hoja de cálculo: pnpm study csv.",
+  },
+  far: {
+    title: "¿Hasta dónde aguanta?",
+    what: "Sube el tráfico paso a paso, hasta cinco veces, hasta que tu diseño no cumple el objetivo, y dice dónde se rompió.",
+    go: "Subir el tráfico", running: "Subiendo el tráfico…",
+    holdsAll: (max) => `Aguanta ${max} veces el tráfico y sigue cumpliendo.`,
+    breaks: (holds, at, only) => (only ? `Aguanta solo este tráfico. Con ${at} veces ya no cumple.` : `Aguanta ${holds} veces el tráfico. Con ${at} veces ya no cumple.`),
+    onlyP99: "Ningún componente se llena, pero las solicitudes más lentas tardan más de lo que permite el objetivo.",
+    missed: "Ningún componente se rompe, pero no cumple el objetivo.",
+    error: "No se pudo medir.",
   },
   sol: {
     title: "Así lo resolvimos", show: "Ver cómo lo resolvimos", hide: "Ocultar",

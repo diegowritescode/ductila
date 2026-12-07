@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel, type Model } from "@strukt/model";
 import { MS, SEC, fanOutModel, mustLoad, retryStormModel, saturationModel } from "@strukt/engine/testkit";
-import { breakPoint, compare, diagnose, costUnits, designCost, evaluate, findings, findingsAt, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, surplus, trafficMargin, type Objective } from "./index.ts";
+import { breakPoint, compare, diagnose, costUnits, designCost, evaluate, findings, findingsAt, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, surplus, trafficMargin, stressTraffic, MARGIN_LADDER, STRESS_LADDER, type Objective } from "./index.ts";
 
 /** After the spike ends, at least 95 % of requests must succeed. */
 const recovers: Objective = { minSuccessRatio: 0.95, fromUs: 50 * SEC, toUs: 70 * SEC };
@@ -549,6 +549,15 @@ describe("quality: cost and margin", () => {
     expect(trafficMargin(saturationModel(500, 10), { seed: 1, endUs: 60 * SEC, objective })).toBe(1.5);
     // Near its limit it holds only the traffic it was given.
     expect(trafficMargin(saturationModel(950, 10), { seed: 1, endUs: 60 * SEC, objective })).toBe(1);
+  });
+
+  it("how far it holds climbs past the margin's ladder, and says the step where it gives way", () => {
+    const objective: Objective = { minSuccessRatio: 0.99, maxP99Us: 100 * MS };
+    // The same design as the margin: it holds 1.5 times and misses at 2.
+    expect(stressTraffic(saturationModel(500, 10), { seed: 1, endUs: 60 * SEC, objective })).toEqual({ holds: 1.5, breaksAt: 2 });
+    // From 150 rps the thousand it serves is past 5 times: it holds every step.
+    expect(stressTraffic(saturationModel(150, 10), { seed: 1, endUs: 60 * SEC, objective })).toEqual({ holds: 5 });
+    expect(STRESS_LADDER.slice(0, MARGIN_LADDER.length)).toEqual([...MARGIN_LADDER]);
   });
 });
 

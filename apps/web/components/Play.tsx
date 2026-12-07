@@ -25,6 +25,7 @@ import { useSession } from "@/lib/session";
 import CaseView from "./CaseView";
 import Compare from "./Compare";
 import OurSolution from "./OurSolution";
+import HowFar from "./HowFar";
 import Faults from "./Faults";
 import Findings from "./Findings";
 import Inspector from "./Inspector";
@@ -472,6 +473,8 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           {broke && <BreakNote bp={broke} why={why} review={review} names={runNames} t={t} onSeek={seekTo} />}
           {spare && <SpareNote list={spare} names={runNames} t={t} onSelect={(id) => setSelected({ type: "node", id })} />}
           {solution && <OurSolution start={start} solution={solution} grade={phase === "done" ? grade : null} t={t} onCompare={compareWithSolution} />}
+          {/* How far the design that passed holds (10, idea 5). Not in the E-12 study, which stays as it began. */}
+          {phase === "done" && !inStudy && <HowFar scenario={scenario} design={submitted} names={runNames} t={t} />}
           <section className={`card design${selNode || selEdge ? " picked" : ""}`} id="design-card">
             <h2>{t.design}</h2>
             <Inspector node={selNode} edge={selEdge} edgeFromKind={selEdge ? doc.nodes[selEdge.from]?.kind ?? null : null}

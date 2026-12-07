@@ -371,6 +371,26 @@ test.describe("playing", () => {
     expect(errors).toEqual([]);
   });
 
+  test("once it passes, raising the traffic says how far the design holds and where it gives way", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openLevel(page, "saturation");
+    await expect(page.locator(".card.how-far")).toHaveCount(0);
+    await solveLevelOne(page);
+    const card = page.locator(".card.how-far");
+    await card.getByRole("button", { name: "Subir el tráfico" }).click();
+    await expect(card.locator(".far-result")).toContainText(/^Aguanta (solo este tráfico|[\d,]+ veces el tráfico)\. Con [\d,]+ veces ya no cumple\./, { timeout: 60_000 });
+    // Where it gave way at that step, as after any run that fails: two API servers, now turning calls away.
+    await expect(card.locator(".far-result")).toContainText("API empezó a rechazar llamadas");
+    await expect(card.locator(".break-why")).toContainText("(2 instancias, 10 a la vez cada una,");
+    // A change to the design starts the card over: an answer never outlives its design.
+    await page.locator("#node-name").fill("API principal");
+    await run(page);
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    await expect(card.locator(".far-result")).toHaveCount(0);
+    await expect(card.getByRole("button", { name: "Subir el tráfico" })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test("a run that fails says where it broke first, marks it on the chart, and goes there", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "square-2017");

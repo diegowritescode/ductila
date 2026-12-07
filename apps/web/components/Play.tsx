@@ -19,7 +19,7 @@ import { caseRead, markCaseRead } from "@/lib/cases";
 import { useBackend } from "@/lib/backend";
 import { track } from "@/lib/consent";
 import { useProgress } from "@/lib/progress";
-import { useAttempts, type Attempt, type AttemptOutcome } from "@/lib/attempts";
+import { useAttempts, type Attempt, type AttemptOutcome, type Prediction } from "@/lib/attempts";
 import { cameFromOutside, sendRefStepOnce } from "@/lib/refs";
 import { useSession } from "@/lib/session";
 import CaseView from "./CaseView";
@@ -143,7 +143,16 @@ export default function Play({ scenario: base, locale, next = null, before = [],
     sendRefStepOnce(step, from, base.id, locale);
   }, [from, inStudy, base.id, locale]);
   useEffect(() => { if (cameFromOutside()) countStep("visit"); }, [countStep]);
-  const submit = (d: ModelDoc) => { setSubmitted(d); setRan(scenario); setShare(null); setAsked(true); runs.current++; pendingSave.current = true; pendingAttempt.current = true; lastAttempt.current = null; run(d); };
+  // Before the first asked-for run of a visit, the guide asks where the design will break (10, idea 7). Any run turns
+  // the offer off. A run started from it is judged against what it did, and its attempt keeps the verdict.
+  const [offerPrediction, setOfferPrediction] = useState(!sandbox && !inStudy);
+  const said = useRef<{ node: string | null } | null>(null);
+  const [judged, setJudged] = useState<{ said: string | null; actual: string | null; passed: boolean; refused: boolean } | null>(null);
+  const submit = (d: ModelDoc) => {
+    setSubmitted(d); setRan(scenario); setShare(null); setAsked(true); runs.current++; pendingSave.current = true; pendingAttempt.current = true; lastAttempt.current = null;
+    setOfferPrediction(false); setJudged(null); said.current = null;
+    run(d);
+  };
   // Save once the result of a run the player asked for arrives.
   useEffect(() => {
     if (!pendingSave.current || running || !result) return;
@@ -239,7 +248,19 @@ export default function Play({ scenario: base, locale, next = null, before = [],
       : result.violations.length > 0 || result.modelIssues.length > 0 ? { kind: "refused" }
       : broke?.origin ? { kind: "broke", node: runNames[broke.origin.node] ?? broke.origin.node, cause: broke.origin.cause, atS: Math.round(broke.origin.atUs / 1e5) / 10 }
       : { kind: "missed" };
-    lastAttempt.current = addAttempt({ version: scenario.version, design: submitted, outcome });
+    // A prediction is right when the run passed and the player said it would, or when it broke first where they said.
+    const p = said.current;
+    said.current = null;
+    let prediction: Prediction | undefined;
+    if (p && result) {
+      const passed = result.pass, refused = outcome.kind === "refused";
+      const actual = !passed && !refused && broke?.origin ? broke.origin.node : null;
+      const right = !refused && (passed ? p.node === null : actual !== null && p.node === actual);
+      const name = (id: string | null) => (id === null ? null : runNames[id] ?? id);
+      setJudged({ said: name(p.node), actual: name(actual), passed, refused });
+      prediction = { said: name(p.node), right };
+    }
+    lastAttempt.current = addAttempt({ version: scenario.version, design: submitted, outcome, ...(prediction ? { prediction } : {}) });
   }, [result, error, running, broke, runNames, inStudy, addAttempt, scenario.version, submitted]);
   useEffect(() => { if (grade && lastAttempt.current !== null) starAttempt(lastAttempt.current, grade.stars); }, [grade, starAttempt]);
   // Attempts made on an older version of the level may not fit it any more: only this version's are listed.
@@ -252,6 +273,8 @@ export default function Play({ scenario: base, locale, next = null, before = [],
   const openAttempt = (a: Attempt) => {
     const d = structuredClone(a.design);
     pendingSave.current = false; pendingAttempt.current = false; lastAttempt.current = null;
+    // Not a new attempt, so nothing to predict: what was said about the last run no longer fits the design on screen.
+    said.current = null; setJudged(null);
     loadDoc(d); setPositions({ ...autoLayout(d), ...(d.layout ?? {}) }); setLayoutKey((k) => k + 1); setSubmitted(d); setRan(scenario); setShare(null); run(d);
   };
   const seekTo = (us: number) => { const step = result?.run?.sampleUs ?? 0; if (step > 0) seek(Math.max(0, Math.min(lastTick, Math.round(us / step) - 1))); };
@@ -376,6 +399,10 @@ export default function Play({ scenario: base, locale, next = null, before = [],
     requestAnimationFrame(() => document.getElementById("compare-card")?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
 
+  // What the player can say breaks first: every component of the design about to run except where traffic comes from.
+  const predictChoices = useMemo(() => Object.values(doc.nodes).filter((n) => n.kind !== "source").map((n) => ({ id: String(n.id), name: String(n.name) })), [doc]);
+  const predict = (node: string | null) => { submit(doc); said.current = { node }; };
+
   const endStudy = () => study?.onEnd({ design: submitted, runs: runs.current, hints, seconds: Math.round((Date.now() - startedAt.current) / 1000), stars: earned });
 
   const reset = () => { setFaults([]); setDoc(structuredClone(start)); setPositions({ ...autoLayout(start), ...(start.layout ?? {}) }); setSelected(null); setLayoutKey((k) => k + 1); };
@@ -462,6 +489,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           {(sandbox || inStudy) && briefCards}
           {!sandbox && (
             <LevelGuide phase={phase} running={running} onAck={() => setAck(true)} onRun={() => submit(doc)}
+              predict={offerPrediction ? { choices: predictChoices, onPick: predict, onSkip: () => submit(doc) } : null} predicted={judged}
               hints={text.hints} shown={hints} onHint={() => setHints((h) => h + 1)} earned={earned} best={inStudy ? null : progress[scenario.id]?.grade ?? null}
               grade={inStudy ? null : grade} grading={grading}
               takeaway={text.lesson} next={next} board={`/${locale}`} t={t}

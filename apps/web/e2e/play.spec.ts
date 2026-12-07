@@ -173,13 +173,15 @@ test.describe("playing", () => {
     await expect(guide).toContainText("Las pistas no quitan ninguna.");
     await guide.getByRole("button", { name: "Ver una pista" }).click();
     await expect(guide.locator("ol.hints li")).toHaveCount(1);
-    // 3: run it from the guide.
+    // 3: run it from the guide. The first run of a visit asks first where it will break: here, that it passes.
     await page.locator("#node-inst").fill("2");
     await expect(guide).toHaveAttribute("data-phase", "run");
-    await guide.getByRole("button", { name: "Correr" }).click();
-    // 4: the result.
+    await expect(guide.getByRole("button", { name: "Correr", exact: true })).toHaveCount(0);
+    await guide.getByRole("group").getByRole("button", { name: "Pasa" }).click();
+    // 4: the result, and what became of the prediction.
     await expect(page.locator(".verdict.pass")).toBeVisible();
     await expect(guide).toHaveAttribute("data-phase", "done");
+    await expect(guide.locator(".predicted")).toHaveText("Predijiste que pasaría, y pasó.");
     // The reference's own fix: it passes, costs the same and holds as much extra traffic.
     await expect(guide.locator(".stars i.on")).toHaveCount(3);
     await expect(guide).toContainText("3 de 3 estrellas · Con una pista.");
@@ -234,6 +236,41 @@ test.describe("playing", () => {
     // They are kept in this browser.
     await page.reload();
     await expect(page.locator(".attempts li")).toHaveCount(2);
+    expect(errors).toEqual([]);
+  });
+
+  test("before the first run of a visit the guide asks where the design breaks, and it can be skipped", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openLevel(page, "saturation");
+    const guide = page.locator(".guide");
+    const choices = guide.getByRole("group");
+    // The choices are the design's components, without the traffic's source, and "it passes".
+    await select(page, "API");
+    await page.locator("#node-inst").fill("2");
+    await expect(guide.locator("h3")).toHaveText("Antes de correr: ¿dónde se rompe?");
+    await expect(choices.getByRole("button")).toHaveText(["API", "Pasa"]);
+    // Skipped: the run is like any other, with nothing to say about a prediction.
+    await guide.getByRole("button", { name: "Correr sin predecir" }).click();
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    await expect(guide).toHaveAttribute("data-phase", "done");
+    await expect(guide.locator(".predicted")).toHaveCount(0);
+    await expect(page.locator(".attempts li").first()).toHaveText(/^Intento 1Pasa\.(?!.*predij)/);
+    // A new visit asks again. A wrong prediction says where it broke instead, and its attempt keeps it.
+    await page.reload();
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    await select(page, "API");
+    await page.locator("#node-inst").fill("1");
+    await choices.getByRole("button", { name: "Pasa" }).click();
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await expect(guide).toHaveAttribute("data-phase", "retry");
+    await expect(guide.locator(".predicted")).toHaveText("Predijiste que pasaría; se rompió primero API.");
+    await expect(page.locator(".attempts li").first()).toContainText("No era lo que predijiste.");
+    // Asked once per visit: the next run is the guide's plain button, and the prediction is not said again.
+    await page.locator("#node-inst").fill("2");
+    await expect(choices).toHaveCount(0);
+    await guide.getByRole("button", { name: "Correr", exact: true }).click();
+    await expect(guide).toHaveAttribute("data-phase", "done");
+    await expect(guide.locator(".predicted")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

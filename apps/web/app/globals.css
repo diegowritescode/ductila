@@ -113,6 +113,9 @@ button.link { background: none; border: none; border-radius: 0; padding: 0; colo
 .guide-steps li.done .n { color: var(--ok); }
 .guide-done { display: flex; flex-direction: column; gap: 10px; }
 .guide-done .cta .button { flex: 1 1 auto; }
+.predict { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.predict-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.guide .predicted { padding-left: 10px; border-left: 3px solid var(--copper); }
 .guide-hint { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
 .guide-hint p { font-size: 12.5px; }
 .stars { display: inline-flex; gap: 2px; line-height: 1; }

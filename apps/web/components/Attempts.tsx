@@ -36,7 +36,7 @@ export default function Attempts({ attempts, current, t, onOpen }: { attempts: A
         {shown.map((a) => (
           <li key={a.n} className={a.outcome.kind === "pass" ? "pass" : "fail"} aria-current={a.n === current ? "true" : undefined}>
             <span className="attempt-n">{t.attempt(a.n)}</span>
-            <span className="attempt-what">{outcomeText(a, t)}</span>
+            <span className="attempt-what">{outcomeText(a, t)}{a.prediction ? ` ${a.prediction.right ? t.attemptPredictedRight : t.attemptPredictedWrong}` : ""}</span>
             {a.stars ? <Stars n={a.stars} label={t.guide.stars(a.stars)} /> : null}
             {a.n === current ? <span className="muted attempt-act">{t.attemptShown}</span>
               : <button type="button" className="link attempt-act" onClick={() => onOpen(a)}>{t.attemptOpen}</button>}

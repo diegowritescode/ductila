@@ -113,6 +113,7 @@ const en = {
   attemptMissed: "It did not hold: it misses the goal.",
   attemptRefused: "It did not run: it breaks one of the level's limits.",
   attemptError: "It did not run: the design has an error.",
+  attemptPredictedRight: "You predicted it.", attemptPredictedWrong: "Not what you predicted.",
   attemptOpen: "Back to this one",
   attemptShown: "On screen",
   attemptsAll: (n: number): string => `Show all ${n}`,
@@ -157,6 +158,16 @@ const en = {
     changeBody: "Click a component and change its values under Design, or add one from the bar above the canvas. Then run it.",
     runTitle: "Run your change",
     runBody: "The design changed since the last run. Run it to see whether it holds.",
+    // Predict before the first run of a visit (10, idea 7).
+    predictTitle: "Before you run it: where will it break?",
+    predictBody: "Pick the component you think fills up or turns calls away first, or that it passes. After the run, we compare.",
+    predictPass: "It passes", predictSkip: "Run without predicting",
+    predicted: (p: { said: string | null; actual: string | null; passed: boolean; refused: boolean }): string =>
+      p.refused ? (p.said === null ? "You predicted it would pass; it did not run: it breaks one of the level's limits." : `You predicted ${p.said}; it did not run: it breaks one of the level's limits.`)
+      : p.passed ? (p.said === null ? "You predicted it would pass, and it did." : `You predicted ${p.said}, but it passed.`)
+      : p.actual === null ? (p.said === null ? "You predicted it would pass; nothing filled up, but it missed the goal." : `You predicted ${p.said}; nothing filled up, but it missed the goal.`)
+      : p.said === null ? `You predicted it would pass; ${p.actual} gave way first.`
+      : p.said === p.actual ? `You predicted ${p.said}, and that is where it broke first.` : `You predicted ${p.said}; ${p.actual} gave way first.`,
     retryTitle: "It does not hold yet",
     retryBody: "The result under this card says what it still misses. Change something and run it again. A hint costs one star.",
     doneTitle: "Solved",
@@ -421,6 +432,7 @@ const es: typeof en = {
   attemptMissed: "No aguantó: no cumple la meta.",
   attemptRefused: "No corrió: rompe un límite del nivel.",
   attemptError: "No corrió: el diseño tiene un error.",
+  attemptPredictedRight: "Lo predijiste.", attemptPredictedWrong: "No era lo que predijiste.",
   attemptOpen: "Volver a este",
   attemptShown: "Es el que ves",
   attemptsAll: (n) => `Ver los ${n}`,
@@ -465,6 +477,15 @@ const es: typeof en = {
     changeBody: "Haz clic en un componente y cambia sus valores en Diseño, o agrega uno desde la barra de arriba del lienzo. Luego córrelo.",
     runTitle: "Corre tu cambio",
     runBody: "El diseño cambió desde la última corrida. Córrelo para ver si aguanta.",
+    predictTitle: "Antes de correr: ¿dónde se rompe?",
+    predictBody: "Elige el componente que crees que se llena o rechaza llamadas primero, o si pasa. Después de correr lo comparamos.",
+    predictPass: "Pasa", predictSkip: "Correr sin predecir",
+    predicted: (p) =>
+      p.refused ? (p.said === null ? "Predijiste que pasaría; no corrió: rompe un límite del nivel." : `Predijiste ${p.said}; no corrió: rompe un límite del nivel.`)
+      : p.passed ? (p.said === null ? "Predijiste que pasaría, y pasó." : `Predijiste ${p.said}, pero pasó.`)
+      : p.actual === null ? (p.said === null ? "Predijiste que pasaría; ningún componente se llenó, pero no cumplió." : `Predijiste ${p.said}; ningún componente se llenó, pero no cumplió.`)
+      : p.said === null ? `Predijiste que pasaría; se rompió primero ${p.actual}.`
+      : p.said === p.actual ? `Predijiste ${p.said}, y ahí se rompió primero.` : `Predijiste ${p.said}; se rompió primero ${p.actual}.`,
     retryTitle: "Todavía no aguanta",
     retryBody: "El resultado bajo esta tarjeta dice qué falta. Cambia algo y vuelve a correrlo. Una pista cuesta una estrella.",
     doneTitle: "Resuelto",

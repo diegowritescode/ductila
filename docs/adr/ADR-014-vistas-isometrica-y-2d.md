@@ -81,3 +81,7 @@ E-3 (prueba A/B) y revisión de que ningún efecto tapa una métrica.
   lo repite a 2x durante unos 3,5 s, con la cámara en el origen en las dos vistas; "Saltar la repetición del
   quiebre" lleva al final, y mover la línea de tiempo también la corta. Con movimiento reducido no hay
   sacudida, derrumbe, escombros ni repetición: quedan las grietas, la placa roja y el puente rojo.
+- **2026-12-06, ninguna etiqueta tapa a otra:** en el incidente de Heroku, la etiqueta del router tapaba la del
+  dyno 2, y en el clip del experimento 3 se veía. Ahora las etiquetas de adelante, más abajo en la pantalla, se
+  quedan en su sitio. Una de atrás que taparía a otra sube hasta quedar libre. El tamaño de cada etiqueta se
+  vuelve a medir solo cuando cambia su texto.

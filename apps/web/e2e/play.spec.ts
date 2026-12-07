@@ -130,7 +130,9 @@ test.describe("playing", () => {
   });
 
   test("the guide leads through the level one step at a time, grades the design that passes, and Next opens the next level", async ({ page }) => {
-    const errors = watchErrors(page);
+    // It leaves pages while the editor's code may still be loading: Firefox reports each code chunk it cut short as
+    // an error (NS_BINDING_ABORTED), and WebKit each request ("Load failed"); the page itself is not affected.
+    const errors = watchErrors(page, [/NS_BINDING_ABORTED/, /^Load failed$/]);
     await openLevel(page, "saturation");
     const guide = page.locator(".guide");
     const step = guide.locator('.guide-steps li[aria-current="step"]');

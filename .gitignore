@@ -11,6 +11,7 @@ playwright-report/
 !.env.example
 apps/web/e2e/.*
 .ci-local/
+.clips/
 
 # The old database's connection string, read once by deploy/deploy.sh on the server.
 deploy/neon.url

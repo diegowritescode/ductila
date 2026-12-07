@@ -6,7 +6,9 @@
   quiebre en 2D (#82), y el derrumbe en la maqueta con la repetición del quiebre (#83). El punto 6: la biblioteca
   con temas, dificultad y filtros (#84), y los casos de los diez niveles y de los tres retos (#85). El orden está
   completo. Del experimento 6, el guion está en [E-14](experiments/E-14-prueba-del-juez.md); su parte con IA ya se
-  corrió: pasó los 16 ejercicios al primer intento, así que pasar no prueba que alguien entendió.
+  corrió: pasó los 16 ejercicios al primer intento, así que pasar no prueba que alguien entendió. Del
+  experimento 3, los clips y cómo publicarlos están en [E-15](experiments/E-15-clips-de-caidas.md); sus enlaces
+  llevan al ejercicio y cuentan de dónde llega la gente ([ADR-027](adr/ADR-027-shared-exercise-links.md)).
 - **Base:** la investigación [F-mercado-y-diferenciacion.md](research/F-mercado-y-diferenciacion.md), del mismo día, y las
   preguntas 1 y 2 que [06](06-correr-como-intento.md) dejó abiertas.
 - **Propone:** Claude. **Decide:** Diego. La idea del caso (sección 3) es de Diego.
@@ -94,7 +96,7 @@ Lo que se publica, dónde se comparte y lo que se cobra lo decide Diego. Claude 
 |---|---|---|---|
 | 1 | Página de lista de espera con cuatro mensajes: "juez de arquitectura", "aprende de caídas reales", "el diseño más simple que aguanta" y "prepara tu ronda de diseño", en español y en inglés | Una página sin índice ni enlace desde el inicio; cada visita recibe un mensaje al azar; correo con consentimiento (Ley 1581) y su finalidad en la política de privacidad; un conteo de visitas y registros por mensaje | Punto 3 del orden |
 | 2 | Preventa con precio por país (USD 60 a 120 al año en Latinoamérica) | Un comerciante registrado que pague a Colombia (Polar o Paddle); cuenta y términos los acepta Diego | Cuando la lista tenga gente |
-| 3 | Clips de caídas reales en comunidades hispanas | El caso y la reproducción de cada incidente; mejor con las animaciones | Después del punto 2 |
+| 3 | Clips de caídas reales en comunidades hispanas | El caso y la reproducción de cada incidente; mejor con las animaciones. Los clips y los textos están en [E-15](experiments/E-15-clips-de-caidas.md) | Después del punto 2: ya se puede |
 | 4 | Un directo o una charla: "rompe esta arquitectura" | Lo coordina Diego | Cuando Diego quiera |
 | 5 | Diez conversaciones con docentes y líderes técnicos | Las hace Diego; Claude prepara las preguntas | Cuando Diego quiera |
 | 6 | Prueba del juez con 5 a 8 personas | Los puntos 1 y 4 del orden; el guion está en [E-14](experiments/E-14-prueba-del-juez.md) | Después del punto 4: ya se puede |

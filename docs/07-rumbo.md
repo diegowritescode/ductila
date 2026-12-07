@@ -3,9 +3,9 @@
 - **Estado:** decidido por Diego el 2026-12-05. Hechos los puntos 1 a 3 del orden (sección 4): el quiebre (#73),
   el caso (#74, #75) y la lista de espera ([E-13](experiments/E-13-lista-de-espera.md)). Del punto 4, las estrellas
   por calidad (#77), los intentos (#79) y "lo que sobra" (#80). El punto 5: el cambio del motor (0.9.1, #81), el
-  quiebre en 2D (#82), y el derrumbe en la maqueta con la repetición del quiebre (#83). Del punto 6, la biblioteca
-  con temas, dificultad y filtros va en la rama `h55/library`, y los casos de los diez niveles y de los tres retos en
-  `h56/level-cases`.
+  quiebre en 2D (#82), y el derrumbe en la maqueta con la repetición del quiebre (#83). El punto 6: la biblioteca
+  con temas, dificultad y filtros (#84), y los casos de los diez niveles y de los tres retos (#85). El orden está
+  completo. Del experimento 6, el guion está en [E-14](experiments/E-14-prueba-del-juez.md).
 - **Base:** la investigación [F-mercado-y-diferenciacion.md](research/F-mercado-y-diferenciacion.md), del mismo día, y las
   preguntas 1 y 2 que [06](06-correr-como-intento.md) dejó abiertas.
 - **Propone:** Claude. **Decide:** Diego. La idea del caso (sección 3) es de Diego.
@@ -96,7 +96,7 @@ Lo que se publica, dónde se comparte y lo que se cobra lo decide Diego. Claude 
 | 3 | Clips de caídas reales en comunidades hispanas | El caso y la reproducción de cada incidente; mejor con las animaciones | Después del punto 2 |
 | 4 | Un directo o una charla: "rompe esta arquitectura" | Lo coordina Diego | Cuando Diego quiera |
 | 5 | Diez conversaciones con docentes y líderes técnicos | Las hace Diego; Claude prepara las preguntas | Cuando Diego quiera |
-| 6 | Prueba del juez con 5 a 8 personas | Los puntos 1 y 4 del orden | Después del punto 4 |
+| 6 | Prueba del juez con 5 a 8 personas | Los puntos 1 y 4 del orden; el guion está en [E-14](experiments/E-14-prueba-del-juez.md) | Después del punto 4: ya se puede |
 
 Los umbrales para seguir o cambiar de rumbo están en F, sección "Seis experimentos baratos". Son propuestas, no
 evidencia.

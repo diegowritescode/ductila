@@ -4,6 +4,16 @@ import { loadModel } from "@strukt/model";
 import { breakPoint, type BreakPoint } from "@strukt/report";
 import type { CheckResult, Scenario } from "@strukt/scenarios";
 
+/** The break as the views draw it (06, section 5): its origin and the components the cascade reached, each with when. */
+export interface Fracture { origin: { node: string; atUs: number }; spread: { node: string; atUs: number }[] }
+
+/** The replay of the break after a run (06, section 5): from a second before it to the end of the collapse, in ticks. */
+export function encoreTicks(bp: BreakPoint | null, sampleUs: number): { from: number; to: number } | null {
+  if (!bp?.origin || sampleUs <= 0) return null;
+  const tickAt = (us: number) => Math.max(0, Math.round(us / sampleUs) - 1);
+  return { from: tickAt(bp.origin.atUs - 1_000_000), to: tickAt(bp.origin.atUs + 6_000_000) };
+}
+
 /**
  * Where a run gave way first, and what gave way after it (06, section 4). A level that passed shows nothing;
  * a sandbox has nothing to fail, so it shows any break. `show` false shows nothing, as on the E-12 study's

@@ -9,7 +9,7 @@ import { autoLayout, zoneLabel, type ModelDoc } from "@/lib/doc";
 import { messages, type Locale } from "@/lib/i18n";
 import { useSim } from "@/lib/useSim";
 import { useTimeline } from "@/lib/useTimeline";
-import { useBreakPoint } from "@/lib/useBreakPoint";
+import { encoreTicks, useBreakPoint } from "@/lib/useBreakPoint";
 import { BreakNote, Chart, Verdict } from "./Results";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
@@ -41,8 +41,11 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
   useEffect(() => { if (env && scenario) runReplay(env); }, [env, scenario, runReplay]);
 
   const samples = useMemo(() => result?.run?.samples ?? [], [result]);
-  const { tick, playing, lastTick, toggle, seek } = useTimeline(result, samples.length);
   const doc = env && env.model && typeof env.model === "object" ? (env.model as ModelDoc) : null;
+  const ranScenario = useMemo(() => (scenario ? withFaults(scenario, env?.faults) : null), [scenario, env]);
+  const broke = useBreakPoint(result, doc, ranScenario);
+  const encore = useMemo(() => encoreTicks(broke, result?.run?.sampleUs ?? 0), [broke, result]);
+  const { tick, playing, lastTick, toggle, seek, replaying, skip } = useTimeline(result, samples.length, encore);
   const positions = useMemo(() => (doc?.nodes && doc.edges ? { ...autoLayout(doc), ...(doc.layout ?? {}) } : {}), [doc]);
   const sampleById = useMemo(() => {
     const row = samples[tick];
@@ -52,8 +55,6 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
     return out;
   }, [samples, tick, result]);
 
-  const ranScenario = useMemo(() => (scenario ? withFaults(scenario, env?.faults) : null), [scenario, env]);
-  const broke = useBreakPoint(result, doc, ranScenario);
   const fracture = useMemo(() => (broke?.origin ? { origin: broke.origin, spread: broke.spread } : null), [broke]);
   const nowUs = (tick + 1) * (result?.run?.sampleUs ?? 0);
   const runNames = useMemo(() => Object.fromEntries(Object.values(doc?.nodes ?? {}).map((n) => [String(n.id), String(n.name)])), [doc]);
@@ -81,13 +82,14 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
         </header>
         <div className="canvas">
           {!drawable ? null : view === "2d"
-            ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} fracture={fracture} nowUs={nowUs} />
-            : <IsoView doc={doc} positions={positions} run={result!.run} tick={tick} playing={playing} t={t} />}
+            ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} fracture={fracture} nowUs={nowUs} lookAt={replaying ? fracture?.origin.node ?? null : null} />
+            : <IsoView doc={doc} positions={positions} run={result!.run} tick={tick} playing={playing} t={t} fracture={fracture} lookAt={replaying ? fracture?.origin.node ?? null : null} />}
         </div>
         <div className="timeline">
           <button type="button" disabled={samples.length === 0} onClick={toggle}>{playing ? t.pauseTimeline : t.playTimeline}</button>
           <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => seek(Number(e.target.value))} />
           <span className="clock">{(tick / 10).toFixed(1)} s</span>
+            {replaying && <button type="button" className="encore-skip" onClick={skip}>{t.encoreSkip}</button>}
         </div>
         <footer className="embed-foot">
           <span className="embed-result">
@@ -118,14 +120,15 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
           </div>
           <div className="canvas">
             {!drawable ? null : view === "2d"
-              ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} fracture={fracture} nowUs={nowUs} />
-              : <IsoView doc={doc} positions={positions} run={result!.run} tick={tick} playing={playing} t={t} />}
+              ? <Canvas doc={doc} positions={positions} samples={sampleById} locked={[]} selected={null} t={t} onMove={noop} onSelect={noop} onConnect={noop} fracture={fracture} nowUs={nowUs} lookAt={replaying ? fracture?.origin.node ?? null : null} />
+              : <IsoView doc={doc} positions={positions} run={result!.run} tick={tick} playing={playing} t={t} fracture={fracture} lookAt={replaying ? fracture?.origin.node ?? null : null} />}
           </div>
           {view === "iso" && <p className="assumptions">{t.isoKey}</p>}
           <div className="timeline">
             <button type="button" disabled={samples.length === 0} onClick={toggle}>{playing ? t.pauseTimeline : t.playTimeline}</button>
             <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => seek(Number(e.target.value))} />
             <span className="clock">{(tick / 10).toFixed(1)} s</span>
+            {replaying && <button type="button" className="encore-skip" onClick={skip}>{t.encoreSkip}</button>}
           </div>
           <Chart result={result} scenario={ranScenario ?? scenario} tick={tick} t={t} names={runNames} breakAtUs={broke?.origin?.atUs} />
           <p className="assumptions">{t.assumptions(scenario.run.seed, result?.engineVersion ?? ENGINE_VERSION)}</p>

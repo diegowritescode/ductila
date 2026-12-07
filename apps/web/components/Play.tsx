@@ -12,7 +12,7 @@ import { surplus } from "@strukt/report";
 import { useSim } from "@/lib/useSim";
 import { useUndoable } from "@/lib/useUndoable";
 import { useTimeline } from "@/lib/useTimeline";
-import { useBreakPoint } from "@/lib/useBreakPoint";
+import { encoreTicks, useBreakPoint } from "@/lib/useBreakPoint";
 import { caseRead, markCaseRead } from "@/lib/cases";
 import { useBackend } from "@/lib/backend";
 import { track } from "@/lib/consent";
@@ -174,12 +174,13 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
   };
 
   const samples = useMemo(() => result?.run?.samples ?? [], [result]);
-  const { tick, playing, lastTick, toggle, seek } = useTimeline(result, samples.length);
+  const broke = useBreakPoint(result, submitted, ran, !inStudy);
+  const encore = useMemo(() => encoreTicks(broke, result?.run?.sampleUs ?? 0), [broke, result]);
+  const { tick, playing, lastTick, toggle, seek, replaying, skip } = useTimeline(result, samples.length, encore);
   // Leaving the case, the run on screen plays from its start, as it would on opening the exercise.
   const startCase = () => { setCaseOpen(false); setCaseSeen(true); markCaseRead(base.id); window.scrollTo(0, 0); if (samples.length > 0) { seek(0); toggle(); } };
   const readCase = () => { setCaseOpen(true); window.scrollTo(0, 0); };
 
-  const broke = useBreakPoint(result, submitted, ran, !inStudy);
   const runNames = useMemo(() => Object.fromEntries(Object.values(submitted.nodes).map((n) => [String(n.id), String(n.name)])), [submitted]);
   // What a run that passed left spare, in what the player may change (06, section 3). Not on the E-12 study's level.
   const spare = useMemo(() => {
@@ -353,9 +354,9 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
           </div>
           <div className="canvas">
             {view === "2d" ? (
-              <Canvas key={layoutKey} doc={doc} positions={positions} samples={sampleById} locked={locked} selected={selected} t={t} fracture={fracture} nowUs={nowUs}
+              <Canvas key={layoutKey} doc={doc} positions={positions} samples={sampleById} locked={locked} selected={selected} t={t} fracture={fracture} nowUs={nowUs} lookAt={replaying ? fracture?.origin.node ?? null : null}
                 onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: { x, y } }))} onSelect={setSelected} onConnect={connect} />
-            ) : <IsoView doc={doc} positions={positions} run={result?.run ?? null} tick={tick} playing={playing} t={t} selected={selected} linking={linking}
+            ) : <IsoView doc={doc} positions={positions} run={result?.run ?? null} tick={tick} playing={playing} t={t} selected={selected} linking={linking} fracture={fracture} lookAt={replaying ? fracture?.origin.node ?? null : null}
               onSelect={setSelected} onMove={(id, x, y) => setPositions((p) => ({ ...p, [id]: { x, y } }))} onConnect={(from, to) => { connect(from, to); setLinking(false); }} onLinkFrom={setLinkFrom} />}
           </div>
           {view === "iso" && <p className="assumptions" role="status">{linking ? (linkFrom ? t.isoLinkTo(String(doc.nodes[linkFrom]?.name ?? linkFrom)) : t.isoLinkFrom) : t.isoNote} {t.isoKey}</p>}
@@ -363,6 +364,7 @@ export default function Play({ scenario: base, locale, next = null, study }: { s
             <button type="button" disabled={samples.length === 0} onClick={toggle}>{playing ? t.pauseTimeline : t.playTimeline}</button>
             <input type="range" id="tick" aria-label={t.time} min={0} max={lastTick} value={tick} disabled={samples.length === 0} onChange={(e) => seek(Number(e.target.value))} />
             <span className="clock">{(tick / 10).toFixed(1)} s</span>
+            {replaying && <button type="button" className="encore-skip" onClick={skip}>{t.encoreSkip}</button>}
           </div>
           <Chart result={result} scenario={ran} tick={tick} t={t} names={Object.fromEntries(Object.values(doc.nodes).map((n) => [String(n.id), String(n.name)]))} breakAtUs={broke?.origin?.atUs} />
           <p className="assumptions">{t.assumptions(scenario.run.seed, ENGINE_VERSION)}</p>

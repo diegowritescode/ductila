@@ -277,6 +277,7 @@ button.link { background: none; border: none; border-radius: 0; padding: 0; colo
 .edge-wave.wave-back { animation: wave-back 0.8s ease-out 1 both; }
 @keyframes wave-fwd { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes wave-back { from { stroke-dashoffset: -1; } to { stroke-dashoffset: 0; } }
+.timeline .encore-skip { white-space: nowrap; border-color: var(--bad); color: var(--bad); }
 @media (prefers-reduced-motion: reduce) {
   .comp.break-origin { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 30%, transparent); }
   .edge-wave.wave-fwd, .edge-wave.wave-back { animation: none; }

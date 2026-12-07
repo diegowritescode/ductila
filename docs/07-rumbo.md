@@ -2,8 +2,8 @@
 
 - **Estado:** decidido por Diego el 2026-12-05. Hechos los puntos 1 a 3 del orden (sección 4): el quiebre (#73),
   el caso (#74, #75) y la lista de espera ([E-13](experiments/E-13-lista-de-espera.md)). Del punto 4, las estrellas
-  por calidad (#77), los intentos (#79) y "lo que sobra" (#80). Del punto 5, el cambio del motor (0.9.1, #81); el
-  quiebre en 2D va en la rama `h53/break-2d`.
+  por calidad (#77), los intentos (#79) y "lo que sobra" (#80). Del punto 5, el cambio del motor (0.9.1, #81) y el
+  quiebre en 2D (#82); el derrumbe en la maqueta y la repetición del quiebre van en la rama `h54/break-3d`.
 - **Base:** la investigación [F-mercado-y-diferenciacion.md](research/F-mercado-y-diferenciacion.md), del mismo día, y las
   preguntas 1 y 2 que [06](06-correr-como-intento.md) dejó abiertas.
 - **Propone:** Claude. **Decide:** Diego. La idea del caso (sección 3) es de Diego.

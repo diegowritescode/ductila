@@ -45,5 +45,12 @@ its lesson. Someone who signed up landed on a table of 22 mixed rows.
 - The education part is the way in, and the judge is inside every step. F found that explanation alone
   does not sell and checked practice does: every lesson ends in a graded exercise.
 - Lessons seen do not follow the account to another browser. The exercises do.
-- GitHub 2026 has no lesson of its own yet. Its unit's lessons stand in.
+- GitHub 2026 had no lesson of its own at first; lesson 14 tells it since H66 (amendment below).
 - E-12 loses nothing: it had no sessions, and a person who had used Ductila is now asked and left out.
+
+## Amendment, 2026-12-07: GitHub 2026 has its lesson
+
+Lesson 14, "What happened at GitHub in 2026?", is the incident's own lesson (point 5 of 08's work order;
+[ADR-023](ADR-023-lessons-run-the-engine.md) amendment). In unit 7 it comes after Slack 2021 and before
+GitHub 2026, as every outage's lesson does: the path has 31 steps, 14 lessons and 17 exercises. GitHub 2026
+still names the lessons of units 7 and 3 before its own.

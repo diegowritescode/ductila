@@ -2,7 +2,7 @@
 
 - **Estado:** decidido y construido el 2026-12-07. Diego aprobó la idea y la salida 1 para E-12 ese día
   ("opción 1 para E-12"), la vio construida y la aprobó (#93). El punto 4 del orden, la página del nivel
-  ordenada, va en H65. Falta el punto 5, la lección de GitHub 2026.
+  ordenada, va en H65; el punto 5, la lección de GitHub 2026, en H66. Con eso el orden de trabajo está completo.
 - **Pidió:** Diego, el 2026-12-07: el sitio se siente partido, con muchas funciones que no se conectan entre sí. La
   parte educativa es la más potente y está desconectada: el inicio lleva a resolver de una, sin el flujo
   educativo antes. Los incidentes reales famosos le gustan mucho.
@@ -39,7 +39,7 @@ cobra. La lección engancha; el juez es lo que vale; la caída real es el clíma
 
 ## 3. Las unidades
 
-Todo el contenido existe, salvo la lección de GitHub 2026.
+Todo el contenido existe. La lección de GitHub 2026, la última que faltaba, es la 14 (H66).
 
 | # | Idea | Lección | Nivel | Caída real |
 |---|---|---|---|---|
@@ -49,7 +49,7 @@ Todo el contenido existe, salvo la lección de GitHub 2026.
 | 4 | Colas | 4 · ¿Para qué sirve una cola? | 4 | |
 | 5 | Decir que no | 5 · ¿Por qué ayuda decir que no? | 5 | |
 | 6 | Dependencias | 6 · ¿Por qué una dependencia lenta tumba todo? | 6 | |
-| 7 | Autoescalado | 7 · ¿Por qué el autoescalado llega tarde? | 7 | Lección 13 y Slack 2021; GitHub 2026 (escala y reintentos) |
+| 7 | Autoescalado | 7 · ¿Por qué el autoescalado llega tarde? | 7 | Lección 13 y Slack 2021; lección 14 y GitHub 2026 (escala y reintentos) |
 | 8 | Balanceo | 8 · ¿Qué decide un balanceador? | 8 | Lección 12 y Heroku 2013 |
 | 9 | Colas que crecen | 9 · ¿Por qué se llena una cola? | 9 | |
 | 10 | Todo junto | 10 · ¿Por qué un incidente tiene más de una causa? | 10 | |

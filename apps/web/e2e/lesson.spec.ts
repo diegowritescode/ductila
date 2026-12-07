@@ -565,6 +565,42 @@ test.describe("lessons 11 to 13", () => {
     await expect(page).toHaveURL(/\/es\/play\/slack-2021$/);
     expect(errors).toEqual([]);
   });
+
+  test("lesson 14: GitHub's peak fills a sidecar, retries make each request ten, and only both changes end it", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/what-happened-at-github");
+    const card = page.locator(".lesson-step");
+    const next = card.getByRole("button", { name: "Continuar" });
+    const title = card.getByRole("heading", { level: 1 });
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 10");
+    await expect(page.locator(".comp-name")).toHaveText(["Clientes", "Puerta de entrada", "Sidecar de la malla", "Servicio de tokens"]);
+    await next.click();
+    await expect(card).toContainText("atiende unos 400 por segundo");
+    await next.click();
+    await card.getByRole("button", { name: "El sidecar." }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await expect(title).toHaveText("Un pedido se vuelve diez");
+    await expect(card).toContainText("unas 6.400 llamadas por segundo, 10 veces los 650 pedidos");
+    await next.click();
+    await card.getByRole("button", { name: "Que el sidecar crezca hasta 3 servidores." }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Las dos cosas.");
+    await next.click();
+    await expect(title).toHaveText("Crecer no basta");
+    await expect(card).toContainText("Del segundo 25 al 60 se atiende el 0 %");
+    await next.click();
+    await expect(card).toContainText("vuelven a salir desde el segundo 20");
+    await expect(card).toContainText("Del segundo 25 al 60 se atiende el 100 %");
+    await next.click();
+    await expect(title).toHaveText("Lo que escribió GitHub");
+    await next.click();
+    await card.getByRole("button", { name: "Desde unos 2.000" }).click();
+    await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
+    await next.click();
+    await card.getByRole("link", { name: "Ahora prueba el incidente 4" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/github-2026$/);
+    expect(errors).toEqual([]);
+  });
 });
 
 test.describe("the lessons' index", () => {
@@ -573,10 +609,11 @@ test.describe("the lessons' index", () => {
     await page.goto("/es/learn");
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
     const cards = page.locator(".lesson-index li");
-    await expect(cards).toHaveCount(13);
+    await expect(cards).toHaveCount(14);
     await expect(cards.first().locator(".eyebrow")).toHaveText("Lección 1");
     await expect(cards.nth(9)).toContainText("Termina en el nivel 10");
     await expect(cards.nth(10)).toContainText("Termina en el incidente 1");
+    await expect(cards.nth(13)).toContainText("Termina en el incidente 4");
     // Only lesson 1 has a city version.
     await expect(page.getByRole("link", { name: "También como ciudad" })).toHaveCount(1);
     await expect(cards.first().getByRole("link", { name: "También como ciudad" })).toHaveAttribute("href", "/es/learn/why-apis-fall?v=city");

@@ -6,7 +6,7 @@ test.describe("playing", () => {
     const errors = watchErrors(page);
     await page.goto("/es");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu ruta");
-    await expect(page.locator(".board .count")).toHaveText("0 de 30 pasos");
+    await expect(page.locator(".board .count")).toHaveText("0 de 31 pasos");
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/learn/why-apis-fall");
     await expect(page.locator(".unit")).toHaveCount(11);
     // A unit: its lesson, its level, and the real outage that uses it, with that outage's own lesson first.
@@ -33,7 +33,7 @@ test.describe("playing", () => {
       await expect(counter).not.toHaveText(step);
     }
     await back.click();
-    await expect(page.locator(".board .count")).toHaveText("1 de 30 pasos");
+    await expect(page.locator(".board .count")).toHaveText("1 de 31 pasos");
     await expect(page.locator(".step.done")).toHaveAttribute("data-step", "why-apis-fall");
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
     // The other orders, a click away; the menu puts the path first.

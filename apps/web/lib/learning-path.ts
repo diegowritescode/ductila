@@ -23,8 +23,8 @@ export const UNITS: Unit[] = [
     id: "scaling", topic: "scaling", lesson: "why-scaling-lags", level: "scale-out",
     incidents: [
       { lesson: "what-happened-at-slack", exercise: "slack-2021", needs: ["why-scaling-lags"] },
-      // A sidecar that did not grow, and retries that multiplied the calls: units 7 and 3. No lesson of its own yet.
-      { exercise: "github-2026", needs: ["why-scaling-lags", "why-outages-stay"] },
+      // A sidecar that did not grow, and retries that multiplied the calls: units 7 and 3.
+      { lesson: "what-happened-at-github", exercise: "github-2026", needs: ["why-scaling-lags", "why-outages-stay"] },
     ],
   },
   {

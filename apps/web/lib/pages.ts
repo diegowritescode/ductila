@@ -113,7 +113,7 @@ export const pages: Record<Locale, PagesText> = {
         {
           title: "Without an account",
           items: [
-            "Your progress, your designs, your attempts at each level and the cases you have read are saved in this browser (local storage). They do not leave it.",
+            "Your progress, your designs, your attempts at each level and the cases you have read are saved in this browser (local storage). They do not leave it while you have no account.",
             "A link you share contains the design inside the link itself. It is not stored on the server.",
             "The hosting provider keeps technical request logs, as any web server does.",
           ],
@@ -122,7 +122,7 @@ export const pages: Record<Locale, PagesText> = {
           title: "With an account",
           items: [
             "Your email address, to sign you in. With GitHub sign-in, also your GitHub name and avatar address.",
-            "Your progress and the designs you run, so they follow you to another device.",
+            "Your progress and the designs you run, so they follow you to another device. When you create the account or sign in, the progress this browser kept goes to it, with the design of each level. Signing out removes it from this browser.",
             "The replays you store to get a short link. Anyone with the link can open them.",
             "A session cookie, needed to keep you signed in. It is not used for anything else.",
             "Your designs and replays are used to give you the service and for nothing else.",
@@ -153,7 +153,7 @@ export const pages: Record<Locale, PagesText> = {
           title: "Exercise links that say where they were shared",
           items: [
             "Some links we share to an exercise end in ?ref= and the name of a place, such as a community. From those links the site counts four steps: the exercise was opened, an account was made, a design was run, the exercise was solved.",
-            "Each count keeps only the place, the step, the exercise, the language and the date. No identifier, no cookie, nothing stored in your browser and nothing tied to your account. It is not personal data.",
+            "Each count keeps only the place, the step, the exercise, the language and the date. No identifier, no cookie and nothing tied to your account. While the tab is open, your browser remembers which steps it already counted, so none counts twice: that goes when the tab closes and is never sent. It is not personal data.",
           ],
         },
         {
@@ -272,7 +272,7 @@ export const pages: Record<Locale, PagesText> = {
         {
           title: "Sin cuenta",
           items: [
-            "Tu progreso, tus diseños, tus intentos en cada nivel y los casos que ya leíste se guardan en este navegador (almacenamiento local). No salen de él.",
+            "Tu progreso, tus diseños, tus intentos en cada nivel y los casos que ya leíste se guardan en este navegador (almacenamiento local). No salen de él mientras no tengas cuenta.",
             "Un link que compartes lleva el diseño dentro del propio link. No se guarda en el servidor.",
             "El proveedor de alojamiento guarda registros técnicos de las solicitudes, como cualquier servidor web.",
           ],
@@ -281,7 +281,7 @@ export const pages: Record<Locale, PagesText> = {
           title: "Con cuenta",
           items: [
             "Tu correo, para que puedas entrar. Si entras con GitHub, también tu nombre de GitHub y la dirección de tu avatar.",
-            "Tu progreso y los diseños que corres, para que te sigan a otro dispositivo.",
+            "Tu progreso y los diseños que corres, para que te sigan a otro dispositivo. Al crear la cuenta o entrar, el progreso que guardaba este navegador pasa a ella, con el diseño de cada nivel. Al salir, se borra de este navegador.",
             "Los replays que guardas para tener un link corto. Cualquiera que tenga el link puede abrirlos.",
             "Una cookie de sesión, necesaria para mantenerte dentro. No se usa para nada más.",
             "Tus diseños y replays se usan para prestarte el servicio y para nada más.",
@@ -312,7 +312,7 @@ export const pages: Record<Locale, PagesText> = {
           title: "Links a un ejercicio que dicen dónde se compartieron",
           items: [
             "Algunos links que compartimos a un ejercicio terminan en ?ref= y el nombre de un lugar, por ejemplo una comunidad. Desde esos links el sitio cuenta cuatro pasos: se abrió el ejercicio, se creó una cuenta, se corrió un diseño, se resolvió el ejercicio.",
-            "Cada conteo guarda solo el lugar, el paso, el ejercicio, el idioma y la fecha. Sin identificador, sin cookie, sin guardar nada en tu navegador y sin relación con tu cuenta. No es un dato personal.",
+            "Cada conteo guarda solo el lugar, el paso, el ejercicio, el idioma y la fecha. Sin identificador, sin cookie y sin relación con tu cuenta. Mientras la pestaña está abierta, tu navegador recuerda qué pasos ya contó, para no contar ninguno dos veces: eso se borra al cerrar la pestaña y nunca se envía. No es un dato personal.",
           ],
         },
         {

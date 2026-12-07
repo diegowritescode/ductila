@@ -19,7 +19,7 @@ import { useBackend } from "@/lib/backend";
 import { track } from "@/lib/consent";
 import { useProgress } from "@/lib/progress";
 import { useAttempts, type Attempt, type AttemptOutcome } from "@/lib/attempts";
-import { cameFromOutside, sendRefStep } from "@/lib/refs";
+import { cameFromOutside, sendRefStepOnce } from "@/lib/refs";
 import { useSession } from "@/lib/session";
 import CaseView from "./CaseView";
 import Compare from "./Compare";
@@ -29,6 +29,7 @@ import Inspector from "./Inspector";
 import LevelGuide, { starsFor, type GuidePhase } from "./LevelGuide";
 import { BreakNote, Chart, NodeTotals, SpareNote, Verdict } from "./Results";
 import Attempts from "./Attempts";
+import SaveCard from "./SaveCard";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
 const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
@@ -56,8 +57,8 @@ export interface LevelStudy {
 }
 
 /**
- * `from` is the place a shared link names (ADR-027): the visit, the first run and the first pass of this visit
- * are counted for it, with no identifier.
+ * `from` is the place a shared link names (ADR-027): the visit, the first run and the first pass are counted for it,
+ * once in a tab and with no identifier, whether the player has an account or not (09).
  */
 export default function Play({ scenario: base, locale, next = null, before = [], study, from = null }: { scenario: Scenario; locale: Locale; next?: NextLevel | null; before?: NextLevel[]; study?: LevelStudy; from?: string | null }) {
   const t = messages[locale];
@@ -113,12 +114,10 @@ export default function Play({ scenario: base, locale, next = null, before = [],
   const savedRef = useRef(progress[scenario.id]);
   savedRef.current = progress[scenario.id];
   const pendingSave = useRef(false);
-  // The steps already counted for the shared link this visit came from.
-  const counted = useRef(new Set<string>());
+  // The steps of the shared link this visit came from, each counted once in this tab.
   const countStep = useCallback((step: "visit" | "run" | "solved") => {
-    if (!from || inStudy || counted.current.has(step)) return;
-    counted.current.add(step);
-    sendRefStep(step, from, base.id, locale);
+    if (!from || inStudy) return;
+    sendRefStepOnce(step, from, base.id, locale);
   }, [from, inStudy, base.id, locale]);
   useEffect(() => { if (cameFromOutside()) countStep("visit"); }, [countStep]);
   const submit = (d: ModelDoc) => { setSubmitted(d); setRan(scenario); setShare(null); setAsked(true); runs.current++; pendingSave.current = true; pendingAttempt.current = true; lastAttempt.current = null; run(d); };
@@ -424,6 +423,8 @@ export default function Play({ scenario: base, locale, next = null, before = [],
               study={study && { onContinue: endStudy, continueLabel: study.continueLabel, onGiveUp: endStudy, giveUpLabel: study.giveUpLabel }} />
           )}
           <Verdict result={result} error={error} t={t} />
+          {/* Solved without an account (09): the offer to keep it, once there is something to keep. */}
+          {backend.enabled && email === null && !pending && !sandbox && !inStudy && phase === "done" && <SaveCard locale={locale} path={`/${locale}/play/${base.id}${from ? `?ref=${from}` : ""}`} />}
           {broke && <BreakNote bp={broke} names={runNames} t={t} onSeek={seekTo} />}
           {spare && <SpareNote list={spare} names={runNames} t={t} onSelect={(id) => setSelected({ type: "node", id })} />}
           <section className="card">

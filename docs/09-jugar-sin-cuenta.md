@@ -1,6 +1,6 @@
 # 09 · Jugar sin cuenta
 
-- **Estado:** propuesta, 2026-12-07. Falta la decisión de Diego.
+- **Estado:** decidida el 2026-12-07: Diego eligió C ("si, opción C"). Construida en H68 (sección 7).
 - **Pidió:** es la decisión que quedó abierta en [08](08-ruta.md), sección 6 ("Jugar sin cuenta es otra decisión,
   todavía abierta"), y en el análisis del proyecto del 2026-12-07.
 - **Base:** [E-15](experiments/E-15-clips-de-caidas.md) (los clips y su señal), [ADR-027](adr/ADR-027-shared-exercise-links.md)
@@ -73,3 +73,21 @@ Un PR antes del 9 con lo siguiente:
 - la subida del avance al crear la cuenta;
 - sus pruebas de punta a punta;
 - las enmiendas a ADR-027 y a E-15.
+
+## 7. Lo construido (H68)
+
+- **Sin puerta.** `/play/<id>` abre `Play` con o sin sesión. `LevelGate` y sus piezas (`GateLinks`, `RefVisit`,
+  `CaseSeen`) se fueron; el caso lo abre `CaseView`, como antes con cuenta.
+- **La tarjeta** (`SaveCard`) aparece bajo el veredicto cuando un nivel queda resuelto sin sesión: "Guarda tu
+  avance y tus estrellas". Sus enlaces vuelven al mismo nivel, con `?ref=` si el enlace lo traía. No aparece en
+  el sandbox ni en el estudio E-12.
+- **La subida.** Un nivel jugado sin sesión queda marcado en el navegador. Al crear la cuenta o entrar, todos
+  los marcados se suben de una vez y el servidor corre cada diseño otra vez, como siempre. Un nivel resuelto y
+  después roto sube primero el diseño que pasó, tomado de los intentos, y después el último.
+- **Al salir** se borra el avance del navegador: quien lo use después empieza de cero. El avance sigue en la
+  cuenta.
+- **Los pasos de `?ref=`** se cuentan una vez por pestaña, no por carga de página: la corrida y el pase después
+  de crear la cuenta no cuentan otra vez. La pestaña recuerda qué pasos contó, sin identificador, y lo olvida
+  al cerrarse. La página de privacidad lo dice.
+- **Enmiendas:** [ADR-022](adr/ADR-022-accounts-with-a-password.md), [ADR-027](adr/ADR-027-shared-exercise-links.md)
+  y [E-15](experiments/E-15-clips-de-caidas.md).

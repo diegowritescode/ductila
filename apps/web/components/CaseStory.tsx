@@ -6,8 +6,7 @@ const paragraphs = (body: string) => body.split(/\n\s*\n/).map((p) => p.trim()).
 
 /**
  * The story of a case (07, section 3): the lead, the parts, what happened in order, the player's part, what the
- * model simplifies and the source. Shared by the exercise (`CaseView`) and by the page a signed-out visitor
- * sees (`LevelGate`), so it holds no state and no handlers.
+ * model simplifies and the source. It holds no state and no handlers: `CaseView` adds the way into the exercise.
  */
 export default function CaseStory({ kase, source, t }: { kase: StoryCase; source: Scenario["source"]; t: Messages }) {
   return (

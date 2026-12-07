@@ -61,6 +61,13 @@ export function useAttempts(scenarioId: string, enabled: boolean) {
   return { attempts, add, setStars };
 }
 
+/** The design of the latest attempt that passed a level's version, if this browser still keeps one. */
+export function passingDesign(scenarioId: string, version: number): ModelDoc | null {
+  const list = readAll()[scenarioId];
+  if (!Array.isArray(list)) return null;
+  return [...list].reverse().find((a) => a.version === version && a.outcome?.kind === "pass")?.design ?? null;
+}
+
 /** How many runs each level has had in this browser: the number of its latest attempt, as older ones are dropped. */
 export function attemptCounts(): Record<string, number> {
   const out: Record<string, number> = {};

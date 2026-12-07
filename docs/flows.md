@@ -30,8 +30,10 @@ replays and at 2 KiB for events.
 
 ## 1. From visitor to player
 
-Since `cb9853d` a level is played only by someone signed in. A visitor still reads what the level
-is about, and comes back to it after creating an account.
+Since H68 ([09](09-jugar-sin-cuenta.md), Spanish; [ADR-022](adr/ADR-022-accounts-with-a-password.md)
+amendment) a level is played with or without an account. The account is offered after a pass, and
+what the browser played goes to it when it is made. From `cb9853d` until then, a level was played
+only by someone signed in.
 
 ```mermaid
 sequenceDiagram
@@ -45,14 +47,17 @@ sequenceDiagram
     V->>S: GET /es
     S-->>V: the landing page, figures from landingFigures
     V->>S: GET /es/play/saturation, from a shared or found link
-    S-->>V: LevelGate: title, brief, goal, no editor
-    V->>S: GET /es/register?next=/es/play/saturation plus any fragment, encoded
+    S-->>V: Play: the case, then the workspace, signed out
+    V->>V: runs and a pass, kept in localStorage, marked local
+    V->>V: SaveCard under the verdict: keep the progress and the stars
+    V->>S: GET /es/register?next=/es/play/saturation, encoded
     S-->>V: AuthPage, with next checked by safeNext
     V->>BA: POST /api/auth/sign-up/email with email, password, name
     BA->>DB: user, account with the password hash, session
     BA-->>V: session cookie, signed in at once
     V->>S: full page load of next
-    S-->>V: Play, which runs the starting design: the failure comes first
+    S-->>V: Play, signed in
+    V->>S: PUT /api/progress for every level marked local, then the saved design runs
 ```
 
 1. `/` redirects to the first language the browser asks for, Spanish by default
@@ -61,10 +66,13 @@ sequenceDiagram
    without `next`; after sign-up that leads to the path ([ADR-028](adr/ADR-028-the-learning-path.md)).
    The landing page's main button opens lesson 1, which needs no account.
 2. A level address (a shared link, the sitemap, or "Open this design in the editor" on a replay)
-   renders [`LevelGate`](../apps/web/components/LevelGate.tsx) when there is no session
-   ([`play/[id]/page.tsx`](../apps/web/app/[locale]/play/[id]/page.tsx)). Its
-   [`GateLinks`](../apps/web/components/GateLinks.tsx) append `window.location.hash` to `next`,
-   because a shared design travels in the fragment (`#d=...`), which the server never sees.
+   renders `Play` with or without a session
+   ([`play/[id]/page.tsx`](../apps/web/app/[locale]/play/[id]/page.tsx)). A shared design travels in
+   the fragment (`#d=...`) and opens at once. Signed out, `save` marks each level `local`
+   ([`progress.ts`](../apps/web/lib/progress.ts)). After a pass,
+   [`SaveCard`](../apps/web/components/SaveCard.tsx) offers the account; its links carry the level, and
+   the place of a shared link, in `next`. The fragment is left out: after signing in, the level opens on
+   the design that was saved.
 3. [`AuthPage`](../apps/web/components/AuthPage.tsx) passes `next` through `safeNext`
    ([`next-path.ts`](../apps/web/lib/next-path.ts)): only `/xx/...` paths of this site with an
    optional fragment, never `//`, else `/es`. Someone already signed in goes there at once.
@@ -73,6 +81,10 @@ sequenceDiagram
    and over 100 requests a minute from one address ([`auth.ts`](../apps/web/lib/server/auth.ts)).
 5. On success the page does `window.location.assign(next)`, a full load, so every part is drawn
    again signed in. With GitHub configured, `signIn.social` takes the same `next` as its callback.
+6. Signed in, `useProgress` reads the account's progress and sends every level marked `local` at once,
+   with `PUT /api/progress`; the server runs each design again. A level solved and then broken sends its
+   passing design, from the attempts, before the last one. The mark goes once the server has it; a
+   failure leaves it for the next page. Signing out clears the progress from the browser.
    Tested in [`account.spec.ts`](../apps/web/e2e/account.spec.ts).
 
 ## 2. Playing a level
@@ -184,7 +196,8 @@ sequenceDiagram
    ([ADR-011](adr/ADR-011-multi-tenant.md)).
 3. On another browser the signed-in home page is the path ([`LearningPath`](../apps/web/components/LearningPath.tsx)),
    and `/exercises` is the [`Library`](../apps/web/components/Library.tsx). Both read the same progress:
-   local-only levels (uploaded on their next run) and `everPassed` from the account. The path suggests the
+   the account's, with the levels played signed out (sent at once, section 1) and older local-only ones
+   (uploaded on their next run). The path suggests the
    first step not done; the lessons seen stay in the browser that saw them.
    In [`account.spec.ts`](../apps/web/e2e/account.spec.ts) browser 2 shows "1 de 16 resueltos".
 

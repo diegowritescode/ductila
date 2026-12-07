@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import LevelGate from "@/components/LevelGate";
 import Play, { type NextLevel } from "@/components/Play";
 import { isLocale, messages, type Locale } from "@/lib/i18n";
 import { lessonBefore, lessonsFor, stepAfter, type PathStep } from "@/lib/learning-path";
 import { lessonById } from "@/lib/lessons";
 import { allScenarios } from "@/lib/library";
 import { isRef } from "@/lib/refs";
-import { backendEnabled } from "@/lib/server/env";
 import { pageMetadata } from "@/lib/site";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
@@ -29,8 +27,8 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
   // Where the link was shared, when it says so (ADR-027).
   const { ref } = await searchParams;
   const from = isRef(ref) ? ref : null;
-  // With accounts on, a level is played by someone signed in. A visitor still reads what the level is about.
-  if (backendEnabled && (await (await import("@/lib/server/session")).sessionEmail()) === null) return <LevelGate scenario={scenario} locale={locale} before={before(scenario.id, locale)} from={from} />;
+  // A level is played with or without an account (09): signed out, its progress stays in the browser until an account
+  // is made.
   // The next step of the path (08): a real outage, or the next unit's lesson, or a level. A sandbox template is not on it.
   const step = stepAfter({ kind: "exercise", id: scenario.id });
   const next = step ? linkTo(step, locale) : null;

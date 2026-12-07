@@ -6,6 +6,7 @@ import Logo from "@/components/Logo";
 import { authClient } from "@/lib/auth-client";
 import { useBackend } from "@/lib/backend";
 import { LOCALES, type Locale } from "@/lib/i18n";
+import { clearLocalProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
 import { site } from "@/lib/site-text";
 
@@ -36,7 +37,8 @@ export default function SiteNav({ locale }: { locale: Locale }) {
     { href: `/${locale}`, label: t.path, current: rest === "" || rest.startsWith("/learn") },
     { href: `/${locale}/exercises`, label: t.levels, current: rest.startsWith("/exercises") || rest.startsWith("/play") },
   ];
-  const signOut = () => { void authClient.signOut().then(() => { window.location.assign(`/${locale}`); }); };
+  // The account's progress stays in the account: whoever uses this browser next starts from nothing.
+  const signOut = () => { void authClient.signOut().then(() => { clearLocalProgress(); window.location.assign(`/${locale}`); }); };
 
   return (
     <nav className="top" ref={bar} aria-label="Ductila">

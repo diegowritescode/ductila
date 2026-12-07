@@ -28,3 +28,20 @@ in. Anyone could play every level without an account.
   with the same address.
 - There is no password reset until there is an email provider.
 - Production needs the migration for the `rateLimit` table before this version is deployed.
+
+## Amendment, 2026-12-07: a level is played without an account
+
+Diego chose option C of [09](../09-jugar-sin-cuenta.md) (Spanish) on 2026-12-07 ("si, opción C"), before the
+clips of E-15 go out. With accounts on, a level is played signed out too, and the rule "a level is played only
+by someone signed in" no longer holds:
+
+- The level page opens the case, then the workspace, with or without a session. The gate (`LevelGate`) is gone.
+- Signed out, progress, stars and attempts stay in the browser, as they do with accounts off. After a pass, a
+  card under the verdict offers an account to keep them, and comes back to the same level.
+- When the player creates an account or signs in, every level played signed out goes to it at once
+  ([`lib/progress.ts`](../../apps/web/lib/progress.ts)). The server runs each design again and keeps its own
+  verdict ([ADR-008](ADR-008-replay-y-versionado.md)). A level solved and then broken sends its passing design,
+  from the attempts, before the last one, so the pass is not lost.
+- Signing out clears the progress from the browser, so whoever uses it next starts from nothing.
+- `/api/progress` still needs a session. The home page is still the landing page signed out and the path signed
+  in.

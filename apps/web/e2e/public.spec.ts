@@ -33,10 +33,10 @@ test.describe("public pages", () => {
     expect((await head(page, 'meta[name="description"]'))!.length).toBeGreaterThan(60);
     expect(await head(page, 'link[rel="canonical"]', "href")).toBe(`${BASE}/es/play/retry-storm`);
     expect(await head(page, 'link[rel="alternate"][hreflang="en"]', "href")).toBe(`${BASE}/en/play/retry-storm`);
-    // The level's text is in the HTML the server sends.
+    // The level's text is in the HTML the server sends: its title and the case it opens with, for anyone (09).
     const html = await (await request.get("/en/play/retry-storm")).text();
     expect(html).toContain("<h1");
-    expect(html).toMatch(/Goal/);
+    expect(html).toContain('class="case-lead"');
     expect((await request.get("/es/play/no-such-level")).status()).toBe(404);
   });
 

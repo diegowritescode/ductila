@@ -1,43 +1,72 @@
-import { expect, test } from "@playwright/test";
-import { openLevel, openTools, PASSWORD, register, signIn, solveLevelOne, startCase, watchErrors } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { openLevel, openTools, PASSWORD, register, run, signIn, solveLevelOne, startCase, watchErrors } from "./helpers";
+
+/** What the signed-in account keeps for a level, as the server says. */
+async function saved(page: Page, id: string): Promise<{ passed: boolean; everPassed: boolean } | undefined> {
+  const res = await page.request.get("/api/progress");
+  if (!res.ok()) return undefined;
+  return ((await res.json()) as { progress: { scenarioId: string; passed: boolean; everPassed: boolean }[] }).progress.find((p) => p.scenarioId === id);
+}
 
 // A new address for every run, so the test never depends on what an earlier run left in the database.
 const email = `e2e-${Date.now()}@example.com`;
 
 test.describe("accounts", () => {
-  test("a visitor reads what a level is about, and plays it after creating an account", async ({ page }) => {
+  test("a visitor plays a level without an account, and the account made after the pass keeps it", async ({ page }) => {
     const errors = watchErrors(page);
-    await page.goto("/es/play/saturation");
-    // The level is described, and the editor is not there.
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Más tráfico que servidores");
-    await expect(page.locator(".gate-in")).toBeVisible();
-    await expect(page.locator(".canvas")).toHaveCount(0);
-    // Creating the account goes back to the level that was asked for.
-    await page.locator(".gate-in").getByRole("link", { name: "Crear cuenta gratis" }).click();
+    // Nothing asks for an account before playing (09).
+    await openLevel(page, "saturation");
+    await expect(page.locator(".save-card")).toHaveCount(0);
+    await solveLevelOne(page);
+    // Once solved, the offer to keep it; creating the account goes back to the level.
+    const card = page.locator(".save-card");
+    await expect(card).toContainText("Guarda tu avance y tus estrellas");
+    await card.getByRole("link", { name: "Crear cuenta gratis" }).click();
     await expect(page).toHaveURL(/\/es\/register\?next=%2Fes%2Fplay%2Fsaturation$/);
-    await page.locator("#auth-email").fill(`e2e-gate-${Date.now()}@example.com`);
+    await page.locator("#auth-email").fill(`e2e-open-${Date.now()}@example.com`);
     await page.locator("#auth-password").fill(PASSWORD);
     await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
     await expect(page).toHaveURL(/\/es\/play\/saturation$/);
-    await expect(page.locator(".verdict.fail")).toBeVisible();
+    // The level opens on the design that solved it, and the account has it.
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    await expect(page.locator(".save-card")).toHaveCount(0);
+    await expect.poll(async () => (await saved(page, "saturation"))?.everPassed).toBe(true);
     expect(errors).toEqual([]);
   });
 
-  test("a visitor reads an incident's whole case without an account, and the exercise does not tell it twice", async ({ page }) => {
+  test("a level solved and then broken without an account reaches the account solved; signing out leaves nothing behind", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openLevel(page, "saturation");
+    await solveLevelOne(page);
+    await page.locator("#node-inst").fill("1");
+    await run(page);
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await expect(page.locator(".save-card")).toHaveCount(0);
+    // An account made from the menu, later: all the browser played goes to it at once.
+    await register(page, `e2e-broken-${Date.now()}@example.com`);
+    await expect(page.locator(".board .count")).toHaveText("1 de 31 pasos");
+    await expect.poll(async () => { const p = await saved(page, "saturation"); return p && { passed: p.passed, everPassed: p.everPassed }; }).toEqual({ passed: false, everPassed: true });
+    // The last design is the one kept: the level opens broken, as it was left.
+    await openLevel(page, "saturation");
+    await page.locator(".avatar").click();
+    await page.getByRole("button", { name: "Salir" }).click();
+    await expect(page.locator(".landing")).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("ductila.progress.v1"))).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  test("a visitor reads an incident's whole case without an account, plays it, and the case is not told twice", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/es/play/square-2017");
     const kase = page.locator("section.case");
     await expect(kase).toContainText("Jueves 16 de marzo de 2017");
     await expect(kase.locator(".case-timeline li")).toHaveCount(8);
     await expect(kase.locator(".case-role")).toContainText("Son las 11:30");
-    await expect(page.locator(".gate-in")).toBeVisible();
-    await expect(page.locator(".canvas")).toHaveCount(0);
-    // After creating the account, the exercise opens on its workspace: the case was read on the way in.
-    await page.locator(".gate-in").getByRole("link", { name: "Crear cuenta gratis" }).click();
-    await page.locator("#auth-email").fill(`e2e-case-${Date.now()}@example.com`);
-    await page.locator("#auth-password").fill(PASSWORD);
-    await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
-    await expect(page).toHaveURL(/\/es\/play\/square-2017$/);
+    await startCase(page);
+    await expect(page.locator(".verdict")).toBeVisible();
+    await expect(page.locator(".canvas")).toBeVisible();
+    // Read once, the exercise opens on its workspace.
+    await page.reload();
     await expect(page.locator(".verdict")).toBeVisible();
     await expect(kase).toHaveCount(0);
     expect(errors).toEqual([]);

@@ -24,7 +24,8 @@ export interface SiteText {
     shown: (n: number, total: number) => string;
     none: string; reset: string;
   };
-  gate: { title: string; text: string; goal: string; register: string; signIn: string; back: string; beforeTitle: string; beforeText: string };
+  /** The card after a level solved without an account (09). */
+  save: { title: string; text: string; register: string; signIn: string };
   /** The path (08): the home page of someone signed in. */
   path: {
     title: string; lede: string; progress: (done: number, total: number) => string;
@@ -73,9 +74,10 @@ export const site: Record<Locale, SiteText> = {
       shown: (n, t) => (n === t ? `${t} exercises` : `${n} of ${t} exercises`),
       none: "No exercise matches these filters.", reset: "Clear the filters",
     },
-    gate: {
-      title: "Sign in to play this one", text: "Levels are played with an account, so your progress and your designs are saved.", goal: "Goal", register: "Create a free account", signIn: "Sign in", back: "See everything",
-      beforeTitle: "New to this?", beforeText: "A short lesson first, no account needed: you predict what happens, then see it.",
+    save: {
+      title: "Keep your progress and your stars",
+      text: "For now they live only in this browser. With a free account they are saved, and they follow you to any device.",
+      register: "Create a free account", signIn: "I have one",
     },
     path: {
       title: "Your path", lede: "One idea per unit: a short lesson, a level to fix, and when there is one, a real outage that uses it.",
@@ -130,9 +132,10 @@ export const site: Record<Locale, SiteText> = {
       shown: (n, t) => (n === t ? `${t} ejercicios` : `${n} de ${t} ejercicios`),
       none: "Ningún ejercicio con esos filtros.", reset: "Quitar los filtros",
     },
-    gate: {
-      title: "Entra para jugar este", text: "Los niveles se juegan con una cuenta, así tu progreso y tus diseños quedan guardados.", goal: "Meta", register: "Crear cuenta gratis", signIn: "Entrar", back: "Ver todo",
-      beforeTitle: "¿Nuevo en esto?", beforeText: "Primero una lección corta, sin cuenta: predices qué pasa y después lo ves.",
+    save: {
+      title: "Guarda tu avance y tus estrellas",
+      text: "Por ahora viven solo en este navegador. Con una cuenta gratis quedan guardados y te siguen a cualquier dispositivo.",
+      register: "Crear cuenta gratis", signIn: "Ya tengo una",
     },
     path: {
       title: "Tu ruta", lede: "Una idea por unidad: una lección corta, un nivel por arreglar y, cuando la hay, una caída real que la usa.",

@@ -41,6 +41,24 @@ export function sendRefStep(step: RefStep, ref: string, scenario: string, locale
   void fetch("/api/refs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ step, ref, scenario, locale }), keepalive: true }).catch(() => {});
 }
 
+/** The steps already counted in this tab, as `ref/scenario/step`: kept for the tab, and here when it keeps nothing. */
+const STEPS_KEY = "ductila.ref-steps";
+const countedHere = new Set<string>();
+
+/**
+ * Counts a step once per tab (09): a visitor plays without an account, creates one and comes back to the exercise,
+ * and the run and the pass after that are not counted again. Nor is a reload of the shared link a second visit.
+ */
+export function sendRefStepOnce(step: RefStep, ref: string, scenario: string, locale: string): void {
+  const key = `${ref}/${scenario}/${step}`;
+  let seen: string[] = [];
+  try { const v = JSON.parse(sessionStorage.getItem(STEPS_KEY) ?? "[]"); if (Array.isArray(v)) seen = v.filter((x): x is string => typeof x === "string"); } catch { /* no storage for the tab */ }
+  if (seen.includes(key) || countedHere.has(key)) return;
+  countedHere.add(key);
+  try { sessionStorage.setItem(STEPS_KEY, JSON.stringify([...seen, key])); } catch { /* counted once for this page, then */ }
+  sendRefStep(step, ref, scenario, locale);
+}
+
 /**
  * A visit counts when the page was opened from outside the site: from the shared link, not by coming back to
  * it after signing in, which would count the same person twice.

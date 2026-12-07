@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel, type Model } from "@strukt/model";
 import { MS, SEC, fanOutModel, mustLoad, retryStormModel, saturationModel } from "@strukt/engine/testkit";
-import { breakPoint, compare, diagnose, costUnits, designCost, evaluate, findings, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, surplus, trafficMargin, type Objective } from "./index.ts";
+import { breakPoint, compare, diagnose, costUnits, designCost, evaluate, findings, findingsAt, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, surplus, trafficMargin, type Objective } from "./index.ts";
 
 /** After the spike ends, at least 95 % of requests must succeed. */
 const recovers: Objective = { minSuccessRatio: 0.95, fromUs: 50 * SEC, toUs: 70 * SEC };
@@ -262,15 +262,18 @@ describe("static findings", () => {
     // db serves 400. With 3 retries, 200 calls can become 800.
     expect(codes(m({ maxRetries: 3 }))).toEqual(["retriesExceedCapacity@db", "retryWithoutBackoff@e2"]);
     expect(findings(m({ maxRetries: 3 }))[0]!.values).toEqual({ normalRps: 200, withRetriesRps: 800, capacityRps: 400 });
-    expect(codes(m({ maxRetries: 3, backoffBaseUs: 100 * MSu }))).toEqual(["retriesExceedCapacity@db", "retryWithoutBudget@e2"]);
-    expect(codes(m({ maxRetries: 3, backoffBaseUs: 100 * MSu, budgetRatio: 0.1 }))).toEqual([]);
+    expect(codes(m({ maxRetries: 3, backoffBaseUs: 100 * MSu, jitter: true }))).toEqual(["retriesExceedCapacity@db", "retryWithoutBudget@e2"]);
+    expect(codes(m({ maxRetries: 3, backoffBaseUs: 100 * MSu, jitter: true, budgetRatio: 0.1 }))).toEqual([]);
     // One retry keeps the worst case at capacity: no storm can feed itself.
-    expect(codes(m({ maxRetries: 1, backoffBaseUs: 100 * MSu, budgetRatio: 0.1 }))).toEqual([]);
+    expect(codes(m({ maxRetries: 1, backoffBaseUs: 100 * MSu, jitter: true, budgetRatio: 0.1 }))).toEqual([]);
+    // The same wait for every caller sends the retries of calls that failed together back together.
+    expect(codes(m({ maxRetries: 1, backoffBaseUs: 100 * MSu, budgetRatio: 0.1 }))).toEqual(["retryWithoutJitter@e2"]);
+    expect(findings(m({ maxRetries: 1, backoffBaseUs: 100 * MSu, budgetRatio: 0.1 }))[0]!.values).toEqual({ backoffUs: 100_000 });
   });
 
   it("compares timeouts with the work behind them", () => {
     const m = (clientMs: number, dbMs: number) => build({ c: source(10, { timeoutUs: clientMs * MSu }), api: service(100, 10), db: service(100, 100) },
-      { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "db", mode: "sync", policy: { timeoutUs: dbMs * MSu, maxRetries: 1, backoffBaseUs: 10 * MSu, budgetRatio: 0.1 } } });
+      { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "db", mode: "sync", policy: { timeoutUs: dbMs * MSu, maxRetries: 1, backoffBaseUs: 10 * MSu, jitter: true, budgetRatio: 0.1 } } });
     // The call to api normally takes 110 ms; a 100 ms caller rarely gets an answer.
     expect(findings(m(100, 500)).find((f) => f.code === "timeoutShorterThanWork")).toMatchObject({ edge: "e1", values: { timeoutUs: 100_000, typicalUs: 110_000 } });
     // api can stay busy 10 + 2 x 500 + 10 = 1020 ms; a 600 ms caller has left by then.
@@ -283,6 +286,51 @@ describe("static findings", () => {
       { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "q", mode: "async" }, e3: { from: "q", to: "w", mode: "async" } });
     expect(codes(m([50, 300, 50]))).toEqual([]);
     expect(findings(m([50, 300, 150]))).toEqual([{ code: "backlogGrows", severity: "risk", node: "q", values: { arrivesRps: 150, consumedRps: 100 } }]);
+  });
+
+  it("flags an outside service the caller waits on with neither a bulkhead nor a breaker", () => {
+    const ext = { kind: "external", service: { dist: "const", meanUs: 200 * MSu } };
+    const m = (policy: object) => build({ c: source(10, { timeoutUs: 5 * S }), api: service(100, 1), pay: ext }, { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "pay", mode: "sync", policy: { timeoutUs: 1 * S, ...policy } } });
+    expect(codes(m({}))).toEqual(["externalWithoutGuard@e2"]);
+    expect(findings(m({}))[0]!.values).toEqual({ serviceUs: 200_000 });
+    expect(codes(m({ maxConcurrent: 20 }))).toEqual([]);
+    expect(codes(m({ breaker: { failureThreshold: 5, openUs: 1 * S } }))).toEqual([]);
+  });
+
+  it("flags a database in one zone of a design spread over zones", () => {
+    const zoned = (dbZone: string | undefined, zones: string[]) => {
+      const r = loadModel({ schemaVersion: 1, id: "m", name: "m",
+        nodes: { c: { id: "c", name: "c", ...source(10, { timeoutUs: 5 * S }) }, api: { id: "api", name: "api", ...service(100, 1), group: "a" }, db: { id: "db", name: "db", ...service(100, 5), kind: "database", ...(dbZone ? { group: dbZone } : {}) } },
+        edges: { e1: { id: "e1", from: "c", to: "api", mode: "sync" }, e2: { id: "e2", from: "api", to: "db", mode: "sync", policy: { timeoutUs: 1 * S } } },
+        groups: Object.fromEntries(zones.map((z) => [z, { id: z, name: z, kind: "zone" }])) });
+      if (!r.ok) throw new Error(JSON.stringify(r.issues));
+      return r.model;
+    };
+    expect(codes(zoned("a", ["a", "b"]))).toEqual(["singleZoneDatabase@db"]);
+    expect(findings(zoned("a", ["a", "b"]))[0]!.values).toEqual({ zones: 2 });
+    // One zone, or a database outside the zones, says nothing about losing a zone.
+    expect(codes(zoned("a", ["a"]))).toEqual([]);
+    expect(codes(zoned(undefined, ["a", "b"]))).toEqual([]);
+  });
+
+  it("flags a queue that delivers once to a consumer that depends on a failing outside service", () => {
+    const m = (maxDeliveries: number, errorRate: number) => build({
+      c: source(10), api: service(100, 1, { queueLimit: 10 }), q: { kind: "queue", capacityMessages: 1000, maxDeliveries },
+      w: { kind: "worker", instances: 1, concurrency: 10, queueLimit: 0, service: { dist: "const", meanUs: 5 * MSu } },
+      mail: { kind: "external", service: { dist: "const", meanUs: 20 * MSu }, errorRate },
+    }, { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "q", mode: "async" }, e3: { from: "q", to: "w", mode: "async" }, e4: { from: "w", to: "mail", mode: "sync", policy: { timeoutUs: 1 * S, maxConcurrent: 10 } } });
+    expect(codes(m(1, 0.02))).toEqual(["singleDeliveryLoses@q"]);
+    expect(findings(m(1, 0.02))[0]!.values).toEqual({ errorPct: 2 });
+    expect(codes(m(3, 0.02))).toEqual([]);
+    expect(codes(m(1, 0))).toEqual([]);
+  });
+
+  it("gives the findings about one component and its connections, in both directions", () => {
+    const m = build({ c: source(200, { timeoutUs: 5 * S }), api: service(100, 10), db: service(10, 25) }, { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "db", mode: "sync", policy: { timeoutUs: 500 * MSu, maxRetries: 3 } } });
+    const at = (id: string) => findingsAt(m, id).map((f) => `${f.code}@${f.node ?? f.edge}`);
+    expect(at("db")).toEqual(["retriesExceedCapacity@db", "retryWithoutBackoff@e2"]);
+    expect(at("api")).toEqual(["retryWithoutBackoff@e2"]);
+    expect(at("c")).toEqual([]);
   });
 
   it("is deterministic and ignores key order", () => {

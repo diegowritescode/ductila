@@ -126,7 +126,9 @@ sequenceDiagram
    (`surplus`); never the verdict.
 4. On a pass: the lesson, what is spare, a save (flow 4) and, the first time in this browser, `scenarioCompleted`
    with consent (flow 7). "Design review" ([`findings.ts`](../packages/report/src/findings.ts))
-   reads the design without running it, only on request: it can reveal part of a level's answer.
+   reads the design without running it, only on request: it can reveal part of a level's answer. After a run
+   that broke, the findings about the component that gave way and its connections (`findingsAt`) are shown with
+   the break, not folded away.
 
 ## 3. Comparing two designs
 

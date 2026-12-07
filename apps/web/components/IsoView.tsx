@@ -17,6 +17,7 @@ import * as THREE from "three";
 import type { RunResult } from "@strukt/engine";
 import type { Messages } from "@/lib/i18n";
 import { zoneLabel, type Json, type ModelDoc } from "@/lib/doc";
+import { declutter } from "@/lib/declutter";
 import { Kit, MAQUETTE, rng } from "./lesson-city/kit";
 import { bridge, MAX_FLOORS, piece, type Piece } from "./iso-pieces";
 import type { Fracture } from "@/lib/useBreakPoint";
@@ -102,6 +103,8 @@ interface Built {
   /** Where the label stands, over the middle of the piece's top, from the component's place. */
   anchor: THREE.Vector3;
   top: number; limit: number; label: HTMLElement;
+  /** The label's size, read again after its text changes, and where its anchor fell on the screen this frame. */
+  labelBox: { w: number; h: number; stale: boolean; x: number; y: number };
   /** Half the piece's footprint, for where its debris falls. */
   half: number;
   /** What the piece shows once it broke: a red plate under it and, for the origin, its debris. `shown` eases towards the collapse at the cursor. */
@@ -501,8 +504,8 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
           b.halo.visible = chosen;
 
           v.copy(b.anchor).add(b.group.position).project(cam);
-          const x = (v.x * 0.5 + 0.5) * el.clientWidth, y = (-v.y * 0.5 + 0.5) * el.clientHeight;
-          b.label.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+          b.labelBox.x = (v.x * 0.5 + 0.5) * el.clientWidth;
+          b.labelBox.y = (-v.y * 0.5 + 0.5) * el.clientHeight;
           const pct = Math.round(util * 100), queued = s ? Math.round(s.queued) : 0;
           const full = !s ? "" : finite ? `${tt.util} ${pct} %${b.limit > 0 ? ` · ${tt.queue} ${queued}` : ""}` : b.limit > 0 ? `${tt.queue} ${queued}` : `${Math.round(s.received * 10)} ${tt.calls}`;
           // A piece that broke keeps its whole card open, as one brought down by overload does.
@@ -522,8 +525,14 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
             const bar = meter ? [Object.assign(document.createElement("i"), { className: `meter ${meter}` })] : [];
             if (bar[0]) bar[0].appendChild(document.createElement("b")).style.width = `${pct}%`;
             b.label.replaceChildren(Object.assign(document.createElement("strong"), { textContent: b.name }), ...bar, Object.assign(document.createElement("span"), { textContent: stats }), ...(b.zone ? [Object.assign(document.createElement("em"), { textContent: b.zone, title: `${tt.zone} ${b.zone}` })] : []));
+            b.labelBox.stale = true;
           }
         }
+        // No label covers another: the ones behind move up. Sizes are read after every label is written, so the
+        // page lays out once per frame at most.
+        for (const b of world.built) if (b.labelBox.stale) { b.labelBox.w = b.label.offsetWidth; b.labelBox.h = b.label.offsetHeight; b.labelBox.stale = false; }
+        const bottoms = declutter(world.built.map((b) => b.labelBox));
+        world.built.forEach((b, j) => { b.label.style.transform = `translate(-50%, -100%) translate(${b.labelBox.x.toFixed(1)}px, ${bottoms[j]!.toFixed(1)}px)`; });
 
         world.beams.forEach((beam, ei) => {
           const a = world.pos.get(beam.from)!, b = world.pos.get(beam.to)!;
@@ -647,7 +656,7 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
       const limit = kind === "queue" ? Number(n.capacityMessages) : Number(n.queueLimit ?? 0);
       const zone = typeof n.group === "string" ? zoneLabel(n.group) : "";
       const perInstance = kind === "service" && n.autoscale && typeof n.concurrency === "number" ? n.concurrency : 0;
-      const b = { id, name, zone, node: n, group: g, floors: 0, perInstance, turn, top: 0, limit, label } as Built;
+      const b = { id, name, zone, node: n, group: g, floors: 0, perInstance, turn, top: 0, limit, label, labelBox: { w: 0, h: 0, stale: true, x: 0, y: 0 } } as Built;
       mount(b, designFloors(n), pickColor);
       // What a broken piece shows, hidden until it breaks.
       const plate = new THREE.Mesh(new THREE.BoxGeometry(2 * b.half + 0.5, 0.04, 2 * b.half + 0.5), new THREE.MeshLambertMaterial({ color: cssVar("--bad"), transparent: true, opacity: 0.55 }));

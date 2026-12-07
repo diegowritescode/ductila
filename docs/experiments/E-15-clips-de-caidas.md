@@ -1,8 +1,8 @@
 # E-15 · Clips de caídas reales
 
 - **Estado:** preparado el 2026-12-06. Los clips de Square y de Slack están listos, en español y en los dos
-  formatos. El de Heroku espera un arreglo (sección 3). Falta que Diego los publique: dónde, cuándo y con
-  qué texto lo decide él.
+  formatos. El de Heroku también, desde el arreglo del punto de quiebre (H60, sección 3): se graba con el sitio
+  que ya lo tiene. Falta que Diego los publique: dónde, cuándo y con qué texto lo decide él.
 - **Base:** [07, sección 5](../07-rumbo.md) (experimento 3) y
   [F, "Seis experimentos baratos"](../research/F-mercado-y-diferenciacion.md#seis-experimentos-baratos-deciden-si-vale-la-pena-seguir).
   Cómo se cuenta de dónde llega la gente: [ADR-027](../adr/ADR-027-shared-exercise-links.md).
@@ -49,7 +49,7 @@ la corrida.
 **Cómo se graban.** Con ffmpeg instalado, desde la raíz del repositorio:
 
 ```bash
-node tools/clips/record.mjs                       # los que están listos, en español, en los dos formatos, en .clips/
+node tools/clips/record.mjs                       # los tres, en español, en los dos formatos, en .clips/
 node tools/clips/record.mjs --locale en           # en inglés
 node tools/clips/record.mjs --only slack-2021 --format vertical
 ```
@@ -58,13 +58,13 @@ El guion abre el reproductor público del sitio (`/embed`) con el diseño inicia
 graba cuadro por cuadro. Por defecto usa el sitio en producción; `--base http://localhost:3000` usa otro.
 Cada clip tarda menos de un minuto.
 
-**El de Heroku no se publica todavía.** El punto de quiebre del sitio marca un dyno como lleno en el
+**El de Heroku no tiene tarjeta de quiebre.** Hasta H60, el punto de quiebre marcaba un dyno como lleno en el
 segundo 0,9 y a los demás poco después, porque cada dyno atiende una solicitud a la vez y una fila corta
-basta. Por eso la maqueta muestra todos los dynos derrumbados desde el primer segundo. La historia dice lo
-contrario: capacidad de sobra, y una solicitud de cada cien que tarda demasiado. El clip contradiría su
-propio texto. Lo mismo ve quien juega el incidente en el sitio. Arreglarlo es cambiar cómo el punto de
-quiebre lee una fila corta en un servidor de un solo turno. Es un PR del producto, y lo decide Diego. Se
-puede grabar igual con `--only heroku-2013`.
+basta. La maqueta mostraba todos los dynos derrumbados desde el primer segundo, al revés de la historia:
+capacidad de sobra, y una solicitud de cada cien que tarda demasiado. Ahora una saturación cuenta solo si se
+sostiene 3 segundos ([06, sección 4](../06-correr-como-intento.md#4-el-punto-de-quiebre)). Los dynos se llenan
+por momentos y nada se derrumba, como cuenta el caso. Un clip grabado antes del arreglo no sirve: hay que
+grabarlo otra vez.
 
 **Falta uno.** F pide cuatro clips: los tres incidentes y una caída reciente. La reciente necesita antes
 su ejercicio, con su caso. Si Diego lo quiere, es la siguiente pieza de contenido.
@@ -93,7 +93,7 @@ https://ductila.deviego.xyz/es/play/slack-2021?ref=sysarmy
 > esperar. En Ductila lo puedes correr: el almacén se pone lento cinco segundos y los reintentos hacen el
 > resto. ¿Qué cambiarías para que se recupere solo?
 
-> **Heroku, 2013** (cuando su clip esté listo). Durante años, clientes de Heroku vieron solicitudes lentísimas que sus cifras no
+> **Heroku, 2013.** Durante años, clientes de Heroku vieron solicitudes lentísimas que sus cifras no
 > explicaban. En 2013, Heroku contó por qué: su router repartía al azar, y un dyno con Rails atendía una
 > solicitud a la vez. Seis dynos con capacidad de sobra, y aun así una solicitud de cada cien tarda
 > demasiado. ¿Cómo repartirías las solicitudes, sin pagar más dynos?

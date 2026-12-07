@@ -35,10 +35,7 @@ export const CLIPS = {
     },
   },
   "heroku-2013": {
-    // The break point marks a dyno as filled at second 0.9 and the others soon after, so the maquette shows
-    // every dyno fallen from the first second. The story is the opposite: capacity to spare, and one slow
-    // request in a hundred. Not to be published until the break point reads that run differently (E-15).
-    ready: false,
+    // No break card and no collapse: the dynos fill up only for moments, and only the p99 fails (H60).
     pace: [{ from: 0, rate: 2.5 }, { from: 20, rate: 6 }],
     es: {
       kicker: "Incidente real · Heroku · febrero de 2013",

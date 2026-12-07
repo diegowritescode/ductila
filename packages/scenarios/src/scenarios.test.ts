@@ -489,13 +489,19 @@ describe("break point agrees with the library", () => {
     return breakPoint(model, r.run!, { faults: faultsOf(id) });
   };
 
-  it("every starting design that fails says where, or at least when", () => {
+  it("every starting design that fails says where, or at least when, unless only its slowest requests failed it", () => {
     for (const { scenario, model } of loaded.filter((l) => l.scenario.kind !== "sandbox")) {
       const r = checkSubmission(scenario, model, scenario.model, { sampleUs: 100_000 });
       expect(r.pass, scenario.id).toBe(false);
       const bp = breakPoint(model, r.run!, { faults: faultsOf(scenario.id) });
-      expect(bp?.origin ?? bp?.failingFromUs, scenario.id).toBeDefined();
+      if (bp?.origin ?? bp?.failingFromUs) continue;
+      // Nothing gave way and nothing failed: the run missed only its latency limit.
+      expect(r.evaluation!.checks.filter((c) => !c.pass).map((c) => c.code), scenario.id).toEqual(["p99"]);
     }
+  });
+
+  it("Heroku: dynos that fill up for a moment, one request at a time, did not give way", () => {
+    expect(breakOf("heroku-2013")).toBeNull();
   });
 
   it("Square: the session store fills up while it is slow, at second 10", () => {

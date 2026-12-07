@@ -207,11 +207,17 @@ menos conexiones, que basta, y además subió cada dyno a 3 de concurrencia. Cue
 | Nivel 9 · La cola que nunca se vacía | 1.º | La cola, con la causa en el Worker | Worker, después la cola | 3 |
 | Nivel 10 · Día de ofertas | 1.º | Correos | Correos | 3 |
 | Incidente · Quinientos reintentos (Square, 2017) | 1.º | Almacén de sesiones | Almacén de sesiones | 3 |
-| Incidente · El router tira los dados (Heroku, 2013) | 1.º | Los dynos | Un dyno, después los demás | 2 |
+| Incidente · El router tira los dados (Heroku, 2013) | 1.º | Los dynos | Un dyno, después los demás (sin tarjeta desde H60) | 2 |
 | Incidente · El primer lunes del año (Slack, 2021) | 1.º | Capa web | Capa web | 3 |
 | Reto · Diseña un acortador de URLs | 1.º | Base de datos | Base de datos | 3 |
 | Reto · Diseña un feed que sobreviva al reinicio del caché | 1.º | Base de datos | Caché del feed (la falla programada) | 3 |
 | Reto · Diseña una venta de entradas | 1.º | Base de datos de asientos | Base de datos de asientos | 3 |
+
+La columna de la tarjeta es la del día de la corrida. Desde H60, una saturación cuenta solo si se sostiene
+3 segundos ([06, sección 4](../06-correr-como-intento.md#4-el-punto-de-quiebre)). El diseño inicial de Heroku
+ya no tiene tarjeta: sus dynos se llenan solo por momentos, y nada falla salvo la latencia. La explicación de la
+IA sigue siendo correcta, porque nombra el reparto al azar. El acortador de URLs se rompe en el segundo 15 y no en
+el 11, en el mismo componente.
 
 **Cómo se lee, con la regla de arriba.** 16 de 16 está por encima de 12: pasar un ejercicio no prueba que alguien
 entendió. Las estrellas tampoco lo prueban, porque la IA saca las tres casi siempre. Lo que separa entender de

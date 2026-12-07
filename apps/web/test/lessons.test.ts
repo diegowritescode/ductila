@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -461,6 +461,11 @@ describe("lesson 14: what happened at GitHub in 2026", () => {
     // The boxes at the end of those scenes read about what the text says.
     const box = (run: number, step: string, node: string) => lastSecond(runs[run]!, lesson.steps.find((s) => s.id === step)!.scene.to * 10 - 1)![node]!.received * 10;
     expect(Math.abs(box(0, "storm", "gateway") - f.stormCalls) / f.stormCalls).toBeLessThan(0.1);
+    // "And turns most of them away": over the seconds the text measures, and on the box.
+    const turned = avg(runs[0]!, "gateway", f.fromS, f.endS, (s) => s.rejected) / avg(runs[0]!, "gateway", f.fromS, f.endS, (s) => s.received);
+    expect(turned).toBeGreaterThan(0.5);
+    const door = lastSecond(runs[0]!, lesson.steps.find((s) => s.id === "storm")!.scene.to * 10 - 1)!.gateway!;
+    expect(door.rejected / door.received).toBeGreaterThan(0.5);
     expect(Math.abs(box(1, "grow-only", "gateway") - f.stormGrow) / f.stormGrow).toBeLessThan(0.1);
     expect(Math.abs(box(1, "grow-only", "sidecar") - f.growPass) / f.growPass).toBeLessThan(0.1);
   });

@@ -115,8 +115,8 @@ export const lesson: Lesson = {
       kind: "watch", id: "storm",
       title: { en: "One request becomes ten", es: "Un pedido se vuelve diez" },
       body: {
-        en: "The sidecar fills up at second {fullS}, and the token service uses only {tokenBusy} of its {tokenSlots} slots: nothing more reaches it. Answers take longer than {timeoutS} s, and each client retries at once, up to {retries} times. The front door gets about {stormCalls} calls per second, {stormX} times the {peakRps} that people make. From second {fromS} to {endS}, {served0} % is served.",
-        es: "El sidecar se llena en el segundo {fullS}, y el servicio de tokens usa solo {tokenBusy} de sus {tokenSlots} espacios: no le llega más. Las respuestas tardan más de {timeoutS} s, y cada cliente reintenta de inmediato, hasta {retries} veces. A la puerta de entrada le llegan unas {stormCalls} llamadas por segundo, {stormX} veces los {peakRps} pedidos que hace la gente. Del segundo {fromS} al {endS} se atiende el {served0} %.",
+        en: "The sidecar fills up at second {fullS}, and the token service uses only {tokenBusy} of its {tokenSlots} slots: nothing more reaches it. Answers take longer than {timeoutS} s, and each client retries at once, up to {retries} times. The front door gets about {stormCalls} calls per second, {stormX} times the {peakRps} that people make, and turns most of them away. From second {fromS} to {endS}, {served0} % is served.",
+        es: "El sidecar se llena en el segundo {fullS}, y el servicio de tokens usa solo {tokenBusy} de sus {tokenSlots} espacios: no le llega más. Las respuestas tardan más de {timeoutS} s, y cada cliente reintenta de inmediato, hasta {retries} veces. A la puerta de entrada le llegan unas {stormCalls} llamadas por segundo, {stormX} veces los {peakRps} pedidos que hace la gente, y rechaza la mayoría. Del segundo {fromS} al {endS} se atiende el {served0} %.",
       },
       scene: { design: 0, from: 8, to: 30, play: true },
     },

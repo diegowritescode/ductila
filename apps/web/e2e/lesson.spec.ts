@@ -461,7 +461,7 @@ test.describe("lessons 9 and 10", () => {
 });
 
 // The incidents' lessons: each ends in its incident, numbered within the incidents.
-test.describe("lessons 11 to 13", () => {
+test.describe("lessons 11 to 14", () => {
   // Every box says "pedidos/s": find a component by its exact name.
   const comp = (page: import("@playwright/test").Page, name: string) => page.locator(".comp", { has: page.locator(".comp-name", { hasText: new RegExp(`^${name}$`) }) });
 
@@ -581,7 +581,7 @@ test.describe("lessons 11 to 13", () => {
     await expect(card.locator(".lesson-feedback")).toContainText("Correcto.");
     await next.click();
     await expect(title).toHaveText("Un pedido se vuelve diez");
-    await expect(card).toContainText("unas 6.400 llamadas por segundo, 10 veces los 650 pedidos");
+    await expect(card).toContainText("unas 6.400 llamadas por segundo, 10 veces los 650 pedidos que hace la gente, y rechaza la mayoría");
     await next.click();
     await card.getByRole("button", { name: "Que el sidecar crezca hasta 3 servidores." }).click();
     await expect(card.locator(".lesson-feedback")).toContainText("La respuesta: Las dos cosas.");

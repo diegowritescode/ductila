@@ -17,6 +17,12 @@ export interface PagesText {
     analyticsTitle: string; analyticsIntro: (months: number) => string;
     events: Record<EventName, { name: string; purpose: string }>;
     rightsTitle: string; rights: string; contact: string;
+    /** Who is responsible for the data, field by field; each field shows only when the server sets it. */
+    ownerTitle: string; ownerIntro: string;
+    ownerFields: { name: string; city: string; address: string; phone: string; email: string };
+    /** How a query and a claim are answered (Ley 1581, articles 14 to 16). */
+    procedure: string[];
+    effective: string;
   };
   footer: { model: string; privacy: string; note: string };
 }
@@ -137,7 +143,7 @@ export const pages: Record<Locale, PagesText> = {
           intro: "A page reached by links we share, to learn which way of describing Ductila interests people. It asks for your authorization and that you are 18 or older before it stores your email.",
           items: [
             "Your email, the language, which of the page's messages you saw and, when the link carries it, where the link was shared (the name of a community, for example). Also the date and the version of the authorization you accepted.",
-            "What for: to tell you when the exercise library opens, to offer you early access and to learn which message interests people most. It is not sold or shared with anyone, and it is not used for advertising.",
+            "What for: to tell you when the paid plan opens, to offer you its founder's price and early access to what is new, and to learn which message interests people most. It is not sold or shared with anyone, and it is not used for advertising.",
             "The page also counts how many times each message was shown, with no identifier, no cookie and nothing stored in your browser. That count is not personal data.",
             "Your email is deleted when you ask, or 24 months after you joined.",
           ],
@@ -169,6 +175,15 @@ export const pages: Record<Locale, PagesText> = {
       rightsTitle: "Your rights",
       rights: "You can ask to see, correct or delete your personal data, and withdraw your consent at any time. The button above deletes the usage events recorded from this browser.",
       contact: "Write to:",
+      ownerTitle: "Who is responsible for your data",
+      ownerIntro: "The controller of the personal data Ductila keeps, under Colombia's Ley 1581 of 2012:",
+      ownerFields: { name: "Name", city: "Domicile", address: "Address", phone: "Phone", email: "Email" },
+      procedure: [
+        "Queries, to know what data of yours we keep and how we use it: we answer within 10 business days. If we cannot, we tell you why and answer within 5 more business days.",
+        "Claims, to correct, update or delete your data, or to withdraw your authorization: write your name or email, what you ask for and why. We answer within 15 business days, or within 8 more if we tell you why first.",
+        "If you are not satisfied after that, you can go to Colombia's Superintendencia de Industria y Comercio.",
+      ],
+      effective: "This policy applies from 7 December 2026.",
     },
     footer: { model: "What the simulation models", privacy: "Privacy", note: "Values are illustrative: use them to compare, not to predict." },
   },
@@ -287,7 +302,7 @@ export const pages: Record<Locale, PagesText> = {
           intro: "Una página a la que se llega por links que compartimos, para saber qué forma de contar Ductila le interesa a la gente. Pide tu autorización y que tengas 18 años o más antes de guardar tu correo.",
           items: [
             "Tu correo, el idioma, cuál de los mensajes de la página viste y, si el link lo trae, dónde se compartió (por ejemplo, el nombre de una comunidad). También la fecha y la versión de la autorización que aceptaste.",
-            "Para qué: avisarte cuando abra la biblioteca de ejercicios, ofrecerte acceso anticipado y saber qué mensaje le interesa más a la gente. No se vende ni se comparte con nadie, y no se usa para publicidad.",
+            "Para qué: avisarte cuando abra el plan de pago, ofrecerte su precio de fundador y acceso anticipado a lo nuevo, y saber qué mensaje le interesa más a la gente. No se vende ni se comparte con nadie, y no se usa para publicidad.",
             "La página también cuenta cuántas veces se mostró cada mensaje, sin identificador, sin cookie y sin guardar nada en tu navegador. Ese conteo no es un dato personal.",
             "Tu correo se borra cuando lo pidas, o 24 meses después de apuntarte.",
           ],
@@ -319,6 +334,15 @@ export const pages: Record<Locale, PagesText> = {
       rightsTitle: "Tus derechos",
       rights: "Puedes pedir conocer, corregir o borrar tus datos personales, y retirar tu consentimiento cuando quieras. El botón de arriba borra los eventos de uso registrados desde este navegador.",
       contact: "Escribe a:",
+      ownerTitle: "Quién es responsable de tus datos",
+      ownerIntro: "El responsable del tratamiento de los datos personales que guarda Ductila, según la Ley 1581 de 2012:",
+      ownerFields: { name: "Nombre", city: "Domicilio", address: "Dirección", phone: "Teléfono", email: "Correo" },
+      procedure: [
+        "Consultas, para saber qué datos tuyos guardamos y cómo los usamos: te respondemos en máximo 10 días hábiles. Si no alcanzamos, te decimos por qué y respondemos en máximo 5 días hábiles más.",
+        "Reclamos, para corregir, actualizar o borrar tus datos, o retirar tu autorización: escribe tu nombre o tu correo, qué pides y por qué. Te respondemos en máximo 15 días hábiles, o en 8 días hábiles más si antes te decimos por qué.",
+        "Si después de eso no quedas conforme, puedes acudir a la Superintendencia de Industria y Comercio.",
+      ],
+      effective: "Esta política rige desde el 7 de diciembre de 2026.",
     },
     footer: { model: "Qué modela la simulación", privacy: "Privacidad", note: "Los valores son ilustrativos: sirven para comparar, no para predecir." },
   },

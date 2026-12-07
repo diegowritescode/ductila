@@ -15,8 +15,12 @@ export const isVariant = (x: unknown): x is Variant => typeof x === "string" && 
  */
 export const isRef = (x: unknown): x is string => typeof x === "string" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(x);
 
-/** The version of the authorization a person accepts. Stored with the address, as Ley 1581 asks for proof. */
-export const CONSENT_VERSION = "waitlist-2026-12-06";
+/**
+ * The version of the authorization a person accepts. Stored with the address, as Ley 1581 asks for proof.
+ * "waitlist-2026-12-06": to hear when the exercise library opens. "waitlist-2026-12-07": to hear when the
+ * paid plan opens, with its founder's price. Each address is written to only for what its version says.
+ */
+export const CONSENT_VERSION = "waitlist-2026-12-07";
 
 /** How long an address is kept when nobody asks to delete it. */
 export const RETENTION_MONTHS = 24;

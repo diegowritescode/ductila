@@ -91,6 +91,22 @@ test.describe("usage measurement", () => {
     expect(sent).toEqual([]);
   });
 
+  test("the privacy page names who is responsible for the data, and how a query and a claim are answered", async ({ page }) => {
+    await page.goto("/es/privacy");
+    // The server's values (playwright.config.ts), never the repository's.
+    const owner = page.locator("#owner");
+    await expect(owner.getByRole("heading", { name: "Quién es responsable de tus datos" })).toBeVisible();
+    await expect(owner.locator("li")).toHaveText(["Nombre: Persona de prueba", "Domicilio: Medellín, Colombia", "Dirección: Calle 1 # 2-3", "Teléfono: +57 300 000 0000", "Correo: privacidad@example.com"]);
+    await expect(owner.getByRole("link", { name: "privacidad@example.com" })).toHaveAttribute("href", "mailto:privacidad@example.com");
+    const rights = page.locator("#rights");
+    await expect(rights).toContainText("10 días hábiles");
+    await expect(rights).toContainText("15 días hábiles");
+    await expect(rights).toContainText("Superintendencia de Industria y Comercio");
+    await expect(rights).toContainText("rige desde el 7 de diciembre de 2026");
+    await page.goto("/en/privacy");
+    await expect(page.locator("#owner li").first()).toHaveText("Name: Persona de prueba");
+  });
+
   test("a browser that sends the privacy signal is not asked, and nothing is sent", async ({ browser }) => {
     const context = await browser.newContext();
     await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true }));

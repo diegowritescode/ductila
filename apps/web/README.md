@@ -125,7 +125,7 @@ Analytics is first-party and off until the visitor says yes. There is no third-p
 - Consent lives in the browser (`lib/consent.ts`). The banner asks once, with both answers equally visible. A browser that sends Global Privacy Control is not asked and is treated as a no, in the page and again on the server (`Sec-GPC`).
 - `POST /api/events` stores one event; `DELETE /api/events` deletes everything stored under one random id (the "say no and delete my events" button on `/privacy`).
 - Events are deleted after 365 days (`RETENTION_DAYS`).
-- The privacy page (`/es/privacy`, `/en/privacy`) lists the events from the schema itself. Set `PRIVACY_CONTACT` to show a contact address there.
+- The privacy page (`/es/privacy`, `/en/privacy`) lists the events from the schema itself. Set `PRIVACY_CONTACT` to show a contact address there, and `PRIVACY_OWNER`, `PRIVACY_CITY`, `PRIVACY_ADDRESS` and `PRIVACY_PHONE` to name who is responsible for the data (Ley 1581). They live on the server, not in the repository. The page also says how a query and a claim are answered.
 
 The north metric, comparisons run per week:
 

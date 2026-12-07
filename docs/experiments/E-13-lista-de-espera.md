@@ -48,7 +48,9 @@ pnpm waitlist delete ana@example.com   # cuando alguien pide que lo borren
 
 ## 5. Lo que se promete
 
-La autorización dice para qué es el correo: avisar cuando abra la biblioteca de ejercicios y ofrecer acceso
-anticipado. A la lista solo se le escribe para eso. Nada envía correo todavía: se escribe a mano desde el
+La autorización dice para qué es el correo: avisar cuando abra el plan de pago, ofrecer su precio de fundador
+y acceso anticipado a lo nuevo. Hasta el 2026-12-07 decía "cuando abra la biblioteca de ejercicios", que ya
+abrió; la lista no tenía correos cuando cambió ([ADR-026](../adr/ADR-026-the-waitlist-experiment.md),
+enmienda). A la lista solo se le escribe para eso. Nada envía correo todavía: se escribe a mano desde el
 CSV. La política de privacidad tiene la sección "En la lista de espera"; el correo se borra cuando la
 persona lo pide o a los 24 meses.

@@ -169,7 +169,8 @@ Done once per server, in this order.
    `https://ductila.deviego.xyz/api/auth/callback/github`), generate a new client secret. Write
    `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` into `deploy/.env` on the server, by hand: the
    secret never goes through a chat or the repository. Set the optional variables there too
-   (`PRIVACY_CONTACT`, `DUCTILA_EMBED_LICENCES`).
+   (`PRIVACY_CONTACT`, `DUCTILA_EMBED_LICENCES`), and who the privacy page names as responsible for the
+   data (`PRIVACY_OWNER`, `PRIVACY_CITY`, `PRIVACY_ADDRESS`, `PRIVACY_PHONE`).
 
 3. **First deploy and test** (from your machine):
 

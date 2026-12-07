@@ -4,7 +4,8 @@
   el caso (#74, #75) y la lista de espera ([E-13](experiments/E-13-lista-de-espera.md)). Del punto 4, las estrellas
   por calidad (#77), los intentos (#79) y "lo que sobra" (#80). El punto 5: el cambio del motor (0.9.1, #81), el
   quiebre en 2D (#82), y el derrumbe en la maqueta con la repetición del quiebre (#83). Del punto 6, la biblioteca
-  con temas, dificultad y filtros va en la rama `h55/library`; faltan los casos de los niveles y de los retos.
+  con temas, dificultad y filtros va en la rama `h55/library`, y los casos de los diez niveles y de los tres retos en
+  `h56/level-cases`.
 - **Base:** la investigación [F-mercado-y-diferenciacion.md](research/F-mercado-y-diferenciacion.md), del mismo día, y las
   preguntas 1 y 2 que [06](06-correr-como-intento.md) dejó abiertas.
 - **Propone:** Claude. **Decide:** Diego. La idea del caso (sección 3) es de Diego.

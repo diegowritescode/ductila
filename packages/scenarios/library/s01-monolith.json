@@ -5,7 +5,9 @@
   "kind": "sandbox",
   "order": 1,
   "concept": "monolith",
-  "topics": ["capacity"],
+  "topics": [
+    "capacity"
+  ],
   "text": {
     "en": {
       "title": "Monolith",

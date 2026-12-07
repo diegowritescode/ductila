@@ -5,7 +5,9 @@
   "kind": "level",
   "order": 1,
   "concept": "capacity",
-  "topics": ["capacity"],
+  "topics": [
+    "capacity"
+  ],
   "difficulty": 1,
   "text": {
     "en": {
@@ -16,7 +18,44 @@
         "Capacity is concurrency divided by service time.",
         "Running close to 100 % makes queues grow without limit. Leave headroom."
       ],
-      "lesson": "A service that receives more than it can serve builds a queue that never drains. Past about 80 % utilization, waiting time climbs steeply, so capacity planning is about headroom, not averages."
+      "lesson": "A service that receives more than it can serve builds a queue that never drains. Past about 80 % utilization, waiting time climbs steeply, so capacity planning is about headroom, not averages.",
+      "case": {
+        "lead": "Bogotá, an ordinary Tuesday. Corrientazo is an invented app for ordering the set lunch of the day from neighbourhood restaurants near the offices. At 11:50 a push notification with a discount goes out, and 1,200 requests per second arrive.",
+        "sections": [
+          {
+            "title": "The app",
+            "body": "Corrientazo brings together more than a hundred restaurants in central Bogotá. Every order goes through a single API: it shows the day's menu, takes the order and tells the kitchen. Almost everything arrives between 11:30 and 1:30.\n\nThe API handles each request in about 10 ms and works on 10 at a time, so it serves about 1,000 per second. A normal day had never gone past 700."
+          },
+          {
+            "title": "What is at stake",
+            "body": "Marketing wanted to fill the new restaurants and sent the notification to every user at once: \"Lunch is 20 % off today\". It worked.\n\nA lunch that does not load in a couple of seconds gets ordered somewhere else, and every restaurant has already cooked for those orders."
+          },
+          {
+            "title": "What the team saw",
+            "body": "The app felt slow from the first second, and some of the orders failed. Traffic was not still rising: it had stayed the same since the notification.\n\nNo server was down. The dashboard showed the API 100 % busy, its waiting line full, and one request in six turned away."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "The notification lands: 1,200 requests per second. The API can take about 1,000."
+          },
+          {
+            "at": "Within the first second",
+            "text": "The API's waiting line reaches its limit of 200 requests. From then on, the API turns the excess away."
+          },
+          {
+            "at": "To the end",
+            "text": "One request in six fails, and the ones that get in wait in a line that is always full."
+          }
+        ],
+        "role": "You are on call for the API team. The notification is out and traffic will not drop for the whole lunch hour. Make the API serve at least 99 % of orders, with a p99 under 100 ms.",
+        "simplified": [
+          "A single service does everything, with no database or kitchen behind it.",
+          "Thirty seconds instead of two hours of lunch: when the run starts, traffic is already at 1,200.",
+          "Corrientazo does not exist: the figures are the level's."
+        ]
+      }
     },
     "es": {
       "title": "Más tráfico que servidores",
@@ -29,6 +68,43 @@
       "lesson": "Un servicio que recibe más de lo que puede atender forma una cola que nunca se vacía. Por encima de un 80 % de uso, la espera sube de golpe: planear capacidad es dejar margen, no mirar promedios.",
       "names": {
         "client": "Cliente"
+      },
+      "case": {
+        "lead": "Bogotá, un martes cualquiera. Corrientazo es una app inventada para pedir el almuerzo del día en los restaurantes de barrio cerca de las oficinas. A las 11:50 sale una notificación con descuento, y llegan 1.200 solicitudes por segundo.",
+        "sections": [
+          {
+            "title": "La app",
+            "body": "Corrientazo reúne a más de cien restaurantes del centro de Bogotá. Cada pedido pasa por una sola API: muestra el menú del día, toma el pedido y avisa a la cocina. Casi todo llega entre las 11:30 y la 1:30.\n\nLa API atiende cada solicitud en unos 10 ms y procesa 10 a la vez, así que sirve unas 1.000 por segundo. Un día normal nunca había pasado de 700."
+          },
+          {
+            "title": "Lo que está en juego",
+            "body": "Mercadeo quería llenar los restaurantes nuevos y mandó la notificación a todos los usuarios a la vez: \"Hoy tu almuerzo sale con 20 % menos\". Funcionó.\n\nUn almuerzo que no carga en un par de segundos se pide en otra parte, y cada restaurante ya cocinó contando con esos pedidos."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "La app se sintió lenta desde el primer segundo, y una parte de los pedidos fallaba. El tráfico no seguía subiendo: era el mismo desde la notificación.\n\nNingún servidor estaba caído. El tablero mostraba la API ocupada al 100 %, su fila de espera llena y una de cada seis solicitudes rechazada."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Llega la notificación: 1.200 solicitudes por segundo. La API puede con unas 1.000."
+          },
+          {
+            "at": "En el primer segundo",
+            "text": "La fila de espera de la API llega a su tope de 200 solicitudes. Desde ahí, la API rechaza el exceso."
+          },
+          {
+            "at": "Hasta el final",
+            "text": "Una de cada seis solicitudes falla, y las que pasan esperan en una fila siempre llena."
+          }
+        ],
+        "role": "Estás de turno en el equipo de la API. La notificación ya salió y el tráfico no va a bajar en toda la hora del almuerzo. Haz que la API atienda al menos el 99 % de los pedidos, con un p99 menor a 100 ms.",
+        "simplified": [
+          "Un solo servicio que atiende todo, sin base de datos ni cocina detrás.",
+          "Treinta segundos en vez de dos horas de almuerzo: cuando empieza la corrida, el tráfico ya llegó a 1.200.",
+          "Corrientazo no existe: las cifras son las del nivel."
+        ]
       }
     }
   },

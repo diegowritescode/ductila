@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openLevel, openTools, PASSWORD, register, signIn, solveLevelOne, watchErrors } from "./helpers";
+import { openLevel, openTools, PASSWORD, register, signIn, solveLevelOne, startCase, watchErrors } from "./helpers";
 
 // A new address for every run, so the test never depends on what an earlier run left in the database.
 const email = `e2e-${Date.now()}@example.com`;
@@ -80,6 +80,7 @@ test.describe("accounts", () => {
     await signIn(second, email);
     await expect(second.locator(".board .count")).toHaveText("1 de 16 resueltos");
     await second.goto("/es/play/saturation");
+    await startCase(second);
     await expect(second.locator(".verdict.pass")).toBeVisible();
     await secondContext.close();
   });

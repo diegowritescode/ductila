@@ -5,7 +5,9 @@
   "kind": "level",
   "order": 4,
   "concept": "async-queue",
-  "topics": ["queues"],
+  "topics": [
+    "queues"
+  ],
   "difficulty": 1,
   "text": {
     "en": {
@@ -16,7 +18,44 @@
         "Does the customer need the email to be sent before seeing 'order confirmed'?",
         "Something has to hold the emails while the mailer catches up."
       ],
-      "lesson": "When the caller does not need the result right away, hand the work to a queue and answer. The queue absorbs the spike and the worker drains it at its own pace. The cost is delay: watch how long the backlog takes to clear."
+      "lesson": "When the caller does not need the result right away, hand the work to a queue and answer. The queue absorbs the spike and the worker drains it at its own pace. The cost is delay: watch how long the backlog takes to clear.",
+      "case": {
+        "lead": "Bogotá, the eve of Mother's Day. Pétalo is an invented online florist. At 8 in the evening it launches a flash sale, and orders go from 50 to 300 per second.",
+        "sections": [
+          {
+            "title": "How an order is placed",
+            "body": "When someone pays, the API saves the order, calls the mailer to send the confirmation and waits for it to finish. Only then does the screen say \"order confirmed\".\n\nAnother team runs the mailer, and it sends about 100 emails per second. On a normal evening 50 orders per second arrive and nobody notices the wait."
+          },
+          {
+            "title": "What is at stake",
+            "body": "The sale lasts ten seconds and it is the biggest sale of the year. Every lost order is a bouquet that does not arrive on Sunday."
+          },
+          {
+            "title": "What the team saw",
+            "body": "When the sale started, checkout got slow, and then it started to fail. The API had slots to spare. The mailer was at its limit, and every order waited for its email."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "A normal evening: 50 orders per second."
+          },
+          {
+            "at": "Second 10",
+            "text": "The sale starts: 300 orders per second. The mailer sends about 100."
+          },
+          {
+            "at": "Second 20",
+            "text": "The sale ends and orders go back to 50 per second."
+          }
+        ],
+        "role": "You look after Pétalo's checkout. You cannot change the mailer. Serve at least 99 % of orders over the whole run, the sale included.",
+        "simplified": [
+          "Payment, stock and the flower shop are not in the model: only the order and its email.",
+          "Ten seconds of sale.",
+          "Pétalo does not exist: the figures are the level's."
+        ]
+      }
     },
     "es": {
       "title": "El checkout espera al correo",
@@ -30,6 +69,43 @@
       "names": {
         "client": "Cliente",
         "mailer": "Correos"
+      },
+      "case": {
+        "lead": "Bogotá, la víspera del Día de la Madre. Pétalo es una floristería en línea inventada. A las 8 de la noche lanza una oferta relámpago, y los pedidos pasan de 50 a 300 por segundo.",
+        "sections": [
+          {
+            "title": "Cómo se hace un pedido",
+            "body": "Cuando alguien paga, la API guarda el pedido, llama al servicio de correos para enviar la confirmación y espera a que termine. Solo entonces la pantalla dice \"pedido confirmado\".\n\nEl servicio de correos lo maneja otro equipo y envía unos 100 correos por segundo. Una noche normal llegan 50 pedidos por segundo y nadie nota la espera."
+          },
+          {
+            "title": "Lo que está en juego",
+            "body": "La oferta dura diez segundos y es la venta más grande del año. Cada pedido perdido es un ramo que no llega el domingo."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "Al empezar la oferta el checkout se puso lento, y después empezó a fallar. La API tenía turnos de sobra. El servicio de correos estaba al tope, y cada pedido esperaba su correo."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Una noche normal: 50 pedidos por segundo."
+          },
+          {
+            "at": "Segundo 10",
+            "text": "Empieza la oferta: 300 pedidos por segundo. El servicio de correos envía unos 100."
+          },
+          {
+            "at": "Segundo 20",
+            "text": "Termina la oferta y los pedidos vuelven a 50 por segundo."
+          }
+        ],
+        "role": "Mantienes el checkout de Pétalo. No puedes cambiar el servicio de correos. Atiende al menos el 99 % de los pedidos en toda la corrida, con la oferta incluida.",
+        "simplified": [
+          "El pago, el inventario y la floristería no están en el modelo: solo el pedido y su correo.",
+          "Diez segundos de oferta.",
+          "Pétalo no existe: las cifras son las del nivel."
+        ]
       }
     }
   },

@@ -5,7 +5,9 @@
   "kind": "level",
   "order": 3,
   "concept": "retry-budget",
-  "topics": ["retries"],
+  "topics": [
+    "retries"
+  ],
   "difficulty": 2,
   "text": {
     "en": {
@@ -17,7 +19,48 @@
         "Waiting between retries delays them. It does not reduce how many there are.",
         "Limit retries to a share of normal traffic."
       ],
-      "lesson": "Retries multiply load exactly when a dependency is weakest, and work for callers that already gave up keeps it busy. Backoff alone only postpones the retries. A retry budget caps them, so the system can drain and recover."
+      "lesson": "Retries multiply load exactly when a dependency is weakest, and work for callers that already gave up keeps it busy. Backoff alone only postpones the retries. A retry budget caps them, so the system can drain and recover.",
+      "case": {
+        "lead": "Barranquilla, the 30th of the month, noon. Bolsillo is an invented digital wallet where many people get their pay. When the payrolls land, everyone opens the app to check their balance at the same time.",
+        "sections": [
+          {
+            "title": "The wallet",
+            "body": "Every balance check goes through the API and reads the accounts database. On a normal noon 280 requests per second arrive, and the database has room to spare.\n\nSo that nobody sees an error, the team set the app and the API to retry three times, right away, whenever a call fails."
+          },
+          {
+            "title": "The payday spike",
+            "body": "At second 20 the payrolls of several large companies land. For ten seconds 600 requests per second arrive, and then traffic goes back to 280.\n\nThe team had seen spikes like this before. They lasted a few seconds and passed."
+          },
+          {
+            "title": "What the team saw",
+            "body": "This time it did not pass. Traffic was back to normal at second 30, but the database stayed saturated, and the app kept showing errors.\n\nThe logs showed far more calls to the database than requests from customers."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "A normal noon: 280 requests per second."
+          },
+          {
+            "at": "Second 20",
+            "text": "The payrolls land: 600 requests per second."
+          },
+          {
+            "at": "Second 30",
+            "text": "Traffic goes back to 280. The database is still saturated."
+          },
+          {
+            "at": "Second 50",
+            "text": "Twenty seconds later, the app is still failing."
+          }
+        ],
+        "role": "You are on call at Bolsillo. The accounts database cannot be touched. Between seconds 50 and 70 the app must serve at least 95 % of requests, and your design must hold in 8 of 10 variations of the day.",
+        "simplified": [
+          "An API and a database, without the banks or the companies that pay the salaries.",
+          "A ten-second spike: in real life payrolls arrive over several minutes.",
+          "Bolsillo does not exist: the figures are the level's."
+        ]
+      }
     },
     "es": {
       "title": "El pico terminó. La caída, no.",
@@ -32,6 +75,47 @@
       "names": {
         "client": "Cliente",
         "db": "Base de datos"
+      },
+      "case": {
+        "lead": "Barranquilla, día 30, mediodía. Bolsillo es una billetera digital inventada donde mucha gente recibe su sueldo. Cuando caen las nóminas, todos abren la app a mirar el saldo al mismo tiempo.",
+        "sections": [
+          {
+            "title": "La billetera",
+            "body": "Cada consulta de saldo pasa por la API y lee la base de datos de cuentas. Un mediodía normal llegan 280 solicitudes por segundo, y la base está holgada.\n\nPara que nadie vea un error, el equipo programó la app y la API para reintentar tres veces, de inmediato, cuando una llamada falla."
+          },
+          {
+            "title": "El pico de la quincena",
+            "body": "En el segundo 20 caen las nóminas de varias empresas grandes. Durante diez segundos llegan 600 solicitudes por segundo, y después el tráfico vuelve a 280.\n\nEl equipo ya había visto picos así. Duraban unos segundos y pasaban."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "Esta vez no pasó. El tráfico volvió a lo normal en el segundo 30, pero la base de datos siguió saturada, y la app siguió mostrando errores.\n\nLos registros mostraban muchas más llamadas a la base de datos que solicitudes de los clientes."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Un mediodía normal: 280 solicitudes por segundo."
+          },
+          {
+            "at": "Segundo 20",
+            "text": "Caen las nóminas: 600 solicitudes por segundo."
+          },
+          {
+            "at": "Segundo 30",
+            "text": "El tráfico vuelve a 280. La base de datos sigue saturada."
+          },
+          {
+            "at": "Segundo 50",
+            "text": "Veinte segundos después, la app sigue fallando."
+          }
+        ],
+        "role": "Estás de guardia en Bolsillo. La base de datos de cuentas no se puede tocar. Entre los segundos 50 y 70 la app tiene que atender al menos el 95 % de las solicitudes, y tu diseño debe aguantar en 8 de 10 variaciones del día.",
+        "simplified": [
+          "Una API y una base de datos, sin los bancos ni las empresas que pagan las nóminas.",
+          "Un pico de diez segundos: en la realidad las nóminas llegan durante varios minutos.",
+          "Bolsillo no existe: las cifras son las del nivel."
+        ]
       }
     }
   },

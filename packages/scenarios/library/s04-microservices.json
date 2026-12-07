@@ -5,7 +5,9 @@
   "kind": "sandbox",
   "order": 4,
   "concept": "microservices",
-  "topics": ["dependencies"],
+  "topics": [
+    "dependencies"
+  ],
   "text": {
     "en": {
       "title": "Basic microservices",

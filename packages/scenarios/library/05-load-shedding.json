@@ -5,7 +5,9 @@
   "kind": "level",
   "order": 5,
   "concept": "load-shedding",
-  "topics": ["admission"],
+  "topics": [
+    "admission"
+  ],
   "difficulty": 2,
   "text": {
     "en": {
@@ -17,7 +19,44 @@
         "Refusing early is cheaper than failing late.",
         "What could turn requests away before they reach the database?"
       ],
-      "lesson": "Under overload, accepting everything means finishing nothing in time. Shedding the excess at the edge keeps the system working at its capacity for the requests it does accept. A fast 'no' beats a slow timeout."
+      "lesson": "Under overload, accepting everything means finishing nothing in time. Shedding the excess at the edge keeps the system working at its capacity for the requests it does accept. A fast 'no' beats a slow timeout.",
+      "case": {
+        "lead": "The Friday before a long holiday weekend, 6 in the evening. Ruta is an invented platform that sells intercity bus tickets, in its own app and through travel agencies connected by API.",
+        "sections": [
+          {
+            "title": "The platform",
+            "body": "Requests come in through a gateway, go on to the API and query the database of available seats. The database serves about 400 requests per second and lets the rest wait in line, up to 3,000.\n\nOn a normal holiday Friday about 200 per second arrive."
+          },
+          {
+            "title": "What happened",
+            "body": "At second 10 a partner agency's system got stuck in a loop and started repeating its searches nonstop. For twenty seconds 1,500 requests per second arrived, more than seven times the normal.\n\nThe agency did not answer the phone, and cutting it off entirely left its real customers without tickets."
+          },
+          {
+            "title": "What the team saw",
+            "body": "Nobody got an answer: neither the agency nor the travellers buying in the app. The database worked at its limit the whole time, but every request waited in line longer than its client was willing to wait. All that work ended up in the bin."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "A holiday Friday: 200 requests per second."
+          },
+          {
+            "at": "Second 10",
+            "text": "The loop starts: 1,500 requests per second."
+          },
+          {
+            "at": "Second 30",
+            "text": "The agency fixes the loop and traffic goes back to 200."
+          }
+        ],
+        "role": "You run the platform that evening. You cannot change the database. While the flood lasts (seconds 12 to 30), serve at least 20 % of requests.",
+        "simplified": [
+          "Everything arrives as one client: the model does not tell the agency from the travellers.",
+          "The database serves 400 requests per second, whatever is searched.",
+          "Ruta does not exist: the figures are the level's."
+        ]
+      }
     },
     "es": {
       "title": "Atender a algunos o a ninguno",
@@ -32,6 +71,43 @@
       "names": {
         "client": "Cliente",
         "db": "Base de datos"
+      },
+      "case": {
+        "lead": "Viernes antes de un puente festivo, 6 de la tarde. Ruta es una plataforma inventada que vende pasajes de bus entre ciudades, en su app y a través de agencias de viajes conectadas por API.",
+        "sections": [
+          {
+            "title": "La plataforma",
+            "body": "Las solicitudes entran por una puerta de enlace, pasan a la API y consultan la base de datos de sillas disponibles. La base atiende unas 400 solicitudes por segundo y deja esperar en fila a las demás, hasta 3.000.\n\nUn viernes de puente normal llegan unas 200 por segundo."
+          },
+          {
+            "title": "Lo que pasó",
+            "body": "En el segundo 10 el sistema de una agencia aliada entró en un bucle y empezó a repetir sus búsquedas sin parar. Durante veinte segundos llegaron 1.500 solicitudes por segundo, más de siete veces lo normal.\n\nLa agencia no contestaba el teléfono, y cortarla del todo dejaba sin pasajes a sus clientes de verdad."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "Nadie recibió respuesta: ni la agencia ni los viajeros que compraban en la app. La base de datos trabajaba al tope todo el tiempo, pero cada solicitud esperaba en la fila más de lo que su cliente estaba dispuesto a esperar. Todo ese trabajo terminaba en la basura."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Un viernes de puente: 200 solicitudes por segundo."
+          },
+          {
+            "at": "Segundo 10",
+            "text": "Empieza el bucle: 1.500 solicitudes por segundo."
+          },
+          {
+            "at": "Segundo 30",
+            "text": "La agencia corrige el bucle y el tráfico vuelve a 200."
+          }
+        ],
+        "role": "Operas la plataforma esa tarde. No puedes cambiar la base de datos. Mientras dura la inundación (segundos 12 a 30), atiende al menos el 20 % de las solicitudes.",
+        "simplified": [
+          "Todo llega como un solo cliente: el modelo no distingue a la agencia de los viajeros.",
+          "La base de datos atiende 400 solicitudes por segundo, sin importar qué se busque.",
+          "Ruta no existe: las cifras son las del nivel."
+        ]
       }
     }
   },

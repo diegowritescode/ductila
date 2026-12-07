@@ -5,7 +5,9 @@
   "kind": "level",
   "order": 7,
   "concept": "autoscaling",
-  "topics": ["scaling"],
+  "topics": [
+    "scaling"
+  ],
   "difficulty": 2,
   "text": {
     "en": {
@@ -16,7 +18,44 @@
         "You cannot start bigger, but the service can grow while it runs.",
         "New instances take time to arrive. What happens during that time?"
       ],
-      "lesson": "Autoscaling adds capacity when load rises, but only after it notices and only after new instances start. That delay is a window of overload you must survive some other way: headroom, queues or shedding."
+      "lesson": "Autoscaling adds capacity when load rises, but only after it notices and only after new instances start. That delay is a window of overload you must survive some other way: headroom, queues or shedding.",
+      "case": {
+        "lead": "Cali, a Thursday at 7:30 in the morning. Parche is an invented app for finding things to do and events in the city. A morning TV show recommends it live.",
+        "sections": [
+          {
+            "title": "The app",
+            "body": "Parche runs on two instances of the same service, which together serve about 400 requests per second. On a normal morning 100 arrive.\n\nIt is a company of four people that pays for each instance by the hour. The partner who keeps the accounts was clear: the day starts with two instances, no more."
+          },
+          {
+            "title": "What happened",
+            "body": "At second 10 the presenter says the app's name. Requests jump from 100 to 500 per second, and they do not come down: people stay to look at plans for the weekend."
+          },
+          {
+            "title": "What the team saw",
+            "body": "Both instances filled up at once, and a few seconds later so did their waiting line. From then on one request in five was turned away, just when the most people were opening the app for the first time."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "A normal morning: 100 requests per second."
+          },
+          {
+            "at": "Second 10",
+            "text": "The TV mention: 500 requests per second, here to stay."
+          },
+          {
+            "at": "Second 25",
+            "text": "From here on, the run checks whether the app holds."
+          }
+        ],
+        "role": "You are Parche's technical person. You start with two instances, as the budget says. From second 25, serve at least 95 % of requests.",
+        "simplified": [
+          "A single service with no database: all the work is in its instances.",
+          "Traffic jumps at once and stays at 500: in real life it would come in waves.",
+          "Parche does not exist: the figures are the level's."
+        ]
+      }
     },
     "es": {
       "title": "El lanzamiento que superó a sus servidores",
@@ -29,6 +68,43 @@
       "lesson": "El autoescalado agrega capacidad cuando sube la carga, pero solo después de notarlo y de que arranquen las instancias nuevas. Ese retraso es una ventana de sobrecarga que tienes que sobrevivir de otra forma: margen, colas o descarte.",
       "names": {
         "client": "Cliente"
+      },
+      "case": {
+        "lead": "Cali, un jueves a las 7:30 de la mañana. Parche es una app inventada para encontrar planes y eventos en la ciudad. Un programa de televisión matutino la recomienda en vivo.",
+        "sections": [
+          {
+            "title": "La app",
+            "body": "Parche corre en dos instancias del mismo servicio, que juntas atienden unas 400 solicitudes por segundo. Una mañana normal llegan 100.\n\nEs una empresa de cuatro personas que paga cada instancia por hora. La socia que lleva las cuentas fue clara: el día empieza con dos instancias, no más."
+          },
+          {
+            "title": "Lo que pasó",
+            "body": "En el segundo 10 la presentadora dice el nombre de la app. Las solicitudes saltan de 100 a 500 por segundo, y no bajan: la gente se queda mirando planes para el fin de semana."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "Las dos instancias se llenaron de inmediato, y pocos segundos después también su fila de espera. Desde ahí una de cada cinco solicitudes se rechazaba, justo cuando más gente abría la app por primera vez."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Una mañana normal: 100 solicitudes por segundo."
+          },
+          {
+            "at": "Segundo 10",
+            "text": "La mención en televisión: 500 solicitudes por segundo, para quedarse."
+          },
+          {
+            "at": "Segundo 25",
+            "text": "Desde aquí se mide si la app aguanta."
+          }
+        ],
+        "role": "Eres la persona técnica de Parche. Empiezas con dos instancias, como manda el presupuesto. Desde el segundo 25, atiende al menos el 95 % de las solicitudes.",
+        "simplified": [
+          "Un solo servicio, sin base de datos: todo el trabajo está en sus instancias.",
+          "El tráfico salta de una vez y se queda en 500: en la realidad llegaría por oleadas.",
+          "Parche no existe: las cifras son las del nivel."
+        ]
       }
     }
   },

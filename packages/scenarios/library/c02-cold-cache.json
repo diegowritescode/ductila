@@ -5,7 +5,10 @@
   "kind": "challenge",
   "order": 2,
   "concept": "cold-cache-recovery",
-  "topics": ["caching", "retries"],
+  "topics": [
+    "caching",
+    "retries"
+  ],
   "difficulty": 3,
   "text": {
     "en": {
@@ -18,7 +21,52 @@
         "A caller that stops asking for a while gives the database time to empty its queue."
       ],
       "lesson": "A system that only works with a warm cache has a hidden failure: when the cache comes back empty, all the traffic lands on a database sized for a fraction of it. The queue fills with requests whose callers gave up long ago, and the database keeps working on them after the cache is warm again. Fail fast in front of the database with a short timeout and a circuit breaker, and limit retries, so the overload can end.",
-      "names": {}
+      "names": {},
+      "case": {
+        "lead": "Election night, 4 in the afternoon. Titular is an invented news app. At second 20 the first results bulletin comes out and 800 readers per second open the feed.",
+        "sections": [
+          {
+            "title": "The feed",
+            "body": "Every read of the feed goes through the API and asks the feed cache, which answers 85 in every 100. The other 15 go to the database, which serves about 165 requests per second: just enough with the cache full.\n\nSo that nobody sees an error, the app, the API and the cache retry three times, right away, whenever a call fails."
+          },
+          {
+            "title": "What happened",
+            "body": "At second 40, with the count under way, someone applied a configuration change that restarted the cache. It was down for three seconds and came back empty. It takes about twenty seconds to fill again.\n\nThe platform team runs the cache and the database: they stay as they are tonight."
+          },
+          {
+            "title": "What the team saw",
+            "body": "While the cache was filling, half the reads failed, and that was to be expected. The strange part came after: the cache was full again and one read in seven still failed. The database stayed at its limit, with its line full."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "Before the bulletin: 100 readers per second."
+          },
+          {
+            "at": "Second 20",
+            "text": "The first bulletin comes out: 800 readers per second."
+          },
+          {
+            "at": "Second 40",
+            "text": "The cache restarts: down for three seconds."
+          },
+          {
+            "at": "Second 43",
+            "text": "The cache is back, empty, and starts to fill."
+          },
+          {
+            "at": "Around second 63",
+            "text": "The cache is full again. One read in seven still fails."
+          }
+        ],
+        "role": "You design Titular's feed. You cannot change the cache or the database. While the cache fills (seconds 43 to 65), serve at least 40 % of requests, and from second 70, at least 98 %. Your design must hold in 8 of 10 variations.",
+        "simplified": [
+          "A single cache and a single database, with no replicas.",
+          "The cache fills at an even pace over twenty seconds.",
+          "Titular does not exist: the figures are the challenge's."
+        ]
+      }
     },
     "es": {
       "title": "Diseña un feed que sobreviva al reinicio del caché",
@@ -35,6 +83,51 @@
         "api": "API del feed",
         "cache": "Caché del feed",
         "db": "Base de datos"
+      },
+      "case": {
+        "lead": "Noche de elecciones, 4 de la tarde. Titular es una app de noticias inventada. En el segundo 20 sale el primer boletín de resultados y 800 lectores por segundo abren el feed.",
+        "sections": [
+          {
+            "title": "El feed",
+            "body": "Cada lectura del feed pasa por la API y le pregunta al caché del feed, que responde 85 de cada 100. Las otras 15 van a la base de datos, que atiende unas 165 solicitudes por segundo: justo lo necesario con el caché lleno.\n\nPara que nadie vea un error, la app, la API y el caché reintentan tres veces, de inmediato, cuando una llamada falla."
+          },
+          {
+            "title": "Lo que pasó",
+            "body": "En el segundo 40, con el conteo en curso, alguien aplicó un cambio de configuración que reinició el caché. Estuvo caído tres segundos y volvió vacío. Tarda unos veinte segundos en llenarse otra vez.\n\nEl caché y la base de datos los maneja el equipo de plataforma: no se tocan esta noche."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "Mientras el caché se llenaba, fallaba la mitad de las lecturas, y eso era de esperar. Lo raro vino después: el caché ya estaba lleno otra vez y una de cada siete lecturas seguía fallando. La base de datos seguía al tope, con su fila llena."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Antes del boletín: 100 lectores por segundo."
+          },
+          {
+            "at": "Segundo 20",
+            "text": "Sale el primer boletín: 800 lectores por segundo."
+          },
+          {
+            "at": "Segundo 40",
+            "text": "El caché se reinicia: tres segundos caído."
+          },
+          {
+            "at": "Segundo 43",
+            "text": "El caché vuelve, vacío, y empieza a llenarse."
+          },
+          {
+            "at": "Hacia el segundo 63",
+            "text": "El caché está lleno otra vez. Una de cada siete lecturas sigue fallando."
+          }
+        ],
+        "role": "Diseñas el feed de Titular. No puedes cambiar el caché ni la base de datos. Mientras el caché se llena (segundos 43 a 65), atiende al menos el 40 % de las solicitudes, y desde el segundo 70, al menos el 98 %. Tu diseño debe aguantar en 8 de 10 variaciones.",
+        "simplified": [
+          "Un solo caché y una sola base de datos, sin réplicas.",
+          "El caché se llena a ritmo parejo en veinte segundos.",
+          "Titular no existe: las cifras son las del reto."
+        ]
       }
     }
   },

@@ -40,13 +40,7 @@ export function landingText(locale: Locale, f: LandingFigures) {
   if (locale === "en") {
     return {
       meta: { title: "Ductila · Design systems that bend without breaking" },
-      nav: [
-        { href: "#momento-1", label: "How it works" },
-        { href: "#curva", label: "The curve" },
-        { href: "#adentro", label: "What is inside" },
-        { href: "#lab", label: "Lab" },
-      ],
-      sections: "Sections",
+      sections: "Pages",
       signIn: "Sign in",
       register: "Create account",
       hero: {
@@ -123,13 +117,7 @@ export function landingText(locale: Locale, f: LandingFigures) {
 
   return {
     meta: { title: "Ductila · Diseña sistemas que ceden sin romperse" },
-    nav: [
-      { href: "#momento-1", label: "Cómo funciona" },
-      { href: "#curva", label: "La curva" },
-      { href: "#adentro", label: "Qué hay" },
-      { href: "#lab", label: "Lab" },
-    ],
-    sections: "Secciones",
+    sections: "Páginas",
     signIn: "Entrar",
     register: "Crear cuenta",
     hero: {

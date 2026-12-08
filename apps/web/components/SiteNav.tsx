@@ -32,10 +32,15 @@ export default function SiteNav({ locale }: { locale: Locale }) {
   }, [menu, account]);
 
   const rest = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "");
+  const under = (path: string) => rest === path || rest.startsWith(`${path}/`);
+  // Every page a visitor can open on its own is a link here: the path first (08), then its lessons and exercises, then
+  // how the engine is checked and what it simulates.
   const links = [
-    // The path first (08): lessons and levels are its steps. Lab and the model are in the footer.
-    { href: `/${locale}`, label: t.path, current: rest === "" || rest.startsWith("/learn") },
-    { href: `/${locale}/exercises`, label: t.levels, current: rest.startsWith("/exercises") || rest.startsWith("/play") },
+    { href: `/${locale}`, label: t.path, current: rest === "" },
+    { href: `/${locale}/learn`, label: t.lessons, current: under("/learn") },
+    { href: `/${locale}/exercises`, label: t.levels, current: under("/exercises") || under("/play") },
+    { href: `/${locale}/lab`, label: t.lab, current: under("/lab") },
+    { href: `/${locale}/model`, label: t.model, current: under("/model") },
   ];
   // The account's progress stays in the account: whoever uses this browser next starts from nothing.
   const signOut = () => { void authClient.signOut().then(() => { clearLocalProgress(); window.location.assign(`/${locale}`); }); };

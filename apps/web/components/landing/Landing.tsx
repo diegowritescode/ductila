@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Logo from "@/components/Logo";
 import { LOCALES, type Locale } from "@/lib/i18n";
+import { site } from "@/lib/site-text";
 import { LandingContext } from "./context";
 import { Sections } from "./sections/Sections";
 import { ease, onStory, startStory, story } from "./story";
@@ -63,6 +64,16 @@ export default function Landing({ locale, figures, fontClass }: { locale: Locale
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const other = LOCALES.find((l) => l !== locale) ?? locale;
   const app = `/${locale}`;
+  // The same pages as the site's bar: the landing stands in for the path until there is an account.
+  const n = site[locale].nav;
+  const pages = [
+    { href: `${app}/learn`, label: n.lessons },
+    { href: `${app}/exercises`, label: n.levels },
+    { href: `${app}/lab`, label: n.lab },
+    { href: `${app}/model`, label: n.model },
+  ];
+  const [menu, setMenu] = useState(false);
+  const header = useRef<HTMLElement>(null);
 
   useEffect(() => setWebgl(hasWebGL()), []);
   useEffect(() => startStory(storyRef.current!), []);
@@ -77,20 +88,21 @@ export default function Landing({ locale, figures, fontClass }: { locale: Locale
     });
   }, []);
   useEffect(() => {
-    // The bar marks the section on screen, draws how far the reader is, and turns dark over the dark close.
+    // On a narrow screen the pages fold into a menu, which closes on Escape and on a press outside the bar.
+    if (!menu) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    const press = (e: PointerEvent) => { if (!header.current?.contains(e.target as Node)) setMenu(false); };
+    document.addEventListener("keydown", key);
+    document.addEventListener("pointerdown", press);
+    return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", press); };
+  }, [menu]);
+  useEffect(() => {
+    // The bar draws how far the reader is, and turns dark over the dark close.
     const nav = document.querySelector<HTMLElement>(".landing .nav");
-    const links = Array.from(document.querySelectorAll<HTMLElement>("[data-nav]"));
-    const ids = t.nav.map((n) => n.href.slice(1));
     const check = () => {
       if (!nav) return;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       nav.style.setProperty("--read", String(max > 0 ? window.scrollY / max : 0));
-      let current = "";
-      for (const id of ids) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top < window.innerHeight * 0.45) current = id;
-      }
-      links.forEach((a) => a.classList.toggle("on", a.dataset.nav === current));
       const dark = Array.from(document.querySelectorAll<HTMLElement>('.landing [data-tone="dark"]')).some((el) => {
         const r = el.getBoundingClientRect();
         return r.top <= window.innerHeight * 0.45 && r.bottom > 40;
@@ -101,7 +113,7 @@ export default function Landing({ locale, figures, fontClass }: { locale: Locale
     window.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);
     return () => { window.removeEventListener("scroll", check); window.removeEventListener("resize", check); };
-  }, [t]);
+  }, []);
 
   const L = t.labels;
   const { before, after } = figures.level1;
@@ -112,17 +124,26 @@ export default function Landing({ locale, figures, fontClass }: { locale: Locale
           {webgl ? <Scene text={t} figures={figures} fmt={fmt} /> : null}
         </div>
 
-        <header className="nav">
+        <header className="nav" ref={header}>
           <div className="nav-pill">
             <a className="brand" href="#inicio"><Logo height={24} /></a>
             <nav aria-label={t.sections}>
-              {t.nav.map((n) => <a key={n.href} href={n.href} data-nav={n.href.slice(1)}>{n.label}</a>)}
+              {pages.map((p) => <Link key={p.href} href={p.href}>{p.label}</Link>)}
             </nav>
             <Link className="nav-lang" href={`/${other}`} hrefLang={other} lang={other}>{other.toUpperCase()}</Link>
             <Link className="nav-enter" href={`${app}/login`}>{t.signIn}</Link>
             <Link className="nav-cta" href={`${app}/register`}>{t.register}</Link>
+            <button type="button" className="nav-burger" aria-label={n.menu} aria-expanded={menu} aria-controls="landing-menu" onClick={() => setMenu((v) => !v)}>
+              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={menu ? "M5 5l10 10M15 5L5 15" : "M3 6h14M3 10h14M3 14h14"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </button>
             <span className="nav-progress" aria-hidden="true" />
           </div>
+          {menu && (
+            <div className="nav-menu" id="landing-menu">
+              {pages.map((p) => <Link key={p.href} href={p.href}>{p.label}</Link>)}
+              <Link href={`${app}/login`}>{t.signIn}</Link>
+            </div>
+          )}
         </header>
 
         <main>
@@ -182,6 +203,8 @@ export default function Landing({ locale, figures, fontClass }: { locale: Locale
             <footer className="foot" data-tone="dark">
               <div className="wrap foot-row">
                 <Logo height={20} />
+                <Link href={`${app}/learn`}>{n.lessons}</Link>
+                <Link href={`${app}/exercises`}>{n.levels}</Link>
                 <Link href={`${app}/model`}>{t.foot.model}</Link>
                 <Link href={`${app}/lab`}>{t.foot.lab}</Link>
                 <Link href={`${app}/privacy`}>{t.foot.privacy}</Link>

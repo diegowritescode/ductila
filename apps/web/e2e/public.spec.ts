@@ -167,6 +167,10 @@ test.describe("public pages", () => {
     await expect(page.locator(".cmp .cmp-row.held")).toHaveCount(1);
     // The path starts with a lesson, open to anyone.
     await expect(page.locator(".hero").getByRole("link", { name: "Empieza por la primera lección" })).toHaveAttribute("href", "/es/learn/why-apis-fall");
+    // Its bar links the same pages as the site's.
+    const pages = page.locator(".landing .nav nav a");
+    await expect(pages).toHaveText(["Lecciones", "Ejercicios", "Lab", "El modelo"]);
+    expect(await pages.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["/es/learn", "/es/exercises", "/es/lab", "/es/model"]);
     await page.locator(".landing .nav").getByRole("link", { name: "Crear cuenta" }).click();
     await expect(page).toHaveURL(/\/es\/register$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Crea tu cuenta");
@@ -190,6 +194,17 @@ test.describe("public pages", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBeLessThanOrEqual(390);
     }
     await expect(page.locator(".landing footer").getByRole("link", { name: "Español" })).toBeVisible();
+    // On a phone the pages fold into a menu.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const menu = page.locator("#landing-menu");
+    await expect(menu).toBeHidden();
+    await page.locator(".landing .nav").getByRole("button", { name: "Menu" }).click();
+    await expect(menu.getByRole("link")).toHaveText(["Lessons", "Exercises", "Lab", "The model", "Sign in"]);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await page.locator(".landing .nav").getByRole("button", { name: "Menu" }).click();
+    await menu.getByRole("link", { name: "Exercises" }).click();
+    await expect(page).toHaveURL(/\/en\/exercises$/);
     expect(errors).toEqual([]);
   });
 
@@ -205,14 +220,45 @@ test.describe("public pages", () => {
     await context.close();
   });
 
+  test("the bar links every page a visitor can open, marks the one open, and fits down to where it folds", async ({ page }) => {
+    const errors = watchErrors(page);
+    const pages = [
+      { name: "Lecciones", url: /\/es\/learn$/ },
+      { name: "Ejercicios", url: /\/es\/exercises$/ },
+      { name: "Lab", url: /\/es\/lab$/ },
+      { name: "El modelo", url: /\/es\/model$/ },
+    ];
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/es/privacy");
+    const links = page.locator("#top-links");
+    // The path is the home page: signed out, the landing, which has its own bar.
+    await expect(links.getByRole("link", { name: "Ruta", exact: true })).toHaveAttribute("href", "/es");
+    for (const p of pages) {
+      await links.getByRole("link", { name: p.name, exact: true }).click();
+      await expect(page).toHaveURL(p.url);
+      await expect(links.locator("a[aria-current=page]")).toHaveText(p.name);
+    }
+    // A lesson is under the lessons, a level under the exercises.
+    await page.goto("/es/learn/why-apis-fall");
+    await expect(links.locator("a[aria-current=page]")).toHaveText("Lecciones");
+    // The widest the bar folds at, signed out, in both languages: nothing spills out of it.
+    await page.setViewportSize({ width: 861, height: 800 });
+    for (const path of ["/es/login", "/en/login"]) {
+      await page.goto(path);
+      await expect(links).toBeVisible();
+      expect(await links.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(861);
+    }
+    expect(errors).toEqual([]);
+  });
+
   test("on a phone the navigation folds into a menu", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/es/login");
     const links = page.locator("#top-links");
     await expect(links).toBeHidden();
     await page.getByRole("button", { name: "Menú" }).click();
-    await expect(links.getByRole("link", { name: "Ejercicios" })).toBeVisible();
-    await expect(links.getByRole("link", { name: "Crear cuenta" })).toBeVisible();
+    for (const name of ["Ruta", "Lecciones", "Ejercicios", "Lab", "El modelo", "Crear cuenta"]) await expect(links.getByRole("link", { name, exact: true })).toBeVisible();
     // Nothing is wider than the screen.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await links.getByRole("link", { name: "Ejercicios" }).click();

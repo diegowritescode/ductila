@@ -7,7 +7,7 @@
  */
 import type { Model } from "@strukt/model";
 import { breakPoint } from "@strukt/report";
-import { checkSubmission, verifyScenario, type CheckResult, type ViolationCode } from "./check.ts";
+import { checkSubmission, engineFaults, verifyScenario, type CheckResult, type ViolationCode } from "./check.ts";
 import { applyPatches } from "./patch.ts";
 import type { Patch, Scenario } from "./schema.ts";
 
@@ -88,7 +88,7 @@ function moments(s: Scenario, start: Model, run: NonNullable<CheckResult["run"]>
     if (w.fromUs !== undefined) out.push({ atS: w.fromUs / S, kind: "window" });
     if (w.toUs !== undefined) out.push({ atS: w.toUs / S, kind: "window" });
   }
-  const bp = breakPoint(start, run, { faults: s.run.faults.map((f) => ({ ...(f.group !== undefined ? { group: f.group } : { node: f.node! }), kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) })) });
+  const bp = breakPoint(start, run, { faults: engineFaults(s.run.faults) });
   if (bp?.origin) out.push({ atS: bp.origin.atUs / S, kind: "break", node: bp.origin.node });
   for (const x of bp?.spread ?? []) out.push({ atS: x.atUs / S, kind: "spread", node: x.node });
   if (bp?.failingFromUs !== undefined) out.push({ atS: bp.failingFromUs / S, kind: "failing" });

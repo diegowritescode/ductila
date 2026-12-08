@@ -2,7 +2,7 @@
  * Checking a submission against a scenario. The result is codes and numbers (ADR-012).
  * The same function serves the browser (instant feedback) and the server (official result, ADR-008).
  */
-import { CURRENT_ENGINE, type CompileErrorCode, type Engine, type RunResult } from "@strukt/engine";
+import { CURRENT_ENGINE, type CompileErrorCode, type Engine, type Fault, type RunResult } from "@strukt/engine";
 import { loadModel, type Issue, type Model } from "@strukt/model";
 import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
 import { applyPatches } from "./patch.ts";
@@ -92,6 +92,11 @@ function reachable(m: Model, from: string[]): Set<string> {
 /** Who sends traffic and how much, in id order. */
 function traffic(m: Model): unknown {
   return Object.keys(m.nodes).sort().flatMap((id) => { const n = m.nodes[id]!; return n.kind === "source" ? [[id, n.phases]] : []; });
+}
+
+/** A scenario's faults as the engine takes them: each aimed at a component or at a zone. */
+export function engineFaults(faults: ScenarioFault[]): Fault[] {
+  return faults.map((f) => ({ ...(f.group !== undefined ? { group: f.group } : { node: f.node! }), kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) }));
 }
 
 /**
@@ -188,7 +193,7 @@ export function checkSubmission(s: Scenario, start: Model, submission: unknown, 
   // The same goes for a zone the player emptied or removed.
   const aimed = (f: ScenarioFault): boolean => (f.group !== undefined ? f.group in loaded.model.groups : f.node! in loaded.model.nodes && loaded.model.nodes[f.node!]!.kind !== "source");
   const faults = s.kind === "sandbox" ? s.run.faults.filter(aimed) : s.run.faults;
-  const runOpts = { seed: s.run.seed, endUs: s.run.endUs, faults: faults.map((f) => ({ ...(f.group !== undefined ? { group: f.group } : { node: f.node! }), kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) })) };
+  const runOpts = { seed: s.run.seed, endUs: s.run.endUs, faults: engineFaults(faults) };
   // Sampling feeds the views and never changes the run.
   let run: RunResult;
   try {

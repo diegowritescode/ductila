@@ -14,7 +14,8 @@ strukt/                       codename; the product is Ductila (ADR-001: one Typ
 ├── apps/
 │   └── web/                  Next.js 15 app, React 19; the only part that is deployed
 │       ├── app/[locale]/     pages in en and es: home, play/<id>, learn/<id>, replay, r/<id>, lab,
-│       │                     model, privacy, login, register (ADR-012)
+│       │                     model, privacy, login, register (ADR-012); internal/audit, closed in
+│       │                     production
 │       ├── app/api/          route handlers: auth, events, health, lab, progress, replays
 │       ├── app/embed/        pages the embeddable player frames (ADR-017)
 │       ├── components/       canvas, isometric view, inspector, compare, board, lesson player;
@@ -68,7 +69,7 @@ traces), `test-results`, `playwright-report` ([.gitignore](../.gitignore),
 | The engine's results (`packages/engine/src`, `packages/detmath/src`) | `ENGINE_VERSION` in `packages/engine/src/engine.ts`, a pinned case in `golden.ts`, `pnpm engine:freeze`, `node packages/lab/src/analyze.ts`; the archive and Lab tests fail until both ran ([infrastructure.md](infrastructure.md), runbook 8.4; ADR-008, ADR-010). Never edit a file in `packages/engine-archive/versions` |
 | The model format | `SCHEMA_VERSION` in `packages/model/src/schema.ts` and a forward step in `migrate.ts`; steps are never edited after release, and saved designs and replays are model documents (ADR-006) |
 | The scenario format | `SCENARIO_SCHEMA_VERSION` in `packages/scenarios/src/schema.ts`; the format is still a draft (ADR-007) |
-| A scenario (`packages/scenarios/library/*.json`) | its `version` when its outcome changes (level 10 is at 2, `ab966df`); text in English and Spanish; a reference solution. [scenarios.test.ts](../packages/scenarios/src/scenarios.test.ts) proves the starting design fails and the solution passes, that both languages are complete, and that the design review finds the cause; `pnpm scenario:audit <id or file>` says whether it is ready to ship (the usual tricks fail, the case's seconds are moments of the run), and [audit.test.ts](../packages/scenarios/src/audit.test.ts) runs it on the library |
+| A scenario (`packages/scenarios/library/*.json`) | its `version` when its outcome changes (level 10 is at 2, `ab966df`); text in English and Spanish; a reference solution. [scenarios.test.ts](../packages/scenarios/src/scenarios.test.ts) proves the starting design fails and the solution passes, that both languages are complete, and that the design review finds the cause; `pnpm scenario:audit <id or file>`, or the internal page `/<locale>/internal/audit` in development, says whether it is ready to ship (the usual tricks fail, the case's seconds are moments of the run), and [audit.test.ts](../packages/scenarios/src/audit.test.ts) runs it on the library |
 | A route under `apps/web/app/api/` | a test in `apps/web/test/`, [api.md](api.md); an e2e test when a page depends on it |
 | A table or column | `APP_SCHEMA` in `apps/web/lib/server/db.ts` (or the better-auth options in `auth.ts`), so `scripts/migrate.mjs` creates it; the truncate list in `test/setup.ts`; the table list in `app/api/health/route.ts` if the app needs it; nothing for production, where every deploy migrates (runbook 8.2); [database.md](database.md) |
 | A setting | `apps/web/lib/server/env.ts`, `.env.example`, the test settings in `playwright.config.ts` and `test/setup.ts`, `deploy/compose.yml` and `deploy/.env.example` (the app sees only what compose passes), [infrastructure.md](infrastructure.md) section 5 |

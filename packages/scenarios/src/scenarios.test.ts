@@ -470,6 +470,47 @@ describe("traffic", () => {
     expect(checkSubmission(box.scenario, box.model, mine).violations).toEqual([]);
   });
 
+  it("keeps the work a level starts with: no component taken out, no call taken away", () => {
+    const run = (id: string, ...patches: Patch[]) => { const { scenario, model } = get(id); return checkSubmission(scenario, model, applyPatches(scenario.model, patches)); };
+    // A client that calls nothing has served no one: level one passed that way.
+    expect(run("saturation", { op: "remove", path: "edges.e1" }).violations).toEqual([{ code: "callRemoved", node: "api", edge: "e1" }]);
+    expect(run("saturation", { op: "remove", path: "nodes.api" }, { op: "remove", path: "edges.e1" }).violations).toEqual([{ code: "nodeRemoved", node: "api" }]);
+    // An API that no longer asks its database, and a payment never asked for.
+    expect(run("read-cache", { op: "remove", path: "edges.e2" }).violations).toEqual([{ code: "callRemoved", node: "db", edge: "e2" }]);
+    expect(run("slow-dependency", { op: "remove", path: "edges.e3" }).violations).toEqual([{ code: "callRemoved", node: "pay", edge: "e3" }]);
+    // The database is still asked by the creations, but a redirect has to look the link up too.
+    expect(run("url-shortener", { op: "remove", path: "edges.e3" }).violations).toEqual([{ code: "callRemoved", node: "db", edge: "e3" }]);
+    // A backend the balancer no longer sends to is taken out, even with another one like it left.
+    expect(run("uneven-backends", { op: "remove", path: "edges.e3" }).violations).toEqual([{ code: "callRemoved", node: "b", edge: "e3" }]);
+    // A faster database in place of the one the level gives is a component taken out.
+    const { model } = get("too-many-connections");
+    const fast = { ...(model.nodes.db as object), id: "db2", service: { dist: "const", meanUs: 100 } };
+    expect(run("too-many-connections", { op: "remove", path: "nodes.db" }, { op: "set", path: "nodes.db2", value: fast }, { op: "set", path: "edges.e2.to", value: "db2" }).violations).toEqual([{ code: "nodeRemoved", node: "db" }]);
+    // Something new in between is fine: the call still gets where it went (level two's cache, level four's queue).
+    expect(run("read-cache", ...(get("read-cache").scenario.solution as Patch[])).violations).toEqual([]);
+    expect(run("async-queue", ...(get("async-queue").scenario.solution as Patch[])).violations).toEqual([]);
+    // In a sandbox the design is the player's.
+    expect(run("sandbox-monolith", { op: "remove", path: "edges.e2" }).violations).toEqual([]);
+  });
+
+  it("keeps which requests make a call: a connection keeps its share, and a new one is made by every request", () => {
+    const run = (...patches: Patch[]) => { const { scenario, model } = get("slow-dependency"); return checkSubmission(scenario, model, applyPatches(scenario.model, patches)); };
+    // 1 payment in 5 calls the provider: one in a hundred would make the problem smaller.
+    expect(run({ op: "set", path: "edges.e3.probability", value: 0.01 }).violations).toEqual([{ code: "givenChanged", edge: "e3" }]);
+    // The same call made again under another id, for fewer requests, is refused the same way.
+    const e3 = get("slow-dependency").model.edges.e3!;
+    expect(run({ op: "remove", path: "edges.e3" }, { op: "set", path: "edges.e9", value: { ...e3, id: "e9", probability: 0.01 } }).violations).toEqual([{ code: "givenChanged", edge: "e9" }]);
+    expect(run({ op: "remove", path: "edges.e3" }, { op: "set", path: "edges.e9", value: { ...e3, id: "e9" } }).violations).toEqual([]);
+  });
+
+  it("says why the engine cannot run a design instead of failing: a queue nobody reads", () => {
+    const { scenario, model } = get("sandbox-queue-worker");
+    const queueEdge = Object.values(model.edges).find((e) => model.nodes[e.from]!.kind === "queue")!;
+    const r = checkSubmission(scenario, model, applyPatches(scenario.model, [{ op: "remove", path: `edges.${queueEdge.id}` }]));
+    expect(r.modelIssues).toEqual([{ code: "queueNeedsConsumer", path: `nodes.${queueEdge.from}` }]);
+    expect(r.pass).toBe(false);
+  });
+
   it("keeps how long the work takes and how a database behaves, whatever the component is turned into", () => {
     const set = (id: string, path: string, value: unknown) => { const { scenario, model } = get(id); return checkSubmission(scenario, model, applyPatches(scenario.model, [{ op: "set", path, value }])); };
     // A faster API in level one is the problem made smaller, not a design.

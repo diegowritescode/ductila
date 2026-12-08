@@ -117,7 +117,11 @@ sequenceDiagram
    else the player's saved design for this scenario version, else the starting design with
    component names in the page's language (`localizedModel`).
 2. A level limits what can change: locked components, allowed kinds, the number of components,
-   capacity, and the traffic itself (`trafficChanged`). A sandbox accepts traffic up to 5,000 req/s
+   capacity, the traffic itself (`trafficChanged`), what the world gives (`givenChanged`: own work time,
+   an outside service's errors, poison messages, a database's contention and reads, the share of
+   requests that make each call), and the work it starts with: no starting component taken out
+   (`nodeRemoved`) and every starting call still reaching where it went, directly, through new
+   components or to a copy (`callRemoved`). A sandbox accepts traffic up to 5,000 req/s
    and up to 4 faults. A broken limit means nothing is simulated and the verdict says why
    (`checkSubmission` in [`check.ts`](../packages/scenarios/src/check.ts)).
 3. `evaluate` ([`objective.ts`](../packages/report/src/objective.ts)) checks the success ratio over

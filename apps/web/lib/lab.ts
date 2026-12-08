@@ -25,6 +25,13 @@ export interface LabText {
     why: string; meaning: string;
     version: (engine: string, from: string, to: string, reps: number, postgres: string) => string;
   };
+  theory: {
+    title: string; intro: string; agrees: string; differs: string; load: string; formula: string; difference: string;
+    families: Record<"mmc" | "md1" | "mmck" | "little", { name: string; measure: string }>;
+    worst: (tolerance: number, worst: string, at: string) => string;
+    meaning: string;
+    version: (engine: string, seeds: number, sec: number) => string;
+  };
   limitsTitle: string; limits: string[];
   lessonTitle: string; lesson: string;
   dataTitle: string; data: string; dataLinks: Record<string, string>;
@@ -83,6 +90,21 @@ export const lab: Record<Locale, LabText> = {
       meaning: "What this means for a design in Ductila: contention and coherency show that a database stops scaling and can get worse with more connections, and roughly where. They do not tell you the throughput of your database at a given number of connections.",
       version: (engine, from, to, reps, postgres) => `Engine ${engine} · PostgreSQL ${postgres} · real runs of ${from === to ? from : `${from} to ${to}`} · ${reps} real runs per level · ranges show the lowest and the highest value.`,
     },
+    theory: {
+      title: "The engine against the formulas",
+      intro: "For a few simple systems, queueing theory has exact answers. The engine is not written from them: it draws each arrival and each service time and follows every request. Where the formulas apply, its averages should land on them. Nothing real is measured here.",
+      agrees: "The engine agrees with the formulas", differs: "The engine does not agree with the formulas",
+      load: "Load", formula: "Formula", difference: "Difference",
+      families: {
+        mmc: { name: "10 slots, a random service time of 10 ms on average (M/M/c, Erlang C)", measure: "mean wait in the queue" },
+        md1: { name: "1 slot, a service time of always 10 ms (M/D/1, Pollaczek-Khinchine)", measure: "mean wait in the queue" },
+        mmck: { name: "10 slots and room for 10 in the queue (M/M/c/K)", measure: "share turned away" },
+        little: { name: "Little's law, on the 10 slots", measure: "requests in the system on average, against arrivals per second times the time each one stays" },
+      },
+      worst: (tol, worst, at) => `The largest difference is ${worst} (${at}). The limit set before running it was ${tol} %.`,
+      meaning: "What this shows: the engine's queues behave as queues do. What it does not show: these formulas hold only for one service with steady random arrivals. Retries, timeouts and what happens after a peak have no formula like these; that is what the experiments on a real system above are for.",
+      version: (engine, seeds, sec) => `Engine ${engine} · ${seeds} seeds of ${sec} simulated seconds per row · the engine column shows the mean, and the lowest and the highest seed in brackets.`,
+    },
     limitsTitle: "Limits of this evidence",
     limits: [
       "One machine: the containers share its hardware and its local network.",
@@ -96,7 +118,7 @@ export const lab: Record<Locale, LabText> = {
     lesson: "In an earlier round of the retry storm, the real system seemed to recover by itself with backoff, and the engine said it would not. The per-second counters showed why: the bench closed a socket on every timeout and the machine ran out of TCP ports, so calls failed before reaching the database and its queue emptied. That is a real production failure, and the engine does not model it. With the bench corrected, both sides agreed. Without the counters the conclusion would have been that the engine was wrong.",
     dataTitle: "The data",
     data: "The summary behind every number on this page, as JSON:",
-    dataLinks: { saturation: "Saturation", "retry-storm": "Retry storm", usl: "Database" },
+    dataLinks: { saturation: "Saturation", "retry-storm": "Retry storm", usl: "Database", theory: "Formulas" },
     back: "Back to the levels", footer: "Lab",
   },
   es: {
@@ -150,6 +172,21 @@ export const lab: Record<Locale, LabText> = {
       meaning: "Qué significa para un diseño en Ductila: contención y coherencia muestran que una base de datos deja de escalar y puede empeorar con más conexiones, y más o menos dónde. No te dicen el rendimiento de tu base de datos con un número dado de conexiones.",
       version: (engine, from, to, reps, postgres) => `Motor ${engine} · PostgreSQL ${postgres} · corridas reales del ${from === to ? from : `${from} al ${to}`} · ${reps} corridas reales por nivel · los rangos muestran el valor más bajo y el más alto.`,
     },
+    theory: {
+      title: "El motor contra las fórmulas",
+      intro: "Para unos pocos sistemas simples, la teoría de colas tiene respuestas exactas. El motor no está escrito con ellas: sortea cada llegada y cada tiempo de servicio, y sigue cada solicitud. Donde las fórmulas aplican, sus promedios deberían caer encima. Aquí no se mide nada real.",
+      agrees: "El motor coincide con las fórmulas", differs: "El motor no coincide con las fórmulas",
+      load: "Carga", formula: "Fórmula", difference: "Diferencia",
+      families: {
+        mmc: { name: "10 cupos, un tiempo de servicio al azar de 10 ms en promedio (M/M/c, Erlang C)", measure: "espera media en la cola" },
+        md1: { name: "1 cupo, un tiempo de servicio de 10 ms siempre (M/D/1, Pollaczek-Khinchine)", measure: "espera media en la cola" },
+        mmck: { name: "10 cupos y espacio para 10 en la cola (M/M/c/K)", measure: "parte rechazada" },
+        little: { name: "Ley de Little, en los 10 cupos", measure: "solicitudes en el sistema en promedio, contra llegadas por segundo por el tiempo que se queda cada una" },
+      },
+      worst: (tol, worst, at) => `La diferencia más grande es ${worst} (${at}). El límite fijado antes de correrlo era ${tol} %.`,
+      meaning: "Qué muestra: las colas del motor se comportan como colas. Qué no muestra: estas fórmulas solo valen para un servicio con llegadas al azar y estables. Los reintentos, los timeouts y lo que pasa después de un pico no tienen una fórmula así; para eso están los experimentos con un sistema real de arriba.",
+      version: (engine, seeds, sec) => `Motor ${engine} · ${seeds} semillas de ${sec} segundos simulados por fila · la columna del motor muestra el promedio, y entre paréntesis la semilla más baja y la más alta.`,
+    },
     limitsTitle: "Límites de esta evidencia",
     limits: [
       "Una sola máquina: los contenedores comparten su hardware y su red local.",
@@ -163,7 +200,7 @@ export const lab: Record<Locale, LabText> = {
     lesson: "En una ronda anterior de la tormenta de reintentos, el sistema real parecía recuperarse solo con backoff, y el motor decía que no. Los contadores por segundo mostraron la causa: el banco cerraba un socket en cada timeout y la máquina se quedó sin puertos TCP, así que las llamadas fallaban antes de llegar a la base de datos y su cola se vaciaba. Es una falla real de producción, y el motor no la modela. Con el banco corregido, los dos lados coincidieron. Sin los contadores, la conclusión habría sido que el motor estaba mal.",
     dataTitle: "Los datos",
     data: "El resumen que respalda cada número de esta página, en JSON:",
-    dataLinks: { saturation: "Saturación", "retry-storm": "Tormenta de reintentos", usl: "Base de datos" },
+    dataLinks: { saturation: "Saturación", "retry-storm": "Tormenta de reintentos", usl: "Base de datos", theory: "Fórmulas" },
     back: "Volver a los niveles", footer: "Lab",
   },
 };

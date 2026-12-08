@@ -100,7 +100,8 @@ run it again and refuse one that was tampered with.
 - **Checked against a real system, misses included.** Strukt Lab publishes both sides of each
   experiment. Saturation and the retry storm agree. The database contention model does not: at 8
   clients the engine is 19.4 % below the real system, beyond the 15 % limit fixed beforehand, and
-  the Lab page says so.
+  the Lab page says so. The same page checks the engine against the formulas of queueing theory
+  (Erlang C, Pollaczek-Khinchine, M/M/c/K, Little's law) for four simple systems: within 2 %.
 - **Fair comparisons.** A and B share their random numbers, and the verdict counts seeds won, so a
   lucky run cannot decide it.
 - **Every scenario is tested to fail and to be fixable.** For each one, the starting design fails

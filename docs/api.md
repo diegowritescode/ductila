@@ -397,15 +397,16 @@ this route before the tests start.
 |---|---|---|
 | `GET /api/lab/{id}` | anyone | 200, 404 |
 
-The published summary of one Lab experiment (the engine against a real system), as JSON indented
-with one space. `id` is a key of `PUBLISHED` in
-[`packages/lab/src/index.ts`](../packages/lab/src/index.ts): `saturation`, `retry-storm` or `usl`.
+The published summary of one Lab experiment (the engine against a real system, or against queueing
+theory), as JSON indented with one space. `id` is a key of `PUBLISHED` in
+[`packages/lab/src/index.ts`](../packages/lab/src/index.ts): `saturation`, `retry-storm`, `usl` or
+`theory`.
 The answer has `cache-control: public, max-age=3600`. Any other id, including inherited names such
 as `constructor` (the route uses `Object.hasOwn`), gives 404 `unknownExperiment`. No database.
 
 Tests: "the Lab page shows the engine against a real system" in
-[`public.spec.ts`](../apps/web/e2e/public.spec.ts) fetches `/api/lab/retry-storm` and
-`/api/lab/nothing`. There is no API test.
+[`public.spec.ts`](../apps/web/e2e/public.spec.ts) fetches `/api/lab/retry-storm`, `/api/lab/theory`
+and `/api/lab/nothing`. There is no API test.
 
 ### 3.4 Progress
 

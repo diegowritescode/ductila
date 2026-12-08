@@ -102,7 +102,9 @@ la corrida, así que el servidor puede correrlo de nuevo y rechazar uno alterado
 - **Medido contra un sistema real, también cuando falla.** Strukt Lab publica los dos lados de cada
   experimento. La saturación y la tormenta de reintentos coinciden. El modelo de contención de la
   base de datos no: con 8 clientes el motor queda 19,4 % por debajo del sistema real, más allá del
-  límite de 15 % fijado antes de medir, y la página del Lab lo dice.
+  límite de 15 % fijado antes de medir, y la página del Lab lo dice. La misma página compara el motor
+  con las fórmulas de teoría de colas (Erlang C, Pollaczek-Khinchine, M/M/c/K, ley de Little) en cuatro
+  sistemas simples: queda dentro del 2 %.
 - **Comparaciones justas.** A y B comparten sus números aleatorios, y el veredicto cuenta semillas
   ganadas, así que una corrida con suerte no decide.
 - **Cada escenario está probado para fallar y para tener arreglo.** En cada uno, el diseño inicial

@@ -3,7 +3,8 @@ import { ENGINE_VERSION } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { knee, breaking, ranking, recoverySec, sameOrder, side, success, type Run, type Side } from "./analysis.ts";
 import { EXPERIMENTS, toModel } from "./experiments.ts";
-import { RESULTS, USL_RESULT } from "./index.ts";
+import { RESULTS, THEORY_RESULT, USL_RESULT } from "./index.ts";
+import { THEORY_CASES, THEORY_TOLERANCE_PCT, erlangC, md1Wait, mmcWait, mmckBlocked, summarizeTheory } from "./theory.ts";
 import { USL_FIT_LEVELS, USL_LEVELS, USL_REPS, engineThroughput, fitUsl, summarizeUsl, uslThroughput } from "./usl.ts";
 import { engineRuns } from "./summary.ts";
 
@@ -113,5 +114,30 @@ describe("the database experiment", () => {
       expect(row.real.length, `clients ${row.n}`).toBe(USL_REPS);
       expect(engineThroughput(USL_RESULT.fit, row.n), `clients ${row.n}`).toBe(row.engine);
     }
+  });
+});
+
+describe("the engine against queueing theory", () => {
+  it("has formulas that agree with the cases known by hand", () => {
+    // One slot: an arrival waits as often as the slot is busy, and M/M/1 waits rho S / (1 - rho).
+    expect(erlangC(0.8, 1)).toBeCloseTo(0.8, 12);
+    expect(mmcWait(80, 1, 0.01)).toBeCloseTo((0.8 * 0.01) / 0.2, 12);
+    // A fixed service time waits half as long as an exponential one with the same mean.
+    expect(md1Wait(80, 0.01)).toBeCloseTo(mmcWait(80, 1, 0.01) / 2, 12);
+    // No queue and one slot is Erlang B with one server: a / (1 + a).
+    expect(mmckBlocked(100, 1, 0, 0.01)).toBeCloseTo(0.5, 12);
+    // The textbook value: 10 slots at 80 % wait with a chance of about 41 %.
+    expect(erlangC(8, 10)).toBeCloseTo(0.409, 3);
+  });
+
+  it("the published result is of this engine version, and the engine still gives it", () => {
+    expect(THEORY_RESULT.engineVersion).toBe(ENGINE_VERSION);
+    expect(THEORY_RESULT.rows.map((r) => [r.family, r.load])).toEqual(THEORY_CASES.map((c) => [c.family, c.load]));
+    expect(summarizeTheory(ENGINE_VERSION)).toEqual(THEORY_RESULT);
+  });
+
+  it("agrees within the tolerance set before running it, in every case", () => {
+    expect(THEORY_RESULT.agrees).toBe(true);
+    for (const r of THEORY_RESULT.rows) expect(Math.abs(r.errorPct), `${r.family} ${r.load}`).toBeLessThanOrEqual(THEORY_TOLERANCE_PCT);
   });
 });

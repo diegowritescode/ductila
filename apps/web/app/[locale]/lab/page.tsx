@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RESULTS, USL_RESULT, USL_TOLERANCE_PCT, median, type Row, type Summary, type UslRow } from "@strukt/lab";
+import { RESULTS, THEORY_RESULT, USL_RESULT, USL_TOLERANCE_PCT, median, type Row, type Summary, type TheoryFamily, type UslRow } from "@strukt/lab";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { lab, type LabText } from "@/lib/lab";
 import { pageMetadata } from "@/lib/site";
@@ -92,6 +92,37 @@ function Scaling({ rows, t }: { rows: UslRow[]; t: LabText }) {
   );
 }
 
+/** How each family's numbers are written: a wait in ms, a share in %, a count of requests. */
+const THEORY_UNITS: Record<TheoryFamily, { unit: string; digits: number }> = { mmc: { unit: "ms", digits: 2 }, md1: { unit: "ms", digits: 1 }, mmck: { unit: "%", digits: 2 }, little: { unit: "", digits: 2 } };
+
+/** The engine against queueing theory: one table per system, the formula against the engine's mean and its seeds. */
+function Theory({ locale, t }: { locale: Locale; t: LabText }) {
+  const th = THEORY_RESULT, tt = t.theory;
+  const families = [...new Set(th.rows.map((r) => r.family))];
+  const value = (f: TheoryFamily, x: number) => `${num(locale, x, THEORY_UNITS[f].digits)} ${THEORY_UNITS[f].unit}`.trim();
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const worst = th.rows.reduce((a, b) => (Math.abs(b.errorPct) > Math.abs(a.errorPct) ? b : a));
+  const one = (x: number) => `${x > 0 ? "+" : ""}${num(locale, x, 1)} %`;
+  const load = (x: number) => `${num(locale, x * 100)} %`;
+  return (
+    <section id="theory">
+      <h2>{tt.title}</h2>
+      <p>{tt.intro}</p>
+      <p className={`badge ${th.agrees ? "verified" : "mismatch"} lab-verdict`}>{th.agrees ? tt.agrees : tt.differs}</p>
+      <ul><li>{tt.worst(th.tolerancePct, one(worst.errorPct), `${tt.families[worst.family].name}, ${load(worst.load)}`)}</li></ul>
+      {families.map((f) => (
+        <div className="table-wrap" key={f}><table>
+          <caption>{tt.families[f].name}: {tt.families[f].measure}</caption>
+          <thead><tr><th scope="col">{tt.load}</th><th scope="col">{tt.formula}</th><th scope="col">{t.engine}</th><th scope="col">{tt.difference}</th></tr></thead>
+          <tbody>{th.rows.filter((r) => r.family === f).map((r) => <tr key={r.load}><th scope="row">{load(r.load)}</th><td>{value(f, r.formula)}</td><td>{value(f, mean(r.engine))} ({range(locale, r.engine, THEORY_UNITS[f].unit, THEORY_UNITS[f].digits)})</td><td>{one(r.errorPct)}</td></tr>)}</tbody>
+        </table></div>
+      ))}
+      <p>{tt.meaning}</p>
+      <p className="assumptions">{tt.version(th.engineVersion, th.seeds.length, th.runSec)}</p>
+    </section>
+  );
+}
+
 /** The engine against a real system: the canonical experiments, with both results (R-03). */
 export default async function LabPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -162,6 +193,8 @@ export default async function LabPage({ params }: { params: Promise<{ locale: st
         <p>{t.db.meaning}</p>
         <p className="assumptions">{t.db.version(usl.engineVersion, usl.measured.from, usl.measured.to, usl.reps, usl.environment.postgres)}</p>
       </section>
+
+      <Theory locale={locale} t={t} />
 
       <section><h2>{t.lessonTitle}</h2><p>{t.lesson}</p></section>
       <section><h2>{t.limitsTitle}</h2><ul>{t.limits.map((s) => <li key={s}>{s}</li>)}</ul></section>

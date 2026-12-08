@@ -353,6 +353,18 @@ test.describe("playing", () => {
     expect(errors).toEqual([]);
   });
 
+  test("comparing in a level where a zone goes dark runs the zone's loss", async ({ page }) => {
+    // The fault names a zone, not a component: the comparison once dropped it and failed.
+    const errors = watchErrors(page);
+    await openLevel(page, "zone-loss");
+    await openTools(page);
+    const card = page.locator(".compare");
+    await card.getByRole("button", { name: "Comparar", exact: true }).click();
+    await expect(card.locator(".cmp-verdict")).toHaveText("Sin diferencia clara", { timeout: 30_000 });
+    await expect(card.locator("tbody tr").first()).toContainText("0 / 5");
+    expect(errors).toEqual([]);
+  });
+
   test("a link made with an older engine still shows the same run", async ({ page }) => {
     // Recorded with engine 0.3.0: this design gives another result on later engines (ADR-008).
     const made = "XVFNT8MwDP0r6J3DlDLGR26IExIHJDQuiEOUup1Fk5QknYCp_x25G6UiJ8f2e372O6CJydsCUylQaDnQC6XMMcBAr9YrDYXsKNjE8aGGQXa2o_M4lEVhhlQKPtbUwRyQ3Y68XZb4Pz5YTzB4ltTZKRVrygJ3HVMoEk2w03fG3P_-3zlMtHFIjqDQ72wWhtcDmhT9NsNohdRnmErrUf2lK318p-pG6_FNoY8duy-ZW9hTHMqidRwVbM-zKIlnRXdPDws5lPY86eGQiw1OJFUKLgY3pERBRlRa4WOggR7Zc4FZi5ZfpDmg5lxg0MU2iEkdFDzZsD2KlWa3h9GrjcgaSpxOK0DPAeZCwdtPmCuFYlNLZVu4429bJjv06lqhT3HPYs9MKTuOClS3RxeompelCmq63dKNEucziPGy-VdwmEgaDi2lPrHYiJtGN7cXa71ZX-qb5vJKrLI5w5Q00PgD";

@@ -22,6 +22,8 @@ const serverEnv = {
   PRIVACY_ADDRESS: "Calle 1 # 2-3", PRIVACY_PHONE: "+57 300 000 0000",
   // One embed licence, for the pages the tests serve as "client.example" (ADR-017).
   DUCTILA_EMBED_LICENCES: JSON.stringify([{ key: "e2e-licence-key", domains: ["client.example"] }]),
+  // The scenario audit page is closed on a production server unless asked for: the tests open it.
+  DUCTILA_INTERNAL_TOOLS: "1",
 };
 
 export const SERVER_LOG = "e2e/.server.log";

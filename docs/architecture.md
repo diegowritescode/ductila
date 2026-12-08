@@ -149,7 +149,8 @@ the contract between the editor, the engine, the server and stored data.
   scenario is fair: the start fails and the solution passes (`verifyScenario` in
   [`check.ts`](../packages/scenarios/src/check.ts)). The audit
   ([`audit.ts`](../packages/scenarios/src/audit.ts), `pnpm scenario:audit`) adds that the usual tricks
-  fail and that every second the case names is a moment of the run; a test runs it on the library.
+  fail and that every second the case names is a moment of the run; a test runs it on the library,
+  and the internal page `/[locale]/internal/audit` shows it for a scenario not in the library yet.
   The scenario object, solution included, reaches
   the browser with the level page because the worker needs it; the solution is never displayed.
 - **Replay envelope** ([ADR-008](adr/ADR-008-replay-y-versionado.md)): `REPLAY_FORMAT = 1` in
@@ -216,6 +217,7 @@ in [`next.config.mjs`](../apps/web/next.config.mjs)).
 | `/[locale]/replay` | A replay carried in the address fragment, which the server never sees |
 | `/[locale]/r/[id]` | A stored replay, public, with its own link preview picture |
 | `/[locale]/lab`, `/[locale]/model`, `/[locale]/privacy` | Strukt Lab, the scope statement, privacy and consent |
+| `/[locale]/internal/audit` | The scenario audit (`AuditView`, [10](10-que-mas-construir.md) idea 15), in English: a library scenario or one pasted as JSON, its problems, the usual tricks and what refused each, the case's seconds against the run, the start's figures, and the start against our solution on the same traffic. Internal: open in development; on a production server a 404 unless `DUCTILA_INTERNAL_TOOLS=1`, which compose.yml does not pass; `noindex`, linked from nowhere |
 | `/embed/[locale]`, `/embed/[locale]/r/[id]` | The player frame, with its own layout and no navigation |
 | `/api/auth/[...all]`, `/api/progress`, `/api/replays`, `/api/events`, `/api/study`, `/api/waitlist`, `/api/refs`, `/api/health`, `/api/lab/[id]` | API routes |
 
@@ -230,6 +232,7 @@ and one for comparisons (`useCompare`), so a comparison never delays "Run". Mess
 `postMessage` objects with no shared memory, which lets the player run inside any page. Runs are
 sampled every 100 ms ([`useSim.ts`](../apps/web/lib/useSim.ts)); sampling never changes the run.
 A lesson starts one worker that runs its designs as they are, with no level to check (`useRuns`).
+The internal audit page starts one that audits a scenario (`useAudit`).
 
 **Two views of one run** ([ADR-014](adr/ADR-014-vistas-isometrica-y-2d.md), proposed until the E-3
 user test). `Canvas` draws the design with React Flow, coloured by utilization at the time cursor.

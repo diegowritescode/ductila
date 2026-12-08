@@ -41,3 +41,8 @@ export const githubEnabled = env.githubId !== "" && env.githubSecret !== "";
 export const emailEnabled = env.resendKey !== "" && env.emailFrom !== "";
 /** Sign-in attempts are counted per address of the visitor. Only the end-to-end tests turn the count off: they create an account per test. */
 export const authRateLimit = process.env.DUCTILA_AUTH_RATE_LIMIT !== "off";
+/**
+ * Internal tools (the scenario audit page, 10 idea 15) open in development, and elsewhere only with
+ * DUCTILA_INTERNAL_TOOLS=1. A production server leaves them closed: they are for whoever writes the exercises.
+ */
+export const internalTools = (e: Record<string, string | undefined> = process.env): boolean => e.NODE_ENV !== "production" || e.DUCTILA_INTERNAL_TOOLS === "1";

@@ -265,6 +265,7 @@ in git); each developer's live in `apps/web/.env.local`. The app sees only the v
 | `ALLOW_INDEXING` | [next.config.mjs](../apps/web/next.config.mjs), [site.ts](../apps/web/lib/site.ts) | The launch switch: exactly `1` lets search engines in | **Must stay empty** until the owner decides (runbook 8.6) |
 | `DUCTILA_EMBED_LICENCES` | [embed.ts](../apps/web/lib/server/embed.ts) | JSON list of embed licences, `[{"key","domains"}]`; malformed entries are dropped | Optional; written into `deploy/.env` by hand |
 | `DUCTILA_AUTH_RATE_LIMIT` | env.ts | `off` turns off the count of sign-in attempts | **Must not be set**: only the tests use it, and compose.yml does not pass it |
+| `DUCTILA_INTERNAL_TOOLS` | env.ts | `1` opens the internal pages (the scenario audit) on a production server; in development they are open | Not set: only the tests use it, and compose.yml does not pass it |
 | `DUCTILA_BUILD_CPUS` | deploy.sh | Cores the image build may use (default 1). An environment variable of the `deploy.sh` process; `ship.sh` does not pass it | Default |
 | `DUCTILA_SSH_HOST` | ship.sh | The SSH host to deploy to (default `aitera-vps`, from the owner's `~/.ssh/config`) | Default |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS` | backup.sh | Where backups go (default `~/backups/ductila`) and for how many days (default 14) | Defaults |

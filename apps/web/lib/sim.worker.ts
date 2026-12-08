@@ -1,5 +1,5 @@
 /* Runs submissions and replays off the main thread: one worker, no shared memory (ADR-009). */
-import { checkSubmission, gradeDesign, limitViolations, loadScenario, type CheckResult, type Grade, type Scenario } from "@strukt/scenarios";
+import { auditScenario, checkSubmission, engineFaults, gradeDesign, limitViolations, loadScenario, solutionDocument, type Audit, type CheckResult, type Grade, type Scenario } from "@strukt/scenarios";
 import { compile, CompileError, simulate, type Fault, type RunResult } from "@strukt/engine";
 import { breakPoint, compare, diagnose, evaluate, scaleTraffic, stressTraffic, type BreakPoint, type CheckCode, type Comparison, type Diagnosis } from "@strukt/report";
 import { loadModel, type Model } from "@strukt/model";
@@ -39,6 +39,15 @@ export interface StressData {
 }
 export type StressResponse = { id: number; ok: true; data: StressData } | { id: number; ok: false; error: string };
 
+/** Whether a scenario is ready to ship (10, idea 15): its audit, and its start and our solution run on its own seed. */
+export interface AuditRequest { id: number; audit: true; scenario: unknown }
+export interface AuditData {
+  audit: Audit;
+  /** Requests per window: what arrived, what the start served (a) and what our solution served (b). A sandbox has no solution. */
+  series: CompareData["series"] | null;
+}
+export type AuditResponse = { id: number; ok: true; data: AuditData } | { id: number; ok: false; error: string };
+
 type Loaded = { ok: true; model: Model } | { ok: false; error: string };
 function load(doc: unknown): Loaded {
   const m = loadModel(doc);
@@ -52,26 +61,40 @@ function runCompare(s: Scenario, start: Model, req: CompareRequest): CompareResp
   if (!a.ok) return { id: req.id, ok: false, error: a.error, side: "a" };
   const b = load(req.b);
   if (!b.ok) return { id: req.id, ok: false, error: b.error, side: "b" };
-  const faults = s.run.faults.map((f) => ({ node: f.node, kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) }));
+  // Each fault keeps its target, a zone included: without it a zone's loss would name no component.
+  const faults = engineFaults(s.run.faults);
   // The scenario's own seed first, then its neighbours: the first pair matches what "Run" shows.
   const seeds = Array.from({ length: req.seeds }, (_, i) => s.run.seed + i);
   const comparison = compare(a.model, b.model, { seeds, endUs: s.run.endUs, faults, objective: s.objective });
-  const ra = simulate(a.model, { seed: s.run.seed, endUs: s.run.endUs, faults });
-  const rb = simulate(b.model, { seed: s.run.seed, endUs: s.run.endUs, faults });
   return {
     id: req.id, ok: true,
     data: {
       comparison,
-      series: { windowUs: ra.windowUs, endUs: ra.endUs, arrivals: ra.windows.map((w) => w.arrivals), a: ra.windows.map((w) => w.ok), b: rb.windows.map((w) => w.ok) },
+      series: series(s, a.model, b.model),
       limits: { a: limitViolations(s, start, a.model).length, b: limitViolations(s, start, b.model).length },
     },
   };
 }
 
+/** Two designs on the scenario's own seed, per window: what arrived (the same for both) and what each served. */
+function series(s: Scenario, a: Model, b: Model): CompareData["series"] {
+  const faults = engineFaults(s.run.faults);
+  const ra = simulate(a, { seed: s.run.seed, endUs: s.run.endUs, faults });
+  const rb = simulate(b, { seed: s.run.seed, endUs: s.run.endUs, faults });
+  return { windowUs: ra.windowUs, endUs: ra.endUs, arrivals: ra.windows.map((w) => w.arrivals), a: ra.windows.map((w) => w.ok), b: rb.windows.map((w) => w.ok) };
+}
+
+function runAudit(s: Scenario, start: Model, req: AuditRequest): AuditResponse {
+  const audit = auditScenario(s, start);
+  if (s.kind === "sandbox") return { id: req.id, ok: true, data: { audit, series: null } };
+  const solution = load(solutionDocument(s));
+  return { id: req.id, ok: true, data: { audit, series: solution.ok ? series(s, start, solution.model) : null } };
+}
+
 function runStress(s: Scenario, req: StressRequest): StressResponse {
   const m = load(req.submission);
   if (!m.ok) return { id: req.id, ok: false, error: m.error };
-  const faults: Fault[] = s.run.faults.map((f) => ({ ...(f.group !== undefined ? { group: f.group } : { node: f.node! }), kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) }));
+  const faults = engineFaults(s.run.faults);
   const opts = { seed: s.run.seed, endUs: s.run.endUs, faults, objective: s.objective };
   const { holds, breaksAt } = stressTraffic(m.model, opts);
   if (breaksAt === undefined) return { id: req.id, ok: true, data: { holds } };
@@ -83,8 +106,18 @@ function runStress(s: Scenario, req: StressRequest): StressResponse {
   return { id: req.id, ok: true, data: { holds, breaksAt, breakPoint: bp, diagnosis: diagnose(scaled, run, bp), missed } };
 }
 
-self.onmessage = async (ev: MessageEvent<SimRequest | CompareRequest | RunRequest | StressRequest>) => {
-  const post = (m: SimResponse | CompareResponse | RunResponse | GradeResponse | StressResponse) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
+self.onmessage = async (ev: MessageEvent<SimRequest | CompareRequest | RunRequest | StressRequest | AuditRequest>) => {
+  const post = (m: SimResponse | CompareResponse | RunResponse | GradeResponse | StressResponse | AuditResponse) => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
+  if ("audit" in ev.data) {
+    const req = ev.data;
+    try {
+      const s = loadScenario(req.scenario);
+      post(s.ok ? runAudit(s.scenario, s.model, req) : { id: req.id, ok: false, error: s.detail });
+    } catch (e) {
+      post({ id: req.id, ok: false, error: e instanceof Error ? e.message : String(e) });
+    }
+    return;
+  }
   if ("stress" in ev.data) {
     const req = ev.data;
     try {

@@ -3,10 +3,10 @@
  * cost close to the reference's, one for holding at least as much extra traffic as the reference. Hints do
  * not take stars away; they are shown apart.
  */
-import { CURRENT_ENGINE, type Engine, type Fault } from "@strukt/engine";
+import { CURRENT_ENGINE, type Engine } from "@strukt/engine";
 import { loadModel, type Model } from "@strukt/model";
 import { costUnits, designCost, trafficMargin } from "@strukt/report";
-import { solutionDocument } from "./check.ts";
+import { engineFaults, solutionDocument } from "./check.ts";
 import type { Scenario } from "./schema.ts";
 
 /** A design whose cost is at most this many times the reference's gets the cost star. */
@@ -23,12 +23,8 @@ export interface Grade extends Measure {
 /** The reference's numbers depend only on the scenario and the engine: measured once per process. */
 const references = new Map<string, Measure>();
 
-function faults(s: Scenario): Fault[] {
-  return s.run.faults.map((f) => ({ ...(f.group !== undefined ? { group: f.group } : { node: f.node! }), kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) }));
-}
-
 function measure(s: Scenario, model: Model, units: ReturnType<typeof costUnits>, engine: Engine): Measure {
-  const opts = { seed: s.run.seed, endUs: s.run.endUs, faults: faults(s) };
+  const opts = { seed: s.run.seed, endUs: s.run.endUs, faults: engineFaults(s.run.faults) };
   // An autoscaled service costs what it used: one coarse sampled run gives its servers over time.
   const scales = Object.values(model.nodes).some((n) => n.kind === "service" && n.autoscale);
   const run = scales ? engine.simulate(model, { ...opts, sampleUs: 1_000_000 }) : null;

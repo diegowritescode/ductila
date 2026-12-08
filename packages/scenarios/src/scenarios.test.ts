@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { diffModels, loadModel } from "@strukt/model";
 import { breakPoint, diagnose, findings, findingsAt } from "@strukt/report";
-import { COST_NEAR, LIBRARY, SANDBOX_MAX_RPS, TOPICS, applyPatches, checkSubmission, gradeDesign, loadScenario, localizedModel, localizedSolution, solutionDocument, verifyScenario, withFaults, type Patch } from "./index.ts";
+import { COST_NEAR, LIBRARY, SANDBOX_MAX_RPS, TOPICS, applyPatches, checkSubmission, engineFaults, gradeDesign, loadScenario, localizedModel, localizedSolution, solutionDocument, verifyScenario, withFaults, type Patch } from "./index.ts";
 
 const loaded = LIBRARY.map((doc) => {
   const r = loadScenario(doc);
@@ -285,6 +285,9 @@ describe("incidents", () => {
     expect(run({ op: "set", path: "nodes.weba.group", value: "zone-b" }, { op: "set", path: "nodes.db.group", value: "zone-b" }, { op: "remove", path: "groups.zone-a" }).violations).toEqual([{ code: "zoneChanged", group: "zone-a" }]);
     // The balancer is the provider's: it lives in no zone, and that is not refused.
     expect(run(db("zone-b"), toB, ...room).violations).toEqual([]);
+    // The faults the engine gets keep their zone: a comparison or a stress run drops nothing (10, idea 15).
+    expect(engineFaults(l.scenario.run.faults).map((f) => ("group" in f ? f.group : f.node))).toEqual(l.scenario.run.faults.map((f) => f.group ?? f.node));
+    expect(engineFaults(l.scenario.run.faults).some((f) => "group" in f && !("node" in f))).toBe(true);
   });
 
   it("more connections, fewer answers: the database recovers with fewer queries at once, not with more of anything", () => {

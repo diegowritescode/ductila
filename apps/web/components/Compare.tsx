@@ -85,7 +85,8 @@ export default function Compare({ scenario, start, current, locale, t, solution 
   );
 }
 
-function Overlay({ series, scenario, t, names }: { series: NonNullable<ReturnType<typeof useCompare>["data"]>["series"]; scenario: Scenario; t: Messages; names: [string, string] }) {
+/** Served per window by two designs on the same traffic, over what arrived; the measured windows shaded. */
+export function Overlay({ series, scenario, t, names }: { series: NonNullable<ReturnType<typeof useCompare>["data"]>["series"]; scenario: Scenario; t: Messages; names: [string, string] }) {
   const W = 420, H = 150, L = 34, R = 6, T = 8, B = 20;
   const n = series.arrivals.length;
   const max = Math.max(1, ...series.arrivals, ...series.a, ...series.b);

@@ -203,11 +203,11 @@ export default function Landing({ locale, figures, fontClass }: { locale: Locale
             <footer className="foot" data-tone="dark">
               <div className="wrap foot-row">
                 <Logo height={20} />
-                <Link href={`${app}/learn`}>{n.lessons}</Link>
-                <Link href={`${app}/exercises`}>{n.levels}</Link>
                 <Link href={`${app}/model`}>{t.foot.model}</Link>
                 <Link href={`${app}/lab`}>{t.foot.lab}</Link>
                 <Link href={`${app}/privacy`}>{t.foot.privacy}</Link>
+                <Link href={`${app}/learn`}>{n.lessons}</Link>
+                <Link href={`${app}/exercises`}>{n.levels}</Link>
                 <Link href={`/${other}`} hrefLang={other} lang={other}>{other === "en" ? "English" : "Español"}</Link>
                 <span className="foot-fine">{t.foot.note}</span>
               </div>

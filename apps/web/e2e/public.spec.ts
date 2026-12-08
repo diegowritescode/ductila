@@ -238,9 +238,6 @@ test.describe("public pages", () => {
       await expect(page).toHaveURL(p.url);
       await expect(links.locator("a[aria-current=page]")).toHaveText(p.name);
     }
-    // A lesson is under the lessons, a level under the exercises.
-    await page.goto("/es/learn/why-apis-fall");
-    await expect(links.locator("a[aria-current=page]")).toHaveText("Lecciones");
     // The widest the bar folds at, signed out, in both languages: nothing spills out of it.
     await page.setViewportSize({ width: 861, height: 800 });
     for (const path of ["/es/login", "/en/login"]) {
@@ -250,6 +247,10 @@ test.describe("public pages", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(861);
     }
     expect(errors).toEqual([]);
+    // A lesson is under the lessons. Last, after the errors: a lesson starts the engine's worker, and WebKit reports
+    // the worker's files it cuts short when the test closes the page ("Load failed").
+    await page.goto("/es/learn/why-apis-fall");
+    await expect(links.locator("a[aria-current=page]")).toHaveText("Lecciones");
   });
 
   test("on a phone the navigation folds into a menu", async ({ page }) => {

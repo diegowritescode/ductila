@@ -248,3 +248,43 @@ export const EVERYTHING_FAULTS = [
   { node: "db", kind: "slow" as const, atUs: 50 * SEC, untilUs: 55 * SEC, factor: 4 },
   { node: "pay", kind: "down" as const, atUs: 60 * SEC, untilUs: 66 * SEC },
 ];
+
+/**
+ * What 0.10.0 added, together: two regions behind a balancer with health checks, network time between them, an
+ * optional call to recommendations, and a payment gateway with a side effect, called with retries, half of it
+ * with an idempotency key.
+ */
+export function degradationModel(): Model {
+  const call = (timeoutMs: number, extra: Record<string, unknown> = {}) => ({ timeoutUs: timeoutMs * MS, ...extra });
+  const api = (id: string, group: string) => ({ id, name: id, kind: "service", group, instances: 2, concurrency: 40, queueLimit: 200, service: { dist: "lognormal", meanUs: 4 * MS, cv: 0.5 } });
+  return mustLoad({
+    schemaVersion: 1, id: "degradation", name: "Degradation",
+    groups: { ra: { id: "ra", name: "A", kind: "region" }, rb: { id: "rb", name: "B", kind: "region" } },
+    network: { acrossZonesUs: MS, acrossRegionsUs: 35 * MS },
+    nodes: {
+      client: { id: "client", name: "Client", kind: "source", phases: [{ fromUs: 0, rps: 300 }, { fromUs: 30 * SEC, rps: 450 }], policy: { timeoutUs: 2 * SEC, maxRetries: 1, backoffBaseUs: 200 * MS, jitter: true } },
+      lb: { id: "lb", name: "Balancer", kind: "loadBalancer", algorithm: "roundRobin", healthCheckUs: 2 * SEC },
+      apia: api("apia", "ra"), apib: api("apib", "rb"),
+      recs: { id: "recs", name: "Recommendations", kind: "service", group: "ra", instances: 1, concurrency: 30, queueLimit: 50, service: { dist: "lognormal", meanUs: 20 * MS, cv: 0.8 } },
+      db: { id: "db", name: "Orders", kind: "database", group: "ra", instances: 1, concurrency: 40, queueLimit: 200, sideEffect: true, service: { dist: "lognormal", meanUs: 8 * MS, cv: 0.6 } },
+      pay: { id: "pay", name: "Payments", kind: "external", sideEffect: true, errorRate: 0.02, service: { dist: "lognormal", meanUs: 120 * MS, cv: 1 } },
+    },
+    edges: {
+      e01: { id: "e01", from: "client", to: "lb", mode: "sync" },
+      e02: { id: "e02", from: "lb", to: "apia", mode: "sync", policy: call(800) },
+      e03: { id: "e03", from: "lb", to: "apib", mode: "sync", policy: call(800) },
+      e04: { id: "e04", from: "apia", to: "recs", mode: "sync", optional: true, policy: call(60) },
+      e05: { id: "e05", from: "apib", to: "recs", mode: "sync", optional: true, policy: call(60) },
+      e06: { id: "e06", from: "apia", to: "pay", mode: "sync", policy: call(150, { maxRetries: 2 }) },
+      e07: { id: "e07", from: "apib", to: "pay", mode: "sync", idempotencyKey: true, policy: call(150, { maxRetries: 2 }) },
+      e08: { id: "e08", from: "apia", to: "db", mode: "sync", policy: call(300) },
+      e09: { id: "e09", from: "apib", to: "db", mode: "sync", latencyUs: 2 * MS, policy: call(300) },
+    },
+  });
+}
+
+export const DEGRADATION_FAULTS = [
+  { node: "recs", kind: "slow" as const, atUs: 15 * SEC, untilUs: 25 * SEC, factor: 8 },
+  { node: "apia", kind: "down" as const, atUs: 40 * SEC, untilUs: 50 * SEC },
+  { group: "rb", kind: "partition" as const, atUs: 55 * SEC, untilUs: 60 * SEC },
+];

@@ -117,6 +117,41 @@ test.describe("sandbox", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a charge is marked once, a repeated call to it asks for a key, and a call can be optional (engine 0.10.0)", async ({ page }) => {
+    const errors = watchErrors(page);
+    await openTemplate(page, "sandbox-microservices");
+    await select(page, "Pagos");
+    await page.locator("#node-effect").check();
+    await expect(page.locator(".comp", { hasText: "Pagos" }).locator(".comp-inst")).toHaveText("efecto");
+    await openTools(page);
+    const card = page.locator(".findings");
+    await card.getByRole("button", { name: "Mostrar lo que dice el diseño" }).click();
+    // The call to the payments goes to the inspector from what the review says about it.
+    await card.locator("li", { hasText: "servicio externo" }).getByRole("button").click();
+    await page.locator("#edge-retries").fill("2");
+    await expect(card).toContainText("sin clave de idempotencia");
+    await page.locator("#edge-key").check();
+    await expect(card).not.toContainText("sin clave de idempotencia");
+    await page.locator("#edge-optional").check();
+    await expect(page.locator(".react-flow__edge.edge-optional")).toHaveCount(1);
+    await expect(page.locator(".react-flow__edge-text", { hasText: "opcional · clave" })).toHaveCount(1);
+    await run(page);
+    await expect(page.locator(".verdict.pass")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("a balancer over two zones can check its targets (engine 0.10.0)", async ({ page }) => {
+    await openTemplate(page, "sandbox-two-zones");
+    await openTools(page);
+    const card = page.locator(".findings");
+    await card.getByRole("button", { name: "Mostrar lo que dice el diseño" }).click();
+    await expect(card).toContainText("sin revisarlos");
+    await select(page, "Balanceador");
+    await page.locator("#node-health").fill("1000");
+    await expect(card).not.toContainText("sin revisarlos");
+    await expect(page.locator(".comp", { hasText: "Balanceador" }).locator(".comp-inst")).toHaveText("revisa");
+  });
+
   test("every template opens and holds as given", async ({ page }) => {
     for (const id of ["sandbox-three-tier", "sandbox-queue-worker", "sandbox-microservices", "sandbox-two-zones"]) await openTemplate(page, id);
   });

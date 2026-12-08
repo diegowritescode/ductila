@@ -32,7 +32,7 @@ function Comp({ data, selected }: NodeProps<Node<CompData>>) {
   return (
     <div className={`comp ${state}${selected ? " selected" : ""}${node.kind === "source" ? " is-client" : ""}${dim ? " dim" : ""}${broken ? ` break-${broken}` : ""}${off ? " off" : ""}`}>
       {node.kind !== "source" && <Handle type="target" position={vertical ? Position.Top : Position.Left} />}
-      <div className="comp-head"><span className="comp-kind">{t.kinds[kind] ?? node.kind}</span>{instances > 1 && <span className="comp-inst" title={`${t.instances}: ${instances}`}>×{instances}</span>}{replicas > 0 && <span className="comp-inst" title={`${t.readReplicas}: ${replicas}`}>{t.replicasTag(replicas)}</span>}{typeof node.group === "string" && <span className={`zone-tag z-${zoneLabel(node.group).toLowerCase()}`} title={`${t.zone} ${zoneLabel(node.group)}`}>{zoneLabel(node.group)}</span>}{locked && <span className="lock" title={t.locked}>●</span>}{off && <span className="off-tag">{t.off}</span>}</div>
+      <div className="comp-head"><span className="comp-kind">{t.kinds[kind] ?? node.kind}</span>{instances > 1 && <span className="comp-inst" title={`${t.instances}: ${instances}`}>×{instances}</span>}{replicas > 0 && <span className="comp-inst" title={`${t.readReplicas}: ${replicas}`}>{t.replicasTag(replicas)}</span>}{node.sideEffect === true && <span className="comp-inst" title={t.sideEffect}>{t.effectTag}</span>}{typeof node.healthCheckUs === "number" && node.healthCheckUs > 0 && <span className="comp-inst" title={t.healthCheckMs}>{t.healthTag}</span>}{typeof node.group === "string" && <span className={`zone-tag z-${zoneLabel(node.group).toLowerCase()}`} title={`${t.zone} ${zoneLabel(node.group)}`}>{zoneLabel(node.group)}</span>}{locked && <span className="lock" title={t.locked}>●</span>}{off && <span className="off-tag">{t.off}</span>}</div>
       <div className="comp-name">{node.name}</div>
       {sample && node.kind !== "source" && (
         <div className="comp-stats">
@@ -146,6 +146,15 @@ interface Props {
 /** No component down: one array for every render, so the effect that builds the boxes does not run again for nothing. */
 const NONE: string[] = [];
 
+/** What a call carries that its line does not show: optional, an idempotency key, network time (engine 0.10.0). */
+function edgeTags(e: Record<string, unknown>, t: Messages): string {
+  return [
+    e.optional === true ? t.optionalTag : "",
+    e.idempotencyKey === true ? t.keyTag : "",
+    typeof e.latencyUs === "number" && e.latencyUs > 0 ? t.latencyTag(Math.round(e.latencyUs / 1000)) : "",
+  ].filter(Boolean).join(" · ");
+}
+
 export default function Canvas({ doc, positions, samples, locked, selected, t, onMove, onSelect, onConnect, readOnly = false, focus, vertical = false, fracture = null, nowUs = 0, lookAt = null, off = NONE }: Props) {
   // React Flow owns position and measured size; the model owns everything else.
   const [nodes, setNodes] = useState<Node<CompData>[]>([]);
@@ -180,11 +189,13 @@ export default function Canvas({ doc, positions, samples, locked, selected, t, o
     return {
       id: e.id, source: e.from, target: e.to, animated: flowing && !wave,
       selected: selected?.type === "edge" && selected.id === e.id,
-      className: `${e.mode === "async" ? "edge-async" : "edge-sync"}${wave ? " edge-broken" : ""}`,
+      className: `${e.mode === "async" ? "edge-async" : "edge-sync"}${e.optional === true ? " edge-optional" : ""}${wave ? " edge-broken" : ""}`,
       markerEnd: { type: MarkerType.ArrowClosed },
+      // What the call carries that the line does not show: optional, an idempotency key, network time.
+      ...(edgeTags(e, t) ? { label: edgeTags(e, t) } : {}),
       ...(wave ? { type: "break", data: { wave } } : {}),
     };
-  }), [doc, samples, selected, brokenAt]);
+  }), [doc, samples, selected, brokenAt, t]);
 
   const onNodesChange = (changes: NodeChange[]) => {
     setNodes((ns) => applyNodeChanges(changes, ns) as Node<CompData>[]);

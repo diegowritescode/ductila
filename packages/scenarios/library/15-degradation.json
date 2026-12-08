@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "id": "degradation",
+  "version": 1,
+  "kind": "level",
+  "order": 15,
+  "concept": "degradation",
+  "topics": [
+    "dependencies",
+    "availability"
+  ],
+  "difficulty": 2,
+  "model": {
+    "schemaVersion": 1,
+    "id": "degradation",
+    "name": "The page that waits for suggestions",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "kind": "source",
+        "name": "Shoppers",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 400
+          }
+        ],
+        "policy": {
+          "timeoutUs": 3000000
+        }
+      },
+      "web": {
+        "id": "web",
+        "kind": "service",
+        "name": "Product page",
+        "instances": 2,
+        "concurrency": 50,
+        "queueLimit": 100,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 20000,
+          "cv": 0.5
+        }
+      },
+      "recs": {
+        "id": "recs",
+        "kind": "service",
+        "name": "Suggestions",
+        "instances": 1,
+        "concurrency": 40,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 30000,
+          "cv": 0.5
+        }
+      },
+      "db": {
+        "id": "db",
+        "kind": "database",
+        "name": "Catalog",
+        "instances": 1,
+        "concurrency": 40,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 10000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "web",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "web",
+        "to": "recs",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1500000
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "web",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 0,
+        "y": 0
+      },
+      "web": {
+        "x": 280,
+        "y": 0
+      },
+      "recs": {
+        "x": 560,
+        "y": -90
+      },
+      "db": {
+        "x": 560,
+        "y": 90
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 40000000,
+    "faults": [
+      {
+        "node": "recs",
+        "kind": "slow",
+        "atUs": 10000000,
+        "untilUs": 30000000,
+        "factor": 20
+      }
+    ]
+  },
+  "objective": {
+    "minSuccessRatio": 0.99,
+    "maxP99Us": 1200000,
+    "maxDegradedRatio": 0.6
+  },
+  "constraints": {
+    "locked": [
+      "recs"
+    ],
+    "maxNodes": 4,
+    "maxCapacity": {
+      "web": 100
+    },
+    "optionalCalls": [
+      "e2"
+    ]
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "edges.e2.optional",
+      "value": true
+    },
+    {
+      "op": "set",
+      "path": "edges.e2.policy.timeoutUs",
+      "value": 100000
+    }
+  ],
+  "text": {
+    "en": {
+      "title": "The page that waits for suggestions",
+      "brief": "Every product page asks for \"You may also like\" suggestions and waits for them before it answers. When the suggestions service turns slow, the page sits waiting, fills up and stops selling.",
+      "goal": "Serve 99 % of the visits, with the slowest 1 % under 1.2 seconds, and no more than 60 % of them without suggestions. You cannot touch the suggestions service, the page takes at most 100 visits at once, and no other component fits.",
+      "hints": [
+        "Does the page need the suggestions to sell? What should it show when they do not arrive?",
+        "An optional call lets the page answer without it when it fails. But if the wait is long, the page stays busy all that time.",
+        "Make the call to the suggestions optional and wait for it briefly: a tenth of a second is plenty when the service is well."
+      ],
+      "lesson": "Not everything a page asks for is needed to answer. When a call is a nice-to-have, like suggestions, make it optional: when it fails, the page answers without it, degraded but useful. And wait for it briefly: an optional call with a long wait still keeps the page busy while it waits. A bulkhead, which caps how many wait at once, does the same. What does not work is never making the call at all: that is no longer the product.",
+      "case": {
+        "lead": "Barranquilla, a Thursday night. Bazar Caribe is an invented online store: clothes, appliances and everything for the beach season.",
+        "sections": [
+          {
+            "title": "How it works",
+            "body": "Every visit to a product goes through the product page, which does two things before it answers: it asks the suggestions service what else to show (\"You may also like\") and asks the catalog for the price and the stock. It waits for both.\n\nThe page takes 100 visits at once, with about 20 ms of its own work. Suggestions take about 30 ms and the catalog about 10 ms. 400 visits arrive per second."
+          },
+          {
+            "title": "What changed",
+            "body": "At second 10 the suggestions service starts taking twenty times longer: a change to its model left it doing too much math. It stays that way for twenty seconds. Another team runs it, and they are fixing it."
+          },
+          {
+            "title": "What the team saw",
+            "body": "The product page filled up with visits waiting for suggestions and began turning everything away, including the visits of people about to pay. The catalog was fine. Someone suggested giving the page more servers, but it is already at its limit, and more servers waiting do not sell more."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "400 visits per second; the suggestions arrive in about 30 ms."
+          },
+          {
+            "at": "Second 10",
+            "text": "The suggestions start taking twenty times longer."
+          },
+          {
+            "at": "Second 10",
+            "text": "The product page fills up and starts turning visits away."
+          },
+          {
+            "at": "Second 30",
+            "text": "The suggestions are back to normal; about 7,600 visits failed."
+          }
+        ],
+        "role": "You run Bazar Caribe's product page. Serve 99 % of the visits, with the slowest 1 % under 1.2 seconds, and no more than 60 % of them without suggestions. The suggestions service belongs to another team, the page is already at its limit of 100 visits at once, and no other component fits.",
+        "simplified": [
+          "All shoppers arrive as one client.",
+          "A page without suggestions counts as served, degraded; one that does not answer, as failed.",
+          "The suggestions service only turns slow: it does not go down.",
+          "Bazar Caribe does not exist: the figures are the level's."
+        ]
+      }
+    },
+    "es": {
+      "title": "La página que espera sugerencias",
+      "brief": "Cada página de producto pide sugerencias de \"También te puede gustar\" y las espera antes de responder. Cuando el servicio de sugerencias se pone lento, la página se queda esperando, se llena y deja de vender.",
+      "goal": "Atiende el 99 % de las visitas, con el 1 % más lento por debajo de 1,2 segundos, y que no más del 60 % salga sin sugerencias. No puedes tocar el servicio de sugerencias, la página no pasa de 100 visitas a la vez y no cabe otro componente.",
+      "hints": [
+        "¿La página necesita las sugerencias para vender? ¿Qué debería mostrar si no llegan?",
+        "Una llamada opcional deja que la página responda sin ella cuando falla. Pero si la espera es larga, la página sigue ocupada todo ese tiempo.",
+        "Haz opcional la llamada a las sugerencias y espérala poco: una décima de segundo basta cuando el servicio está bien."
+      ],
+      "lesson": "No todo lo que una página pide hace falta para responder. Si una llamada es un adorno, como las sugerencias, hazla opcional: cuando falla, la página responde sin ella, degradada pero útil. Y espérala poco: una llamada opcional con una espera larga igual ocupa la página mientras espera. Un bulkhead, que limita cuántas esperan a la vez, logra lo mismo. Lo que no sirve es dejar de pedirla del todo: eso ya no es el producto.",
+      "names": {
+        "client": "Compradores",
+        "web": "Página de producto",
+        "recs": "Sugerencias",
+        "db": "Catálogo"
+      },
+      "case": {
+        "lead": "Barranquilla, un jueves en la noche. Bazar Caribe es una tienda en línea inventada: ropa, electrodomésticos y todo lo de la temporada de playa.",
+        "sections": [
+          {
+            "title": "Cómo funciona",
+            "body": "Cada visita a un producto pasa por la página de producto, que hace dos cosas antes de responder: le pide al servicio de sugerencias qué más mostrar (\"También te puede gustar\") y le pide al catálogo el precio y las existencias. Espera las dos.\n\nLa página atiende 100 visitas a la vez, con unos 20 ms de trabajo propio. Las sugerencias tardan unos 30 ms y el catálogo unos 10 ms. Llegan 400 visitas por segundo."
+          },
+          {
+            "title": "Lo que cambió",
+            "body": "En el segundo 10, el servicio de sugerencias empieza a tardar veinte veces más: un cambio en su modelo lo dejó haciendo cálculos de más. Así sigue veinte segundos. Lo mantiene otro equipo, que lo está arreglando."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "La página de producto se llenó de visitas esperando sugerencias y empezó a rechazar todo, también las visitas de quien ya iba a pagar. El catálogo estaba bien. Alguien propuso darle más servidores a la página, pero ya está en su límite, y más servidores esperando no venden más."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "400 visitas por segundo; las sugerencias llegan en unos 30 ms."
+          },
+          {
+            "at": "Segundo 10",
+            "text": "Las sugerencias empiezan a tardar veinte veces más."
+          },
+          {
+            "at": "Segundo 10",
+            "text": "La página de producto se llena y empieza a rechazar visitas."
+          },
+          {
+            "at": "Segundo 30",
+            "text": "Las sugerencias vuelven a la normalidad; fallaron unas 7.600 visitas."
+          }
+        ],
+        "role": "Mantienes la página de producto de Bazar Caribe. Atiende el 99 % de las visitas, con el 1 % más lento por debajo de 1,2 segundos, y que no más del 60 % salga sin sugerencias. El servicio de sugerencias es de otro equipo, la página ya está en su límite de 100 visitas a la vez y no cabe otro componente.",
+        "simplified": [
+          "Todos los compradores llegan como un solo cliente.",
+          "Una página sin sugerencias cuenta como atendida, degradada; una que no responde, como fallida.",
+          "El servicio de sugerencias solo se pone lento: no se cae.",
+          "Bazar Caribe no existe: las cifras son las del nivel."
+        ]
+      }
+    }
+  }
+}

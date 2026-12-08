@@ -102,3 +102,46 @@ Validación de esquema en CI y pruebas de solución por escenario.
   poner otro nuevo en su lugar es sacar un componente del inicio. El componente nuevo que se agrega alrededor sigue
   siendo del diseño, con su propio tiempo de servicio; lo limitan `maxNodes` y `allowedKinds`. Ninguna solución de
   referencia quitaba nada, y el formato no cambia.
+
+## Enmienda 2026-12-08: el motor 0.10.0 y lo que el nivel da
+
+El motor 0.10.0 trae llamadas opcionales, efectos secundarios con clave de idempotencia, health checks y tiempo de
+red ([ADR-006](ADR-006-formato-modelo.md), enmienda del mismo día). En un nivel:
+
+- **Una llamada opcional se rechaza (`optionalNotAllowed`)**, salvo que el nivel la nombre en
+  `constraints.optionalCalls` (ids de llamadas del diseño inicial; vale también para una llamada nueva entre los
+  mismos componentes). Seguir sin una llamada no es hacer su trabajo: sin esta regla, marcar como opcional el pago
+  del nivel 6 lo pasaría. Un nivel sobre degradación nombra la llamada que se puede dejar.
+- **El tiempo de red es parte de lo que da el nivel (`givenChanged`)**: el de cada llamada (`latencyUs`, que una
+  llamada nueva entre los mismos componentes conserva y que una nueva de verdad no trae) y el que hay entre zonas o
+  regiones (`network`).
+- **Que el trabajo de un componente tenga un efecto secundario (`sideEffect`) también**: un cobro sigue siendo un
+  cobro, también en una copia.
+- Los health checks del balanceador y la clave de idempotencia son del diseño.
+
+La auditoría (idea 15) suma la trampa `optional`: cada llamada síncrona del inicio que el nivel no nombra, hecha
+opcional, no debe pasar. Ningún escenario de la biblioteca cambia de resultado.
+
+## Enmienda 2026-12-08: cuánto puede salir degradado
+
+El objetivo suma `maxDegradedRatio` (de 0 a 1, opcional): la parte más grande de las solicitudes que puede salir
+sin una llamada opcional (el motor 0.10.0 las cuenta en `degraded`). El chequeo es `degraded`, sobre todas las
+solicitudes de la corrida. Sin él, un nivel de degradación se pasaría cortando la llamada opcional casi siempre:
+con un timeout de 1 ms, la página atiende a todos y ninguno ve sugerencias. Lo estrena el nivel 15, "La página que
+espera sugerencias", con un tope de 0,6: la solución de referencia deja sin sugerencias al 52 %, todo el tiempo en
+que el servicio de sugerencias está lento.
+
+## Enmienda 2026-12-08: una llamada que se esperaba se sigue esperando
+
+Cambiar una llamada síncrona del inicio a asíncrona pasaba 19 de los 21 ejercicios en vivo, el nivel 1 incluido: un cliente
+que no espera su respuesta cuenta cada solicitud como atendida, y una API que no espera a su base responde antes de
+tener los datos. La auditoría no lo veía porque no lo probaba. Ahora, en un nivel, quien esperaba una llamada al
+inicio la sigue esperando (`callNotWaited`): su destino, o una copia nueva del mismo tipo a la que el mundo trata
+igual, tiene que seguir alcanzándose por llamadas síncronas. Una cola en medio no cuenta, porque responde al tomar el
+mensaje. Las entregas de una cola no se esperan ni al inicio, y quedan fuera. Una copia que el que llama ya esperaba
+al inicio no cuenta: un balanceador que deja de esperar a uno de sus destinos le manda todo a los otros.
+
+El nivel nombra en `constraints.asyncCalls` las llamadas que se pueden dejar de esperar (ids del diseño inicial):
+el correo de los niveles 4 y 10, que es la lección de las colas. La auditoría suma la trampa `async`: cada llamada
+síncrona del inicio que el nivel no nombra, hecha asíncrona, no debe pasar. Ninguna solución de referencia cambia de
+resultado.

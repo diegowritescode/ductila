@@ -66,6 +66,8 @@ const objective = z.object({
   maxRejectedAt: z.record(id, z.number().int().nonnegative()).optional(),
   /** Upper limit of messages a queue threw away and kept nowhere, per queue id (engine 0.9.2 on). */
   maxLostAt: z.record(id, z.number().int().nonnegative()).optional(),
+  /** Upper limit of the share of requests answered without an optional call (engine 0.10.0 on). */
+  maxDegradedRatio: z.number().min(0).max(1).optional(),
 });
 
 /** One edit of the model document. Paths use dots: "nodes.db.concurrency". */
@@ -94,6 +96,19 @@ const constraints = z.object({
    * zones. Absent: zones are free.
    */
   inZones: z.boolean().optional(),
+  /**
+   * Calls of the starting design, by edge id, that the player may make optional (engine 0.10.0 on): a level about
+   * degrading lists the call the caller can answer without. Anywhere else an optional call is refused: going on
+   * without the work is not doing it. Absent: none.
+   */
+  optionalCalls: z.array(id).optional(),
+  /**
+   * Calls of the starting design, by edge id, whose caller may stop waiting for them: hand them off, directly or
+   * through a queue. A level about queues lists the work nobody waits for (an email). Anywhere else the caller of a
+   * call it waited for at the start must still wait for it: an answer given before the work is done serves no one.
+   * Absent: none.
+   */
+  asyncCalls: z.array(id).optional(),
 });
 
 /** The topics of the library's filter. Stable codes: the labels live in the site's text. */

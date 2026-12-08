@@ -20,9 +20,9 @@ describe("library", () => {
     }
   });
 
-  it("has the twelve levels, four incidents and three challenges, and five sandbox templates", () => {
+  it("has the fifteen levels, four incidents and three challenges, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([14, 4, 3, 5]);
+    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([15, 4, 3, 5]);
   });
 
   it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {
@@ -380,7 +380,7 @@ describe("the case each exercise opens with", () => {
   const invented = loaded.filter((l) => l.scenario.kind === "level" || l.scenario.kind === "challenge");
 
   it("every level and challenge tells an invented company's case, in both languages with the same parts", () => {
-    expect(invented.length).toBe(17);
+    expect(invented.length).toBe(18);
     for (const { scenario } of invented) {
       const es = scenario.text.es.case, en = scenario.text.en.case;
       expect(es && en, scenario.id).toBeTruthy();
@@ -410,6 +410,7 @@ describe("the case each exercise opens with", () => {
       "too-many-connections": /menos (consultas|conexiones)|fewer (queries|connections)|\bpool\b|mejor punto|best point|contenci[oó]n|contention|l[ií]mite de conexiones|connection limit/i,
       "poison-message": /fallidos|dead[ -]letter|mensajes muertos|veneno|poison|(pocas|menos) (entregas|veces|intentos)|(few|fewer) (deliveries|times|tries)/i,
       "read-replicas": /r[eé]plica|replica|\bcopias?\b|\bcop(y|ies)\b|solo lectura|read[ -]only/i,
+      degradation: /opcional|optional|degradad|degraded|timeout más corto|shorter timeout|seguir sin|go on without/i,
       "url-shortener": /cach[eé]|cdn/i,
       "cold-cache": /breaker|circuito|circuit|presupuesto|budget|backoff|timeout más corto|shorter timeout/i,
       "ticket-sale": /sala de espera|waiting room|l[ií]mite de|rate limit|presupuesto|budget|backoff|puerta de enlace|gateway/i,
@@ -504,6 +505,53 @@ describe("traffic", () => {
     const e3 = get("slow-dependency").model.edges.e3!;
     expect(run({ op: "remove", path: "edges.e3" }, { op: "set", path: "edges.e9", value: { ...e3, id: "e9", probability: 0.01 } }).violations).toEqual([{ code: "givenChanged", edge: "e9" }]);
     expect(run({ op: "remove", path: "edges.e3" }, { op: "set", path: "edges.e9", value: { ...e3, id: "e9" } }).violations).toEqual([]);
+  });
+
+  it("does not let a call be optional unless the level says so, and keeps the network time (engine 0.10.0)", () => {
+    const { scenario, model } = get("slow-dependency");
+    const run = (s: typeof scenario, ...patches: Patch[]) => checkSubmission(s, model, applyPatches(scenario.model, patches));
+    // Answering without the payment is not taking it.
+    expect(run(scenario, { op: "set", path: "edges.e3.optional", value: true }).violations).toEqual([{ code: "optionalNotAllowed", edge: "e3" }]);
+    // Where the level names the call, it may be optional.
+    const allowing = { ...scenario, constraints: { ...scenario.constraints, optionalCalls: ["e3"] } };
+    expect(run(allowing, { op: "set", path: "edges.e3.optional", value: true }).violations).toEqual([]);
+    // The network is the world's: a call's own time and the time between groups stay.
+    expect(run(scenario, { op: "set", path: "edges.e3.latencyUs", value: 1000 }).violations).toEqual([{ code: "givenChanged", edge: "e3" }]);
+    expect(run(scenario, { op: "set", path: "network", value: { acrossZonesUs: 1000, acrossRegionsUs: 0 } }).violations).toEqual([{ code: "givenChanged" }]);
+    // What a component's work does to the world stays too: a charge is still a charge.
+    const ext = Object.keys(model.nodes).find((id) => model.nodes[id]!.kind === "external")!;
+    expect(run(scenario, { op: "set", path: `nodes.${ext}.sideEffect`, value: true }).violations).toContainEqual({ code: "givenChanged", node: ext });
+    // Health checks and idempotency keys are the design's.
+    expect(run(scenario, { op: "set", path: "edges.e3.idempotencyKey", value: true }).violations).toEqual([]);
+  });
+
+  it("keeps waiting for a call the design waited for, unless the level hands it off", () => {
+    const at = (id: string, ...patches: Patch[]) => { const { scenario, model } = get(id); return checkSubmission(scenario, model, applyPatches(scenario.model, patches)); };
+    // A client that does not wait for its answer counts every request as served: level 1 passed that way.
+    expect(at("saturation", { op: "set", path: "edges.e1.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "api", edge: "e1" }]);
+    // An API that hands the read off answers before it has the data, and so does one that puts it behind a queue.
+    expect(at("read-cache", { op: "set", path: "edges.e2.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "db", edge: "e2" }]);
+    const viaQueue: Patch[] = [
+      { op: "set", path: "nodes.q", value: { id: "q", name: "q", kind: "queue", capacityMessages: 1000 } },
+      { op: "set", path: "edges.e2", value: { id: "e2", from: "api", to: "q", mode: "sync", policy: { timeoutUs: 500000 } } },
+      { op: "set", path: "edges.e9", value: { id: "e9", from: "q", to: "db", mode: "async" } },
+    ];
+    expect(at("read-cache", ...viaQueue).violations).toContainEqual({ code: "callNotWaited", node: "db", edge: "e2" });
+    // A worker that does not wait for the tax office has not sent the invoice.
+    expect(at("poison-message", { op: "set", path: "edges.e4.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "dian", edge: "e4" }]);
+    // A balancer that stops waiting for one target sends everything to the other.
+    expect(at("uneven-backends", { op: "set", path: "edges.e3.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "b", edge: "e3" }]);
+    // A page that does not wait for its suggestions is not degrading, it never shows them.
+    expect(at("degradation", { op: "set", path: "edges.e2.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "recs", edge: "e2" }]);
+    // The email nobody waits for may go behind a queue: that is the lesson of level 4 and of the sale day.
+    expect(at("async-queue", { op: "set", path: "edges.e2.mode", value: "async" }).violations).toEqual([]);
+    for (const id of ["async-queue", "sale-day", "zone-loss"]) {
+      const { scenario, model } = get(id);
+      expect(checkSubmission(scenario, model, solutionDocument(scenario)).violations, id).toEqual([]);
+    }
+    // Waiting for a new copy, as level 11 does with a second database, is still waiting.
+    const { scenario } = get("zone-loss");
+    expect(at("zone-loss", ...scenario.solution, { op: "set", path: "edges.e4.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "db", edge: "e4" }]);
   });
 
   it("says why the engine cannot run a design instead of failing: a queue nobody reads", () => {

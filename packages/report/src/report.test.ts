@@ -347,6 +347,32 @@ describe("static findings", () => {
     expect(codes(m(1, 0))).toEqual([]);
   });
 
+  it("flags a repeated call to a component with a side effect and no idempotency key (engine 0.10.0)", () => {
+    const m = (maxRetries: number, key: boolean, sideEffect = true) => build({
+      c: source(10, { timeoutUs: 5 * S }), store: service(100, 1, { queueLimit: 10 }), pay: { kind: "external", service: { dist: "const", meanUs: 300 * MSu }, sideEffect },
+    }, { e1: { from: "c", to: "store", mode: "sync" }, e2: { from: "store", to: "pay", mode: "sync", idempotencyKey: key, policy: { timeoutUs: 1 * S, maxRetries, backoffBaseUs: 100 * MSu, jitter: true, budgetRatio: 0.1, maxConcurrent: 50 } } });
+    expect(codes(m(2, false))).toEqual(["retryWithoutKey@e2"]);
+    expect(findings(m(2, false))[0]!.values).toEqual({ maxRetries: 2 });
+    expect(codes(m(2, true))).toEqual([]);
+    expect(codes(m(0, false))).toEqual([]);
+    expect(codes(m(2, false, false))).toEqual([]);
+  });
+
+  it("flags a balancer that sends to several zones without checking its targets (engine 0.10.0)", () => {
+    const m = (healthCheckUs?: number, zones = ["a", "b"]) => {
+      const r = loadModel({ schemaVersion: 1, id: "m", name: "m",
+        nodes: { c: { id: "c", name: "c", ...source(10, { timeoutUs: 5 * S }) }, lb: { id: "lb", name: "lb", kind: "loadBalancer", algorithm: "roundRobin", ...(healthCheckUs ? { healthCheckUs } : {}) },
+          a: { id: "a", name: "a", ...service(100, 1), group: zones[0] }, b: { id: "b", name: "b", ...service(100, 1), group: zones[1] } },
+        edges: { e1: { id: "e1", from: "c", to: "lb", mode: "sync" }, e2: { id: "e2", from: "lb", to: "a", mode: "sync", policy: { timeoutUs: 1 * S } }, e3: { id: "e3", from: "lb", to: "b", mode: "sync", policy: { timeoutUs: 1 * S } } },
+        groups: { a: { id: "a", name: "a", kind: "zone" }, b: { id: "b", name: "b", kind: "zone" } } });
+      if (!r.ok) throw new Error(JSON.stringify(r.issues));
+      return r.model;
+    };
+    expect(codes(m())).toEqual(["balancerWithoutHealthChecks@lb"]);
+    expect(codes(m(1 * S))).toEqual([]);
+    expect(codes(m(undefined, ["a", "a"]))).toEqual([]);
+  });
+
   it("gives the findings about one component and its connections, in both directions", () => {
     const m = build({ c: source(200, { timeoutUs: 5 * S }), api: service(100, 10), db: service(10, 25) }, { e1: { from: "c", to: "api", mode: "sync" }, e2: { from: "api", to: "db", mode: "sync", policy: { timeoutUs: 500 * MSu, maxRetries: 3 } } });
     const at = (id: string) => findingsAt(m, id).map((f) => `${f.code}@${f.node ?? f.edge}`);

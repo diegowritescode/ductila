@@ -88,3 +88,11 @@ Point 5 of [10](../10-que-mas-construir.md)'s order (Spanish): the engine simula
 taught them. Unit 14, "Copies that only read", has lesson 18 ("What is a read replica for?") and level 14
 ("Everyone looking for a seat"), and no real outage yet. Its topic is scaling; it comes last among the units, as
 new ones do. The path has 15 units with the challenges, 39 steps, 18 lessons and 21 exercises.
+
+## Amendment, 2026-12-08: a fifteenth unit, what a page can do without
+
+Point 7 of [10](../10-que-mas-construir.md)'s order (Spanish): engine 0.10.0 simulates an optional call, and
+nothing taught graceful degradation. Unit 15, "What a page can do without", has lesson 19 ("What can a page do
+without?") and level 15 ("The page that waits for suggestions"), and no real outage yet. Its topic is dependencies;
+it comes last among the units, as new ones do. The path has 16 units with the challenges, 41 steps, 19 lessons and
+22 exercises.

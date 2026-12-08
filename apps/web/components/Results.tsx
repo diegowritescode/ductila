@@ -17,7 +17,9 @@ export function Verdict({ result, error, t, names = {} }: Pick<Props, "result" |
       <strong>{result.pass ? t.passed : t.failed}</strong>
       <ul>
         {problems.map((p) => <li key={p}>{p}</li>)}
-        {result.evaluation?.checks.map((c, i) => <li key={c.code + (c.node ?? "") + i} className={c.pass ? "ok" : "bad"}>{c.code === "successRatio" ? (c.fromUs !== undefined && c.toUs !== undefined ? t.check_successRatioIn(c.value, c.limit, c.fromUs / 1e6, c.toUs / 1e6) : t.check_successRatio(c.value, c.limit)) : c.code === "p99" ? t.check_p99(c.value, c.limit) : c.code === "lostAt" ? t.check_lostAt(names[c.node ?? ""] ?? c.node ?? "", c.value, c.limit) : t.check_rejectedAt(names[c.node ?? ""] ?? c.node ?? "", c.value, c.limit)}</li>)}
+        {result.evaluation?.checks.map((c, i) => <li key={c.code + (c.node ?? "") + i} className={c.pass ? "ok" : "bad"}>{c.code === "successRatio" ? (c.fromUs !== undefined && c.toUs !== undefined ? t.check_successRatioIn(c.value, c.limit, c.fromUs / 1e6, c.toUs / 1e6) : t.check_successRatio(c.value, c.limit)) : c.code === "p99" ? t.check_p99(c.value, c.limit) : c.code === "lostAt" ? t.check_lostAt(names[c.node ?? ""] ?? c.node ?? "", c.value, c.limit) : c.code === "degraded" ? t.check_degraded(c.value, c.limit) : t.check_rejectedAt(names[c.node ?? ""] ?? c.node ?? "", c.value, c.limit)}</li>)}
+        {/* Served, but without an optional call (engine 0.10.0): a degraded answer, not a failure. */}
+        {(result.run?.degraded ?? 0) > 0 && <li className="degraded">{t.degradedNote(result.run!.degraded!, result.run!.ok)}</li>}
         {result.robustness && <li className={result.robustness.passes >= result.robustness.required ? "ok" : "bad"}>{t.robustness(result.robustness.passes, result.robustness.total, result.robustness.required)}</li>}
       </ul>
     </div>
@@ -34,13 +36,13 @@ export function measuredWindows(o: Scenario["objective"], endUs: number): { from
 export function NodeTotals({ result, id, t }: { result: CheckResult | null; id: string; t: Messages }) {
   const node = result?.run?.nodes.find((n) => n.id === id);
   if (!node) return null;
-  const keys = ["received", "completed", "rejected", "orphaned", "callTimeouts", "retries", "shortCircuited", "bulkheadRejected", "cacheHits", "redelivered", "deadLettered", "lost"] as const;
+  const keys = ["received", "completed", "rejected", "orphaned", "callTimeouts", "retries", "shortCircuited", "bulkheadRejected", "cacheHits", "redelivered", "deadLettered", "lost", "fallbacks", "duplicates", "deduplicated"] as const;
   const rows = keys.filter((k) => (node[k] ?? 0) > 0);
   if (rows.length === 0) return null;
   return (
     <div className="node-totals">
       <h4>{t.totalsTitle}</h4>
-      <dl>{rows.map((k) => <div key={k}><dt>{t.totals[k]}</dt><dd id={`total-${k}`}>{node[k].toLocaleString(t.numberLocale)}</dd></div>)}</dl>
+      <dl>{rows.map((k) => <div key={k}><dt>{t.totals[k]}</dt><dd id={`total-${k}`}>{(node[k] ?? 0).toLocaleString(t.numberLocale)}</dd></div>)}</dl>
     </div>
   );
 }

@@ -196,7 +196,10 @@
     "allowedKinds": [
       "queue"
     ],
-    "maxNodes": 4
+    "maxNodes": 4,
+    "asyncCalls": [
+      "e2"
+    ]
   },
   "solution": [
     {

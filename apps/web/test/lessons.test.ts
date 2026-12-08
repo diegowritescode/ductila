@@ -3,7 +3,7 @@ import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
 import { downAt } from "@/lib/doc";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures, replicaFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures, replicaFigures, degradationFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -604,6 +604,36 @@ describe("lesson 18: what a read replica is for", () => {
     const end = lesson.steps.at(-1)!;
     expect(end.kind === "end" && end.practice).toBe("read-replicas");
     expect(allScenarios().find((s) => s.id === "read-replicas")!.kind).toBe("level");
+  });
+});
+
+describe("lesson 19: what a page can do without", () => {
+  const lesson = LESSONS.find((l) => l.order === 19)!;
+  const runs = runAll(lesson);
+  const f = degradationFigures(lesson, runs);
+
+  it("fills waiting for the suggestions, still when the call is optional with a long wait, and serves all with a short one", () => {
+    expect(f).toEqual({
+      rps: 300, slowFrom: 10, factor: 20, recsMs: 30, slowMs: 600, slots: 100, needSlots: 450, needTimes: 5, longS: 1.5, shortS: 0.1,
+      calmUse: 18, share0: 4, share1: 6, share2: 100, degradedSlow: 100,
+    });
+    // What the text claims in words: the page fills both times it waits long, and with a short wait it turns nothing
+    // away; before the slowness almost no answer goes without the suggestions; the catalog is fine all along.
+    const web = (i: number) => runs[i]!.nodes.find((n) => n.id === "web")!;
+    expect(web(0).rejected).toBeGreaterThan(0);
+    expect(web(1).rejected).toBeGreaterThan(0);
+    expect(web(2).rejected).toBe(0);
+    // Before the slowness almost no answer goes without them: only the odd suggestion slower than the short wait.
+    const calm = runs[2]!.windows.slice(0, f.slowFrom);
+    expect(calm.reduce((a, w) => a + (w.degraded ?? 0), 0) / calm.reduce((a, w) => a + w.ok, 0)).toBeLessThan(0.01);
+    expect(runs.every((r) => r.nodes.find((n) => n.id === "db")!.rejected === 0)).toBe(true);
+    expect(f.needSlots).toBeGreaterThan(f.slots);
+  });
+
+  it("practises the level where the page waits for suggestions", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("degradation");
+    expect(allScenarios().find((s) => s.id === "degradation")!.kind).toBe("level");
   });
 });
 

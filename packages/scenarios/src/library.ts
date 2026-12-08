@@ -13,6 +13,7 @@ import s11 from "../library/11-zone-loss.json" with { type: "json" };
 import s12 from "../library/12-too-many-connections.json" with { type: "json" };
 import s13 from "../library/13-poison-message.json" with { type: "json" };
 import s14 from "../library/14-read-replicas.json" with { type: "json" };
+import s15 from "../library/15-degradation.json" with { type: "json" };
 import c01 from "../library/c01-url-shortener.json" with { type: "json" };
 import c02 from "../library/c02-cold-cache.json" with { type: "json" };
 import c03 from "../library/c03-ticket-sale.json" with { type: "json" };
@@ -27,4 +28,4 @@ import b04 from "../library/s04-microservices.json" with { type: "json" };
 import b05 from "../library/s05-two-zones.json" with { type: "json" };
 
 /** Raw scenario documents: the levels in track order, then the incidents, then the interview challenges, then the sandbox templates. Load each with `loadScenario`. */
-export const LIBRARY: unknown[] = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, i01, i02, i03, i04, c01, c02, c03, b01, b02, b03, b04, b05];
+export const LIBRARY: unknown[] = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, s15, i01, i02, i03, i04, c01, c02, c03, b01, b02, b03, b04, b05];

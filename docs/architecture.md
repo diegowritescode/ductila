@@ -40,7 +40,7 @@ flowchart TB
         EMB["Embed routes<br/>/embed/[locale], player.js"]
         SV["Engine on the server<br/>checkSubmission, reproduceReplay"]
     end
-    ARC["Engine archive<br/>packages/engine-archive<br/>frozen 0.3.0 to 0.9.2"]
+    ARC["Engine archive<br/>packages/engine-archive<br/>frozen 0.3.0 to 0.10.0"]
     DB[("Postgres 17, its own container<br/>Better Auth tables, org,<br/>progress, replay, event")]
     GH["GitHub OAuth<br/>optional"]
     LAB["Strukt Lab results<br/>packages/lab/results"]
@@ -76,9 +76,9 @@ is comparative: design or repair an architecture, put it under load and failures
 alternatives under explicit assumptions, with an engine that publishes how often it agrees with
 real systems ([ADR-015](adr/ADR-015-supuestos-visibles.md)). It does not size a production system.
 
-The content is data, in 26 scenario files in
-[`packages/scenarios/library`](../packages/scenarios/library): 14 levels, 4 real incidents (each
-with its public source), 3 interview challenges and 5 sandbox templates. The 21 non-sandbox
+The content is data, in 27 scenario files in
+[`packages/scenarios/library`](../packages/scenarios/library): 15 levels, 4 real incidents (each
+with its public source), 3 interview challenges and 5 sandbox templates. The 22 non-sandbox
 scenarios have a goal and a reference solution; a sandbox has neither, and the player may change
 its traffic and inject up to 4 faults ([`check.ts`](../packages/scenarios/src/check.ts)).
 
@@ -86,7 +86,7 @@ its traffic and inject up to 4 faults ([`check.ts`](../packages/scenarios/src/ch
 
 `@strukt/engine` is a discrete-event simulator in plain TypeScript, with no DOM, no React and no
 I/O ([ADR-002](adr/ADR-002-motor-typescript-determinista.md)). Its event loop is
-[`engine.ts`](../packages/engine/src/engine.ts) (940 lines); `ENGINE_VERSION` is `"0.9.2"`.
+[`engine.ts`](../packages/engine/src/engine.ts) (1,026 lines); `ENGINE_VERSION` is `"0.10.0"`. Since 0.10.0 a sync call can be optional (the caller answers without it when it fails, and the request counts as degraded), a component can have a side effect (done again for the same request, it is a duplicate, unless the call carries an idempotency key), a balancer can check its targets' health, and a call can take network time each way (its own, and the model's time between zones or regions); a model that uses none of them gives the same run as on 0.9.2.
 
 - **Its own math.** `exp`, `log` and the inverse normal are ported into `@strukt/detmath`
   ([`math.ts`](../packages/detmath/src/math.ts)). ESLint forbids `Math.exp`, `Math.log`,
@@ -124,8 +124,8 @@ I/O ([ADR-002](adr/ADR-002-motor-typescript-determinista.md)). Its event loop is
   `ENGINE_VERSION`.
 - **Frozen archive** ([ADR-008](adr/ADR-008-replay-y-versionado.md)). `pnpm engine:freeze`
   ([`freeze.mjs`](../tools/archive/freeze.mjs)) bundles the engine and detmath into one file per
-  version, with the pinned cases and the fingerprints that version produced. Twelve versions, 0.3.0 to
-  0.9.2, sit in [`versions/`](../packages/engine-archive/versions); they are never edited or frozen
+  version, with the pinned cases and the fingerprints that version produced. Thirteen versions, 0.3.0 to
+  0.10.0, sit in [`versions/`](../packages/engine-archive/versions); they are never edited or frozen
   twice, and [`archive.test.ts`](../packages/engine-archive/src/archive.test.ts) re-checks every
   stored fingerprint. `engineFor(version)` ([`index.ts`](../packages/engine-archive/src/index.ts))
   gives the live engine for the current version and a lazily imported file for an older one.
@@ -143,7 +143,7 @@ the contract between the editor, the engine, the server and stored data.
   migrations (none yet). `modelJsonSchema()` exports JSON Schema; no schema file is published yet.
 - **Scenario** ([ADR-007](adr/ADR-007-formato-escenarios.md)): `SCENARIO_SCHEMA_VERSION = 1` in
   [`schema.ts`](../packages/scenarios/src/schema.ts), marked as a draft. A scenario holds a starting
-  model, a run (seed, length, faults), an objective (success ratio over windows, p99, rejections),
+  model, a run (seed, length, faults), an objective (success ratio over windows, p99, rejections, share of answers served degraded),
   an optional robustness rule, limits (locked components, allowed kinds, maximum capacity), text in
   `en` and `es`, an optional public source, and a reference solution as patches. A test proves each
   scenario is fair: the start fails and the solution passes (`verifyScenario` in
@@ -346,7 +346,7 @@ Node in Docker, one container and one CPU per component
 ([`bench/`](../packages/lab/bench/docker-compose.yml)).
 
 The three published summaries in [`results/`](../packages/lab/results) are computed on engine
-0.9.2 (the same figures as 0.9.0) from 57 raw runs measured on 2026-12-03 (Docker on linux/arm64, 3 repetitions):
+0.10.0 (the same figures as 0.9.0) from 57 raw runs measured on 2026-12-03 (Docker on linux/arm64, 3 repetitions):
 
 | Experiment | Real side | Result |
 |---|---|---|

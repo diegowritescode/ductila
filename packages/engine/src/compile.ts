@@ -44,6 +44,12 @@ export interface CompiledEdge {
   /** Share of requests that make this call. */
   probability: number;
   policy: CompiledPolicy;
+  /** The caller goes on without this call when it fails. Only for sync calls of a component after its own work. */
+  optional: boolean;
+  /** The call carries an idempotency key. */
+  key: boolean;
+  /** Network time each way: the edge's own plus the time between the groups of its ends. 0 for a queue's deliveries. */
+  latencyUs: number;
 }
 
 export interface CompiledAutoscale {
@@ -98,6 +104,10 @@ export interface CompiledNode {
   perInstance: number;
   /** Position of the node's group in the id-sorted group list, or -1. */
   group: number;
+  /** Each request it completes changes something that must happen once. */
+  sideEffect: boolean;
+  /** Balancers: time between health checks of the targets. 0 means none. */
+  healthCheckUs: number;
   autoscale: CompiledAutoscale | null;
   /** Sync calls. For a queue: its consumers. */
   out: CompiledEdge[];
@@ -151,9 +161,10 @@ export function compile(model: Model): Compiled {
     const c: CompiledNode = {
       id, index, kind: n.kind, isSource: n.kind === "source", route: ROUTE_ALL, lbAlgorithm: LB_ROUND_ROBIN,
       servers: Infinity, queueLimit: 0, dist: DIST_CONST, meanUs: 0, mu: 0, sigma: 0, errorRate: 0,
-      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, coherency: 0, replicaServers: 0, replicas: 0, readRatio: 0, connectionLimit: 0, maxDeliveries: 1, poisonRatio: 0, pauseEveryUs: 0, pauseForUs: 0, perInstance: 1, group: -1, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
+      hitRatio: -1, warmupUs: 0, rateLimitRps: 0, contention: 0, coherency: 0, replicaServers: 0, replicas: 0, readRatio: 0, connectionLimit: 0, maxDeliveries: 1, poisonRatio: 0, pauseEveryUs: 0, pauseForUs: 0, perInstance: 1, group: -1, sideEffect: false, healthCheckUs: 0, autoscale: null, out: [], asyncOut: [], feeders: [], phases: [],
     };
     if (n.group !== undefined) c.group = groupIndexOf.get(n.group) ?? -1;
+    if ("sideEffect" in n) c.sideEffect = n.sideEffect;
     const setService = (service: { dist: "const" | "exp" | "lognormal"; meanUs: number; cv: number }): void => {
       c.dist = service.dist === "const" ? DIST_CONST : service.dist === "exp" ? DIST_EXP : DIST_LOGNORMAL;
       c.meanUs = service.meanUs;
@@ -189,6 +200,7 @@ export function compile(model: Model): Compiled {
       case "loadBalancer":
         c.route = ROUTE_ONE;
         c.lbAlgorithm = n.algorithm === "roundRobin" ? LB_ROUND_ROBIN : n.algorithm === "leastConnections" ? LB_LEAST_CONNECTIONS : LB_RANDOM;
+        c.healthCheckUs = n.healthCheckUs ?? 0;
         break;
       case "queue":
         c.route = ROUTE_QUEUE;
@@ -228,25 +240,38 @@ export function compile(model: Model): Compiled {
     return c;
   });
 
+  // Network time between groups: between regions when either end is in one, between zones otherwise. A domain is
+  // not a place, and a component without a group adds none.
+  const across = (a: string | undefined, b: string | undefined): number => {
+    if (a === undefined || b === undefined || a === b || !model.network) return 0;
+    const ka = model.groups[a]?.kind, kb = model.groups[b]?.kind;
+    if (ka === "region" || kb === "region") return model.network.acrossRegionsUs;
+    if (ka === "zone" && kb === "zone") return model.network.acrossZonesUs;
+    return 0;
+  };
   const edgeIds = Object.keys(model.edges).sort();
   edgeIds.forEach((id, index) => {
     const e = model.edges[id]!;
     const from = nodes[indexOf.get(e.from)!]!;
     const to = indexOf.get(e.to)!;
     const fromNode = model.nodes[e.from]!;
+    const shared = { id, index, to, weight: e.weight, probability: e.probability, key: e.idempotencyKey };
     if (from.route === ROUTE_QUEUE) {
       // Every edge out of a queue is a delivery to a consumer, whatever its mode.
-      from.out.push({ id, index, to, weight: e.weight, probability: e.probability, policy: NO_POLICY });
+      from.out.push({ ...shared, policy: NO_POLICY, optional: false, latencyUs: 0 });
       nodes[to]!.feeders.push(from.index);
       return;
     }
+    const latencyUs = e.latencyUs + across(fromNode.group, model.nodes[e.to]!.group);
     if (e.mode === "async") {
-      from.asyncOut.push({ id, index, to, weight: e.weight, probability: e.probability, policy: NO_POLICY });
+      from.asyncOut.push({ ...shared, policy: NO_POLICY, optional: false, latencyUs });
       return;
     }
     const policy = e.policy ?? (fromNode.kind === "source" ? fromNode.policy : undefined);
     if (!policy) throw new CompileError("missingPolicy", `edges.${id}`);
-    from.out.push({ id, index, to, weight: e.weight, probability: e.probability, policy: policyOf(policy) });
+    // A client has no answer of its own, and a balancer only forwards: neither can go on without the call.
+    const optional = e.optional && !from.isSource && from.route === ROUTE_ALL;
+    from.out.push({ ...shared, policy: policyOf(policy), optional, latencyUs });
   });
 
   for (const n of nodes) {

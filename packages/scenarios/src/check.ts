@@ -8,7 +8,7 @@ import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
 import { applyPatches } from "./patch.ts";
 import { scenario as scenarioSchema, type Locale, type Scenario, type ScenarioFault } from "./schema.ts";
 
-export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "givenChanged" | "nodeRemoved" | "callRemoved" | "tooMuchTraffic" | "zoneChanged" | "outsideZones";
+export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "givenChanged" | "nodeRemoved" | "callRemoved" | "tooMuchTraffic" | "zoneChanged" | "outsideZones" | "optionalNotAllowed" | "callNotWaited";
 
 /** What a sandbox accepts, so that a run stays quick in a browser and cheap on the server. */
 export const SANDBOX_MAX_RPS = 5000;
@@ -67,15 +67,20 @@ function capacityOf(n: Model["nodes"][string]): number {
  * What the world does to a component, which no design chooses: how long its own work takes, how often an outside
  * service fails, the share of a queue's messages no consumer can process, and how a database slows down with queries
  * in progress and how many of them only read. In a level they are part of the problem, like the traffic, and they stay
- * whatever the component is turned into: a database made into a service keeps its contention.
+ * whatever the component is turned into: a database made into a service keeps its contention. Whether its work has a
+ * side effect (a charge) is the world's too.
  */
 function givens(n: Model["nodes"][string]): string {
   const own = "service" in n ? n.service : null;
-  if (n.kind === "external") return JSON.stringify([own, n.errorRate]);
+  const effect = "sideEffect" in n && n.sideEffect;
+  if (n.kind === "external") return JSON.stringify([own, n.errorRate, effect]);
   if (n.kind === "queue") return JSON.stringify([n.poisonRatio]);
-  if (n.kind === "database") return JSON.stringify([own, n.contention, n.coherency, n.readRatio]);
-  return JSON.stringify([own]);
+  if (n.kind === "database") return JSON.stringify([own, n.contention, n.coherency, n.readRatio, effect]);
+  return JSON.stringify([own, effect]);
 }
+
+/** The network time between groups, which no design chooses. */
+const network = (m: Model): string => JSON.stringify([m.network?.acrossZonesUs ?? 0, m.network?.acrossRegionsUs ?? 0]);
 
 /** The components reached from `from`, itself included, through any connection, waiting or not. */
 function reachable(m: Model, from: string[]): Set<string> {
@@ -85,6 +90,22 @@ function reachable(m: Model, from: string[]): Set<string> {
   while (todo.length) {
     const from = todo.pop()!;
     for (const e of edges) if (e.from === from && !seen.has(e.to)) { seen.add(e.to); todo.push(e.to); }
+  }
+  return seen;
+}
+
+/**
+ * The components `from` waits for: reached through calls it waits for (sync), itself included. A queue answers when
+ * it takes a message, so the work behind it is not waited for.
+ */
+function waitedFor(m: Model, from: string): Set<string> {
+  const seen = new Set([from]);
+  const todo = [from];
+  const edges = Object.values(m.edges);
+  while (todo.length) {
+    const at = todo.pop()!;
+    if (at !== from && m.nodes[at]!.kind === "queue") continue;
+    for (const e of edges) if (e.from === at && e.mode === "sync" && !seen.has(e.to)) { seen.add(e.to); todo.push(e.to); }
   }
   return seen;
 }
@@ -132,14 +153,20 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
       const before = start.nodes[id]!, now = submitted.nodes[id];
       if (now && givens(now) !== givens(before)) out.push({ code: "givenChanged", node: id });
     }
-    // Which requests make a call is part of the traffic: a connection keeps the share it starts with, also when it is
-    // made again between the same components, and a new one is made by every request.
+    // Which requests make a call is part of the traffic, and the network time of a call is the world's: a connection
+    // keeps the share and the time it starts with, also when it is made again between the same components, and a new
+    // one is made by every request and adds no time of its own. The time between groups stays too.
     const startEdges = Object.values(start.edges);
+    const optional = new Set(s.constraints.optionalCalls ?? []);
     for (const id of Object.keys(submitted.edges).sort()) {
       const e = submitted.edges[id]!;
-      const share = start.edges[id]?.probability ?? startEdges.find((x) => x.from === e.from && x.to === e.to)?.probability ?? 1;
-      if (e.probability !== share) out.push({ code: "givenChanged", edge: id });
+      const was = start.edges[id] ?? startEdges.find((x) => x.from === e.from && x.to === e.to);
+      if (e.probability !== (was?.probability ?? 1) || e.latencyUs !== (was?.latencyUs ?? 0)) out.push({ code: "givenChanged", edge: id });
+      // Going on without a call is not doing its work: only the calls the level names may be optional.
+      const allowed = Object.entries(start.edges).some(([sid, x]) => optional.has(sid) && x.from === e.from && x.to === e.to);
+      if (e.optional && e.mode === "sync" && !allowed) out.push({ code: "optionalNotAllowed", edge: id });
     }
+    if (network(submitted) !== network(start)) out.push({ code: "givenChanged" });
     // The work the level starts with is still to be done: a client that calls nothing, or a call taken away, has
     // served no one. Every component the requests reach at the start stays, and every call they make still gets
     // where it went, directly or through new components, or to a copy: one of the same kind that the world treats
@@ -151,12 +178,20 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
     }
     const reachedNow = reachable(submitted, sources(submitted));
     const broken = new Set<string>();
+    const handOff = new Set(s.constraints.asyncCalls ?? []);
     for (const id of Object.keys(start.edges).sort()) {
       const e = start.edges[id]!, callee = start.nodes[e.to]!;
       if (!reached.has(e.from) || !submitted.nodes[e.from] || !submitted.nodes[e.to] || broken.has(e.to)) continue;
       const still = reachable(submitted, [e.from]);
       const copy = (n: string) => submitted.nodes[n]!.kind === callee.kind && givens(submitted.nodes[n]!) === givens(callee);
-      if (!still.has(e.to) && !(reachedNow.has(e.to) && [...still].some((n) => n !== e.from && copy(n)))) { broken.add(e.to); out.push({ code: "callRemoved", node: e.to, edge: id }); }
+      if (!still.has(e.to) && !(reachedNow.has(e.to) && [...still].some((n) => n !== e.from && copy(n)))) { broken.add(e.to); out.push({ code: "callRemoved", node: e.to, edge: id }); continue; }
+      // A call the caller waited for is still waited for: handed off, or behind a queue, the caller answers before
+      // the work is done. Only the calls the level names may stop being waited for. A queue's own deliveries are not
+      // waited for at the start either. A copy counts if it is new: a balancer that stops waiting for one of its
+      // targets still waits for the others, and that is sending everything to them.
+      if (e.mode !== "sync" || start.nodes[e.from]!.kind === "queue" || handOff.has(id)) continue;
+      const waited = waitedFor(submitted, e.from), before = waitedFor(start, e.from);
+      if (!waited.has(e.to) && !(reachedNow.has(e.to) && [...waited].some((n) => n !== e.from && !before.has(n) && copy(n)))) out.push({ code: "callNotWaited", node: e.to, edge: id });
     }
   }
   if (c.maxNodes !== undefined && ids.length > c.maxNodes) out.push({ code: "tooManyNodes", limit: c.maxNodes, value: ids.length });

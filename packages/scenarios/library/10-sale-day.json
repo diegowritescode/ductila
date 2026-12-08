@@ -277,7 +277,10 @@
     "maxNodes": 6,
     "maxCapacity": {
       "api": 300
-    }
+    },
+    "asyncCalls": [
+      "e3"
+    ]
   },
   "solution": [
     {

@@ -30,6 +30,8 @@ export type FindingCode =
   | "externalWithoutGuard"      // a caller waits on an outside service with neither a bulkhead nor a breaker
   | "singleZoneDatabase"        // the design spreads over zones, and the database lives in one of them
   | "singleDeliveryLoses"       // a queue delivers each message once, to a consumer that depends on a failing service
+  | "retryWithoutKey"           // a call is repeated to a component with a side effect, with no idempotency key (0.10.0)
+  | "balancerWithoutHealthChecks" // a balancer sends to targets in different zones or regions without checking them (0.10.0)
   // Measured on a run (surplus.ts), not read from the design:
   | "noTraffic"                 // no request reached the component during the run
   | "idleAtPeak";               // the component's busiest moment used less than 10 % of its slots
@@ -300,6 +302,12 @@ export function findings(model: Model): Finding[] {
       if (failing.length) out.push({ code: "singleDeliveryLoses", severity: "risk", node: id, values: { errorPct: round1(Math.max(...failing) * 100) } });
     }
 
+    // A balancer that never checks its targets keeps sending a lost zone its share of the calls.
+    if (n.kind === "loadBalancer" && n.healthCheckUs === undefined) {
+      const groups = new Set(g.out.get(id)!.map((e) => model.nodes[e.to]!.group).filter((x): x is string => x !== undefined && model.groups[x]?.kind !== "domain"));
+      if (groups.size >= 2) out.push({ code: "balancerWithoutHealthChecks", severity: "note", node: id, values: { groups: groups.size } });
+    }
+
     if ((n.kind === "service" || n.kind === "worker") && n.pause) {
       const patience = g.inn.get(id)!.filter((e) => waits(model, e)).map((e) => policyOf(model, e)?.timeoutUs).filter((x): x is number => x !== undefined);
       const shortest = patience.length ? Math.min(...patience) : Infinity;
@@ -316,6 +324,11 @@ export function findings(model: Model): Finding[] {
       out.push({ code: "externalWithoutGuard", severity: "note", edge: id, values: { serviceUs: to.service.meanUs } });
     }
     const p = policyOf(model, e);
+    // A repeat of a call whose first try got through does the side effect again, unless the call carries a key. A queue
+    // repeats too: it hands a message out again after its consumer failed on it.
+    const from = model.nodes[e.from]!;
+    const repeats = from.kind === "queue" ? from.maxDeliveries - 1 : p?.maxRetries ?? 0;
+    if (repeats > 0 && "sideEffect" in to && to.sideEffect && !e.idempotencyKey) out.push({ code: "retryWithoutKey", severity: "risk", edge: id, values: { maxRetries: repeats } });
     if (!p) continue;
     if (p.maxRetries > 0 && p.backoffBaseUs === 0) out.push({ code: "retryWithoutBackoff", severity: "risk", edge: id, values: { maxRetries: p.maxRetries } });
     else {

@@ -39,7 +39,7 @@ figure says the engine version and the assumptions it rests on.
 
 | What there is | What it teaches | Where |
 |---|---|---|
-| 14 levels | One idea each, in order: capacity, caching, retries, queues, load shedding, autoscaling, losing a zone, too many connections, messages that always fail, read replicas | `/play/<level>` |
+| 15 levels | One idea each, in order: capacity, caching, retries, queues, load shedding, autoscaling, losing a zone, too many connections, messages that always fail, read replicas, what a page can do without | `/play/<level>` |
 | 4 real incidents | Simplified models of failures that a company described in public | `/play/<incident>` |
 | 3 interview challenges | Classic system design questions, as designs that must hold under variations | `/play/<challenge>` |
 | A sandbox | 5 working designs to load, break and compare freely | `/play/<template>` |
@@ -113,7 +113,7 @@ run it again and refuse one that was tampered with.
 
 ## By the numbers
 
-- **21 broken designs** to fix (14 levels, 4 real incidents, 3 interview challenges) and 5 sandbox
+- **22 broken designs** to fix (15 levels, 4 real incidents, 3 interview challenges) and 5 sandbox
   templates, each in English and Spanish.
 - **311 unit and API tests**, and **61 browser journeys** run in Chromium, Firefox and WebKit.
 - **11 golden runs** checked bit for bit in three browsers and two operating systems.

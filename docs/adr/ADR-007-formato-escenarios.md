@@ -89,3 +89,16 @@ Validación de esquema en CI y pruebas de solución por escenario.
   quitar un componente que no está bloqueado y poner otro nuevo, con otro id, no se compara con nada; lo frenan
   `locked`, `maxNodes` y `allowedKinds` de cada nivel. Lo estrena el nivel 14, "Todos buscando puesto", donde la
   base no puede crecer y la proporción de lecturas es parte del problema.
+- **2026-12-08, el trabajo con el que empieza un nivel:** quitar llamadas pasaba ejercicios en vivo. Sin la
+  conexión del cliente, el cliente no llama a nada y todas las solicitudes "salen bien" (nivel 1); una API que ya no
+  consulta su base pasaba los niveles 2, 3 y 5; un pago que nunca se pide pasaba el 6; una redirección que ya no
+  busca el enlace pasaba el reto del acortador. Ahora, en un nivel, ningún componente del inicio se puede sacar
+  (`nodeRemoved`), y cada llamada del inicio tiene que seguir llegando a donde iba: directo, pasando por
+  componentes nuevos, o a una copia del mismo tipo a la que el mundo trata igual (los mismos datos del problema)
+  mientras alguien siga llegando a la original (`callRemoved`). Una cache o una cola en medio valen, y también la
+  segunda base del nivel 11. Qué parte de las solicitudes hace una llamada (`probability`) también es parte de lo
+  que da el nivel: una conexión la conserva, también si se vuelve a hacer entre los mismos componentes, y una
+  llamada nueva la hacen todas las solicitudes. Con esto se cierra el límite que quedaba: quitar un componente y
+  poner otro nuevo en su lugar es sacar un componente del inicio. El componente nuevo que se agrega alrededor sigue
+  siendo del diseño, con su propio tiempo de servicio; lo limitan `maxNodes` y `allowedKinds`. Ninguna solución de
+  referencia quitaba nada, y el formato no cambia.

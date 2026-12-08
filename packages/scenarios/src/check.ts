@@ -2,20 +2,23 @@
  * Checking a submission against a scenario. The result is codes and numbers (ADR-012).
  * The same function serves the browser (instant feedback) and the server (official result, ADR-008).
  */
-import { CURRENT_ENGINE, type Engine, type RunResult } from "@strukt/engine";
+import { CURRENT_ENGINE, type CompileErrorCode, type Engine, type RunResult } from "@strukt/engine";
 import { loadModel, type Issue, type Model } from "@strukt/model";
 import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
 import { applyPatches } from "./patch.ts";
 import { scenario as scenarioSchema, type Locale, type Scenario, type ScenarioFault } from "./schema.ts";
 
-export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "givenChanged" | "tooMuchTraffic" | "zoneChanged" | "outsideZones";
+export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "givenChanged" | "nodeRemoved" | "callRemoved" | "tooMuchTraffic" | "zoneChanged" | "outsideZones";
 
 /** What a sandbox accepts, so that a run stays quick in a browser and cheap on the server. */
 export const SANDBOX_MAX_RPS = 5000;
 export const SANDBOX_MAX_FAULTS = 4;
 
-/** `group` names the zone a `zoneChanged` is about. */
-export interface Violation { code: ViolationCode; node?: string; group?: string; limit?: number; value?: number }
+/** `group` names the zone a `zoneChanged` is about; `edge`, the connection a `givenChanged` or a `callRemoved` is about. */
+export interface Violation { code: ViolationCode; node?: string; edge?: string; group?: string; limit?: number; value?: number }
+
+/** A design the engine cannot run, though its shape is valid: a waiting connection with no timeout, a queue nobody reads. */
+export interface CompileIssue { code: CompileErrorCode; path: string }
 
 /** Kinds that stand for a provider's service spanning zones: in a level with `inZones`, they live in none. */
 export const ZONELESS_KINDS: readonly string[] = ["source", "loadBalancer", "cdn", "external"];
@@ -24,8 +27,8 @@ export interface CheckResult {
   engineVersion: string;
   scenarioId: string;
   scenarioVersion: number;
-  /** Shape or invariant problems in the submitted model. When present, nothing was simulated. */
-  modelIssues: Issue[];
+  /** Shape or invariant problems in the submitted model, or why the engine cannot run it. When present, nothing was simulated. */
+  modelIssues: (Issue | CompileIssue)[];
   /** Scenario limits the submission breaks. When present, nothing was simulated. */
   violations: Violation[];
   evaluation: Evaluation | null;
@@ -74,6 +77,18 @@ function givens(n: Model["nodes"][string]): string {
   return JSON.stringify([own]);
 }
 
+/** The components reached from `from`, itself included, through any connection, waiting or not. */
+function reachable(m: Model, from: string[]): Set<string> {
+  const seen = new Set(from);
+  const todo = [...seen];
+  const edges = Object.values(m.edges);
+  while (todo.length) {
+    const from = todo.pop()!;
+    for (const e of edges) if (e.from === from && !seen.has(e.to)) { seen.add(e.to); todo.push(e.to); }
+  }
+  return seen;
+}
+
 /** Who sends traffic and how much, in id order. */
 function traffic(m: Model): unknown {
   return Object.keys(m.nodes).sort().flatMap((id) => { const n = m.nodes[id]!; return n.kind === "source" ? [[id, n.phases]] : []; });
@@ -112,6 +127,32 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
       const before = start.nodes[id]!, now = submitted.nodes[id];
       if (now && givens(now) !== givens(before)) out.push({ code: "givenChanged", node: id });
     }
+    // Which requests make a call is part of the traffic: a connection keeps the share it starts with, also when it is
+    // made again between the same components, and a new one is made by every request.
+    const startEdges = Object.values(start.edges);
+    for (const id of Object.keys(submitted.edges).sort()) {
+      const e = submitted.edges[id]!;
+      const share = start.edges[id]?.probability ?? startEdges.find((x) => x.from === e.from && x.to === e.to)?.probability ?? 1;
+      if (e.probability !== share) out.push({ code: "givenChanged", edge: id });
+    }
+    // The work the level starts with is still to be done: a client that calls nothing, or a call taken away, has
+    // served no one. Every component the requests reach at the start stays, and every call they make still gets
+    // where it went, directly or through new components, or to a copy: one of the same kind that the world treats
+    // the same (a second database in another zone), while the original is still reached by others.
+    const sources = (m: Model) => Object.keys(m.nodes).filter((id) => m.nodes[id]!.kind === "source");
+    const reached = reachable(start, sources(start));
+    for (const id of Object.keys(start.nodes).sort()) {
+      if (start.nodes[id]!.kind !== "source" && reached.has(id) && !submitted.nodes[id] && !c.locked.includes(id)) out.push({ code: "nodeRemoved", node: id });
+    }
+    const reachedNow = reachable(submitted, sources(submitted));
+    const broken = new Set<string>();
+    for (const id of Object.keys(start.edges).sort()) {
+      const e = start.edges[id]!, callee = start.nodes[e.to]!;
+      if (!reached.has(e.from) || !submitted.nodes[e.from] || !submitted.nodes[e.to] || broken.has(e.to)) continue;
+      const still = reachable(submitted, [e.from]);
+      const copy = (n: string) => submitted.nodes[n]!.kind === callee.kind && givens(submitted.nodes[n]!) === givens(callee);
+      if (!still.has(e.to) && !(reachedNow.has(e.to) && [...still].some((n) => n !== e.from && copy(n)))) { broken.add(e.to); out.push({ code: "callRemoved", node: e.to, edge: id }); }
+    }
   }
   if (c.maxNodes !== undefined && ids.length > c.maxNodes) out.push({ code: "tooManyNodes", limit: c.maxNodes, value: ids.length });
   for (const id of ids) {
@@ -149,7 +190,15 @@ export function checkSubmission(s: Scenario, start: Model, submission: unknown, 
   const faults = s.kind === "sandbox" ? s.run.faults.filter(aimed) : s.run.faults;
   const runOpts = { seed: s.run.seed, endUs: s.run.endUs, faults: faults.map((f) => ({ ...(f.group !== undefined ? { group: f.group } : { node: f.node! }), kind: f.kind, atUs: f.atUs, untilUs: f.untilUs, ...(f.factor !== undefined ? { factor: f.factor } : {}) })) };
   // Sampling feeds the views and never changes the run.
-  const run = engine.simulate(loaded.model, opts.sampleUs ? { ...runOpts, sampleUs: opts.sampleUs } : runOpts);
+  let run: RunResult;
+  try {
+    run = engine.simulate(loaded.model, opts.sampleUs ? { ...runOpts, sampleUs: opts.sampleUs } : runOpts);
+  } catch (e) {
+    // An archived engine throws its own copy of the error: told apart by its code and path.
+    const err = e as { code?: unknown; path?: unknown };
+    if (e instanceof Error && typeof err.code === "string" && typeof err.path === "string") return { ...base, modelIssues: [{ code: err.code as CompileErrorCode, path: err.path }] };
+    throw e;
+  }
   const evaluation = evaluate(run, s.objective);
   let robustness: CheckResult["robustness"] = null;
   let pass = evaluation.pass;

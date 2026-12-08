@@ -15,6 +15,8 @@ const esNum = (x: number) => x.toLocaleString("es-CO", { maximumFractionDigits: 
 export interface BreakWhy {
   name: string; inN: string; servedN: string; messages: boolean; queue?: string; queueItself?: boolean;
   instances?: number; concurrency?: string; holdMs?: string; ownMs?: string; waitsOn?: string; retries?: string; retriedBy?: string; limit?: string;
+  /** Behind a queue: messages a second it handed out again, after a consumer failed on them. */
+  redelivered?: string;
 }
 
 /** The numbers behind a static finding. Every value a formatter reads is present for its code. */
@@ -60,6 +62,7 @@ const en = {
   check_successRatioIn: (v: number, l: number, from: number, to: number) => `Requests served from second ${from} to ${to}: ${(v * 100).toFixed(1)} % (needs ${(l * 100).toFixed(0)} %)`,
   check_p99: (v: number, l: number) => `p99 latency: ${(v / 1000).toFixed(0)} ms (limit ${(l / 1000).toFixed(0)} ms)`,
   check_rejectedAt: (node: string, v: number, l: number) => `Rejected or dropped at ${node}: ${Number.isFinite(v) ? Math.round(v) : "component missing"} (limit ${l})`,
+  check_lostAt: (node: string, v: number, l: number) => `Messages lost at ${node}, kept nowhere: ${Number.isFinite(v) ? Math.round(v) : "component missing"} (limit ${l})`,
   callShare: "Share of requests that make this call (0 to 1)",
   share: "Share this run", makeLink: "Create link", copyLink: "Copy", copied: "Copied", shareLink: "Replay link",
   embedCode: "Code to embed this run in a page", embedShow: "Embed in a page", embedBy: "Made with Ductila · open",
@@ -99,7 +102,8 @@ const en = {
     const own = w.ownMs === undefined ? "" : w.waitsOn !== undefined ? ` Of those ${w.holdMs} ms, ${w.ownMs} were its own work; the rest was waiting on ${w.waitsOn}.` : ` Normally it takes ${w.ownMs} ms ${per}.`;
     const retries = w.retries !== undefined ? ` About ${w.retries} a second of what reached it were retries from ${w.retriedBy}.` : "";
     const limit = w.limit !== undefined ? ` Its limit is ${w.limit} a second.` : "";
-    return `${head}${slots}.${own}${retries}${limit}`;
+    const again = w.redelivered !== undefined ? ` About ${w.redelivered} a second of those messages had already failed and were coming back.` : "";
+    return `${head}${slots}.${own}${retries}${again}${limit}`;
   },
   // What a run that passed left spare (06, section 3).
   spareTitle: "What is spare",
@@ -121,7 +125,7 @@ const en = {
   attemptsAll: (n: number): string => `Show all ${n}`,
   attemptsFewer: "Show fewer",
   attemptsNote: "Kept in this browser.",
-  totals: { received: "Calls received", completed: "Finished", rejected: "Rejected", orphaned: "Finished for nobody", callTimeouts: "Its calls that timed out", retries: "Retries it sent", shortCircuited: "Not sent: breaker open", bulkheadRejected: "Not sent: call limit reached", cacheHits: "Answered from cache", redelivered: "Messages handed out again", deadLettered: "Messages given up" },
+  totals: { received: "Calls received", completed: "Finished", rejected: "Rejected", orphaned: "Finished for nobody", callTimeouts: "Its calls that timed out", retries: "Retries it sent", shortCircuited: "Not sent: breaker open", bulkheadRejected: "Not sent: call limit reached", cacheHits: "Answered from cache", redelivered: "Messages handed out again", deadLettered: "Kept as dead letters", lost: "Messages lost, kept nowhere" },
   chartTitle: "Requests per second", arrivals: "Arriving", served: "Served", objectiveWindow: "Measured window",
   time: "Time", playTimeline: "Play", pauseTimeline: "Pause",
   design: "Design", addNode: "Add", remove: "Remove", locked: "Locked in this level", selectHint: "Select a component or a connection to edit it. Drag from one component's handle to another to connect them.",
@@ -342,7 +346,7 @@ const en = {
     groupMissing: "Unknown group", selfLoop: "A component calls itself", sourceHasInbound: "Nothing can call the client", syncCycle: "Synchronous calls form a loop", noSource: "There is no client", syncPolicyMissing: "A waiting connection needs a timeout",
     missingPolicy: "A waiting connection needs a timeout", balancerNeedsTarget: "The load balancer has no target", queueNeedsConsumer: "The queue has no consumer",
   } as Record<string, string>,
-  violations: { lockedNodeChanged: "You changed a locked component", lockedNodeRemoved: "You removed a locked component", kindNotAllowed: "That kind of component is not allowed in this level", tooManyNodes: "Too many components", capacityOverLimit: "Capacity is over the limit of this level", provisionTooShort: "In this level a new server takes longer to be ready", trafficChanged: "You changed the traffic. In a level the traffic is the problem to solve", tooMuchTraffic: "Too much traffic: the sandbox runs up to 5,000 requests per second in total", outsideZones: "In this level everything that does work lives in one of its zones", zoneChanged: "In this level the zones stay as they are" } as Record<string, string>,
+  violations: { lockedNodeChanged: "You changed a locked component", lockedNodeRemoved: "You removed a locked component", kindNotAllowed: "That kind of component is not allowed in this level", tooManyNodes: "Too many components", capacityOverLimit: "Capacity is over the limit of this level", provisionTooShort: "In this level a new server takes longer to be ready", trafficChanged: "You changed the traffic. In a level the traffic is the problem to solve", givenChanged: "That is part of the problem, not of the design: how often an outside service fails and how many messages no one can process stay as they are", tooMuchTraffic: "Too much traffic: the sandbox runs up to 5,000 requests per second in total", outsideZones: "In this level everything that does work lives in one of its zones", zoneChanged: "In this level the zones stay as they are" } as Record<string, string>,
 };
 
 const es: typeof en = {
@@ -383,6 +387,7 @@ const es: typeof en = {
   check_successRatioIn: (v, l, from, to) => `Solicitudes atendidas del segundo ${from} al ${to}: ${(v * 100).toFixed(1)} % (necesita ${(l * 100).toFixed(0)} %)`,
   check_p99: (v, l) => `Latencia p99: ${(v / 1000).toFixed(0)} ms (límite ${(l / 1000).toFixed(0)} ms)`,
   check_rejectedAt: (node, v, l) => `Rechazadas o descartadas en ${node}: ${Number.isFinite(v) ? Math.round(v) : "falta el componente"} (límite ${l})`,
+  check_lostAt: (node, v, l) => `Mensajes perdidos en ${node}, sin guardar en ninguna parte: ${Number.isFinite(v) ? Math.round(v) : "falta el componente"} (límite ${l})`,
   callShare: "Fracción de solicitudes que hacen esta llamada (0 a 1)",
   share: "Comparte esta corrida", makeLink: "Crear link", copyLink: "Copiar", copied: "Copiado", shareLink: "Link del replay",
   embedCode: "Código para insertar esta corrida en una página", embedShow: "Insertar en una página", embedBy: "Hecho con Ductila · abrir",
@@ -421,7 +426,8 @@ const es: typeof en = {
     const own = w.ownMs === undefined ? "" : w.waitsOn !== undefined ? ` De esos ${w.holdMs} ms, ${w.ownMs} eran su propio trabajo; el resto, esperar a ${w.waitsOn}.` : ` Normalmente tarda ${w.ownMs} ms ${per}.`;
     const retries = w.retries !== undefined ? ` De lo que le llegaba, ${some} ${w.retries} por segundo eran reintentos de ${w.retriedBy}.` : "";
     const limit = w.limit !== undefined ? ` Su límite es de ${w.limit} por segundo.` : "";
-    return `${head}${slots}.${own}${retries}${limit}`;
+    const again = w.redelivered !== undefined ? ` De esos mensajes, unos ${w.redelivered} por segundo ya habían fallado y volvían.` : "";
+    return `${head}${slots}.${own}${retries}${again}${limit}`;
   },
   spareTitle: "Lo que sobra",
   spareNone: "En lo que puedes cambiar no sobra nada: cada componente trabajó, y cada uno usó al menos el 10 % de su capacidad en su momento de más trabajo.",
@@ -441,7 +447,7 @@ const es: typeof en = {
   attemptsAll: (n) => `Ver los ${n}`,
   attemptsFewer: "Ver menos",
   attemptsNote: "Se guardan en este navegador.",
-  totals: { received: "Llamadas recibidas", completed: "Terminadas", rejected: "Rechazadas", orphaned: "Terminadas para nadie", callTimeouts: "Sus llamadas con timeout", retries: "Reintentos que envió", shortCircuited: "No enviadas: breaker abierto", bulkheadRejected: "No enviadas: límite de llamadas", cacheHits: "Respondidas desde cache", redelivered: "Mensajes entregados de nuevo", deadLettered: "Mensajes descartados" },
+  totals: { received: "Llamadas recibidas", completed: "Terminadas", rejected: "Rechazadas", orphaned: "Terminadas para nadie", callTimeouts: "Sus llamadas con timeout", retries: "Reintentos que envió", shortCircuited: "No enviadas: breaker abierto", bulkheadRejected: "No enviadas: límite de llamadas", cacheHits: "Respondidas desde cache", redelivered: "Mensajes entregados de nuevo", deadLettered: "Guardados como fallidos", lost: "Mensajes perdidos, sin guardar" },
   chartTitle: "Solicitudes por segundo", arrivals: "Llegan", served: "Atendidas", objectiveWindow: "Ventana medida",
   time: "Tiempo", playTimeline: "Reproducir", pauseTimeline: "Pausar",
   design: "Diseño", addNode: "Agregar", remove: "Quitar", locked: "Bloqueado en este nivel", selectHint: "Selecciona un componente o una conexión para editarlo. Arrastra desde el borde de un componente hasta otro para conectarlos.",
@@ -658,7 +664,7 @@ const es: typeof en = {
     groupMissing: "Grupo desconocido", selfLoop: "Un componente se llama a sí mismo", sourceHasInbound: "Nada puede llamar al cliente", syncCycle: "Las llamadas que esperan forman un ciclo", noSource: "No hay cliente", syncPolicyMissing: "Una conexión que espera necesita timeout",
     missingPolicy: "Una conexión que espera necesita timeout", balancerNeedsTarget: "El balanceador no tiene destino", queueNeedsConsumer: "La cola no tiene consumidor",
   },
-  violations: { lockedNodeChanged: "Cambiaste un componente bloqueado", lockedNodeRemoved: "Quitaste un componente bloqueado", kindNotAllowed: "Ese tipo de componente no se permite en este nivel", tooManyNodes: "Demasiados componentes", capacityOverLimit: "La capacidad supera el límite de este nivel", provisionTooShort: "En este nivel, un servidor nuevo tarda más en estar listo", trafficChanged: "Cambiaste el tráfico. En un nivel el tráfico es el problema por resolver", tooMuchTraffic: "Demasiado tráfico: el sandbox corre hasta 5.000 solicitudes por segundo en total", outsideZones: "En este nivel todo lo que trabaja vive en una de sus zonas", zoneChanged: "En este nivel las zonas se quedan como están" },
+  violations: { lockedNodeChanged: "Cambiaste un componente bloqueado", lockedNodeRemoved: "Quitaste un componente bloqueado", kindNotAllowed: "Ese tipo de componente no se permite en este nivel", tooManyNodes: "Demasiados componentes", capacityOverLimit: "La capacidad supera el límite de este nivel", provisionTooShort: "En este nivel, un servidor nuevo tarda más en estar listo", trafficChanged: "Cambiaste el tráfico. En un nivel el tráfico es el problema por resolver", givenChanged: "Eso es parte del problema, no del diseño: cada cuánto falla un servicio externo y cuántos mensajes nadie puede procesar se quedan como están", tooMuchTraffic: "Demasiado tráfico: el sandbox corre hasta 5.000 solicitudes por segundo en total", outsideZones: "En este nivel todo lo que trabaja vive en una de sus zonas", zoneChanged: "En este nivel las zonas se quedan como están" },
 };
 
 export type Messages = typeof en;

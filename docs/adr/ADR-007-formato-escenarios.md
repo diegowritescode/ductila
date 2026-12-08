@@ -68,3 +68,13 @@ Validación de esquema en CI y pruebas de solución por escenario.
   40 al 55, así que pasar la base de datos a la zona B solo mueve el problema; hace falta que cada zona pueda
   seguir sola, con su base de datos y espacio para todo el tráfico. Un rechazo dice el nombre del componente,
   no su id.
+- **2026-12-07, los mensajes perdidos y lo que pone el mundo ([10](../10-que-mas-construir.md), idea 10, las
+  cartas muertas):** el objetivo acepta `maxLostAt`: cuántos mensajes puede botar cada cola sin guardarlos en
+  ninguna parte (los cuenta el motor desde la 0.9.2; una carta muerta queda guardada y no cuenta). `maxCapacity`
+  también limita el tamaño de una cola (`capacityMessages`), porque una cola enorme solo esconde el atraso. Y en
+  un nivel, lo que hace el mundo no lo elige el diseño: cada cuánto falla un servicio externo (`errorRate`) y qué
+  parte de los mensajes de una cola nadie puede procesar (`poisonRatio`) se quedan como en el diseño inicial, igual
+  que el tráfico; cambiarlos se rechaza con `givenChanged`. En el sandbox siguen siendo de quien juega. Los campos
+  son opcionales y ningún escenario anterior cambiaba esas propiedades, así que la versión del formato no sube. Lo
+  estrena el nivel 13, "La factura que nunca pasa": con una entrega se botan facturas buenas, con 100 la cola se
+  llena, y con unas pocas las malas quedan como mensajes fallidos.

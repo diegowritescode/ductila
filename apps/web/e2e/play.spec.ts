@@ -7,9 +7,9 @@ test.describe("playing", () => {
     const errors = watchErrors(page);
     await page.goto("/es");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu ruta");
-    await expect(page.locator(".board .count")).toHaveText("0 de 35 pasos");
+    await expect(page.locator(".board .count")).toHaveText("0 de 37 pasos");
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/learn/why-apis-fall");
-    await expect(page.locator(".unit")).toHaveCount(13);
+    await expect(page.locator(".unit")).toHaveCount(14);
     // A unit: its lesson, its level, and the real outage that uses it, with that outage's own lesson first.
     const retries = page.locator('.unit[data-unit="retries"]');
     await expect(retries.locator(".step")).toHaveCount(4);
@@ -34,7 +34,7 @@ test.describe("playing", () => {
       await expect(counter).not.toHaveText(step);
     }
     await back.click();
-    await expect(page.locator(".board .count")).toHaveText("1 de 35 pasos");
+    await expect(page.locator(".board .count")).toHaveText("1 de 37 pasos");
     await expect(page.locator(".step.done")).toHaveAttribute("data-step", "why-apis-fall");
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
     // The other orders, a click away; the menu puts the path first.
@@ -49,21 +49,21 @@ test.describe("playing", () => {
     await page.goto("/es/exercises");
     // What to play next comes first: for a new account, level 1.
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
-    await expect(page.locator(".board .count")).toHaveText("0 de 19 resueltos");
+    await expect(page.locator(".board .count")).toHaveText("0 de 20 resueltos");
     const rows = page.locator("table.library tbody tr");
-    await expect(rows).toHaveCount(24);
-    await expect(page.locator(".filters .shown")).toHaveText("24 ejercicios");
-    for (const [kind, count] of [["incident", 4], ["challenge", 3], ["sandbox", 5], ["level", 12]] as const) {
+    await expect(rows).toHaveCount(25);
+    await expect(page.locator(".filters .shown")).toHaveText("25 ejercicios");
+    for (const [kind, count] of [["incident", 4], ["challenge", 3], ["sandbox", 5], ["level", 13]] as const) {
       await page.locator("#f-kind").selectOption(kind);
       await expect(rows).toHaveCount(count);
     }
     // A topic and a difficulty narrow it down, and the address keeps them.
     await page.locator("#f-topic").selectOption("queues");
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4);
     await page.locator("#f-difficulty").selectOption("1");
     await expect(rows).toHaveCount(1);
     await expect(page).toHaveURL(/\/es\/exercises\?kind=level&topic=queues&difficulty=1$/);
-    await expect(page.locator(".filters .shown")).toHaveText("1 de 24 ejercicios");
+    await expect(page.locator(".filters .shown")).toHaveText("1 de 25 ejercicios");
     const row = rows.first();
     await expect(row).toHaveAttribute("data-id", "async-queue");
     await expect(row.locator(".topics li")).toHaveText(["Colas"]);
@@ -74,7 +74,7 @@ test.describe("playing", () => {
     await expect(rows).toHaveCount(0);
     await expect(page.locator(".library-none")).toHaveText("Ningún ejercicio con esos filtros.");
     await page.getByRole("button", { name: "Quitar los filtros" }).click();
-    await expect(rows).toHaveCount(24);
+    await expect(rows).toHaveCount(25);
     await expect(page).toHaveURL(/\/es\/exercises$/);
     // A sandbox template has nothing to solve: no difficulty, no stars, no attempts.
     await page.locator("#f-kind").selectOption("sandbox");
@@ -88,7 +88,7 @@ test.describe("playing", () => {
     await expect(rows).toHaveCount(4);
     await expect(page).toHaveURL(/\/en\/exercises\?kind=incident$/);
     await page.goto("/en?kind=nope&difficulty=9");
-    await expect(rows).toHaveCount(24);
+    await expect(rows).toHaveCount(25);
     expect(errors).toEqual([]);
   });
 
@@ -132,7 +132,7 @@ test.describe("playing", () => {
     expect((await guide.locator(".takeaway h4").boundingBox())!.width).toBeGreaterThan(card.width / 2);
 
     await page.goto("/es/exercises");
-    await expect(page.locator(".board .count")).toHaveText("1 de 19 resueltos");
+    await expect(page.locator(".board .count")).toHaveText("1 de 20 resueltos");
     const solved = page.locator("table.library tr.row-solved");
     await expect(solved).toHaveCount(1);
     await expect(solved).toHaveAttribute("data-id", "saturation");
@@ -141,7 +141,7 @@ test.describe("playing", () => {
     await page.locator("#f-progress").selectOption("solved");
     await expect(page.locator("table.library tbody tr")).toHaveCount(1);
     await page.locator("#f-progress").selectOption("unsolved");
-    await expect(page.locator("table.library tbody tr")).toHaveCount(18);
+    await expect(page.locator("table.library tbody tr")).toHaveCount(19);
     // The next thing to play is now level 2.
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/read-cache");
     // Coming back, the saved design is restored and runs again, and the guide grades it again.

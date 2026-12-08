@@ -21,11 +21,12 @@ import { lesson as whatHappenedAtSlack, slackFigures } from "./13-what-happened-
 import { lesson as whatHappenedAtGithub, githubFigures } from "./14-what-happened-at-github.ts";
 import { lesson as whatTwoZonesAreFor, zoneFigures } from "./15-what-two-zones-are-for.ts";
 import { lesson as whyMoreConnectionsServeLess, poolFigures } from "./16-why-more-connections-serve-less.ts";
+import { lesson as aMessageThatAlwaysFails, deadLetterFigures } from "./17-a-message-that-always-fails.ts";
 
 export * from "./model.ts";
-export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures };
+export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures };
 
-export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound, whatHappenedAtSquare, whatHappenedAtHeroku, whatHappenedAtSlack, whatHappenedAtGithub, whatTwoZonesAreFor, whyMoreConnectionsServeLess];
+export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound, whatHappenedAtSquare, whatHappenedAtHeroku, whatHappenedAtSlack, whatHappenedAtGithub, whatTwoZonesAreFor, whyMoreConnectionsServeLess, aMessageThatAlwaysFails];
 
 /** Each lesson's figures, by its id. */
 const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<string, number>> = {
@@ -45,6 +46,7 @@ const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<stri
   [whatHappenedAtGithub.id]: githubFigures,
   [whatTwoZonesAreFor.id]: zoneFigures,
   [whyMoreConnectionsServeLess.id]: poolFigures,
+  [aMessageThatAlwaysFails.id]: deadLetterFigures,
 };
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null;
@@ -74,7 +76,7 @@ export function lastSecond(run: RunResult, tick: number): Record<string, NodeSam
   const out: Record<string, NodeSample> = {};
   run.nodes.forEach((n, i) => {
     const mean = (f: (s: NodeSample) => number) => rows.reduce((sum, row) => sum + f(row[i]!), 0) / rows.length;
-    out[n.id] = { busy: mean((s) => s.busy), queued: mean((s) => s.queued), servers: now[i]!.servers, received: mean((s) => s.received), rejected: mean((s) => s.rejected), timeouts: mean((s) => s.timeouts ?? 0), retries: mean((s) => s.retries ?? 0) };
+    out[n.id] = { busy: mean((s) => s.busy), queued: mean((s) => s.queued), servers: now[i]!.servers, received: mean((s) => s.received), rejected: mean((s) => s.rejected), timeouts: mean((s) => s.timeouts ?? 0), retries: mean((s) => s.retries ?? 0), redelivered: mean((s) => s.redelivered ?? 0) };
   });
   return out;
 }

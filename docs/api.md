@@ -471,7 +471,7 @@ The envelope is validated by the Zod schema `envelope` in
 | Field | Type |
 |---|---|
 | `format` | the literal `1` |
-| `engineVersion` | string, 1 to 32 characters (`0.9.1` at this commit) |
+| `engineVersion` | string, 1 to 32 characters (`0.9.2` at this commit) |
 | `scenarioId` | string, 1 to 64 characters |
 | `scenarioVersion` | positive integer |
 | `model` | any JSON; validated again when the replay runs |

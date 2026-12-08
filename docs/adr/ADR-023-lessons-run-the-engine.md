@@ -297,3 +297,18 @@ Lesson 16, "Why do more connections serve less?", is the lesson of unit 12 (idea
   lesson and the review say the same number.
 - Its peak is a little above the best point on purpose: at 700 per second the database never tipped, and the lesson
   had nothing to show.
+
+## Amendment, 2026-12-07: lesson 17, a message that always fails
+
+Lesson 17, "What do you do with a message that always fails?", is the lesson of unit 13 (idea 10 in point 5 of
+[10](../10-que-mas-construir.md)'s order). It ends in level 13, "The invoice that never goes through".
+
+- A queue of emails (60 a second), a worker that sends 15 at once through a provider that fails 1 call in 5, and 1
+  email in 10 that goes to an address that does not exist. Handed out up to 50 times, each bad email keeps the worker
+  busy 3 s: they alone would need 18 at once, the queue is full at second 21 and turns 430 away. Handed out once,
+  about 690 are thrown away, about 450 of them good. Handed out up to 3 times, about 270 wait in the dead letters and
+  none is turned away or lost. The last question carries Little's law to another queue: 2 bad messages a second, 50
+  deliveries of 100 ms, 10 consumers.
+- It has three designs and shows two: the one with a single delivery is quoted in an answer, as lesson 14 does.
+- The number of bad emails is the share times the messages that arrived: the engine draws each one and does not
+  count them apart, so the text says "about".

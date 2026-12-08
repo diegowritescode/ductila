@@ -13,7 +13,7 @@ Recibes una arquitectura de software que falla bajo carga. La ves ceder segundo 
 cambias y la vuelves a correr hasta que aguante. En el navegador, con cifras que puedes comprobar.
 
 [![En vivo](https://img.shields.io/badge/en%20vivo-ductila.deviego.xyz-0F3B46)](https://ductila.deviego.xyz)
-[![Motor](https://img.shields.io/badge/motor-0.9.1%20determinista-B8632B)](packages/README.md)
+[![Motor](https://img.shields.io/badge/motor-0.9.2%20determinista-B8632B)](packages/README.md)
 [![Pruebas](https://img.shields.io/badge/pruebas-311%20%2B%2061%20recorridos%20en%20navegador-3FA48F)](docs/repository.md)
 [![Registros de decisión](https://img.shields.io/badge/registros%20de%20decisi%C3%B3n-22-0F3B46)](docs/adr/README.md)
 [![Licencia](https://img.shields.io/badge/licencia-propietaria-555)](LICENSE)
@@ -41,7 +41,7 @@ apoya.
 
 | Qué hay | Qué enseña | Dónde |
 |---|---|---|
-| 12 niveles | Una idea cada uno, en orden: capacidad, caché, reintentos, colas, descarte de carga, autoescalado, perder una zona, demasiadas conexiones | `/play/<nivel>` |
+| 13 niveles | Una idea cada uno, en orden: capacidad, caché, reintentos, colas, descarte de carga, autoescalado, perder una zona, demasiadas conexiones, mensajes que siempre fallan | `/play/<nivel>` |
 | 4 incidentes reales | Modelos simplificados de fallas que una empresa contó en público | `/play/<incidente>` |
 | 3 retos de entrevista | Preguntas clásicas de diseño de sistemas, como diseños que deben aguantar variaciones | `/play/<reto>` |
 | Un sandbox | 5 diseños que funcionan, para cargar, romper y comparar libremente | `/play/<plantilla>` |
@@ -116,12 +116,12 @@ la corrida, así que el servidor puede correrlo de nuevo y rechazar uno alterado
 
 ## En números
 
-- **19 diseños rotos** por arreglar (12 niveles, 4 incidentes reales, 3 retos de entrevista) y 5
+- **20 diseños rotos** por arreglar (13 niveles, 4 incidentes reales, 3 retos de entrevista) y 5
   plantillas de sandbox, cada uno en inglés y en español.
 - **311 pruebas unitarias y de API**, y **61 recorridos en navegador** que corren en Chromium,
   Firefox y WebKit.
 - **11 corridas doradas** comprobadas bit a bit en tres navegadores y dos sistemas operativos.
-- **11 versiones del motor congeladas**, de la 0.3.0 a la 0.9.1.
+- **12 versiones del motor congeladas**, de la 0.3.0 a la 0.9.2.
 - **22 registros de decisión**, cada uno con su contexto, las alternativas y quién decidió
   ([docs/adr](docs/adr/README.md)).
 - **3 experimentos del Lab** contra un sistema real, con los datos crudos
@@ -202,7 +202,7 @@ La documentación del repositorio está en inglés ([ADR-020](docs/adr/ADR-020-d
 <summary><b>Estado, hito por hito</b></summary>
 
 La tabla de hitos (H0 a H13), cada uno con su pull request y su fecha, está en
-[history.md](docs/history.md#milestones-at-a-glance). En resumen: el motor, los 19 escenarios,
+[history.md](docs/history.md#milestones-at-a-glance). En resumen: el motor, los 20 escenarios,
 comparar, los replays, la vista isométrica, las cuentas, el embed y Strukt Lab están en vivo en
 [ductila.deviego.xyz](https://ductila.deviego.xyz). El inicio de sesión con contraseña, el tablero y
 esta página de inicio están en una rama, sin merge todavía. El cobro no está construido

@@ -38,6 +38,11 @@ export interface Diagnosis {
   /** Retries per second among what reached it, from callers that retry only towards it, and the one that sent most. */
   retriesPerS?: number;
   retriedBy?: string;
+  /**
+   * Behind queues: messages per second the queues handed out again because a consumer failed on them, when they were a
+   * clear share of what reached them. They are part of `inPerS`, as retries are. Engines before 0.9.2 do not count them.
+   */
+  redeliveredPerS?: number;
   /** A gateway's rate limit, when it turned calls away with more arriving than the limit. */
   limitPerS?: number;
 }
@@ -96,7 +101,9 @@ export function diagnose(model: Model, run: RunResult, bp: BreakPoint | null): D
   const received = sum(i, (s) => s.received), rejected = sum(i, (s) => s.rejected);
   const served = (received - rejected - (last.queued - before.queued) - (last.busy - before.busy)) / secs;
   if (!(served > 0)) return null;
-  const inPerS = (queues.length ? queues.reduce((t, q) => t + sum(q, (s) => s.received), 0) : received) / secs;
+  // Behind queues, what reached them: new messages, and the ones handed out again after a consumer failed on them.
+  const again = queues.reduce((t, q) => t + sum(q, (s) => s.redelivered ?? 0), 0) / secs;
+  const inPerS = (queues.length ? queues.reduce((t, q) => t + sum(q, (s) => s.received), 0) : received) / secs + again;
   const rejectedPerS = (rejected + queues.reduce((t, q) => t + sum(q, (s) => s.rejected), 0)) / secs;
 
   const out: Diagnosis = {
@@ -145,6 +152,7 @@ export function diagnose(model: Model, run: RunResult, bp: BreakPoint | null): D
     if (n > 0 && (!top || n > top.n)) top = { id: caller, n };
   }
   if (top && total / secs >= RETRY_SHARE * inPerS) { out.retriesPerS = round(total / secs); out.retriedBy = top.id; }
+  if (again > 0 && again >= RETRY_SHARE * inPerS) out.redeliveredPerS = round(again);
 
   if (node.kind === "gateway" && node.rateLimitRps !== undefined && rejectedPerS > 0 && inPerS > node.rateLimitRps) out.limitPerS = node.rateLimitRps;
   return out;

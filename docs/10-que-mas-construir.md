@@ -6,8 +6,10 @@
   sí a mostrar la referencia después de resolver; la idea 4 está en H73 y "¿hasta dónde aguanta?" (idea 5) en H74. Pregunta 3: Diego dijo que se puede saltar; el
   punto 4, predecir antes de correr (idea 7), está en H75. El punto 5 empezó con la unidad de disponibilidad (idea
   9) en H76: la lección 15 y el nivel 11, sin caída real todavía. Siguió con la idea 10 en H77: el límite de
-  conexiones de la base, con la lección 16 y el nivel 12. La pregunta 5 de la sección 7 se decide al llegar a su
-  punto.
+  conexiones de la base, con la lección 16 y el nivel 12. Después, las cartas muertas en H78, con la lección 17 y el
+  nivel 13: Diego eligió hacerlas aunque pedían el motor 0.9.2, que solo cuenta los mensajes perdidos y las
+  reentregas por muestra. Las pausas (GC) quedaron descartadas: con los cupos compartidos del modelo, una pausa solo
+  pide más capacidad. La pregunta 5 de la sección 7 se decide al llegar a su punto.
 - **Pidió:** Diego, el 2026-12-07: analizar todo lo que hay y la visión, y evaluar qué más se le puede meter al
   producto que agregue valor. "Tenemos tiempo, no hay afán, me gustaría hacer un buen producto."
 - **Base:** [F](research/F-mercado-y-diferenciacion.md) (mercado), [07](07-rumbo.md) (rumbo), [08](08-ruta.md) (ruta),

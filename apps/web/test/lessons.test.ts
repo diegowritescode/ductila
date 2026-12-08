@@ -3,7 +3,7 @@ import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
 import { downAt } from "@/lib/doc";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures, replicaFigures, degradationFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures, replicaFigures, degradationFigures, retryKeyFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -637,3 +637,33 @@ describe("lesson 19: what a page can do without", () => {
   });
 });
 
+describe("lesson 20: why a retry charges twice", () => {
+  const lesson = LESSONS.find((l) => l.order === 20)!;
+  const runs = runAll(lesson);
+  const f = retryKeyFigures(lesson, runs);
+
+  it("charges twice with retries, loses orders without them, and does neither with a key", () => {
+    expect(f).toEqual({
+      rps: 100, payMs: 400, errPct: 2, timeoutS: 2, retries: 2, slowFrom: 10, factor: 4, slowMs: 1600,
+      share0: 98, dup0: 468, share1: 84, share2: 98, dedup2: 132,
+    });
+    // What the text claims in words: without retries and with a key nobody is charged twice; without retries fewer
+    // orders are served, with a key no fewer than with plain retries; on a normal night each order is charged once.
+    const pay = (i: number) => runs[i]!.nodes.find((n) => n.id === "pay")!;
+    expect(pay(1).duplicates).toBe(0);
+    expect(pay(2).duplicates).toBe(0);
+    expect(f.share1).toBeLessThan(f.share0);
+    expect(runs[2]!.ok).toBeGreaterThanOrEqual(runs[0]!.ok);
+    const m = loadModel(lesson.designs[0]!);
+    if (!m.ok) throw new Error("design");
+    const calm = simulate(m.model, { seed: lesson.run.seed, endUs: f.slowFrom * 1_000_000 });
+    expect(calm.nodes.find((n) => n.id === "pay")!.duplicates).toBe(0);
+    expect(calm.nodes.find((n) => n.id === "client")!.retries).toBeGreaterThan(0);
+  });
+
+  it("practises the level where the app charges twice", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("double-charge");
+    expect(allScenarios().find((s) => s.id === "double-charge")!.kind).toBe("level");
+  });
+});

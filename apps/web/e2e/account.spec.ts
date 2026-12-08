@@ -44,7 +44,7 @@ test.describe("accounts", () => {
     await expect(page.locator(".save-card")).toHaveCount(0);
     // An account made from the menu, later: all the browser played goes to it at once.
     await register(page, `e2e-broken-${Date.now()}@example.com`);
-    await expect(page.locator(".board .count")).toHaveText("1 de 41 pasos");
+    await expect(page.locator(".board .count")).toHaveText("1 de 43 pasos");
     await expect.poll(async () => { const p = await saved(page, "saturation"); return p && { passed: p.passed, everPassed: p.everPassed }; }).toEqual({ passed: false, everPassed: true });
     // The last design is the one kept: the level opens broken, as it was left.
     await openLevel(page, "saturation");
@@ -108,7 +108,7 @@ test.describe("accounts", () => {
     const second = await secondContext.newPage();
     await signIn(second, email);
     // The path follows the account; the lessons seen stay in the browser that saw them.
-    await expect(second.locator(".board .count")).toHaveText("1 de 41 pasos");
+    await expect(second.locator(".board .count")).toHaveText("1 de 43 pasos");
     await second.goto("/es/play/saturation");
     await startCase(second);
     await expect(second.locator(".verdict.pass")).toBeVisible();

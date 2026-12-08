@@ -68,6 +68,8 @@ const objective = z.object({
   maxLostAt: z.record(id, z.number().int().nonnegative()).optional(),
   /** Upper limit of the share of requests answered without an optional call (engine 0.10.0 on). */
   maxDegradedRatio: z.number().min(0).max(1).optional(),
+  /** Upper limit of side effects done twice for the same request, on all components (engine 0.10.0 on). */
+  maxDuplicates: z.number().int().nonnegative().optional(),
 });
 
 /** One edit of the model document. Paths use dots: "nodes.db.concurrency". */

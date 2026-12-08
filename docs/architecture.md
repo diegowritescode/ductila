@@ -76,9 +76,9 @@ is comparative: design or repair an architecture, put it under load and failures
 alternatives under explicit assumptions, with an engine that publishes how often it agrees with
 real systems ([ADR-015](adr/ADR-015-supuestos-visibles.md)). It does not size a production system.
 
-The content is data, in 27 scenario files in
-[`packages/scenarios/library`](../packages/scenarios/library): 15 levels, 4 real incidents (each
-with its public source), 3 interview challenges and 5 sandbox templates. The 22 non-sandbox
+The content is data, in 28 scenario files in
+[`packages/scenarios/library`](../packages/scenarios/library): 16 levels, 4 real incidents (each
+with its public source), 3 interview challenges and 5 sandbox templates. The 23 non-sandbox
 scenarios have a goal and a reference solution; a sandbox has neither, and the player may change
 its traffic and inject up to 4 faults ([`check.ts`](../packages/scenarios/src/check.ts)).
 
@@ -143,7 +143,7 @@ the contract between the editor, the engine, the server and stored data.
   migrations (none yet). `modelJsonSchema()` exports JSON Schema; no schema file is published yet.
 - **Scenario** ([ADR-007](adr/ADR-007-formato-escenarios.md)): `SCENARIO_SCHEMA_VERSION = 1` in
   [`schema.ts`](../packages/scenarios/src/schema.ts), marked as a draft. A scenario holds a starting
-  model, a run (seed, length, faults), an objective (success ratio over windows, p99, rejections, share of answers served degraded),
+  model, a run (seed, length, faults), an objective (success ratio over windows, p99, rejections, share of answers served degraded, side effects done twice),
   an optional robustness rule, limits (locked components, allowed kinds, maximum capacity), text in
   `en` and `es`, an optional public source, and a reference solution as patches. A test proves each
   scenario is fair: the start fails and the solution passes (`verifyScenario` in

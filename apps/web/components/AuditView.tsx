@@ -31,6 +31,7 @@ const TRAPS: Record<TrapCode, string> = {
   share: "Fewer requests making a call",
   optional: "A call the caller goes on without",
   async: "A call the caller stops waiting for",
+  calmerClient: "A locked client that waits longer and never retries",
 };
 
 const yesNo = (b: boolean | null) => (b === null ? "–" : b ? "yes" : "no");

@@ -22,6 +22,7 @@ export type Change =
 const DEFAULTS: Record<string, unknown> = {
   maxRetries: 0, backoffBaseUs: 0, jitter: false, budgetRatio: 0, cv: 1, weight: 1, probability: 1, readReplicas: 0,
   readRatio: 0.8, contention: 0, coherency: 0, warmupUs: 0, maxDeliveries: 1, poisonRatio: 0, errorRate: 0,
+  optional: false, idempotencyKey: false, latencyUs: 0, sideEffect: false,
 };
 /** Not part of what a component does. */
 const SKIP = new Set(["id", "name", "group", "kind"]);

@@ -43,6 +43,7 @@ export const UNITS: Unit[] = [
   { id: "replicas", topic: "scaling", lesson: "what-a-replica-is-for", level: "read-replicas", incidents: [] },
   // A part the answer can live without: an optional call, waited for briefly (engine 0.10.0).
   { id: "degradation", topic: "dependencies", lesson: "what-a-page-can-do-without", level: "degradation", incidents: [] },
+  { id: "double-charge", topic: "retries", lesson: "why-a-retry-charges-twice", level: "double-charge", incidents: [] },
 ];
 
 /** The last stretch, after the units: the interview challenges. */

@@ -30,11 +30,16 @@ export interface Objective {
    * count them.
    */
   maxDegradedRatio?: number | undefined;
+  /**
+   * Upper limit of side effects done again for a request that already had them, on all components together: a
+   * customer charged twice. Engines before 0.10.0 did not count them.
+   */
+  maxDuplicates?: number | undefined;
 }
 
 export interface SuccessWindow { minSuccessRatio: number; fromUs?: number | undefined; toUs?: number | undefined }
 
-export type CheckCode = "successRatio" | "p99" | "rejectedAt" | "lostAt" | "degraded";
+export type CheckCode = "successRatio" | "p99" | "rejectedAt" | "lostAt" | "degraded" | "duplicates";
 
 export interface Check {
   code: CheckCode; pass: boolean; value: number; limit: number; node?: string;
@@ -90,6 +95,10 @@ export function evaluate(r: RunResult, objective: Objective): Evaluation {
   if (objective.maxDegradedRatio !== undefined) {
     const value = r.requests === 0 ? 0 : (r.degraded ?? 0) / r.requests;
     checks.push({ code: "degraded", pass: value <= objective.maxDegradedRatio, value, limit: objective.maxDegradedRatio });
+  }
+  if (objective.maxDuplicates !== undefined) {
+    const value = r.nodes.reduce((t, n) => t + (n.duplicates ?? 0), 0);
+    checks.push({ code: "duplicates", pass: value <= objective.maxDuplicates, value, limit: objective.maxDuplicates });
   }
   return { pass: checks.every((c) => c.pass), checks };
 }

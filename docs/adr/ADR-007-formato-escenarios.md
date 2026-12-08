@@ -121,3 +121,12 @@ red ([ADR-006](ADR-006-formato-modelo.md), enmienda del mismo día). En un nivel
 
 La auditoría (idea 15) suma la trampa `optional`: cada llamada síncrona del inicio que el nivel no nombra, hecha
 opcional, no debe pasar. Ningún escenario de la biblioteca cambia de resultado.
+
+## Enmienda 2026-12-08: cuánto puede salir degradado
+
+El objetivo suma `maxDegradedRatio` (de 0 a 1, opcional): la parte más grande de las solicitudes que puede salir
+sin una llamada opcional (el motor 0.10.0 las cuenta en `degraded`). El chequeo es `degraded`, sobre todas las
+solicitudes de la corrida. Sin él, un nivel de degradación se pasaría cortando la llamada opcional casi siempre:
+con un timeout de 1 ms, la página atiende a todos y ninguno ve sugerencias. Lo estrena el nivel 15, "La página que
+espera sugerencias", con un tope de 0,6: la solución de referencia deja sin sugerencias al 52 %, todo el tiempo en
+que el servicio de sugerencias está lento.

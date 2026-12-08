@@ -41,6 +41,8 @@ export const UNITS: Unit[] = [
   { id: "poison", topic: "queues", lesson: "a-message-that-always-fails", level: "poison-message", incidents: [] },
   // A database that mostly reads: copies take the reads off it, and the writes stay on the main copy.
   { id: "replicas", topic: "scaling", lesson: "what-a-replica-is-for", level: "read-replicas", incidents: [] },
+  // A part the answer can live without: an optional call, waited for briefly (engine 0.10.0).
+  { id: "degradation", topic: "dependencies", lesson: "what-a-page-can-do-without", level: "degradation", incidents: [] },
 ];
 
 /** The last stretch, after the units: the interview challenges. */

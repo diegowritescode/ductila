@@ -66,6 +66,8 @@ const objective = z.object({
   maxRejectedAt: z.record(id, z.number().int().nonnegative()).optional(),
   /** Upper limit of messages a queue threw away and kept nowhere, per queue id (engine 0.9.2 on). */
   maxLostAt: z.record(id, z.number().int().nonnegative()).optional(),
+  /** Upper limit of the share of requests answered without an optional call (engine 0.10.0 on). */
+  maxDegradedRatio: z.number().min(0).max(1).optional(),
 });
 
 /** One edit of the model document. Paths use dots: "nodes.db.concurrency". */

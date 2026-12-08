@@ -20,9 +20,9 @@ describe("library", () => {
     }
   });
 
-  it("has the twelve levels, four incidents and three challenges, and five sandbox templates", () => {
+  it("has the fifteen levels, four incidents and three challenges, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([14, 4, 3, 5]);
+    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([15, 4, 3, 5]);
   });
 
   it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {
@@ -380,7 +380,7 @@ describe("the case each exercise opens with", () => {
   const invented = loaded.filter((l) => l.scenario.kind === "level" || l.scenario.kind === "challenge");
 
   it("every level and challenge tells an invented company's case, in both languages with the same parts", () => {
-    expect(invented.length).toBe(17);
+    expect(invented.length).toBe(18);
     for (const { scenario } of invented) {
       const es = scenario.text.es.case, en = scenario.text.en.case;
       expect(es && en, scenario.id).toBeTruthy();
@@ -410,6 +410,7 @@ describe("the case each exercise opens with", () => {
       "too-many-connections": /menos (consultas|conexiones)|fewer (queries|connections)|\bpool\b|mejor punto|best point|contenci[oó]n|contention|l[ií]mite de conexiones|connection limit/i,
       "poison-message": /fallidos|dead[ -]letter|mensajes muertos|veneno|poison|(pocas|menos) (entregas|veces|intentos)|(few|fewer) (deliveries|times|tries)/i,
       "read-replicas": /r[eé]plica|replica|\bcopias?\b|\bcop(y|ies)\b|solo lectura|read[ -]only/i,
+      degradation: /opcional|optional|degradad|degraded|timeout más corto|shorter timeout|seguir sin|go on without/i,
       "url-shortener": /cach[eé]|cdn/i,
       "cold-cache": /breaker|circuito|circuit|presupuesto|budget|backoff|timeout más corto|shorter timeout/i,
       "ticket-sale": /sala de espera|waiting room|l[ií]mite de|rate limit|presupuesto|budget|backoff|puerta de enlace|gateway/i,

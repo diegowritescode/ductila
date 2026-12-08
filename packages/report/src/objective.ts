@@ -24,11 +24,17 @@ export interface Objective {
    * delivery failed. A dead letter is kept, so it does not count. Engines before 0.9.2 did not count them.
    */
   maxLostAt?: Record<string, number> | undefined;
+  /**
+   * Upper limit of the share of requests answered without an optional call, over the whole run: degrading is better
+   * than failing, but an answer that always goes without the call is not the product. Engines before 0.10.0 did not
+   * count them.
+   */
+  maxDegradedRatio?: number | undefined;
 }
 
 export interface SuccessWindow { minSuccessRatio: number; fromUs?: number | undefined; toUs?: number | undefined }
 
-export type CheckCode = "successRatio" | "p99" | "rejectedAt" | "lostAt";
+export type CheckCode = "successRatio" | "p99" | "rejectedAt" | "lostAt" | "degraded";
 
 export interface Check {
   code: CheckCode; pass: boolean; value: number; limit: number; node?: string;
@@ -80,6 +86,10 @@ export function evaluate(r: RunResult, objective: Objective): Evaluation {
       const value = node ? (node.lost ?? 0) : Infinity;
       checks.push({ code: "lostAt", pass: value <= limit, value, limit, node: id });
     }
+  }
+  if (objective.maxDegradedRatio !== undefined) {
+    const value = r.requests === 0 ? 0 : (r.degraded ?? 0) / r.requests;
+    checks.push({ code: "degraded", pass: value <= objective.maxDegradedRatio, value, limit: objective.maxDegradedRatio });
   }
   return { pass: checks.every((c) => c.pass), checks };
 }

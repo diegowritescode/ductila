@@ -9,7 +9,10 @@
   conexiones de la base, con la lección 16 y el nivel 12. Después, las cartas muertas en H78, con la lección 17 y el
   nivel 13: Diego eligió hacerlas aunque pedían el motor 0.9.2, que solo cuenta los mensajes perdidos y las
   reentregas por muestra. Las pausas (GC) quedaron descartadas: con los cupos compartidos del modelo, una pausa solo
-  pide más capacidad. La pregunta 5 de la sección 7 se decide al llegar a su punto.
+  pide más capacidad. Siguieron las réplicas de lectura en H79, con la lección 18 y el nivel 14, que el motor ya
+  simulaba y nadie enseñaba; de paso, lo que da un nivel (el tiempo de servicio, la contención de la base, la
+  proporción de lecturas) se rechaza al cambiarlo en todos los componentes. La pregunta 5 de la sección 7 se decide
+  al llegar a su punto.
 - **Pidió:** Diego, el 2026-12-07: analizar todo lo que hay y la visión, y evaluar qué más se le puede meter al
   producto que agregue valor. "Tenemos tiempo, no hay afán, me gustaría hacer un buen producto."
 - **Base:** [F](research/F-mercado-y-diferenciacion.md) (mercado), [07](07-rumbo.md) (rumbo), [08](08-ruta.md) (ruta),

@@ -81,3 +81,10 @@ exercise. Unit 13, "Messages that always fail", has lesson 17 ("What do you do w
 fails?") and level 13 ("The invoice that never goes through"), and no real outage yet. Its topic is queues; it comes
 last among the units, as new ones do. The path has 14 units with the challenges, 37 steps, 17 lessons and 20
 exercises.
+
+## Amendment, 2026-12-07: a fourteenth unit, copies that only read
+
+Point 5 of [10](../10-que-mas-construir.md)'s order (Spanish): the engine simulated read replicas and nothing
+taught them. Unit 14, "Copies that only read", has lesson 18 ("What is a read replica for?") and level 14
+("Everyone looking for a seat"), and no real outage yet. Its topic is scaling; it comes last among the units, as
+new ones do. The path has 15 units with the challenges, 39 steps, 18 lessons and 21 exercises.

@@ -26,7 +26,7 @@ export interface Diagnosis {
   servedPerS: number;
   /** What it, or the queues in front of it, turned away per second. */
   rejectedPerS: number;
-  /** Its copies and the calls each one serves at once. Absent where nothing limits them, as in a queue. */
+  /** Its copies and the calls each one serves at once. Absent where nothing limits them, as in a queue. A database's are its main copy's. */
   instances?: number;
   concurrency?: number;
   /** How long each call held its slot, in milliseconds: its own work and any wait on what it calls. */
@@ -43,6 +43,12 @@ export interface Diagnosis {
    * clear share of what reached them. They are part of `inPerS`, as retries are. Engines before 0.9.2 do not count them.
    */
   redeliveredPerS?: number;
+  /**
+   * A database's read replicas, each as big as its main copy, and the reads per second among what reached it, which
+   * go to them: the share of reads the model gives, of what arrived. Writes stay on the main copy.
+   */
+  replicas?: number;
+  readsPerS?: number;
   /** A gateway's rate limit, when it turned calls away with more arriving than the limit. */
   limitPerS?: number;
 }
@@ -116,7 +122,9 @@ export function diagnose(model: Model, run: RunResult, bp: BreakPoint | null): D
   };
 
   if (hasCapacity(node) && Number.isFinite(last.servers) && last.servers > 0) {
-    out.instances = Math.max(1, Math.round(last.servers / node.concurrency));
+    // A database's samples count its replicas' slots with its own: each replica is as big as the main copy.
+    const replicas = node.kind === "database" ? node.readReplicas : 0;
+    out.instances = Math.max(1, Math.round(last.servers / (1 + replicas) / node.concurrency));
     out.concurrency = node.concurrency;
     // Little's law: calls in progress over calls finished per second is how long each one stayed.
     const holdUs = (sum(i, (s) => s.busy) / ticks / served) * SEC;
@@ -154,6 +162,7 @@ export function diagnose(model: Model, run: RunResult, bp: BreakPoint | null): D
   if (top && total / secs >= RETRY_SHARE * inPerS) { out.retriesPerS = round(total / secs); out.retriedBy = top.id; }
   if (again > 0 && again >= RETRY_SHARE * inPerS) out.redeliveredPerS = round(again);
 
+  if (node.kind === "database" && node.readReplicas > 0) { out.replicas = node.readReplicas; out.readsPerS = round(inPerS * node.readRatio); }
   if (node.kind === "gateway" && node.rateLimitRps !== undefined && rejectedPerS > 0 && inPerS > node.rateLimitRps) out.limitPerS = node.rateLimitRps;
   return out;
 }

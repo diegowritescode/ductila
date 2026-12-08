@@ -41,7 +41,7 @@ apoya.
 
 | Qué hay | Qué enseña | Dónde |
 |---|---|---|
-| 13 niveles | Una idea cada uno, en orden: capacidad, caché, reintentos, colas, descarte de carga, autoescalado, perder una zona, demasiadas conexiones, mensajes que siempre fallan | `/play/<nivel>` |
+| 14 niveles | Una idea cada uno, en orden: capacidad, caché, reintentos, colas, descarte de carga, autoescalado, perder una zona, demasiadas conexiones, mensajes que siempre fallan, réplicas de lectura | `/play/<nivel>` |
 | 4 incidentes reales | Modelos simplificados de fallas que una empresa contó en público | `/play/<incidente>` |
 | 3 retos de entrevista | Preguntas clásicas de diseño de sistemas, como diseños que deben aguantar variaciones | `/play/<reto>` |
 | Un sandbox | 5 diseños que funcionan, para cargar, romper y comparar libremente | `/play/<plantilla>` |
@@ -116,7 +116,7 @@ la corrida, así que el servidor puede correrlo de nuevo y rechazar uno alterado
 
 ## En números
 
-- **20 diseños rotos** por arreglar (13 niveles, 4 incidentes reales, 3 retos de entrevista) y 5
+- **21 diseños rotos** por arreglar (14 niveles, 4 incidentes reales, 3 retos de entrevista) y 5
   plantillas de sandbox, cada uno en inglés y en español.
 - **311 pruebas unitarias y de API**, y **61 recorridos en navegador** que corren en Chromium,
   Firefox y WebKit.
@@ -202,7 +202,7 @@ La documentación del repositorio está en inglés ([ADR-020](docs/adr/ADR-020-d
 <summary><b>Estado, hito por hito</b></summary>
 
 La tabla de hitos (H0 a H13), cada uno con su pull request y su fecha, está en
-[history.md](docs/history.md#milestones-at-a-glance). En resumen: el motor, los 20 escenarios,
+[history.md](docs/history.md#milestones-at-a-glance). En resumen: el motor, los 21 escenarios,
 comparar, los replays, la vista isométrica, las cuentas, el embed y Strukt Lab están en vivo en
 [ductila.deviego.xyz](https://ductila.deviego.xyz). El inicio de sesión con contraseña, el tablero y
 esta página de inicio están en una rama, sin merge todavía. El cobro no está construido

@@ -62,6 +62,7 @@ function whyText(d: Diagnosis, name: (id: string) => string, t: Messages): Break
     ...(d.retriesPerS !== undefined && d.retriedBy !== undefined ? { retries: approx(d.retriesPerS), retriedBy: name(d.retriedBy) } : {}),
     ...(d.limitPerS !== undefined ? { limit: d.limitPerS.toLocaleString(t.numberLocale) } : {}),
     ...(d.redeliveredPerS !== undefined ? { redelivered: approx(d.redeliveredPerS) } : {}),
+    ...(d.replicas !== undefined && d.readsPerS !== undefined ? { replicas: d.replicas, reads: approx(d.readsPerS) } : {}),
   };
 }
 

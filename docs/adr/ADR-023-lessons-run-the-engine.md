@@ -312,3 +312,17 @@ Lesson 17, "What do you do with a message that always fails?", is the lesson of 
 - It has three designs and shows two: the one with a single delivery is quoted in an answer, as lesson 14 does.
 - The number of bad emails is the share times the messages that arrived: the engine draws each one and does not
   count them apart, so the text says "about".
+
+## Amendment, 2026-12-07: lesson 18, what a read replica is for
+
+Lesson 18, "What is a read replica for?", is the lesson of unit 14 (point 5 in [10](../10-que-mas-construir.md)'s
+order). It ends in level 14, "Everyone looking for a seat".
+
+- An API in front of a database that serves 10 queries at once, 10 ms each (about 1,000 a second), where 9 queries
+  in 10 only read. At 500 a second it serves everything; at 1,500 it serves about 1,000 and turns 490 away (67 %
+  served). One read replica takes every read, 1,350 a second, and still turns 340 away (77 %), while the main copy
+  has only the 150 writes. With two, each gets about 675 and everything is served. The last question is the limit:
+  4,000 a second with 3 in 10 writes is 1,200 writes on a main copy that serves 1,000, and replicas take reads only.
+- It has three designs and shows all three. The engine's samples count the replicas' slots with the main copy's,
+  so the text quotes what is turned away, which only the replicas do, and not each copy's use.
+- A replica in the engine is never behind; the takeaway says that a real one is.

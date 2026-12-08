@@ -78,3 +78,14 @@ Validación de esquema en CI y pruebas de solución por escenario.
   son opcionales y ningún escenario anterior cambiaba esas propiedades, así que la versión del formato no sube. Lo
   estrena el nivel 13, "La factura que nunca pasa": con una entrega se botan facturas buenas, con 100 la cola se
   llena, y con unas pocas las malas quedan como mensajes fallidos.
+- **2026-12-07, todo lo que da el nivel ([10](../10-que-mas-construir.md), las réplicas de lectura):** lo que da
+  un nivel se rechaza al cambiarlo en todos los componentes del diseño inicial, no solo en los servicios externos y
+  las colas: cuánto tarda su propio trabajo (`service`), y en una base de datos su contención, su coherencia y qué
+  parte de sus consultas solo leen (`readRatio`). Se mantiene aunque el componente se vuelva de otro tipo: una base
+  convertida en servicio perdería su contención, así que se rechaza; un servicio convertido en worker con el mismo
+  trabajo no cambia nada de lo que da el nivel y se acepta. Hacía falta: hacer más rápido un componente pasaba los
+  niveles 1, 7, 9 y 12 y el de Slack 2021, y quitarle la contención a la base pasaba el 12. Ninguna solución de
+  referencia cambiaba esas propiedades y el formato no cambia, así que su versión no sube. El límite que queda:
+  quitar un componente que no está bloqueado y poner otro nuevo, con otro id, no se compara con nada; lo frenan
+  `locked`, `maxNodes` y `allowedKinds` de cada nivel. Lo estrena el nivel 14, "Todos buscando puesto", donde la
+  base no puede crecer y la proporción de lecturas es parte del problema.

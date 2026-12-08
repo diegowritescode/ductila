@@ -22,11 +22,12 @@ import { lesson as whatHappenedAtGithub, githubFigures } from "./14-what-happene
 import { lesson as whatTwoZonesAreFor, zoneFigures } from "./15-what-two-zones-are-for.ts";
 import { lesson as whyMoreConnectionsServeLess, poolFigures } from "./16-why-more-connections-serve-less.ts";
 import { lesson as aMessageThatAlwaysFails, deadLetterFigures } from "./17-a-message-that-always-fails.ts";
+import { lesson as whatAReplicaIsFor, replicaFigures } from "./18-what-a-replica-is-for.ts";
 
 export * from "./model.ts";
-export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures };
+export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures, replicaFigures };
 
-export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound, whatHappenedAtSquare, whatHappenedAtHeroku, whatHappenedAtSlack, whatHappenedAtGithub, whatTwoZonesAreFor, whyMoreConnectionsServeLess, aMessageThatAlwaysFails];
+export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound, whatHappenedAtSquare, whatHappenedAtHeroku, whatHappenedAtSlack, whatHappenedAtGithub, whatTwoZonesAreFor, whyMoreConnectionsServeLess, aMessageThatAlwaysFails, whatAReplicaIsFor];
 
 /** Each lesson's figures, by its id. */
 const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<string, number>> = {
@@ -47,6 +48,7 @@ const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<stri
   [whatTwoZonesAreFor.id]: zoneFigures,
   [whyMoreConnectionsServeLess.id]: poolFigures,
   [aMessageThatAlwaysFails.id]: deadLetterFigures,
+  [whatAReplicaIsFor.id]: replicaFigures,
 };
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null;

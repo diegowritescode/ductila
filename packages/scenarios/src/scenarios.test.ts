@@ -22,7 +22,7 @@ describe("library", () => {
 
   it("has the twelve levels, four incidents and three challenges, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([13, 4, 3, 5]);
+    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([14, 4, 3, 5]);
   });
 
   it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {
@@ -335,6 +335,25 @@ describe("incidents", () => {
     // Around the queue, straight to the sender: it has no queue of its own, and turns invoices away.
     expect(run({ op: "set", path: "edges.e2.to", value: "worker" }).pass).toBe(false);
   });
+
+  it("everyone looking for a seat: two read replicas take the searches, one is not enough, and the main copy cannot grow", () => {
+    const l = get("read-replicas");
+    const run = (...patches: Patch[]) => checkSubmission(l.scenario, l.model, applyPatches(l.scenario.model, patches));
+    const replicas = (n: number) => ({ op: "set" as const, path: "nodes.db.readReplicas", value: n });
+    // One replica takes every read, and the reads alone are more than one copy serves.
+    expect(run(replicas(1)).pass).toBe(false);
+    for (const n of [2, 3, 4]) expect(run(replicas(n)).pass, `${n} replicas`).toBe(true);
+    // A bigger main copy is over the level's limit, in queries at once or in instances.
+    expect(run({ op: "set", path: "nodes.db.concurrency", value: 20 }).violations[0]?.code).toBe("capacityOverLimit");
+    expect(run({ op: "set", path: "nodes.db.instances", value: 2 }).violations[0]?.code).toBe("capacityOverLimit");
+    // A longer queue only makes the queries wait past the API's patience.
+    expect(run({ op: "set", path: "nodes.db.queueLimit", value: 2000 }).pass).toBe(false);
+    // How many queries only read, and how long a query takes, are the problem's: refused.
+    expect(run(replicas(2), { op: "set", path: "nodes.db.readRatio", value: 1 }).violations).toEqual([{ code: "givenChanged", node: "db" }]);
+    expect(run({ op: "set", path: "nodes.db.service.meanUs", value: 4000 }).violations).toEqual([{ code: "givenChanged", node: "db" }]);
+    // A cache would need a component more.
+    expect(run({ op: "set", path: "nodes.cache", value: { id: "cache", kind: "cache", name: "Cache", instances: 1, concurrency: 200, queueLimit: 100, service: { dist: "const", meanUs: 1000 }, steadyHitRatio: 0.8 } }).violations[0]?.code).toBe("tooManyNodes");
+  });
 });
 
 describe("the case each exercise opens with", () => {
@@ -358,7 +377,7 @@ describe("the case each exercise opens with", () => {
   const invented = loaded.filter((l) => l.scenario.kind === "level" || l.scenario.kind === "challenge");
 
   it("every level and challenge tells an invented company's case, in both languages with the same parts", () => {
-    expect(invented.length).toBe(16);
+    expect(invented.length).toBe(17);
     for (const { scenario } of invented) {
       const es = scenario.text.es.case, en = scenario.text.en.case;
       expect(es && en, scenario.id).toBeTruthy();
@@ -387,6 +406,7 @@ describe("the case each exercise opens with", () => {
       "zone-loss": /copia|r[eé]plica|replica|\bcop(y|ies)\b|(segunda|otra) base|(second|another) database|N\+1/i,
       "too-many-connections": /menos (consultas|conexiones)|fewer (queries|connections)|\bpool\b|mejor punto|best point|contenci[oó]n|contention|l[ií]mite de conexiones|connection limit/i,
       "poison-message": /fallidos|dead[ -]letter|mensajes muertos|veneno|poison|(pocas|menos) (entregas|veces|intentos)|(few|fewer) (deliveries|times|tries)/i,
+      "read-replicas": /r[eé]plica|replica|\bcopias?\b|\bcop(y|ies)\b|solo lectura|read[ -]only/i,
       "url-shortener": /cach[eé]|cdn/i,
       "cold-cache": /breaker|circuito|circuit|presupuesto|budget|backoff|timeout más corto|shorter timeout/i,
       "ticket-sale": /sala de espera|waiting room|l[ií]mite de|rate limit|presupuesto|budget|backoff|puerta de enlace|gateway/i,
@@ -448,6 +468,27 @@ describe("traffic", () => {
     const mine = structuredClone(box.scenario.model) as { nodes: Record<string, { kind: string; errorRate?: number; poisonRatio?: number }> };
     for (const n of Object.values(mine.nodes)) { if (n.kind === "external") n.errorRate = 0; if (n.kind === "queue") n.poisonRatio = 0.5; }
     expect(checkSubmission(box.scenario, box.model, mine).violations).toEqual([]);
+  });
+
+  it("keeps how long the work takes and how a database behaves, whatever the component is turned into", () => {
+    const set = (id: string, path: string, value: unknown) => { const { scenario, model } = get(id); return checkSubmission(scenario, model, applyPatches(scenario.model, [{ op: "set", path, value }])); };
+    // A faster API in level one is the problem made smaller, not a design.
+    expect(set("saturation", "nodes.api.service.meanUs", 1000).violations).toEqual([{ code: "givenChanged", node: "api" }]);
+    // A database whose queries no longer get in each other's way, or that reads more than it does.
+    expect(set("too-many-connections", "nodes.db.contention", 0).violations).toEqual([{ code: "givenChanged", node: "db" }]);
+    expect(set("too-many-connections", "nodes.db.readRatio", 1).violations).toEqual([{ code: "givenChanged", node: "db" }]);
+    // Turned into another kind it keeps them: a database made into a service would lose its contention.
+    const { scenario, model } = get("too-many-connections");
+    const db = model.nodes.db as { name: string; instances: number; concurrency: number; queueLimit: number; service: unknown };
+    const asService = { id: "db", kind: "service", name: db.name, instances: db.instances, concurrency: 24, queueLimit: db.queueLimit, service: db.service };
+    expect(checkSubmission(scenario, model, applyPatches(scenario.model, [{ op: "set", path: "nodes.db", value: asService }])).violations).toEqual([{ code: "givenChanged", node: "db" }]);
+    // The same work under another kind is not a change of what the world gives: a service made into a worker keeps it.
+    const box = get("saturation");
+    const api = box.model.nodes.api as { name: string; instances: number; concurrency: number; queueLimit: number; service: unknown };
+    const asWorker = { id: "api", kind: "worker", name: api.name, instances: api.instances, concurrency: api.concurrency, queueLimit: api.queueLimit, service: api.service };
+    expect(checkSubmission(box.scenario, box.model, applyPatches(box.scenario.model, [{ op: "set", path: "nodes.api", value: asWorker }])).violations).toEqual([]);
+    // In a sandbox they are the player's.
+    expect(set("sandbox-monolith", "nodes.app.service.meanUs", 1000).violations).toEqual([]);
   });
 
   it("is the player's to change in a sandbox, up to a limit", () => {
@@ -541,6 +582,7 @@ describe("static findings agree with the library", () => {
     "zone-loss": "singleZoneDatabase@db",
     "too-many-connections": "connectionsPastPeak@db",
     "poison-message": "backlogGrows@q",
+    "read-replicas": "overloadAtPeak@db",
   };
   for (const l of loaded) {
     const expected = cause[l.scenario.id];
@@ -654,6 +696,13 @@ describe("break point agrees with the library", () => {
     expect(bp!.spread[0]).toMatchObject({ node: "api", cause: "rejecting" });
   });
 
+  it("everyone looking for a seat: the database turns queries away as soon as the rush starts", () => {
+    const bp = breakOf("read-replicas");
+    expect(bp?.origin).toMatchObject({ node: "db", cause: "rejecting" });
+    expect(bp!.origin!.atUs).toBeGreaterThanOrEqual(10_000_000);
+    expect(bp!.origin!.atUs).toBeLessThan(11_000_000);
+  });
+
   it("the invoice that never goes through: the sender fills within seconds; the queue turns invoices away half a minute in", () => {
     const bp = breakOf("poison-message");
     expect(bp?.origin).toMatchObject({ node: "worker", cause: "saturated" });
@@ -723,6 +772,24 @@ describe("the diagnosis of a break", () => {
     expect(d.redeliveredPerS!).toBeGreaterThan(80);
     expect(d.inPerS - d.redeliveredPerS!).toBeGreaterThan(90);
     expect(d.inPerS - d.redeliveredPerS!).toBeLessThan(120);
+  });
+
+  it("everyone looking for a seat: with one read replica, the reads go to it and the main copy's slots are told apart", () => {
+    const { scenario, model } = get("read-replicas");
+    const doc = loadModel(applyPatches(scenario.model, [{ op: "set", path: "nodes.db.readReplicas", value: 1 }]));
+    if (!doc.ok) throw new Error("model");
+    const r = checkSubmission(scenario, model, applyPatches(scenario.model, [{ op: "set", path: "nodes.db.readReplicas", value: 1 }]), { sampleUs: 100_000 });
+    const d = diagnose(doc.model, r.run!, breakPoint(doc.model, r.run!))!;
+    // The main copy is 1 instance serving 10 at once; the replica is as big, and 9 in 10 of what arrives goes to it.
+    expect(d).toMatchObject({ node: "db", instances: 1, concurrency: 10, replicas: 1 });
+    expect(d.readsPerS!).toBeCloseTo(0.9 * d.inPerS, 0);
+    expect(d.readsPerS!).toBeGreaterThan(1700);
+    // What it served is the writes and about what one copy serves of the reads.
+    expect(d.servedPerS).toBeGreaterThan(1100);
+    expect(d.servedPerS).toBeLessThan(1300);
+    // Without replicas there is nothing to tell apart.
+    expect(diagnosisOf("read-replicas")).toMatchObject({ node: "db", instances: 1, concurrency: 10 });
+    expect(diagnosisOf("read-replicas")!.replicas).toBeUndefined();
   });
 
   it("level one: more arrives than one API serving ten at a time, 10 ms each, can take", () => {

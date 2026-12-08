@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "read-replicas",
+  "version": 1,
+  "kind": "level",
+  "order": 14,
+  "concept": "read-replicas",
+  "topics": ["scaling", "capacity"],
+  "difficulty": 2,
+  "text": {
+    "en": {
+      "title": "Everyone looking for a seat",
+      "brief": "Nine of every ten requests only read: a search, a seat map. All of them go to one database, already on the largest machine its provider offers. When the holiday rush starts, it serves half of what arrives and turns the rest away.",
+      "goal": "Serve 99% of the requests, with the slowest 1% under half a second. You cannot change the API, the database cannot get bigger than 10 queries at once, and there is no room for another component.",
+      "hints": [
+        "Of every 10 requests, how many only read? Do they have to go to the same copy as the purchases?",
+        "A copy of the database can answer reads. A purchase has to go to the main copy, which is the one that takes the seat.",
+        "Give the database read replicas. Each one serves as much as the main copy: how many does the rush's reads need?"
+      ],
+      "lesson": "When most of the traffic only reads, copies of the database can answer it: read replicas. Writes stay on the main copy, which is the one that decides; the replicas take the reads off it. Each replica serves as much as the main copy, so the reads of the peak set how many you need. They do not help with writes, and in a real system a replica goes a moment behind the main copy.",
+      "case": {
+        "lead": "Bogotá, the Friday before a holiday weekend, at six in the evening. Trayecto is an invented app for buying intercity bus tickets, and everybody leaving work is looking for a seat.",
+        "sections": [
+          {
+            "title": "How it works",
+            "body": "The app goes through the API, which queries the trips database. A search reads: which buses leave, at what time, which seats are free. A purchase writes: it takes a seat. Nine of every ten requests are searches.\n\nThe database is on the largest machine its provider offers: it serves 10 queries at once, about 10 ms each. On a normal evening 600 requests arrive every second."
+          },
+          {
+            "title": "What changed",
+            "body": "At six o'clock the rush starts: for twenty seconds, 2,000 requests a second. Almost all are searches; some travelers search ten times before buying."
+          },
+          {
+            "title": "What the team saw",
+            "body": "The database turned away half of the queries: searches and purchases failed alike. The API was fine. Someone proposed a cache, but every search is different, with its origin, destination, date and time, and seats change every second: almost nothing would repeat."
+          }
+        ],
+        "timeline": [
+          { "at": "Second 0", "text": "600 requests a second; 9 in 10 are searches." },
+          { "at": "Second 10", "text": "The rush: 2,000 requests a second." },
+          { "at": "Second 10", "text": "The database serves about 1,000 a second and turns the rest away." },
+          { "at": "Second 30", "text": "The rush is over; about 20,000 requests failed." }
+        ],
+        "role": "You run Trayecto's backend. Serve 99% of the requests, with the slowest 1% under half a second. You cannot change the API, the database is already the largest machine, 10 queries at once, and there is no room for another component.",
+        "simplified": [
+          "All travelers arrive as a single client.",
+          "Each request is one query: a search reads, a purchase writes.",
+          "A replica in the model is never behind. In a real one, a seat taken a moment ago may still show as free for a moment, and the purchase, which goes to the main copy, is the one that finds out.",
+          "Trayecto does not exist: the figures are the level's."
+        ]
+      }
+    },
+    "es": {
+      "title": "Todos buscando puesto",
+      "brief": "Nueve de cada diez pedidos solo leen: una búsqueda, un mapa de puestos. Todos van a una base de datos que ya está en la máquina más grande que ofrece su proveedor. Cuando empieza la salida del puente, atiende la mitad de lo que llega y rechaza el resto.",
+      "goal": "Atiende el 99 % de los pedidos, con el 1 % más lento por debajo de medio segundo. No puedes cambiar la API, la base no puede pasar de 10 consultas a la vez, y no cabe otro componente.",
+      "hints": [
+        "De cada 10 pedidos, ¿cuántos solo leen? ¿Tienen que ir a la misma copia que las compras?",
+        "Una copia de la base puede responder lecturas. Una compra tiene que ir a la copia principal, que es la que aparta el puesto.",
+        "Ponle réplicas de lectura a la base. Cada una atiende lo mismo que la principal: ¿cuántas necesitan las lecturas de la salida?"
+      ],
+      "lesson": "Cuando casi todo el tráfico solo lee, unas copias de la base pueden responderlo: las réplicas de lectura. Las escrituras se quedan en la copia principal, que es la que decide; las réplicas le quitan las lecturas. Cada réplica atiende lo mismo que la principal, así que las lecturas del pico dicen cuántas necesitas. No ayudan con las escrituras, y en un sistema real una réplica va un momento detrás de la principal.",
+      "names": { "client": "Viajeros", "api": "API", "db": "Viajes" },
+      "case": {
+        "lead": "Bogotá, el viernes antes de un puente festivo, a las seis de la tarde. Trayecto es una app inventada para comprar pasajes de bus intermunicipal, y todo el que sale del trabajo está buscando puesto.",
+        "sections": [
+          {
+            "title": "Cómo funciona",
+            "body": "La app pasa por la API, que consulta la base de datos de viajes. Una búsqueda lee: qué buses salen, a qué hora, qué puestos quedan libres. Una compra escribe: aparta un puesto. Nueve de cada diez pedidos son búsquedas.\n\nLa base está en la máquina más grande que ofrece su proveedor: atiende 10 consultas a la vez, de unos 10 ms cada una. Una tarde normal llegan 600 pedidos por segundo."
+          },
+          {
+            "title": "Lo que cambió",
+            "body": "A las seis empieza la salida: durante veinte segundos, 2.000 pedidos por segundo. Casi todos son búsquedas; hay viajeros que buscan diez veces antes de comprar."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "La base rechazaba la mitad de las consultas: fallaban por igual las búsquedas y las compras. La API estaba bien. Alguien propuso una cache, pero cada búsqueda es distinta, con su origen, destino, fecha y hora, y los puestos cambian cada segundo: casi nada se repetiría."
+          }
+        ],
+        "timeline": [
+          { "at": "Segundo 0", "text": "600 pedidos por segundo; 9 de cada 10 son búsquedas." },
+          { "at": "Segundo 10", "text": "La salida: 2.000 pedidos por segundo." },
+          { "at": "Segundo 10", "text": "La base atiende unos 1.000 por segundo y rechaza el resto." },
+          { "at": "Segundo 30", "text": "Termina la salida; fallaron unos 20.000 pedidos." }
+        ],
+        "role": "Mantienes el backend de Trayecto. Atiende el 99 % de los pedidos, con el 1 % más lento por debajo de medio segundo. No puedes cambiar la API, la base ya está en la máquina más grande, 10 consultas a la vez, y no cabe otro componente.",
+        "simplified": [
+          "Todos los viajeros llegan como un solo cliente.",
+          "Cada pedido es una consulta: una búsqueda lee, una compra escribe.",
+          "Una réplica del modelo nunca va atrás. En una real, un puesto que se acaba de apartar puede verse libre un momento, y la compra, que va a la copia principal, es la que se da cuenta.",
+          "Trayecto no existe: las cifras son las del nivel."
+        ]
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "read-replicas",
+    "name": "Everyone looking for a seat",
+    "nodes": {
+      "client": { "id": "client", "kind": "source", "name": "Travelers", "phases": [{ "fromUs": 0, "rps": 600 }, { "fromUs": 10000000, "rps": 2000 }, { "fromUs": 30000000, "rps": 600 }], "policy": { "timeoutUs": 2000000 } },
+      "api": { "id": "api", "kind": "service", "name": "API", "instances": 4, "concurrency": 100, "queueLimit": 200, "service": { "dist": "lognormal", "meanUs": 2000, "cv": 0.5 } },
+      "db": { "id": "db", "kind": "database", "name": "Trips", "instances": 1, "concurrency": 10, "queueLimit": 200, "service": { "dist": "lognormal", "meanUs": 10000, "cv": 0.5 }, "readRatio": 0.9 }
+    },
+    "edges": {
+      "e1": { "id": "e1", "from": "client", "to": "api", "mode": "sync" },
+      "e2": { "id": "e2", "from": "api", "to": "db", "mode": "sync", "policy": { "timeoutUs": 500000 } }
+    },
+    "layout": {
+      "client": { "x": 0, "y": 0 },
+      "api": { "x": 280, "y": 0 },
+      "db": { "x": 560, "y": 0 }
+    }
+  },
+  "run": { "seed": 1, "endUs": 40000000 },
+  "objective": { "minSuccessRatio": 0.99, "maxP99Us": 500000 },
+  "constraints": { "locked": ["api"], "maxNodes": 3, "maxCapacity": { "db": 10 } },
+  "solution": [{ "op": "set", "path": "nodes.db.readReplicas", "value": 2 }]
+}

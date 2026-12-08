@@ -23,3 +23,20 @@ El modelo de arquitectura es el centro de todo: editor, motor, reporte, replays,
 
 ## Cómo se verifica
 Pruebas de migración entre todas las versiones; prueba de que un modelo inválido se detecta al cargar.
+
+## Enmienda 2026-12-08: lo que agrega el motor 0.10.0
+
+El esquema sigue en la versión 1: cada campo nuevo es opcional y, sin él, el modelo da la misma corrida que antes.
+
+- `edges.*.optional`: quien llama puede responder sin esa llamada. Si falla, después de sus reintentos, sigue sin
+  ella y la solicitud cuenta como degradada. Solo vale en una llamada síncrona que un componente hace después de su
+  propio trabajo; en la de un cliente, un balanceador o una cola no tiene efecto.
+- `edges.*.idempotencyKey`: la llamada lleva una clave de idempotencia.
+- `sideEffect` en servicio, worker, base de datos y servicio externo: cada solicitud que completa cambia algo que
+  debe pasar una vez (un cobro, un correo). Hecho otra vez para la misma solicitud es un duplicado, salvo que la
+  llamada lleve la clave: entonces lo hace una vez y responde de inmediato a una repetición ya hecha.
+- `healthCheckUs` en el balanceador: cada cuánto revisa sus destinos. Deja de mandar a uno caído o fuera de alcance
+  hasta que una revisión lo encuentra de vuelta.
+- `edges.*.latencyUs` y `network` (`acrossZonesUs`, `acrossRegionsUs`): tiempo de red de ida y de vuelta, el de la
+  llamada más el que hay entre dos zonas, o entre regiones cuando una de las dos puntas está en una región. Un
+  componente sin grupo no suma nada.

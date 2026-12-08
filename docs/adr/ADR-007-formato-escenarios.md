@@ -102,3 +102,22 @@ Validación de esquema en CI y pruebas de solución por escenario.
   poner otro nuevo en su lugar es sacar un componente del inicio. El componente nuevo que se agrega alrededor sigue
   siendo del diseño, con su propio tiempo de servicio; lo limitan `maxNodes` y `allowedKinds`. Ninguna solución de
   referencia quitaba nada, y el formato no cambia.
+
+## Enmienda 2026-12-08: el motor 0.10.0 y lo que el nivel da
+
+El motor 0.10.0 trae llamadas opcionales, efectos secundarios con clave de idempotencia, health checks y tiempo de
+red ([ADR-006](ADR-006-formato-modelo.md), enmienda del mismo día). En un nivel:
+
+- **Una llamada opcional se rechaza (`optionalNotAllowed`)**, salvo que el nivel la nombre en
+  `constraints.optionalCalls` (ids de llamadas del diseño inicial; vale también para una llamada nueva entre los
+  mismos componentes). Seguir sin una llamada no es hacer su trabajo: sin esta regla, marcar como opcional el pago
+  del nivel 6 lo pasaría. Un nivel sobre degradación nombra la llamada que se puede dejar.
+- **El tiempo de red es parte de lo que da el nivel (`givenChanged`)**: el de cada llamada (`latencyUs`, que una
+  llamada nueva entre los mismos componentes conserva y que una nueva de verdad no trae) y el que hay entre zonas o
+  regiones (`network`).
+- **Que el trabajo de un componente tenga un efecto secundario (`sideEffect`) también**: un cobro sigue siendo un
+  cobro, también en una copia.
+- Los health checks del balanceador y la clave de idempotencia son del diseño.
+
+La auditoría (idea 15) suma la trampa `optional`: cada llamada síncrona del inicio que el nivel no nombra, hecha
+opcional, no debe pasar. Ningún escenario de la biblioteca cambia de resultado.

@@ -640,6 +640,174 @@ describe("call probability", () => {
   });
 });
 
+describe("optional calls (0.10.0)", () => {
+  const model = (optional: boolean, retries = 0) => build(
+    { client: client(100), api: svc(200, 2), recs: svc(50, 10), db: db(50, 5) },
+    [["client", "api"], ["api", "recs", { ...call(100, { maxRetries: retries }), optional }], ["api", "db", call(500)]],
+  );
+  const down = [{ node: "recs", kind: "down" as const, atUs: 10 * SEC, untilUs: 20 * SEC }];
+
+  it("let the caller answer without the call when it fails, and count the answer as degraded", () => {
+    const required = simulate(model(false), { seed: 1, endUs: 30 * SEC, faults: down });
+    const optional = simulate(model(true), { seed: 1, endUs: 30 * SEC, faults: down });
+    expect(okIn(required, 11, 19)).toBe(0);
+    expect(optional.windows.slice(11, 19).every((w) => w.failed === 0)).toBe(true);
+    // The calls after it still happen: the database gets every request.
+    expect(node(optional, "db").completed).toBe(optional.requests);
+    expect(optional.degraded).toBe(node(optional, "api").fallbacks);
+    expect(optional.degraded).toBeGreaterThan(900);
+    expect(optional.windows.slice(11, 19).every((w) => w.degraded === w.ok)).toBe(true);
+    expect(optional.windows.slice(0, 9).every((w) => w.degraded === 0)).toBe(true);
+  });
+
+  it("go without the call only after its retries", () => {
+    const r = simulate(model(true, 2), { seed: 1, endUs: 30 * SEC, faults: down });
+    expect(node(r, "api").retries).toBe(2 * (node(r, "api").fallbacks ?? 0));
+  });
+
+  it("are the same run as a required call while nothing fails", () => {
+    const a = simulate(model(false), { seed: 1, endUs: 30 * SEC });
+    const b = simulate(model(true), { seed: 1, endUs: 30 * SEC });
+    expect(b.fingerprint).toBe(a.fingerprint);
+    expect(b.degraded).toBe(0);
+  });
+
+  it("cannot be made by a client or a balancer: they have no answer of their own", () => {
+    const m = build(
+      { client: client(100), lb: { kind: "loadBalancer", algorithm: "roundRobin" }, a: svc(50, 5) },
+      [["client", "lb", { optional: true }], ["lb", "a", { ...call(), optional: true }]],
+    );
+    const r = simulate(m, { seed: 1, endUs: 30 * SEC, faults: [{ node: "a", kind: "down", atUs: 0, untilUs: 30 * SEC }] });
+    expect(r.ok).toBe(0);
+  });
+});
+
+describe("side effects and idempotency keys (0.10.0)", () => {
+  // The gateway charges in 300 ms; the store gives up after 200 ms and tries again: every try charges again.
+  const model = (key: boolean, retries = 2) => build(
+    { client: client(20), store: svc(100, 2), pay: { kind: "external", service: { dist: "const", meanUs: 300 * MS }, sideEffect: true } },
+    [["client", "store"], ["store", "pay", { ...call(200, { maxRetries: retries }), idempotencyKey: key }]],
+  );
+
+  it("count a charge done again for the same request", () => {
+    const r = simulate(model(false), { seed: 1, endUs: 20 * SEC });
+    const pay = node(r, "pay");
+    // Three tries per request, each one finished by the gateway: one charge and two more.
+    expect(pay.completed).toBeGreaterThan(r.requests * 2.8);
+    expect(pay.duplicates).toBeGreaterThan(r.requests * 1.8);
+    expect(pay.completed - pay.duplicates!).toBeLessThanOrEqual(r.requests);
+  });
+
+  it("with a key, do each charge once", () => {
+    const r = simulate(model(true), { seed: 1, endUs: 20 * SEC });
+    expect(node(r, "pay").duplicates).toBe(0);
+  });
+
+  it("with a key, answer a repeat whose charge is done at once", () => {
+    // Long enough to wait: the first try ends, then the client tries the whole request again.
+    const m = build(
+      { client: { kind: "source", phases: [{ fromUs: 0, rps: 20 }], policy: { timeoutUs: 100 * MS, maxRetries: 1, backoffBaseUs: 500 * MS } }, pay: { kind: "external", service: { dist: "const", meanUs: 300 * MS }, sideEffect: true } },
+      [["client", "pay", { idempotencyKey: true }]],
+    );
+    const r = simulate(m, { seed: 1, endUs: 20 * SEC });
+    expect(node(r, "pay").deduplicated).toBeGreaterThan(300);
+    expect(node(r, "pay").duplicates).toBe(0);
+    // The repeat is answered at once: the client's second try succeeds.
+    expect(r.ok).toBeGreaterThan(300);
+  });
+
+  it("are not counted without a side effect", () => {
+    const m = build(
+      { client: client(20), store: svc(100, 2), pay: { kind: "external", service: { dist: "const", meanUs: 300 * MS } } },
+      [["client", "store"], ["store", "pay", call(200, { maxRetries: 2 })]],
+    );
+    expect(node(simulate(m, { seed: 1, endUs: 20 * SEC }), "pay").duplicates).toBe(0);
+  });
+
+  it("change nothing in the run", () => {
+    const without = build(
+      { client: client(20), store: svc(100, 2), pay: { kind: "external", service: { dist: "const", meanUs: 300 * MS } } },
+      [["client", "store"], ["store", "pay", call(200, { maxRetries: 2 })]],
+    );
+    expect(simulate(model(false), { seed: 1, endUs: 20 * SEC }).fingerprint).toBe(simulate(without, { seed: 1, endUs: 20 * SEC }).fingerprint);
+  });
+});
+
+describe("health checks (0.10.0)", () => {
+  const model = (healthCheckUs?: number) => build(
+    { client: client(200), lb: { kind: "loadBalancer", algorithm: "roundRobin", ...(healthCheckUs ? { healthCheckUs } : {}) }, a: svc(50, 5), b: svc(50, 5) },
+    [["client", "lb"], ["lb", "a", call()], ["lb", "b", call()]],
+  );
+  const down = [{ node: "a", kind: "down" as const, atUs: 10 * SEC, untilUs: 20 * SEC }];
+
+  it("take a dead target out of rotation at the next check, and back in when it returns", () => {
+    const blind = simulate(model(), { seed: 1, endUs: 30 * SEC, faults: down });
+    const checked = simulate(model(SEC), { seed: 1, endUs: 30 * SEC, faults: down });
+    // Without checks, half the calls go to the dead target.
+    expect(okIn(blind, 11, 19) / arrIn(blind, 11, 19)).toBeCloseTo(0.5, 1);
+    // With a check every second, only the calls before the first check after the crash fail.
+    expect(checked.windows.slice(11, 19).every((w) => w.failed === 0)).toBe(true);
+    expect(okIn(checked, 10, 11) / arrIn(checked, 10, 11)).toBeGreaterThan(0.4);
+    expect(node(checked, "a").received).toBeGreaterThan(node(blind, "a").received - arrIn(blind, 10, 20) / 2 - 50);
+    expect(checked.windows.slice(22, 30).every((w) => w.failed === 0)).toBe(true);
+    expect(node(checked, "a").completed).toBeGreaterThan(0);
+  });
+
+  it("send as before while every target is up", () => {
+    const a = simulate(model(), { seed: 1, endUs: 30 * SEC });
+    const b = simulate(model(SEC), { seed: 1, endUs: 30 * SEC });
+    expect(b.ok).toBe(a.ok);
+    expect(node(b, "a").received).toBe(node(a, "a").received);
+  });
+
+  it("send to every target when all of them are down", () => {
+    const r = simulate(model(SEC), { seed: 1, endUs: 30 * SEC, faults: [...down, { node: "b", kind: "down", atUs: 10 * SEC, untilUs: 20 * SEC }] });
+    expect(okIn(r, 11, 19)).toBe(0);
+    expect(node(r, "a").rejected).toBeGreaterThan(0);
+    expect(node(r, "b").rejected).toBeGreaterThan(0);
+  });
+});
+
+describe("network time (0.10.0)", () => {
+  const groups = { ra: { id: "ra", name: "A", kind: "region" }, rb: { id: "rb", name: "B", kind: "region" }, za: { id: "za", name: "A", kind: "zone" }, zb: { id: "zb", name: "B", kind: "zone" } };
+  const model = (apiGroup: string, dbGroup: string, edgeLatencyUs = 0) => mustLoad({
+    schemaVersion: 1, id: "t", name: "t", groups, network: { acrossZonesUs: 1 * MS, acrossRegionsUs: 40 * MS },
+    nodes: {
+      client: { id: "client", name: "client", ...client(50) },
+      api: { id: "api", name: "api", group: apiGroup, ...svc(100, 2) },
+      db: { id: "db", name: "db", group: dbGroup, ...db(50, 5) },
+    },
+    edges: {
+      e1: { id: "e1", from: "client", to: "api", mode: "sync" },
+      e2: { id: "e2", from: "api", to: "db", mode: "sync", latencyUs: edgeLatencyUs, ...call(500) },
+    },
+  });
+
+  it("adds the time between groups each way", () => {
+    const p50 = (a: string, b: string, extra = 0) => simulate(model(a, b, extra), { seed: 1, endUs: 20 * SEC }).latency.p50Us;
+    expect(p50("za", "za")).toBe(7 * MS);
+    expect(p50("za", "zb")).toBe(9 * MS);
+    expect(p50("ra", "rb")).toBe(87 * MS);
+    expect(p50("za", "za", 3 * MS)).toBe(13 * MS);
+  });
+
+  it("counts against the caller's timeout", () => {
+    const m = model("ra", "rb");
+    m.edges.e2!.policy!.timeoutUs = 60 * MS;
+    expect(simulate(m, { seed: 1, endUs: 20 * SEC }).ok).toBe(0);
+  });
+
+  it("delays async calls too", () => {
+    const m = build(
+      { client: client(50), api: svc(100, 2), q: { kind: "queue", capacityMessages: 1000 }, w: { kind: "worker", instances: 1, concurrency: 10, queueLimit: 0, service: { dist: "const", meanUs: MS } } },
+      [["client", "api"], ["api", "q", { mode: "async", latencyUs: 2 * SEC }], ["q", "w"]],
+    );
+    const r = simulate(m, { seed: 1, endUs: 3 * SEC, sampleUs: 500 * MS });
+    expect(r.samples[2]![r.nodes.findIndex((n) => n.id === "q")]!.received).toBe(0);
+    expect(node(r, "q").received).toBeGreaterThan(0);
+  });
+});
+
 describe("compile", () => {
   it("rejects a load balancer without targets and a queue without consumers", () => {
     const lb = build({ client: client(1), lb: { kind: "loadBalancer", algorithm: "roundRobin" } }, [["client", "lb"]]);

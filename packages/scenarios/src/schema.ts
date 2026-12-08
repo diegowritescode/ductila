@@ -94,6 +94,12 @@ const constraints = z.object({
    * zones. Absent: zones are free.
    */
   inZones: z.boolean().optional(),
+  /**
+   * Calls of the starting design, by edge id, that the player may make optional (engine 0.10.0 on): a level about
+   * degrading lists the call the caller can answer without. Anywhere else an optional call is refused: going on
+   * without the work is not doing it. Absent: none.
+   */
+  optionalCalls: z.array(id).optional(),
 });
 
 /** The topics of the library's filter. Stable codes: the labels live in the site's text. */

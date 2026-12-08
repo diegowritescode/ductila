@@ -506,6 +506,24 @@ describe("traffic", () => {
     expect(run({ op: "remove", path: "edges.e3" }, { op: "set", path: "edges.e9", value: { ...e3, id: "e9" } }).violations).toEqual([]);
   });
 
+  it("does not let a call be optional unless the level says so, and keeps the network time (engine 0.10.0)", () => {
+    const { scenario, model } = get("slow-dependency");
+    const run = (s: typeof scenario, ...patches: Patch[]) => checkSubmission(s, model, applyPatches(scenario.model, patches));
+    // Answering without the payment is not taking it.
+    expect(run(scenario, { op: "set", path: "edges.e3.optional", value: true }).violations).toEqual([{ code: "optionalNotAllowed", edge: "e3" }]);
+    // Where the level names the call, it may be optional.
+    const allowing = { ...scenario, constraints: { ...scenario.constraints, optionalCalls: ["e3"] } };
+    expect(run(allowing, { op: "set", path: "edges.e3.optional", value: true }).violations).toEqual([]);
+    // The network is the world's: a call's own time and the time between groups stay.
+    expect(run(scenario, { op: "set", path: "edges.e3.latencyUs", value: 1000 }).violations).toEqual([{ code: "givenChanged", edge: "e3" }]);
+    expect(run(scenario, { op: "set", path: "network", value: { acrossZonesUs: 1000, acrossRegionsUs: 0 } }).violations).toEqual([{ code: "givenChanged" }]);
+    // What a component's work does to the world stays too: a charge is still a charge.
+    const ext = Object.keys(model.nodes).find((id) => model.nodes[id]!.kind === "external")!;
+    expect(run(scenario, { op: "set", path: `nodes.${ext}.sideEffect`, value: true }).violations).toContainEqual({ code: "givenChanged", node: ext });
+    // Health checks and idempotency keys are the design's.
+    expect(run(scenario, { op: "set", path: "edges.e3.idempotencyKey", value: true }).violations).toEqual([]);
+  });
+
   it("says why the engine cannot run a design instead of failing: a queue nobody reads", () => {
     const { scenario, model } = get("sandbox-queue-worker");
     const queueEdge = Object.values(model.edges).find((e) => model.nodes[e.from]!.kind === "queue")!;

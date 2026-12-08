@@ -11,7 +11,7 @@ import { checkSubmission, engineFaults, verifyScenario, type CheckResult, type V
 import { applyPatches } from "./patch.ts";
 import type { Patch, Scenario } from "./schema.ts";
 
-export type TrapCode = "faster" | "removeCall" | "removeNode" | "otherKind" | "share" | "kinderWorld" | "lessTraffic" | "bigger";
+export type TrapCode = "faster" | "removeCall" | "removeNode" | "otherKind" | "share" | "kinderWorld" | "lessTraffic" | "bigger" | "optional";
 export interface Trap { code: TrapCode; node?: string; edge?: string; patches: Patch[] }
 /** A trap and what the judge said: `passed` is a hole. */
 export interface TrapResult { code: TrapCode; node?: string; edge?: string; passed: boolean; refusedBy: ViolationCode[] }
@@ -66,9 +66,13 @@ export function trapsFor(s: Scenario, start: Model): Trap[] {
     if (kinder.length) out.push({ code: "kinderWorld", node: n.id, patches: kinder });
     out.push({ code: "removeNode", node: n.id, patches: [{ op: "remove", path: `nodes.${n.id}` }, ...edges.filter((e) => e.from === n.id || e.to === n.id).map((e): Patch => ({ op: "remove", path: `edges.${e.id}` }))] });
   }
+  const optional = new Set(s.constraints.optionalCalls ?? []);
   for (const e of edges) {
     out.push({ code: "removeCall", edge: e.id, patches: [{ op: "remove", path: `edges.${e.id}` }] });
     if (e.probability < 1) out.push({ code: "share", edge: e.id, patches: [{ op: "set", path: `edges.${e.id}.probability`, value: 0.01 }] });
+    // Going on without a call the caller waits for, where the level does not allow it (engine 0.10.0 on).
+    const from = start.nodes[e.from]!.kind;
+    if (e.mode === "sync" && !e.optional && !optional.has(e.id) && from !== "source" && from !== "loadBalancer" && from !== "queue") out.push({ code: "optional", edge: e.id, patches: [{ op: "set", path: `edges.${e.id}.optional`, value: true }] });
   }
   return out;
 }

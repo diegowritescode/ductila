@@ -388,7 +388,7 @@ route runs the design again before it writes ([ADR-008](adr/ADR-008-replay-y-ver
 | `user_id` | text | no | A `"user".id`. No foreign key. |
 | `scenario_id` | text | no | A scenario id from the library (`saturation`). |
 | `scenario_version` | integer | no | The scenario's version when the design was judged. |
-| `engine_version` | text | no | `ENGINE_VERSION` of the server that judged it (`0.9.2` at this commit). |
+| `engine_version` | text | no | `ENGINE_VERSION` of the server that judged it (`0.10.0` at this commit). |
 | `passed` | boolean | no | Whether the last saved design met the objective. |
 | `ever_passed` | boolean | no | True once any saved design passed; never goes back to false (`progress.ever_passed or excluded.passed`). |
 | `fingerprint` | text | yes | 16 hex characters of the last run; null when nothing was simulated (a design that is not a valid model). |

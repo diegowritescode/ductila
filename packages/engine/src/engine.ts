@@ -10,6 +10,10 @@
  *   wait for a free server (bounded queue, reject when full) -> own service time ->
  *   call each downstream sync edge in order, holding the server -> fire async edges -> reply.
  * A caller that times out stops waiting, but the callee keeps working (orphaned work).
+ * Since 0.10.0: an optional call that fails lets the caller go on without it (a degraded answer); a component with
+ * a side effect counts the times it does it again for the same request, unless the call carries an idempotency key;
+ * a balancer with health checks stops sending to a target that is down or out of reach; and a call can take
+ * network time each way, its own and the time between groups.
  */
 import { exponential, lognormal, uniform, Stream, Fingerprint } from "@strukt/detmath";
 import {
@@ -19,7 +23,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.9.2";
+export const ENGINE_VERSION = "0.10.0";
 
 export interface Fault {
   /** Node id. A fault names a node or a group, not both. */
@@ -50,7 +54,8 @@ export interface RunOptions {
   faults?: Fault[];
 }
 
-export interface WindowStats { arrivals: number; ok: number; failed: number }
+/** `degraded`: successful requests that went without an optional call. Since 0.10.0; older runs do not have it. */
+export interface WindowStats { arrivals: number; ok: number; failed: number; degraded?: number }
 
 export interface NodeTotals {
   id: string;
@@ -81,6 +86,12 @@ export interface NodeTotals {
    * when a failed one came back. Unlike a dead letter, nobody can look at it or send it again. Since 0.9.2.
    */
   lost: number;
+  /** Optional calls this node went on without, after they failed. Since 0.10.0. */
+  fallbacks?: number;
+  /** A side effect done again for a request it had already done it for: a double charge. Since 0.10.0. */
+  duplicates?: number;
+  /** Calls answered at once from their idempotency key, because the effect was already done. Since 0.10.0. */
+  deduplicated?: number;
 }
 
 /**
@@ -100,6 +111,8 @@ export interface RunResult {
   requests: number;
   ok: number;
   failed: number;
+  /** Successful requests that went without at least one optional call. Since 0.10.0. */
+  degraded?: number;
   /** End-to-end latency of successful requests, in microseconds. */
   latency: { meanUs: number; p50Us: number; p95Us: number; p99Us: number };
   windowUs: number;
@@ -118,6 +131,9 @@ const EV_FAULT_ON = 4;
 const EV_FAULT_OFF = 5;
 const EV_AUTOSCALE = 6;
 const EV_SCALE_UP = 7;
+const EV_DELIVER = 8;
+const EV_REPLY = 9;
+const EV_HEALTH = 10;
 
 const BUDGET_CAP = 20;
 const MAX_ORDINAL = 0xffff;
@@ -129,6 +145,8 @@ interface Req {
   /** How many times this request has reached each node; keys per-node draws. */
   ordinal: Uint16Array;
   done: boolean;
+  /** One of its attempts went on without an optional call. */
+  degraded: boolean;
 }
 
 interface Attempt {
@@ -161,6 +179,8 @@ interface Attempt {
   queue: number;
   /** Lost at the border of an isolated group: the caller still counts it as in flight until its timeout. */
   lost: boolean;
+  /** Its answer is on its way back over the network. */
+  inTransit: boolean;
 }
 
 export function run(model: Compiled, opts: RunOptions): RunResult {
@@ -200,7 +220,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
 
   const nWindows = Math.max(1, Math.ceil(endUs / windowUs));
   const windows: WindowStats[] = [];
-  for (let i = 0; i < nWindows; i++) windows.push({ arrivals: 0, ok: 0, failed: 0 });
+  for (let i = 0; i < nWindows; i++) windows.push({ arrivals: 0, ok: 0, failed: 0, degraded: 0 });
   const windowAt = (t: number): WindowStats => windows[Math.min(nWindows - 1, Math.floor(t / windowUs))]!;
 
   // Per-node state, as parallel arrays indexed by node.
@@ -231,7 +251,9 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const rlLast = new Float64Array(nNodes);
   const pendingServers = new Float64Array(nNodes);
   for (let i = 0; i < nNodes; i++) rlTokens[i] = Math.max(1, nodes[i]!.rateLimitRps);
-  const totals: NodeTotals[] = nodes.map((n) => ({ id: n.id, received: 0, rejected: 0, completed: 0, orphaned: 0, callTimeouts: 0, retries: 0, shortCircuited: 0, bulkheadRejected: 0, cacheHits: 0, redelivered: 0, deadLettered: 0, lost: 0 }));
+  const totals: NodeTotals[] = nodes.map((n) => ({ id: n.id, received: 0, rejected: 0, completed: 0, orphaned: 0, callTimeouts: 0, retries: 0, shortCircuited: 0, bulkheadRejected: 0, cacheHits: 0, redelivered: 0, deadLettered: 0, lost: 0, fallbacks: 0, duplicates: 0, deduplicated: 0 }));
+  /** Requests whose side effect each component has done: only for components that have one. */
+  const effectsDone: (Set<number> | null)[] = nodes.map((n) => (n.sideEffect ? new Set<number>() : null));
   const tickReceived = new Float64Array(nNodes);
   const tickRejected = new Float64Array(nNodes);
   const tickTimeouts = new Float64Array(nNodes);
@@ -246,6 +268,8 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const inFlight = new Int32Array(model.edgeCount);
   /** Calls lost in a partition that their caller is still waiting for, by edge. */
   const lostPending = new Int32Array(model.edgeCount);
+  /** What the last health check of its balancer found: 0 means the target is out of rotation. */
+  const healthy = new Uint8Array(model.edgeCount).fill(1);
   /** The caller has its answer: its bulkhead slot is free again, even if the callee is still working. */
   const release = (a: Attempt): void => {
     if (!a.held) return;
@@ -268,6 +292,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   let requests = 0;
   let ok = 0;
   let failed = 0;
+  let degraded = 0;
 
   const queuedAt = (i: number): number => (nodes[i]!.route === ROUTE_QUEUE ? messages[i]!.length - mHead[i]! : queues[i]!.length - qHead[i]! + rQueues[i]!.length - rHead[i]!);
 
@@ -351,6 +376,10 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     if (success) {
       ok++;
       w.ok++;
+      if (req.degraded) {
+        degraded++;
+        w.degraded = w.degraded! + 1;
+      }
       const lat = now - req.startUs;
       if (nLat === latencies.length) {
         const grown = new Float64Array(nLat * 2);
@@ -366,7 +395,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   };
 
   const newAttempt = (req: Req, node: number, parent: Attempt | null, edge: CompiledEdge | null, outIdx: number, attemptNo: number, detached: boolean): Attempt => ({
-    req, node, parent, edge, outIdx, attemptNo, nextEdge: 0, epoch: epoch[node]!, finished: false, replied: detached, detached, trial: false, held: false, replica: false, queue: -1, lost: false,
+    req, node, parent, edge, outIdx, attemptNo, nextEdge: 0, epoch: epoch[node]!, finished: false, replied: detached, detached, trial: false, held: false, replica: false, queue: -1, lost: false, inTransit: false,
   });
 
   const countReject = (i: number): void => {
@@ -474,6 +503,13 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
         return;
       }
       rlTokens[i] = rlTokens[i]! - 1;
+    }
+    // A repeat whose effect is already done is answered from its key, without doing the work again.
+    if (a.edge !== null && a.edge.key && effectsDone[i]?.has(a.req.id)) {
+      totals[i]!.deduplicated!++;
+      a.finished = true;
+      reply(a, true);
+      return;
     }
     if (node.route === ROUTE_QUEUE) {
       a.finished = true;
@@ -583,17 +619,24 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       lostPending[edge.index] = lostPending[edge.index]! + 1;
       return;
     }
-    deliver(nodes[edge.to]!, a);
+    if (edge.latencyUs > 0) push(now + edge.latencyUs, EV_DELIVER, a);
+    else deliver(nodes[edge.to]!, a);
   };
 
   const pickTarget = (node: CompiledNode): number => {
     const out = node.out;
     const i = node.index;
     if (out.length === 1) return 0;
+    // Without health checks every target is in rotation; with them, only the ones the last check found up.
+    // When none is, the balancer sends as if it had no checks.
+    const checked = node.healthCheckUs > 0 && out.some((e) => healthy[e.index]) && out.some((e) => !healthy[e.index]);
+    const inRotation = (k: number): boolean => !checked || healthy[out[k]!.index] === 1;
     if (node.lbAlgorithm === LB_ROUND_ROBIN) {
-      const k = rrNext[i]!;
-      rrNext[i] = (k + 1) % out.length;
-      return k;
+      for (;;) {
+        const k = rrNext[i]!;
+        rrNext[i] = (k + 1) % out.length;
+        if (inRotation(k)) return k;
+      }
     }
     if (node.lbAlgorithm === LB_LEAST_CONNECTIONS) {
       let best = 0;
@@ -601,7 +644,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       for (let k = 0; k < out.length; k++) {
         const t = out[k]!.to;
         // A balancer cannot see inside a target it cannot reach: the calls it is still waiting for count as load there.
-        const load = down[t] ? Infinity : busy[t]! + rBusy[t]! + queuedAt(t) + lostPending[out[k]!.index]!;
+        const load = down[t] || !inRotation(k) ? Infinity : busy[t]! + rBusy[t]! + queuedAt(t) + lostPending[out[k]!.index]!;
         if (load < bestLoad) {
           bestLoad = load;
           best = k;
@@ -610,15 +653,18 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       return best;
     }
     let total = 0;
-    for (const e of out) total += e.weight;
+    for (let k = 0; k < out.length; k++) if (inRotation(k)) total += out[k]!.weight;
     const c = lbCounter[i]!;
     lbCounter[i] = c + 1;
     let x = uniform(seed, Stream.Routing, i, c) * total;
+    let last = 0;
     for (let k = 0; k < out.length; k++) {
+      if (!inRotation(k)) continue;
+      last = k;
       x -= out[k]!.weight;
       if (x < 0) return k;
     }
-    return out.length - 1;
+    return last;
   };
 
   /** Makes the node's next downstream call, or finishes when there are none left. */
@@ -660,7 +706,9 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
       for (const e of node.asyncOut) {
         if (e.probability < 1 && uniform(seed, Stream.Routing, e.index * 65536 + Math.min(a.req.ordinal[i]!, MAX_ORDINAL), a.req.id) >= e.probability) continue;
         if (cut(i, e.to)) continue; // lost on the way: nobody waits for it
-        deliver(nodes[e.to]!, newAttempt(a.req, e.to, null, e, 0, 0, true));
+        const sent = newAttempt(a.req, e.to, null, e, 0, 0, true);
+        if (e.latencyUs > 0) push(now + e.latencyUs, EV_DELIVER, sent);
+        else deliver(nodes[e.to]!, sent);
       }
     }
     if (node.isSource) {
@@ -669,6 +717,13 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     }
     totals[i]!.completed++;
     if (a.replied && !a.detached) totals[i]!.orphaned++;
+    // The side effect is done when the work succeeds. Again for the same request, it is a duplicate, unless the call
+    // carries a key: then the component knows it already did it.
+    const done = effectsDone[i];
+    if (done && success) {
+      if (!done.has(a.req.id)) done.add(a.req.id);
+      else if (a.edge === null || !a.edge.key) totals[i]!.duplicates!++;
+    }
     if (a.queue >= 0 && !success) redeliver(a);
     if (stale && a.queue >= 0) dispatchQueue(a.queue); // another consumer may be free
     if (!stale) {
@@ -681,6 +736,11 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
 
   const reply = (a: Attempt, success: boolean): void => {
     if (a.replied) return; // the caller already timed out, or nobody is waiting
+    if (a.edge!.latencyUs > 0 && !a.inTransit) {
+      a.inTransit = true; // the answer travels back; the caller may time out before it arrives
+      push(now + a.edge!.latencyUs, EV_REPLY, a, success ? 1 : 0);
+      return;
+    }
     a.replied = true;
     release(a);
     noteBreaker(a, success);
@@ -728,6 +788,14 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
         push(now + backoff, EV_RETRY, parent, a.attemptNo + 1, a.outIdx);
         return;
       }
+    }
+    // An optional call that failed for good: the caller goes on without it, and the request is served degraded.
+    if (edge.optional && parent.epoch === epoch[parent.node]!) {
+      totals[parent.node]!.fallbacks!++;
+      parent.req.degraded = true;
+      parent.nextEdge++;
+      proceed(parent);
+      return;
     }
     complete(parent, false);
   };
@@ -785,6 +853,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     if (f.untilUs <= endUs) push(f.untilUs, EV_FAULT_OFF, null, k);
   });
   for (const n of nodes) if (n.autoscale) push(AUTOSCALE_PERIOD_US, EV_AUTOSCALE, null, n.index);
+  for (const n of nodes) if (n.healthCheckUs > 0 && n.healthCheckUs <= endUs) push(n.healthCheckUs, EV_HEALTH, null, n.index);
 
   let truncated = false;
   let lastT = 0;
@@ -805,7 +874,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     switch (ev.type) {
       case EV_ARRIVAL: {
         const src = nodes[ev.n]!;
-        const req: Req = { id: requests, startUs: now, ordinal: new Uint16Array(nNodes), done: false };
+        const req: Req = { id: requests, startUs: now, ordinal: new Uint16Array(nNodes), done: false, degraded: false };
         requests++;
         windowAt(now).arrivals++;
         totals[src.index]!.received++;
@@ -899,6 +968,22 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
         if (now + AUTOSCALE_PERIOD_US <= endUs) push(now + AUTOSCALE_PERIOD_US, EV_AUTOSCALE, null, i);
         break;
       }
+      case EV_DELIVER: {
+        const a = ev.a!;
+        deliver(nodes[a.node]!, a);
+        break;
+      }
+      case EV_REPLY: {
+        reply(ev.a!, ev.n === 1);
+        break;
+      }
+      case EV_HEALTH: {
+        // The balancer checks every target: one that is down or out of reach leaves the rotation until a check finds it back.
+        const lb = nodes[ev.n]!;
+        for (const e of lb.out) healthy[e.index] = down[e.to] || cut(lb.index, e.to) ? 0 : 1;
+        if (now + lb.healthCheckUs <= endUs) push(now + lb.healthCheckUs, EV_HEALTH, null, ev.n);
+        break;
+      }
       case EV_SCALE_UP: {
         const i = ev.n;
         if (down[i] || pendingServers[i]! < ev.e) break; // the order was cancelled by a crash
@@ -930,6 +1015,7 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
     requests,
     ok,
     failed,
+    degraded,
     latency: { meanUs: nLat ? sumLat / nLat : 0, p50Us: pct(0.5), p95Us: pct(0.95), p99Us: pct(0.99) },
     windowUs,
     windows,

@@ -14,7 +14,10 @@
   proporción de lecturas) se rechaza al cambiarlo en todos los componentes. Lo que quedaba de la idea 10 no encaja
   en el motor de hoy (el bulkhead pide llamadas opcionales; la CDN, que el nivel fije su tasa de aciertos), y Diego
   eligió el 2026-12-08 pasar al punto 6: el juez dejó de aceptar quitar llamadas (H80), y la auditoría de escenarios
-  está en H81, con la página interna en H82. La pregunta 5 de la sección 7 se decide al llegar a su punto.
+  está en H81, con la página interna en H82. El 2026-12-08 Diego pidió un bloque grande sobre varios puntos, que
+  Claude fusiona y despliega por partes: el punto 7 empezó con el motor 0.10.0 en H83 (llamada opcional, efectos
+  dobles con clave de idempotencia, health checks y tiempo de red), y siguen sus niveles. La pregunta 5 de la
+  sección 7 se decide al llegar a su punto.
 - **Pidió:** Diego, el 2026-12-07: analizar todo lo que hay y la visión, y evaluar qué más se le puede meter al
   producto que agregue valor. "Tenemos tiempo, no hay afán, me gustaría hacer un buen producto."
 - **Base:** [F](research/F-mercado-y-diferenciacion.md) (mercado), [07](07-rumbo.md) (rumbo), [08](08-ruta.md) (ruta),

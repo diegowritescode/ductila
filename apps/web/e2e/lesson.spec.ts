@@ -609,18 +609,19 @@ test.describe("the lessons' index", () => {
     await page.goto("/es/learn");
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
     const cards = page.locator(".lesson-index li");
-    await expect(cards).toHaveCount(20);
+    await expect(cards).toHaveCount(21);
     await expect(cards.first().locator(".eyebrow")).toHaveText("Lección 1");
     await expect(cards.nth(9)).toContainText("Termina en el nivel 10");
-    // The levels' lessons first, the newest ones (losing a zone, too many at once, a message that always fails, copies that only read, what a page can do without, a retry that charges twice) with them; then the real outages'.
+    // The levels' lessons first, the newest ones (losing a zone, too many at once, a message that always fails, copies that only read, what a page can do without, a retry that charges twice, a balancer that checks) with them; then the real outages'.
     await expect(cards.nth(10)).toContainText("Termina en el nivel 11");
     await expect(cards.nth(11)).toContainText("Termina en el nivel 12");
     await expect(cards.nth(12)).toContainText("Termina en el nivel 13");
     await expect(cards.nth(13)).toContainText("Termina en el nivel 14");
     await expect(cards.nth(14)).toContainText("Termina en el nivel 15");
     await expect(cards.nth(15)).toContainText("Termina en el nivel 16");
-    await expect(cards.nth(16)).toContainText("Termina en el incidente 1");
-    await expect(cards.nth(19)).toContainText("Termina en el incidente 4");
+    await expect(cards.nth(16)).toContainText("Termina en el nivel 17");
+    await expect(cards.nth(17)).toContainText("Termina en el incidente 1");
+    await expect(cards.nth(20)).toContainText("Termina en el incidente 4");
     // Only lesson 1 has a city version.
     await expect(page.getByRole("link", { name: "También como ciudad" })).toHaveCount(1);
     await expect(cards.first().getByRole("link", { name: "También como ciudad" })).toHaveAttribute("href", "/es/learn/why-apis-fall?v=city");
@@ -630,7 +631,7 @@ test.describe("the lessons' index", () => {
     await cards.nth(1).click();
     await expect(page).toHaveURL(/\/es\/learn\/what-a-cache-does$/);
     await page.goBack();
-    await cards.nth(18).getByRole("heading").getByRole("link").click();
+    await cards.nth(19).getByRole("heading").getByRole("link").click();
     await expect(page).toHaveURL(/\/es\/learn\/what-happened-at-slack$/);
     // Linked since the path (08): the footer of every page, and the landing page starts with lesson 1.
     await expect(page.locator(".site-foot a", { hasText: "Lecciones" })).toHaveAttribute("href", "/es/learn");

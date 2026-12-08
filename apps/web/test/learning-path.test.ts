@@ -40,7 +40,8 @@ describe("the path", () => {
     expect(stepAfter({ kind: "exercise", id: "poison-message" })).toEqual({ kind: "lesson", id: "what-a-replica-is-for" });
     expect(stepAfter({ kind: "exercise", id: "read-replicas" })).toEqual({ kind: "lesson", id: "what-a-page-can-do-without" });
     expect(stepAfter({ kind: "exercise", id: "degradation" })).toEqual({ kind: "lesson", id: "why-a-retry-charges-twice" });
-    expect(stepAfter({ kind: "exercise", id: "double-charge" })).toEqual({ kind: "exercise", id: FINAL[0] });
+    expect(stepAfter({ kind: "exercise", id: "double-charge" })).toEqual({ kind: "lesson", id: "what-a-balancer-checks" });
+    expect(stepAfter({ kind: "exercise", id: "region-loss" })).toEqual({ kind: "exercise", id: FINAL[0] });
     expect(stepAfter({ kind: "exercise", id: "ticket-sale" })).toBeNull();
     // A sandbox template is not on the path.
     expect(stepAfter({ kind: "exercise", id: "sandbox-queue-worker" })).toBeNull();

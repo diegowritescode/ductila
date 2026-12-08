@@ -16,7 +16,7 @@
   eligió el 2026-12-08 pasar al punto 6: el juez dejó de aceptar quitar llamadas (H80), y la auditoría de escenarios
   está en H81, con la página interna en H82. El 2026-12-08 Diego pidió un bloque grande sobre varios puntos, que
   Claude fusiona y despliega por partes: el punto 7 empezó con el motor 0.10.0 en H83 (llamada opcional, efectos
-  dobles con clave de idempotencia, health checks y tiempo de red), su interfaz en H84 (el inspector, el lienzo y dos reglas de revisión), y la degradación en H85, con la lección 19 y el nivel 15. Al diseñar el cobro doble apareció un hueco del juez: cambiar una llamada a asíncrona pasaba 19 de 21 ejercicios; se cerró en H86 (`callNotWaited`). El cobro doble está en H87, con la lección 20 y el nivel 16. Sigue la región perdida. La pregunta 5 de la
+  dobles con clave de idempotencia, health checks y tiempo de red), su interfaz en H84 (el inspector, el lienzo y dos reglas de revisión), y la degradación en H85, con la lección 19 y el nivel 15. Al diseñar el cobro doble apareció un hueco del juez: cambiar una llamada a asíncrona pasaba 19 de 21 ejercicios; se cerró en H86 (`callNotWaited`). El cobro doble está en H87, con la lección 20 y el nivel 16, y la región aislada en H88, con la lección 21 y el nivel 17: con eso, el punto 7 tiene sus tres niveles. La pregunta 5 de la
   sección 7 se decide al llegar a su punto.
 - **Pidió:** Diego, el 2026-12-07: analizar todo lo que hay y la visión, y evaluar qué más se le puede meter al
   producto que agregue valor. "Tenemos tiempo, no hay afán, me gustaría hacer un buen producto."

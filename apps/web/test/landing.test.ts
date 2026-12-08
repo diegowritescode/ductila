@@ -26,9 +26,9 @@ describe("landing figures", () => {
   });
 
   it("lists what there is to play, in the page's language", () => {
-    expect(f.tracks.level).toHaveLength(16);
-    // Twenty-three broken designs, plus the sandbox templates.
-    expect(f.tracks.level.length + f.tracks.incident.length + f.tracks.challenge.length).toBe(23);
+    expect(f.tracks.level).toHaveLength(17);
+    // Twenty-four broken designs, plus the sandbox templates.
+    expect(f.tracks.level.length + f.tracks.incident.length + f.tracks.challenge.length).toBe(24);
     expect(f.tracks.sandbox.length).toBeGreaterThan(0);
     expect(f.tracks.incident.every((i) => /, \d{4}$/.test(i.source ?? ""))).toBe(true);
     expect(landingFigures("en").tracks.level[0]!.title).not.toBe(f.tracks.level[0]!.title);
@@ -46,8 +46,8 @@ describe("landing figures", () => {
     const es = landingText("es", f);
     const en = landingText("en", f);
     // Past twenty, the count is in figures.
-    expect(es.inside.title).toMatch(/^23 /);
-    expect(en.inside.title).toMatch(/^23 /);
+    expect(es.inside.title).toMatch(/^24 /);
+    expect(en.inside.title).toMatch(/^24 /);
     expect(JSON.stringify(es.moments)).toContain("82,61");
     expect(JSON.stringify(en.moments)).toContain("82.61");
   });

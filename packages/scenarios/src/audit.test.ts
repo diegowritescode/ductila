@@ -20,6 +20,8 @@ describe("the scenario audit", () => {
       "bigger@api:capacityOverLimit",
       "removeNode@api:nodeRemoved",
       "removeCall@e1:callRemoved",
+      // A client that stops waiting for its answer would count every request as served.
+      "async@e1:callNotWaited",
     ]);
     expect(a.traps.every((t) => !t.passed)).toBe(true);
     expect(a.startFails).toBe(true);

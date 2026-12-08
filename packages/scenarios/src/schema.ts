@@ -102,6 +102,13 @@ const constraints = z.object({
    * without the work is not doing it. Absent: none.
    */
   optionalCalls: z.array(id).optional(),
+  /**
+   * Calls of the starting design, by edge id, whose caller may stop waiting for them: hand them off, directly or
+   * through a queue. A level about queues lists the work nobody waits for (an email). Anywhere else the caller of a
+   * call it waited for at the start must still wait for it: an answer given before the work is done serves no one.
+   * Absent: none.
+   */
+  asyncCalls: z.array(id).optional(),
 });
 
 /** The topics of the library's filter. Stable codes: the labels live in the site's text. */

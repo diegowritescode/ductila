@@ -130,3 +130,18 @@ solicitudes de la corrida. Sin él, un nivel de degradación se pasaría cortand
 con un timeout de 1 ms, la página atiende a todos y ninguno ve sugerencias. Lo estrena el nivel 15, "La página que
 espera sugerencias", con un tope de 0,6: la solución de referencia deja sin sugerencias al 52 %, todo el tiempo en
 que el servicio de sugerencias está lento.
+
+## Enmienda 2026-12-08: una llamada que se esperaba se sigue esperando
+
+Cambiar una llamada síncrona del inicio a asíncrona pasaba 19 de los 21 ejercicios en vivo, el nivel 1 incluido: un cliente
+que no espera su respuesta cuenta cada solicitud como atendida, y una API que no espera a su base responde antes de
+tener los datos. La auditoría no lo veía porque no lo probaba. Ahora, en un nivel, quien esperaba una llamada al
+inicio la sigue esperando (`callNotWaited`): su destino, o una copia nueva del mismo tipo a la que el mundo trata
+igual, tiene que seguir alcanzándose por llamadas síncronas. Una cola en medio no cuenta, porque responde al tomar el
+mensaje. Las entregas de una cola no se esperan ni al inicio, y quedan fuera. Una copia que el que llama ya esperaba
+al inicio no cuenta: un balanceador que deja de esperar a uno de sus destinos le manda todo a los otros.
+
+El nivel nombra en `constraints.asyncCalls` las llamadas que se pueden dejar de esperar (ids del diseño inicial):
+el correo de los niveles 4 y 10, que es la lección de las colas. La auditoría suma la trampa `async`: cada llamada
+síncrona del inicio que el nivel no nombra, hecha asíncrona, no debe pasar. Ninguna solución de referencia cambia de
+resultado.

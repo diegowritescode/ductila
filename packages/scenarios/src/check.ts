@@ -8,7 +8,7 @@ import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
 import { applyPatches } from "./patch.ts";
 import { scenario as scenarioSchema, type Locale, type Scenario, type ScenarioFault } from "./schema.ts";
 
-export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "givenChanged" | "nodeRemoved" | "callRemoved" | "tooMuchTraffic" | "zoneChanged" | "outsideZones" | "optionalNotAllowed";
+export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "givenChanged" | "nodeRemoved" | "callRemoved" | "tooMuchTraffic" | "zoneChanged" | "outsideZones" | "optionalNotAllowed" | "callNotWaited";
 
 /** What a sandbox accepts, so that a run stays quick in a browser and cheap on the server. */
 export const SANDBOX_MAX_RPS = 5000;
@@ -94,6 +94,22 @@ function reachable(m: Model, from: string[]): Set<string> {
   return seen;
 }
 
+/**
+ * The components `from` waits for: reached through calls it waits for (sync), itself included. A queue answers when
+ * it takes a message, so the work behind it is not waited for.
+ */
+function waitedFor(m: Model, from: string): Set<string> {
+  const seen = new Set([from]);
+  const todo = [from];
+  const edges = Object.values(m.edges);
+  while (todo.length) {
+    const at = todo.pop()!;
+    if (at !== from && m.nodes[at]!.kind === "queue") continue;
+    for (const e of edges) if (e.from === at && e.mode === "sync" && !seen.has(e.to)) { seen.add(e.to); todo.push(e.to); }
+  }
+  return seen;
+}
+
 /** Who sends traffic and how much, in id order. */
 function traffic(m: Model): unknown {
   return Object.keys(m.nodes).sort().flatMap((id) => { const n = m.nodes[id]!; return n.kind === "source" ? [[id, n.phases]] : []; });
@@ -162,12 +178,20 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
     }
     const reachedNow = reachable(submitted, sources(submitted));
     const broken = new Set<string>();
+    const handOff = new Set(s.constraints.asyncCalls ?? []);
     for (const id of Object.keys(start.edges).sort()) {
       const e = start.edges[id]!, callee = start.nodes[e.to]!;
       if (!reached.has(e.from) || !submitted.nodes[e.from] || !submitted.nodes[e.to] || broken.has(e.to)) continue;
       const still = reachable(submitted, [e.from]);
       const copy = (n: string) => submitted.nodes[n]!.kind === callee.kind && givens(submitted.nodes[n]!) === givens(callee);
-      if (!still.has(e.to) && !(reachedNow.has(e.to) && [...still].some((n) => n !== e.from && copy(n)))) { broken.add(e.to); out.push({ code: "callRemoved", node: e.to, edge: id }); }
+      if (!still.has(e.to) && !(reachedNow.has(e.to) && [...still].some((n) => n !== e.from && copy(n)))) { broken.add(e.to); out.push({ code: "callRemoved", node: e.to, edge: id }); continue; }
+      // A call the caller waited for is still waited for: handed off, or behind a queue, the caller answers before
+      // the work is done. Only the calls the level names may stop being waited for. A queue's own deliveries are not
+      // waited for at the start either. A copy counts if it is new: a balancer that stops waiting for one of its
+      // targets still waits for the others, and that is sending everything to them.
+      if (e.mode !== "sync" || start.nodes[e.from]!.kind === "queue" || handOff.has(id)) continue;
+      const waited = waitedFor(submitted, e.from), before = waitedFor(start, e.from);
+      if (!waited.has(e.to) && !(reachedNow.has(e.to) && [...waited].some((n) => n !== e.from && !before.has(n) && copy(n)))) out.push({ code: "callNotWaited", node: e.to, edge: id });
     }
   }
   if (c.maxNodes !== undefined && ids.length > c.maxNodes) out.push({ code: "tooManyNodes", limit: c.maxNodes, value: ids.length });

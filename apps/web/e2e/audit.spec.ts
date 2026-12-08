@@ -16,8 +16,9 @@ test.describe("the scenario audit", () => {
     await expect(page.getByText("The start fails: yes. Our solution passes: yes.")).toBeVisible();
     // Each trick refused, and by what.
     const traps = page.getByRole("region", { name: "Traps" }).locator("tbody tr");
-    await expect(traps).toHaveCount(6);
+    await expect(traps).toHaveCount(7);
     await expect(traps.filter({ hasText: "A component taken out" })).toContainText("nodeRemoved");
+    await expect(traps.filter({ hasText: "A call the caller stops waiting for" })).toContainText("callNotWaited");
     // The start and our solution on the same traffic.
     await expect(page.locator(".cmp-chart")).toBeVisible();
     expect(errors).toEqual([]);

@@ -525,6 +525,35 @@ describe("traffic", () => {
     expect(run(scenario, { op: "set", path: "edges.e3.idempotencyKey", value: true }).violations).toEqual([]);
   });
 
+  it("keeps waiting for a call the design waited for, unless the level hands it off", () => {
+    const at = (id: string, ...patches: Patch[]) => { const { scenario, model } = get(id); return checkSubmission(scenario, model, applyPatches(scenario.model, patches)); };
+    // A client that does not wait for its answer counts every request as served: level 1 passed that way.
+    expect(at("saturation", { op: "set", path: "edges.e1.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "api", edge: "e1" }]);
+    // An API that hands the read off answers before it has the data, and so does one that puts it behind a queue.
+    expect(at("read-cache", { op: "set", path: "edges.e2.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "db", edge: "e2" }]);
+    const viaQueue: Patch[] = [
+      { op: "set", path: "nodes.q", value: { id: "q", name: "q", kind: "queue", capacityMessages: 1000 } },
+      { op: "set", path: "edges.e2", value: { id: "e2", from: "api", to: "q", mode: "sync", policy: { timeoutUs: 500000 } } },
+      { op: "set", path: "edges.e9", value: { id: "e9", from: "q", to: "db", mode: "async" } },
+    ];
+    expect(at("read-cache", ...viaQueue).violations).toContainEqual({ code: "callNotWaited", node: "db", edge: "e2" });
+    // A worker that does not wait for the tax office has not sent the invoice.
+    expect(at("poison-message", { op: "set", path: "edges.e4.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "dian", edge: "e4" }]);
+    // A balancer that stops waiting for one target sends everything to the other.
+    expect(at("uneven-backends", { op: "set", path: "edges.e3.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "b", edge: "e3" }]);
+    // A page that does not wait for its suggestions is not degrading, it never shows them.
+    expect(at("degradation", { op: "set", path: "edges.e2.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "recs", edge: "e2" }]);
+    // The email nobody waits for may go behind a queue: that is the lesson of level 4 and of the sale day.
+    expect(at("async-queue", { op: "set", path: "edges.e2.mode", value: "async" }).violations).toEqual([]);
+    for (const id of ["async-queue", "sale-day", "zone-loss"]) {
+      const { scenario, model } = get(id);
+      expect(checkSubmission(scenario, model, solutionDocument(scenario)).violations, id).toEqual([]);
+    }
+    // Waiting for a new copy, as level 11 does with a second database, is still waiting.
+    const { scenario } = get("zone-loss");
+    expect(at("zone-loss", ...scenario.solution, { op: "set", path: "edges.e4.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "db", edge: "e4" }]);
+  });
+
   it("says why the engine cannot run a design instead of failing: a queue nobody reads", () => {
     const { scenario, model } = get("sandbox-queue-worker");
     const queueEdge = Object.values(model.edges).find((e) => model.nodes[e.from]!.kind === "queue")!;

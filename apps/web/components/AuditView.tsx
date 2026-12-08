@@ -30,6 +30,7 @@ const TRAPS: Record<TrapCode, string> = {
   removeCall: "A call taken away",
   share: "Fewer requests making a call",
   optional: "A call the caller goes on without",
+  async: "A call the caller stops waiting for",
 };
 
 const yesNo = (b: boolean | null) => (b === null ? "–" : b ? "yes" : "no");

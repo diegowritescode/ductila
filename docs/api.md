@@ -101,6 +101,7 @@ Error codes of the app's own routes:
 | `unknownScenario` | 404 | `PUT /api/progress`, `POST /api/replays` | The scenario id is not in the library |
 | `notVerified` | 422 | `POST /api/replays` | The server's run does not confirm the envelope; `status` is `mismatch`, `engineChanged`, `scenarioChanged` or `invalid` |
 | `tooMany` | 429 | `POST /api/replays` | 60 stored replays by this user in the last hour |
+| `emailMismatch` | 400 | `DELETE /api/account` | The body does not repeat the signed-in account's email |
 | `unknownExperiment` | 404 | `GET /api/lab/{id}` | The id is not a published Lab result |
 
 better-auth codes the app handles (Spanish and English messages in
@@ -541,6 +542,26 @@ finished. Any other field, such as a claimed `correct` or `solved`, is ignored.
 
 Tests: [`study.test.ts`](../apps/web/test/study.test.ts) (9),
 [`study.spec.ts`](../apps/web/e2e/study.spec.ts) (2).
+
+### 3.7 Account
+
+Deleting the signed-in account ([`account/route.ts`](../apps/web/app/api/account/route.ts), idea 24 of
+[10](10-que-mas-construir.md)). The page that calls it is `/[locale]/account`, linked from the account menu.
+
+| Method and path | Who | Body | Answers |
+|---|---|---|---|
+| `DELETE /api/account` | same origin, signed in | `{"email": "<the account's email>"}`, at most 1,024 characters | 200, 400, 401, 403, 503 |
+
+The email must be the account's own, compared without case and without spaces around it: a click by
+mistake deletes nothing, and neither does a request another site makes the browser send (it has no
+`Origin` of ours, 403). 400 `emailMismatch` otherwise. The server signs the session out first, then,
+in one transaction, deletes the account's personal organization (its progress and replays go with it,
+`on delete cascade`), any of its rows left in another organization, its memberships, and the `user`
+row, which takes its sessions, its sign-in methods and any study permission with it. 200 is
+`{"deleted": true}`, with the `Set-Cookie` headers that clear the session cookie.
+
+Tests: [`account.test.ts`](../apps/web/test/account.test.ts) (3),
+[`account.spec.ts`](../apps/web/e2e/account.spec.ts) (2 of its tests).
 
 ## 4. Pages that act like endpoints
 

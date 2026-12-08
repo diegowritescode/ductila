@@ -702,3 +702,8 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 @media (max-width: 600px) {
   .lesson-canvas { height: 340px; }
 }
+/* The account page (10, idea 24): deleting it asks for the email again. */
+.account-page .who { font-weight: 600; }
+.account-delete { display: flex; flex-direction: column; gap: 10px; }
+.account-delete input { max-width: 360px; }
+.account-menu a { font-size: 14px; }

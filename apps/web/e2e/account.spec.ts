@@ -156,6 +156,45 @@ test.describe("accounts", () => {
     await expect(page).toHaveURL(/localhost:4311\/es$/);
   });
 
+  test("an account deletes itself from its page, after typing its email, and cannot sign in again", async ({ page }) => {
+    const errors = watchErrors(page);
+    const address = `e2e-delete-${Date.now()}@example.com`;
+    await register(page, address);
+    await openLevel(page, "saturation");
+    await solveLevelOne(page);
+    await expect.poll(async () => (await saved(page, "saturation"))?.everPassed).toBe(true);
+    // From the account menu.
+    await page.getByRole("button", { name: "Cuenta" }).click();
+    await page.locator("#account-menu").getByRole("link", { name: "Tu cuenta" }).click();
+    await expect(page).toHaveURL(/\/es\/account$/);
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+    const button = page.getByRole("button", { name: "Borrar mi cuenta para siempre" });
+    // A slip deletes nothing: the button waits for the account's own email.
+    await expect(button).toBeDisabled();
+    await page.locator("#delete-email").fill("otra@example.com");
+    await expect(button).toBeDisabled();
+    await page.locator("#delete-email").fill(address);
+    await button.click();
+    await expect(page.locator(".account-delete .ok")).toHaveText("Se borraron tu cuenta y todo lo que se guardaba para ella.");
+    // Signed out, the browser's progress gone with it, and the address no longer signs in.
+    expect((await page.request.get("/api/progress")).status()).toBe(401);
+    await page.goto("/es");
+    await expect(page.getByRole("link", { name: "Entrar" })).toBeVisible();
+    expect(errors).toEqual([]);
+    // The refused sign-in is a 401, which the browser reports; that one is expected.
+    await page.goto("/es/login");
+    await page.locator("#auth-email").fill(address);
+    await page.locator("#auth-password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page.locator(".auth-form [role=alert]")).toBeVisible();
+  });
+
+  test("the account page asks a signed-out visitor to sign in", async ({ page }) => {
+    await page.goto("/es/account");
+    await expect(page.getByText("No has entrado.")).toBeVisible();
+    await expect(page.locator("#delete-email")).toHaveCount(0);
+  });
+
   test("the API refuses a signed-out write and an unknown replay id", async ({ page, request }) => {
     await page.goto("/es");
     const put = await request.put("/api/progress", { data: { scenarioId: "saturation", design: {} }, headers: { origin: "http://localhost:4311" } });

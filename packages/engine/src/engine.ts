@@ -19,7 +19,7 @@ import {
 import { EventHeap } from "./heap.ts";
 
 /** Bump on any change that alters results. Replays store it (ADR-008). */
-export const ENGINE_VERSION = "0.9.1";
+export const ENGINE_VERSION = "0.9.2";
 
 export interface Fault {
   /** Node id. A fault names a node or a group, not both. */
@@ -76,14 +76,20 @@ export interface NodeTotals {
   redelivered: number;
   /** Queues: messages given up after their last delivery failed. */
   deadLettered: number;
+  /**
+   * Queues: messages thrown away, kept nowhere: their only delivery failed (at most once), or the queue was down
+   * when a failed one came back. Unlike a dead letter, nobody can look at it or send it again. Since 0.9.2.
+   */
+  lost: number;
 }
 
 /**
- * One component at one sample. `received`, `rejected`, `timeouts` and `retries` count what happened since the
- * previous sample; the rest is the state at the sample. `timeouts` and `retries` are this component's own calls
- * (as caller), and appeared in 0.9.1: runs of older engines do not have them.
+ * One component at one sample. `received`, `rejected`, `timeouts`, `retries` and `redelivered` count what happened
+ * since the previous sample; the rest is the state at the sample. `timeouts` and `retries` are this component's own
+ * calls (as caller), and appeared in 0.9.1; `redelivered`, a queue's messages handed out again after a consumer
+ * failed on them, in 0.9.2. Runs of older engines do not have them.
  */
-export interface NodeSample { busy: number; queued: number; servers: number; received: number; rejected: number; timeouts: number; retries: number }
+export interface NodeSample { busy: number; queued: number; servers: number; received: number; rejected: number; timeouts: number; retries: number; redelivered: number }
 
 export interface RunResult {
   engineVersion: string;
@@ -225,11 +231,12 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   const rlLast = new Float64Array(nNodes);
   const pendingServers = new Float64Array(nNodes);
   for (let i = 0; i < nNodes; i++) rlTokens[i] = Math.max(1, nodes[i]!.rateLimitRps);
-  const totals: NodeTotals[] = nodes.map((n) => ({ id: n.id, received: 0, rejected: 0, completed: 0, orphaned: 0, callTimeouts: 0, retries: 0, shortCircuited: 0, bulkheadRejected: 0, cacheHits: 0, redelivered: 0, deadLettered: 0 }));
+  const totals: NodeTotals[] = nodes.map((n) => ({ id: n.id, received: 0, rejected: 0, completed: 0, orphaned: 0, callTimeouts: 0, retries: 0, shortCircuited: 0, bulkheadRejected: 0, cacheHits: 0, redelivered: 0, deadLettered: 0, lost: 0 }));
   const tickReceived = new Float64Array(nNodes);
   const tickRejected = new Float64Array(nNodes);
   const tickTimeouts = new Float64Array(nNodes);
   const tickRetries = new Float64Array(nNodes);
+  const tickRedelivered = new Float64Array(nNodes);
 
   // Per-edge state.
   const tokens = new Float64Array(model.edgeCount).fill(BUDGET_CAP);
@@ -268,12 +275,13 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   let nextSample = sampleUs > 0 ? sampleUs : Infinity;
   const takeSample = (): void => {
     const row: NodeSample[] = [];
-    for (let i = 0; i < nNodes; i++) row.push({ busy: busy[i]! + rBusy[i]!, queued: queuedAt(i), servers: cap[i]! + nodes[i]!.replicaServers, received: tickReceived[i]!, rejected: tickRejected[i]!, timeouts: tickTimeouts[i]!, retries: tickRetries[i]! });
+    for (let i = 0; i < nNodes; i++) row.push({ busy: busy[i]! + rBusy[i]!, queued: queuedAt(i), servers: cap[i]! + nodes[i]!.replicaServers, received: tickReceived[i]!, rejected: tickRejected[i]!, timeouts: tickTimeouts[i]!, retries: tickRetries[i]!, redelivered: tickRedelivered[i]! });
     samples.push(row);
     tickReceived.fill(0);
     tickRejected.fill(0);
     tickTimeouts.fill(0);
     tickRetries.fill(0);
+    tickRedelivered.fill(0);
   };
 
   // --- arrivals: one Poisson process per source, with piecewise-constant rate ---------------
@@ -402,12 +410,17 @@ export function run(model: Compiled, opts: RunOptions): RunResult {
   /** A consumer failed on a message: the queue hands it out again, or gives it up after its last delivery. */
   const redeliver = (a: Attempt): void => {
     const qi = a.queue;
-    if (down[qi]) return; // the queue lost its messages, this one too
+    if (down[qi]) {
+      totals[qi]!.lost++; // the queue lost its messages, this one too
+      return;
+    }
     if (a.attemptNo + 1 >= nodes[qi]!.maxDeliveries) {
       if (nodes[qi]!.maxDeliveries > 1) totals[qi]!.deadLettered++;
+      else totals[qi]!.lost++; // at most once: nobody keeps it
       return;
     }
     totals[qi]!.redelivered++;
+    tickRedelivered[qi] = tickRedelivered[qi]! + 1;
     messages[qi]!.push(a.req);
     mTries[qi]!.push(a.attemptNo + 1);
   };

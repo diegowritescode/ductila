@@ -3,7 +3,7 @@ import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
 import { downAt } from "@/lib/doc";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -547,3 +547,35 @@ describe("lesson 16: why more connections serve less", () => {
     expect(allScenarios().find((s) => s.id === "too-many-connections")!.kind).toBe("level");
   });
 });
+
+describe("lesson 17: a message that always fails", () => {
+  const lesson = LESSONS.find((l) => l.order === 17)!;
+  const runs = runAll(lesson);
+  const f = deadLetterFigures(lesson, runs);
+
+  it("fills with up to 50 deliveries, throws emails away with one, and loses nothing with 3", () => {
+    expect(f).toEqual({
+      rps: 60, conc: 15, d0: 50, d1: 3, ownMs: 60, poisonIn: 10, failsIn: 5, poisonPerS: 6, poisonHoldS: 3, poisonSlots: 18,
+      fullS0: 21, rejected0: 430, dead1: 270, maxQ1: 6, lost2: 690, poisonN: 240, goodLost2: 450,
+    });
+    // What the text claims in words: the bad emails alone need more than the worker has; with 3 deliveries nothing is
+    // turned away or lost, and the dead letters hold about the bad ones; with one, more good emails are lost than bad.
+    expect(f.poisonSlots).toBeGreaterThan(f.conc);
+    const q = (i: number) => runs[i]!.nodes.find((n) => n.id === "q")!;
+    expect([q(1).rejected, q(1).lost]).toEqual([0, 0]);
+    expect(f.dead1).toBeGreaterThanOrEqual(f.poisonN);
+    expect(f.dead1).toBeLessThan(1.2 * f.poisonN);
+    expect(f.goodLost2).toBeGreaterThan(f.poisonN);
+    expect(q(0).lost).toBe(0);
+    // The queue at the end of the scene where it fills reads full.
+    const at = lastSecond(runs[0]!, lesson.steps.find((s) => s.id === "fills")!.scene.to * 10 - 1)!.q!;
+    expect(Math.round(at.queued)).toBeGreaterThan(190);
+  });
+
+  it("practises the level where an invoice never goes through", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("poison-message");
+    expect(allScenarios().find((s) => s.id === "poison-message")!.kind).toBe("level");
+  });
+});
+

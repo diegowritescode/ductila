@@ -17,7 +17,7 @@ export function Verdict({ result, error, t, names = {} }: Pick<Props, "result" |
       <strong>{result.pass ? t.passed : t.failed}</strong>
       <ul>
         {problems.map((p) => <li key={p}>{p}</li>)}
-        {result.evaluation?.checks.map((c, i) => <li key={c.code + (c.node ?? "") + i} className={c.pass ? "ok" : "bad"}>{c.code === "successRatio" ? (c.fromUs !== undefined && c.toUs !== undefined ? t.check_successRatioIn(c.value, c.limit, c.fromUs / 1e6, c.toUs / 1e6) : t.check_successRatio(c.value, c.limit)) : c.code === "p99" ? t.check_p99(c.value, c.limit) : t.check_rejectedAt(c.node ?? "", c.value, c.limit)}</li>)}
+        {result.evaluation?.checks.map((c, i) => <li key={c.code + (c.node ?? "") + i} className={c.pass ? "ok" : "bad"}>{c.code === "successRatio" ? (c.fromUs !== undefined && c.toUs !== undefined ? t.check_successRatioIn(c.value, c.limit, c.fromUs / 1e6, c.toUs / 1e6) : t.check_successRatio(c.value, c.limit)) : c.code === "p99" ? t.check_p99(c.value, c.limit) : c.code === "lostAt" ? t.check_lostAt(names[c.node ?? ""] ?? c.node ?? "", c.value, c.limit) : t.check_rejectedAt(names[c.node ?? ""] ?? c.node ?? "", c.value, c.limit)}</li>)}
         {result.robustness && <li className={result.robustness.passes >= result.robustness.required ? "ok" : "bad"}>{t.robustness(result.robustness.passes, result.robustness.total, result.robustness.required)}</li>}
       </ul>
     </div>
@@ -34,7 +34,7 @@ export function measuredWindows(o: Scenario["objective"], endUs: number): { from
 export function NodeTotals({ result, id, t }: { result: CheckResult | null; id: string; t: Messages }) {
   const node = result?.run?.nodes.find((n) => n.id === id);
   if (!node) return null;
-  const keys = ["received", "completed", "rejected", "orphaned", "callTimeouts", "retries", "shortCircuited", "bulkheadRejected", "cacheHits", "redelivered", "deadLettered"] as const;
+  const keys = ["received", "completed", "rejected", "orphaned", "callTimeouts", "retries", "shortCircuited", "bulkheadRejected", "cacheHits", "redelivered", "deadLettered", "lost"] as const;
   const rows = keys.filter((k) => (node[k] ?? 0) > 0);
   if (rows.length === 0) return null;
   return (
@@ -61,6 +61,7 @@ function whyText(d: Diagnosis, name: (id: string) => string, t: Messages): Break
     ...(d.waitsOn !== undefined ? { waitsOn: name(d.waitsOn) } : {}),
     ...(d.retriesPerS !== undefined && d.retriedBy !== undefined ? { retries: approx(d.retriesPerS), retriedBy: name(d.retriedBy) } : {}),
     ...(d.limitPerS !== undefined ? { limit: d.limitPerS.toLocaleString(t.numberLocale) } : {}),
+    ...(d.redeliveredPerS !== undefined ? { redelivered: approx(d.redeliveredPerS) } : {}),
   };
 }
 

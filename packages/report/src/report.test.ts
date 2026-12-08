@@ -45,6 +45,24 @@ describe("rejected-calls objective", () => {
   });
 });
 
+describe("lost-messages objective", () => {
+  const result = (lost: number | undefined) => {
+    const r = simulate(saturationModel(500), { seed: 1, endUs: 5 * SEC });
+    const nodes = r.nodes.map((n) => (n.id === "svc" ? { ...n, lost } : n)) as typeof r.nodes;
+    return { ...r, nodes };
+  };
+
+  it("counts the messages a queue threw away, and fails over the limit or without the queue", () => {
+    expect(evaluate(result(3), { maxLostAt: { svc: 0 } }).checks[0]).toMatchObject({ code: "lostAt", node: "svc", value: 3, limit: 0, pass: false });
+    expect(evaluate(result(3), { maxLostAt: { svc: 3 } }).pass).toBe(true);
+    expect(evaluate(result(0), { maxLostAt: { ghost: 0 } }).checks[0]).toMatchObject({ value: Infinity, pass: false });
+  });
+
+  it("reads a run of an engine before 0.9.2, which did not count them, as none lost", () => {
+    expect(evaluate(result(undefined), { maxLostAt: { svc: 0 } }).checks[0]).toMatchObject({ value: 0, pass: true });
+  });
+});
+
 describe("compare", () => {
   it("says the retry budget is better than immediate retries, on every seed", () => {
     const c = compare(retryStormModel("naive"), retryStormModel("budget"), { seeds, endUs: 70 * SEC, objective: recovers });

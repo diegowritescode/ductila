@@ -64,6 +64,8 @@ const objective = z.object({
   windows: z.array(z.object({ minSuccessRatio: z.number().min(0).max(1), fromUs: us.optional(), toUs: us.optional() })).max(4).optional(),
   maxP99Us: us.optional(),
   maxRejectedAt: z.record(id, z.number().int().nonnegative()).optional(),
+  /** Upper limit of messages a queue threw away and kept nowhere, per queue id (engine 0.9.2 on). */
+  maxLostAt: z.record(id, z.number().int().nonnegative()).optional(),
 });
 
 /** One edit of the model document. Paths use dots: "nodes.db.concurrency". */
@@ -78,7 +80,7 @@ const constraints = z.object({
   /** Kinds of node the player may add. Absent: any. */
   allowedKinds: z.array(z.string()).optional(),
   maxNodes: z.number().int().positive().optional(),
-  /** Upper limit of instances x concurrency per node id: stops "just add servers". */
+  /** Upper limit of instances x concurrency per node id: stops "just add servers". For a queue, of the messages it holds. */
   maxCapacity: z.record(id, z.number().int().positive()).default({}),
   /**
    * The shortest time, in microseconds, an autoscaled service may take to bring a new server: how long the

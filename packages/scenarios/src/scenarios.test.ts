@@ -22,7 +22,7 @@ describe("library", () => {
 
   it("has the twelve levels, four incidents and three challenges, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([12, 4, 3, 5]);
+    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([13, 4, 3, 5]);
   });
 
   it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {
@@ -304,6 +304,37 @@ describe("incidents", () => {
     // A cache would take reads away, but there is no room for another component.
     expect(run({ op: "set", path: "nodes.cache", value: { id: "cache", kind: "cache", name: "Cache", instances: 1, concurrency: 200, queueLimit: 100, service: { dist: "const", meanUs: 1000 }, steadyHitRatio: 0.8 } }).violations[0]?.code).toBe("tooManyNodes");
   });
+
+  it("the invoice that never goes through: a few deliveries and the dead letters, neither one nor a hundred", () => {
+    const l = get("poison-message");
+    const run = (...patches: Patch[]) => checkSubmission(l.scenario, l.model, applyPatches(l.scenario.model, patches));
+    const deliveries = (n: number) => ({ op: "set" as const, path: "nodes.q.maxDeliveries", value: n });
+    const lostAt = (r: ReturnType<typeof run>) => r.evaluation!.checks.find((c) => c.code === "lostAt")!.value;
+    const rejectedAtQueue = (r: ReturnType<typeof run>) => r.evaluation!.checks.find((c) => c.code === "rejectedAt" && c.node === "q")!.value;
+    // A hundred deliveries: each bad invoice keeps a sender busy for about 5 s, and the queue fills.
+    expect(rejectedAtQueue(run())).toBeGreaterThan(500);
+    // A few: the bad ones end in the dead letters, kept, and the good ones get through.
+    for (const n of [2, 3, 5, 10, 20]) expect(run(deliveries(n)).pass, `${n} deliveries`).toBe(true);
+    expect(run(deliveries(3)).run!.nodes.find((x) => x.id === "q")!.deadLettered).toBeGreaterThan(250);
+    // Too many still fill it.
+    expect(run(deliveries(50)).pass).toBe(false);
+    // One: a passing failure of the DIAN throws a good invoice away, and so does every bad one.
+    const once = run(deliveries(1));
+    expect(once.pass).toBe(false);
+    expect(lostAt(once)).toBeGreaterThan(500);
+    // Retrying the DIAN from the sender saves the good ones, but a bad invoice is still thrown away.
+    const retried = run(deliveries(1), { op: "set", path: "edges.e4.policy", value: { timeoutUs: 1_000_000, maxRetries: 3 } });
+    expect(retried.pass).toBe(false);
+    expect(lostAt(retried)).toBeGreaterThan(200);
+    // Retrying from the sender with a hundred deliveries changes nothing about the poison.
+    expect(run({ op: "set", path: "edges.e4.policy", value: { timeoutUs: 1_000_000, maxRetries: 3 } }).pass).toBe(false);
+    // What the world does is part of the problem: refused.
+    expect(run({ op: "set", path: "nodes.q.poisonRatio", value: 0 }).violations).toEqual([{ code: "givenChanged", node: "q" }]);
+    // A bigger queue only hides the backlog: over the level's limit.
+    expect(run({ op: "set", path: "nodes.q.capacityMessages", value: 100_000 }).violations[0]?.code).toBe("capacityOverLimit");
+    // Around the queue, straight to the sender: it has no queue of its own, and turns invoices away.
+    expect(run({ op: "set", path: "edges.e2.to", value: "worker" }).pass).toBe(false);
+  });
 });
 
 describe("the case each exercise opens with", () => {
@@ -327,7 +358,7 @@ describe("the case each exercise opens with", () => {
   const invented = loaded.filter((l) => l.scenario.kind === "level" || l.scenario.kind === "challenge");
 
   it("every level and challenge tells an invented company's case, in both languages with the same parts", () => {
-    expect(invented.length).toBe(15);
+    expect(invented.length).toBe(16);
     for (const { scenario } of invented) {
       const es = scenario.text.es.case, en = scenario.text.en.case;
       expect(es && en, scenario.id).toBeTruthy();
@@ -355,6 +386,7 @@ describe("the case each exercise opens with", () => {
       "sale-day": /\bcolas?\b|queue|presupuesto|budget|backoff/i,
       "zone-loss": /copia|r[eé]plica|replica|\bcop(y|ies)\b|(segunda|otra) base|(second|another) database|N\+1/i,
       "too-many-connections": /menos (consultas|conexiones)|fewer (queries|connections)|\bpool\b|mejor punto|best point|contenci[oó]n|contention|l[ií]mite de conexiones|connection limit/i,
+      "poison-message": /fallidos|dead[ -]letter|mensajes muertos|veneno|poison|(pocas|menos) (entregas|veces|intentos)|(few|fewer) (deliveries|times|tries)/i,
       "url-shortener": /cach[eé]|cdn/i,
       "cold-cache": /breaker|circuito|circuit|presupuesto|budget|backoff|timeout más corto|shorter timeout/i,
       "ticket-sale": /sala de espera|waiting room|l[ií]mite de|rate limit|presupuesto|budget|backoff|puerta de enlace|gateway/i,
@@ -403,6 +435,19 @@ describe("traffic", () => {
     const doc = structuredClone(scenario.model) as { nodes: Record<string, { id: string }>; edges: Record<string, { from: string }> };
     doc.nodes.other = { ...doc.nodes.client!, id: "other" };
     expect(checkSubmission(scenario, model, doc).violations.map((v) => v.code)).toEqual(["trafficChanged"]);
+  });
+
+  it("keeps what the world does in a level: how often an outside service fails is not the design's to choose", () => {
+    // The invoice level, with nothing locked: the DIAN failing less, or the invoices being right, is refused all the same.
+    const { scenario, model } = get("poison-message");
+    const open = { ...scenario, constraints: { ...scenario.constraints, locked: [] } };
+    expect(checkSubmission(open, model, applyPatches(scenario.model, [{ op: "set", path: "nodes.dian.errorRate", value: 0 }])).violations).toEqual([{ code: "givenChanged", node: "dian" }]);
+    expect(checkSubmission(open, model, applyPatches(scenario.model, [{ op: "set", path: "nodes.q.poisonRatio", value: 0.01 }])).violations).toEqual([{ code: "givenChanged", node: "q" }]);
+    // In a sandbox it is the player's, like the traffic.
+    const box = get("sandbox-queue-worker");
+    const mine = structuredClone(box.scenario.model) as { nodes: Record<string, { kind: string; errorRate?: number; poisonRatio?: number }> };
+    for (const n of Object.values(mine.nodes)) { if (n.kind === "external") n.errorRate = 0; if (n.kind === "queue") n.poisonRatio = 0.5; }
+    expect(checkSubmission(box.scenario, box.model, mine).violations).toEqual([]);
   });
 
   it("is the player's to change in a sandbox, up to a limit", () => {
@@ -495,6 +540,7 @@ describe("static findings agree with the library", () => {
     "url-shortener": "overloadAtPeak@db", "cold-cache": "retriesExceedCapacity@db", "ticket-sale": "overloadAtPeak@db",
     "zone-loss": "singleZoneDatabase@db",
     "too-many-connections": "connectionsPastPeak@db",
+    "poison-message": "backlogGrows@q",
   };
   for (const l of loaded) {
     const expected = cause[l.scenario.id];
@@ -607,6 +653,14 @@ describe("break point agrees with the library", () => {
     expect(bp!.origin!.atUs).toBeLessThan(13_000_000);
     expect(bp!.spread[0]).toMatchObject({ node: "api", cause: "rejecting" });
   });
+
+  it("the invoice that never goes through: the sender fills within seconds; the queue turns invoices away half a minute in", () => {
+    const bp = breakOf("poison-message");
+    expect(bp?.origin).toMatchObject({ node: "worker", cause: "saturated" });
+    expect(bp!.origin!.atUs).toBeLessThan(5_000_000);
+    expect(bp!.spread[0]).toMatchObject({ node: "q", cause: "rejecting" });
+    expect(bp!.spread[0]!.atUs).toBeGreaterThan(20_000_000);
+  });
 });
 
 describe("our solution, shown once an exercise is solved", () => {
@@ -660,6 +714,15 @@ describe("the diagnosis of a break", () => {
     expect(d).toMatchObject({ node: "db", instances: 1, concurrency: 100 });
     expect(d.holdMs!).toBeGreaterThan(15 * 10);
     expect(d.servedPerS).toBeLessThan(500);
+  });
+
+  it("the invoice that never goes through: of what reaches the queue, about half are invoices coming back after failing", () => {
+    const d = diagnosisOf("poison-message")!;
+    expect(d).toMatchObject({ node: "worker", unit: "messages", queue: "q", instances: 2, concurrency: 10 });
+    // About 100 new a second, and as many coming back.
+    expect(d.redeliveredPerS!).toBeGreaterThan(80);
+    expect(d.inPerS - d.redeliveredPerS!).toBeGreaterThan(90);
+    expect(d.inPerS - d.redeliveredPerS!).toBeLessThan(120);
   });
 
   it("level one: more arrives than one API serving ten at a time, 10 ms each, can take", () => {
@@ -717,6 +780,9 @@ describe("the diagnosis of a break", () => {
     expect(at("square-2017")).toContain("retryWithoutBackoff@e2");
     // The API waits on an outside service with nothing to cap or cut the calls.
     expect(at("slow-dependency")).toContain("externalWithoutGuard@e3");
+    // A worker takes its work from a queue: what the queue hands it is part of why it filled.
+    expect(at("endless-backlog")).toContain("backlogGrows@q");
+    expect(at("poison-message")).toContain("backlogGrows@q");
     // The shape of the design is left out: it says the same of most components.
     expect(at("saturation")).not.toContain("singlePointOfFailure@api");
   });

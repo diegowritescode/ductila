@@ -339,11 +339,14 @@ export function findings(model: Model): Finding[] {
 
 /**
  * The findings about one component and the connections to and from it: what the review says where a run gave way
- * (10, idea 2). The shape of the design (`structure`) is left out: it says the same of most components.
+ * (10, idea 2). A consumer's also include the queues that feed it. The shape of the design (`structure`) is left
+ * out: it says the same of most components.
  */
 export function findingsAt(model: Model, node: string): Finding[] {
+  // A consumer takes its work from the queues that feed it: what is said about them is about its work too.
+  const feeding = new Set(Object.values(model.edges).filter((e) => e.to === node && model.nodes[e.from]?.kind === "queue").map((e) => e.from));
   return findings(model).filter((f) => {
-    if (f.node !== undefined) return f.node === node;
+    if (f.node !== undefined) return f.node === node || feeding.has(f.node);
     const e = f.edge !== undefined ? model.edges[f.edge] : undefined;
     return e !== undefined && (e.from === node || e.to === node);
   });

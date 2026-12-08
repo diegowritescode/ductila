@@ -19,11 +19,16 @@ export interface Objective {
   maxP99Us?: number | undefined;
   /** Upper limit of rejected calls or dropped messages per node id, over the whole run. */
   maxRejectedAt?: Record<string, number> | undefined;
+  /**
+   * Upper limit of messages a queue threw away and kept nowhere, per queue id, over the whole run: their only
+   * delivery failed. A dead letter is kept, so it does not count. Engines before 0.9.2 did not count them.
+   */
+  maxLostAt?: Record<string, number> | undefined;
 }
 
 export interface SuccessWindow { minSuccessRatio: number; fromUs?: number | undefined; toUs?: number | undefined }
 
-export type CheckCode = "successRatio" | "p99" | "rejectedAt";
+export type CheckCode = "successRatio" | "p99" | "rejectedAt" | "lostAt";
 
 export interface Check {
   code: CheckCode; pass: boolean; value: number; limit: number; node?: string;
@@ -66,6 +71,14 @@ export function evaluate(r: RunResult, objective: Objective): Evaluation {
       // A node that is no longer in the design cannot meet a limit set on it.
       const value = node ? node.rejected : Infinity;
       checks.push({ code: "rejectedAt", pass: value <= limit, value, limit, node: id });
+    }
+  }
+  if (objective.maxLostAt !== undefined) {
+    for (const id of Object.keys(objective.maxLostAt).sort()) {
+      const limit = objective.maxLostAt[id]!;
+      const node = r.nodes.find((n) => n.id === id);
+      const value = node ? (node.lost ?? 0) : Infinity;
+      checks.push({ code: "lostAt", pass: value <= limit, value, limit, node: id });
     }
   }
   return { pass: checks.every((c) => c.pass), checks };

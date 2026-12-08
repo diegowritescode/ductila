@@ -32,10 +32,11 @@ describe("the path", () => {
     // GitHub 2026 follows Slack, in the same unit, with its own lesson first.
     expect(stepAfter({ kind: "exercise", id: "slack-2021" })).toEqual({ kind: "lesson", id: "what-happened-at-github" });
     expect(stepAfter({ kind: "exercise", id: "github-2026" })).toEqual({ kind: "lesson", id: "what-a-balancer-decides" });
-    // Losing a zone and a database past its best point come last, after the units on load: then the challenges.
+    // Losing a zone, a database past its best point and a message that always fails come last: then the challenges.
     expect(stepAfter({ kind: "exercise", id: "sale-day" })).toEqual({ kind: "lesson", id: "what-two-zones-are-for" });
     expect(stepAfter({ kind: "exercise", id: "zone-loss" })).toEqual({ kind: "lesson", id: "why-more-connections-serve-less" });
-    expect(stepAfter({ kind: "exercise", id: "too-many-connections" })).toEqual({ kind: "exercise", id: FINAL[0] });
+    expect(stepAfter({ kind: "exercise", id: "too-many-connections" })).toEqual({ kind: "lesson", id: "a-message-that-always-fails" });
+    expect(stepAfter({ kind: "exercise", id: "poison-message" })).toEqual({ kind: "exercise", id: FINAL[0] });
     expect(stepAfter({ kind: "exercise", id: "ticket-sale" })).toBeNull();
     // A sandbox template is not on the path.
     expect(stepAfter({ kind: "exercise", id: "sandbox-queue-worker" })).toBeNull();

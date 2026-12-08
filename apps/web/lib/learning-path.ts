@@ -37,6 +37,8 @@ export const UNITS: Unit[] = [
   { id: "availability", topic: "availability", lesson: "what-two-zones-are-for", level: "zone-loss", incidents: [] },
   // A database past its best point: more queries at once serve less, and a peak can leave it stuck.
   { id: "connections", topic: "capacity", lesson: "why-more-connections-serve-less", level: "too-many-connections", incidents: [] },
+  // A message that always fails: handed out again and again it takes the consumers; handed out once, failures are lost.
+  { id: "poison", topic: "queues", lesson: "a-message-that-always-fails", level: "poison-message", incidents: [] },
 ];
 
 /** The last stretch, after the units: the interview challenges. */

@@ -8,7 +8,7 @@ import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
 import { applyPatches } from "./patch.ts";
 import { scenario as scenarioSchema, type Locale, type Scenario, type ScenarioFault } from "./schema.ts";
 
-export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "tooMuchTraffic" | "zoneChanged" | "outsideZones";
+export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "givenChanged" | "tooMuchTraffic" | "zoneChanged" | "outsideZones";
 
 /** What a sandbox accepts, so that a run stays quick in a browser and cheap on the server. */
 export const SANDBOX_MAX_RPS = 5000;
@@ -54,9 +54,20 @@ export function loadScenario(input: unknown): ScenarioLoad {
 
 /** The capacity a component starts with. An autoscaled service starts with at least its minimum. */
 function capacityOf(n: Model["nodes"][string]): number {
+  if (n.kind === "queue") return n.capacityMessages;
   if (!("instances" in n)) return 0;
   const instances = n.kind === "service" && n.autoscale ? Math.max(n.instances, n.autoscale.min) : n.instances;
   return instances * n.concurrency;
+}
+
+/**
+ * What the world does to a component, which no design chooses: how often an outside service fails, and the share of
+ * a queue's messages no consumer can process. In a level they are part of the problem, like the traffic.
+ */
+function givens(n: Model["nodes"][string]): unknown {
+  if (n.kind === "external") return n.errorRate;
+  if (n.kind === "queue") return n.poisonRatio;
+  return null;
 }
 
 /** Who sends traffic and how much, in id order. */
@@ -91,6 +102,12 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
   } else if (JSON.stringify(traffic(submitted)) !== JSON.stringify(traffic(start))) {
     // The traffic is the problem to solve: a design that receives less of it has not solved anything.
     out.push({ code: "trafficChanged" });
+  }
+  if (s.kind !== "sandbox") {
+    for (const id of Object.keys(start.nodes).sort()) {
+      const before = start.nodes[id]!, now = submitted.nodes[id];
+      if (now && now.kind === before.kind && givens(now) !== givens(before)) out.push({ code: "givenChanged", node: id });
+    }
   }
   if (c.maxNodes !== undefined && ids.length > c.maxNodes) out.push({ code: "tooManyNodes", limit: c.maxNodes, value: ids.length });
   for (const id of ids) {

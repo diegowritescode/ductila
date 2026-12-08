@@ -355,8 +355,10 @@ describe("message redelivery", () => {
     const r = simulate(model(), { seed: 1, endUs: 30 * SEC, faults: crash });
     expect(node(r, "q").redelivered).toBe(0);
     expect(node(r, "q").deadLettered).toBe(0);
-    // Every message is handed out once; the ones in progress at the crash never finish well.
+    // Every message is handed out once; the ones in progress at the crash never finish well, and are counted lost.
     expect(node(r, "worker").received).toBe(node(r, "q").completed);
+    expect(node(r, "q").lost).toBeGreaterThan(0);
+    expect(node(r, "q").lost).toBeLessThanOrEqual(10);
   });
 
   it("with more than one delivery, the messages a crashed worker was processing are handed out again", () => {
@@ -366,6 +368,7 @@ describe("message redelivery", () => {
     expect(again).toBeGreaterThan(0);
     expect(again).toBeLessThanOrEqual(10);
     expect(node(r, "q").deadLettered).toBe(0);
+    expect(node(r, "q").lost).toBe(0);
     expect(node(r, "worker").received).toBe(node(r, "q").received + again);
   });
 
@@ -378,6 +381,11 @@ describe("message redelivery", () => {
     expect(q.deadLettered / q.received).toBeLessThan(0.23);
     expect(q.redelivered / q.deadLettered).toBeGreaterThan(3.9);
     expect(q.redelivered / q.deadLettered).toBeLessThan(4.2);
+    // Kept in the dead letters, not lost.
+    expect(q.lost).toBe(0);
+    // Every sample counts the ones handed out again since the one before.
+    const qx = r.nodes.findIndex((n) => n.id === "q");
+    expect(r.samples!.reduce((t, row) => t + row[qx]!.redelivered, 0)).toBe(q.redelivered);
     const qi = r.nodes.findIndex((n) => n.id === "q");
     expect(r.samples!.at(-1)![qi]!.queued).toBeLessThan(200);
   });
@@ -391,7 +399,10 @@ describe("message redelivery", () => {
     // With one delivery the same poison costs nothing extra.
     const once = simulate(model({ poisonRatio: 0.4 }), { seed: 1, endUs: 60 * SEC, sampleUs: SEC });
     expect(once.samples!.at(-1)![qi]!.queued).toBeLessThan(50);
+    // Thrown away instead: about 40 % of the messages, and no dead letters to look at.
     expect(node(once, "q").deadLettered).toBe(0);
+    expect(node(once, "q").lost / node(once, "q").received).toBeGreaterThan(0.37);
+    expect(node(once, "q").lost / node(once, "q").received).toBeLessThan(0.43);
   });
 
   it("a queue that goes down loses the messages waiting for another delivery too", () => {
@@ -400,6 +411,9 @@ describe("message redelivery", () => {
     const qi = r.nodes.findIndex((n) => n.id === "q");
     expect(r.samples![19]![qi]!.queued).toBeGreaterThan(100);
     expect(r.samples![20]![qi]!.queued).toBe(0);
+    // The ones in progress fail while it is down: nowhere to go back to, so they are lost too.
+    expect(node(r, "q").lost).toBeGreaterThan(0);
+    expect(node(r, "q").lost).toBeLessThanOrEqual(10);
   });
 
   it("changes nothing with one delivery and no poison", () => {

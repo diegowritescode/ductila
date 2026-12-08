@@ -13,7 +13,7 @@ You get a software architecture that fails under load. You watch it give, second
 it, and run it again until it holds. In the browser, with numbers you can check.
 
 [![Live](https://img.shields.io/badge/live-ductila.deviego.xyz-0F3B46)](https://ductila.deviego.xyz)
-[![Engine](https://img.shields.io/badge/engine-0.9.1%20deterministic-B8632B)](packages/README.md)
+[![Engine](https://img.shields.io/badge/engine-0.9.2%20deterministic-B8632B)](packages/README.md)
 [![Tests](https://img.shields.io/badge/tests-311%20%2B%2061%20browser%20journeys-3FA48F)](docs/repository.md)
 [![Decision records](https://img.shields.io/badge/decision%20records-22-0F3B46)](docs/adr/README.md)
 [![License](https://img.shields.io/badge/license-proprietary-555)](LICENSE)
@@ -39,7 +39,7 @@ figure says the engine version and the assumptions it rests on.
 
 | What there is | What it teaches | Where |
 |---|---|---|
-| 12 levels | One idea each, in order: capacity, caching, retries, queues, load shedding, autoscaling, losing a zone, too many connections | `/play/<level>` |
+| 13 levels | One idea each, in order: capacity, caching, retries, queues, load shedding, autoscaling, losing a zone, too many connections, messages that always fail | `/play/<level>` |
 | 4 real incidents | Simplified models of failures that a company described in public | `/play/<incident>` |
 | 3 interview challenges | Classic system design questions, as designs that must hold under variations | `/play/<challenge>` |
 | A sandbox | 5 working designs to load, break and compare freely | `/play/<template>` |
@@ -113,11 +113,11 @@ run it again and refuse one that was tampered with.
 
 ## By the numbers
 
-- **19 broken designs** to fix (12 levels, 4 real incidents, 3 interview challenges) and 5 sandbox
+- **20 broken designs** to fix (13 levels, 4 real incidents, 3 interview challenges) and 5 sandbox
   templates, each in English and Spanish.
 - **311 unit and API tests**, and **61 browser journeys** run in Chromium, Firefox and WebKit.
 - **11 golden runs** checked bit for bit in three browsers and two operating systems.
-- **11 frozen engine versions**, from 0.3.0 to 0.9.1.
+- **12 frozen engine versions**, from 0.3.0 to 0.9.2.
 - **22 decision records**, each with its context, the alternatives and who decided
   ([docs/adr](docs/adr/README.md)).
 - **3 Lab experiments** against a real system, with the raw data
@@ -196,7 +196,7 @@ pnpm ci:local             # everything: API, three browsers, golden runs, a Linu
 <summary><b>Status, milestone by milestone</b></summary>
 
 See [history.md](docs/history.md#milestones-at-a-glance) for the table of milestones (H0 to H13),
-each with its pull request and date. In short: the engine, the 19 scenarios, compare, replays, the
+each with its pull request and date. In short: the engine, the 20 scenarios, compare, replays, the
 isometric view, accounts, the embed and Strukt Lab are live at
 [ductila.deviego.xyz](https://ductila.deviego.xyz). Password sign-in, the board and this landing
 page are on a branch, not merged yet. Billing is not built

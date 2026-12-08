@@ -40,7 +40,7 @@ flowchart TB
         EMB["Embed routes<br/>/embed/[locale], player.js"]
         SV["Engine on the server<br/>checkSubmission, reproduceReplay"]
     end
-    ARC["Engine archive<br/>packages/engine-archive<br/>frozen 0.3.0 to 0.9.1"]
+    ARC["Engine archive<br/>packages/engine-archive<br/>frozen 0.3.0 to 0.9.2"]
     DB[("Postgres 17, its own container<br/>Better Auth tables, org,<br/>progress, replay, event")]
     GH["GitHub OAuth<br/>optional"]
     LAB["Strukt Lab results<br/>packages/lab/results"]
@@ -76,9 +76,9 @@ is comparative: design or repair an architecture, put it under load and failures
 alternatives under explicit assumptions, with an engine that publishes how often it agrees with
 real systems ([ADR-015](adr/ADR-015-supuestos-visibles.md)). It does not size a production system.
 
-The content is data, in 24 scenario files in
-[`packages/scenarios/library`](../packages/scenarios/library): 12 levels, 4 real incidents (each
-with its public source), 3 interview challenges and 5 sandbox templates. The 19 non-sandbox
+The content is data, in 25 scenario files in
+[`packages/scenarios/library`](../packages/scenarios/library): 13 levels, 4 real incidents (each
+with its public source), 3 interview challenges and 5 sandbox templates. The 20 non-sandbox
 scenarios have a goal and a reference solution; a sandbox has neither, and the player may change
 its traffic and inject up to 4 faults ([`check.ts`](../packages/scenarios/src/check.ts)).
 
@@ -86,7 +86,7 @@ its traffic and inject up to 4 faults ([`check.ts`](../packages/scenarios/src/ch
 
 `@strukt/engine` is a discrete-event simulator in plain TypeScript, with no DOM, no React and no
 I/O ([ADR-002](adr/ADR-002-motor-typescript-determinista.md)). Its event loop is
-[`engine.ts`](../packages/engine/src/engine.ts) (927 lines); `ENGINE_VERSION` is `"0.9.1"`.
+[`engine.ts`](../packages/engine/src/engine.ts) (940 lines); `ENGINE_VERSION` is `"0.9.2"`.
 
 - **Its own math.** `exp`, `log` and the inverse normal are ported into `@strukt/detmath`
   ([`math.ts`](../packages/detmath/src/math.ts)). ESLint forbids `Math.exp`, `Math.log`,
@@ -124,8 +124,8 @@ I/O ([ADR-002](adr/ADR-002-motor-typescript-determinista.md)). Its event loop is
   `ENGINE_VERSION`.
 - **Frozen archive** ([ADR-008](adr/ADR-008-replay-y-versionado.md)). `pnpm engine:freeze`
   ([`freeze.mjs`](../tools/archive/freeze.mjs)) bundles the engine and detmath into one file per
-  version, with the pinned cases and the fingerprints that version produced. Eleven versions, 0.3.0 to
-  0.9.1, sit in [`versions/`](../packages/engine-archive/versions); they are never edited or frozen
+  version, with the pinned cases and the fingerprints that version produced. Twelve versions, 0.3.0 to
+  0.9.2, sit in [`versions/`](../packages/engine-archive/versions); they are never edited or frozen
   twice, and [`archive.test.ts`](../packages/engine-archive/src/archive.test.ts) re-checks every
   stored fingerprint. `engineFor(version)` ([`index.ts`](../packages/engine-archive/src/index.ts))
   gives the live engine for the current version and a lazily imported file for an older one.
@@ -340,7 +340,7 @@ Node in Docker, one container and one CPU per component
 ([`bench/`](../packages/lab/bench/docker-compose.yml)).
 
 The three published summaries in [`results/`](../packages/lab/results) are computed on engine
-0.9.1 (the same figures as 0.9.0) from 57 raw runs measured on 2026-12-03 (Docker on linux/arm64, 3 repetitions):
+0.9.2 (the same figures as 0.9.0) from 57 raw runs measured on 2026-12-03 (Docker on linux/arm64, 3 repetitions):
 
 | Experiment | Real side | Result |
 |---|---|---|

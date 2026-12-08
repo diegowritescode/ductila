@@ -73,3 +73,11 @@ at once", has lesson 16 ("Why do more connections serve less?") and level 12 ("M
 and no real outage yet. Its topic is capacity, but it comes after "Losing a zone", as new units do: levels keep
 their numbers, so level 12 comes last among the levels. The path has 13 units with the challenges, 35 steps, 16
 lessons and 19 exercises.
+
+## Amendment, 2026-12-07: a thirteenth unit, messages that always fail
+
+Idea 10 in point 5 of [10](../10-que-mas-construir.md)'s order (Spanish): dead letters had no lesson and no
+exercise. Unit 13, "Messages that always fail", has lesson 17 ("What do you do with a message that always
+fails?") and level 13 ("The invoice that never goes through"), and no real outage yet. Its topic is queues; it comes
+last among the units, as new ones do. The path has 14 units with the challenges, 37 steps, 17 lessons and 20
+exercises.

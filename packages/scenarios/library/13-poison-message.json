@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "id": "poison-message",
+  "version": 1,
+  "kind": "level",
+  "order": 13,
+  "concept": "dead-letters",
+  "topics": ["queues", "dependencies"],
+  "difficulty": 2,
+  "text": {
+    "en": {
+      "title": "The invoice that never goes through",
+      "brief": "Every sale's invoice goes into a queue, and a sender takes it out and sends it to the DIAN. One invoice in 20 has a tax ID the DIAN always rejects, and the queue hands each invoice out up to 100 times. Half a minute in, the queue is full and new invoices are turned away.",
+      "goal": "Lose no invoice: the queue turns none away and throws none away. The ones that keep failing may wait aside for someone to fix them. You cannot change the API, the sender or the DIAN, and the queue holds up to 300.",
+      "hints": [
+        "How long does one bad invoice keep a sender busy, counting every time the queue hands it out?",
+        "A failure of the DIAN goes away on the next try; a wrong tax ID never does. How many tries does a good invoice need?",
+        "Hand each invoice out only a few times. The ones that still fail go to the dead letters, where they are kept."
+      ],
+      "lesson": "A message that always fails, poison, must stop being handed out: every delivery takes a consumer, and with many deliveries the poison takes the consumers away from the good messages. With a single delivery, a passing failure throws a good message away. A few deliveries, and then the dead letters, where someone can look at the message and send it again: every message is processed at least once, and the poison cannot take everything.",
+      "case": {
+        "lead": "Medellín, a Saturday at noon. Cuadre is an invented point-of-sale app that neighbourhood shops use to sell and to issue the electronic invoice of every sale, which has to be sent to the DIAN.",
+        "sections": [
+          {
+            "title": "How it works",
+            "body": "The app saves each sale through the API, which puts the invoice in a queue and answers at once: the shop does not wait for the DIAN. A sender, with 2 instances that handle 10 invoices at once each, takes them out of the queue and sends them to the DIAN. If sending fails, the invoice goes back to the queue to be tried again. The queue holds up to 300 invoices.\n\nAt this hour 100 invoices arrive every second. The DIAN usually answers in about 100 ms, but 1 call in 20 fails, and trying again a moment later works."
+          },
+          {
+            "title": "What changed",
+            "body": "On Monday some shops updated their till, and since then 1 invoice in 20 goes out with the tax ID written wrong. The DIAN rejects it every time. The team had set the queue to hand each invoice out up to 100 times, \"so that none is lost\"."
+          },
+          {
+            "title": "What the team saw",
+            "body": "The sender was busy all the time, and the queue kept growing. Half a minute in it was full, and new invoices were turned away: sales with no invoice sent. The DIAN was answering as usual."
+          }
+        ],
+        "timeline": [
+          { "at": "Second 0", "text": "100 invoices per second; 1 in 20 has a wrong tax ID." },
+          { "at": "Second 2", "text": "The sender is busy all the time." },
+          { "at": "Second 28", "text": "The queue is full, with 300 invoices: new ones are turned away." },
+          { "at": "Second 60", "text": "About 850 invoices turned away." }
+        ],
+        "role": "You run Cuadre's backend. Lose no invoice: none turned away by the queue, none thrown away. The ones with a wrong tax ID may wait aside until someone fixes them. You cannot change the API, the sender or the DIAN, and the queue holds up to 300.",
+        "simplified": [
+          "Every shop arrives as a single client.",
+          "The sender cannot tell a rejection from a passing failure: to it, both are a failed send.",
+          "The DIAN in the model is an outside service with the level's figures, not those of the real one.",
+          "Cuadre does not exist: the figures are the level's."
+        ]
+      }
+    },
+    "es": {
+      "title": "La factura que nunca pasa",
+      "brief": "La factura de cada venta entra a una cola, y un enviador la saca y la manda a la DIAN. Una de cada 20 facturas tiene un NIT que la DIAN rechaza siempre, y la cola entrega cada factura hasta 100 veces. A los treinta segundos la cola está llena y las facturas nuevas se rechazan.",
+      "goal": "No pierdas ninguna factura: la cola no rechaza ni bota ninguna. Las que siguen fallando pueden esperar aparte a que alguien las arregle. No puedes cambiar la API, el enviador ni la DIAN, y la cola guarda hasta 300.",
+      "hints": [
+        "¿Cuánto tiempo ocupa al enviador una factura mala, contando todas las veces que la cola se la entrega?",
+        "Una falla de la DIAN se pasa en el siguiente intento; un NIT mal escrito nunca. ¿Cuántos intentos necesita una factura buena?",
+        "Que la cola entregue cada factura solo unas pocas veces. Las que siguen fallando van a los mensajes fallidos, donde quedan guardadas."
+      ],
+      "lesson": "Un mensaje que siempre falla, un mensaje veneno, tiene que dejar de entregarse: cada entrega ocupa a un consumidor, y con muchas entregas el veneno le quita los consumidores a los mensajes buenos. Con una sola entrega, una falla pasajera bota un mensaje bueno. Unas pocas entregas, y después los mensajes fallidos, donde alguien puede revisarlo y volver a mandarlo: cada mensaje se procesa al menos una vez, y el veneno no se lo lleva todo.",
+      "names": { "client": "Tiendas", "api": "API", "q": "Facturas", "worker": "Enviador", "dian": "DIAN" },
+      "case": {
+        "lead": "Medellín, un sábado al mediodía. Cuadre es una app inventada de punto de venta con la que las tiendas de barrio venden y emiten la factura electrónica de cada venta, que hay que mandar a la DIAN.",
+        "sections": [
+          {
+            "title": "Cómo funciona",
+            "body": "La app guarda cada venta a través de la API, que pone la factura en una cola y responde enseguida: la tienda no espera a la DIAN. Un enviador, con 2 instancias que manejan 10 facturas a la vez cada una, las saca de la cola y las manda a la DIAN. Si el envío falla, la factura vuelve a la cola para intentarlo otra vez. La cola guarda hasta 300 facturas.\n\nA esta hora llegan 100 facturas por segundo. La DIAN suele responder en unos 100 ms, pero 1 de cada 20 llamadas falla, y al intentarlo un momento después funciona."
+          },
+          {
+            "title": "Lo que cambió",
+            "body": "El lunes algunas tiendas actualizaron su caja, y desde entonces 1 de cada 20 facturas sale con el NIT mal escrito. La DIAN la rechaza siempre. El equipo había puesto la cola a entregar cada factura hasta 100 veces, \"para que no se pierda ninguna\"."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "El enviador estaba ocupado todo el tiempo, y la cola no paraba de crecer. A los treinta segundos estaba llena, y las facturas nuevas se rechazaban: ventas sin factura enviada. La DIAN respondía como siempre."
+          }
+        ],
+        "timeline": [
+          { "at": "Segundo 0", "text": "100 facturas por segundo; 1 de cada 20 con el NIT mal escrito." },
+          { "at": "Segundo 2", "text": "El enviador está ocupado todo el tiempo." },
+          { "at": "Segundo 28", "text": "La cola está llena, con 300 facturas: las nuevas se rechazan." },
+          { "at": "Segundo 60", "text": "Unas 850 facturas rechazadas." }
+        ],
+        "role": "Mantienes el backend de Cuadre. No pierdas ninguna factura: ninguna rechazada por la cola, ninguna botada. Las que tienen el NIT mal escrito pueden esperar aparte hasta que alguien las arregle. No puedes cambiar la API, el enviador ni la DIAN, y la cola guarda hasta 300.",
+        "simplified": [
+          "Todas las tiendas llegan como un solo cliente.",
+          "El enviador no distingue un rechazo de una falla pasajera: para él, los dos son un envío fallido.",
+          "La DIAN del modelo es un servicio externo con las cifras del nivel, no las del servicio real.",
+          "Cuadre no existe: las cifras son las del nivel."
+        ]
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "poison-message",
+    "name": "The invoice that never goes through",
+    "nodes": {
+      "client": { "id": "client", "kind": "source", "name": "Shops", "phases": [{ "fromUs": 0, "rps": 100 }], "policy": { "timeoutUs": 2000000 } },
+      "api": { "id": "api", "kind": "service", "name": "API", "instances": 2, "concurrency": 50, "queueLimit": 100, "service": { "dist": "lognormal", "meanUs": 3000, "cv": 0.5 } },
+      "q": { "id": "q", "kind": "queue", "name": "Invoices", "capacityMessages": 300, "maxDeliveries": 100, "poisonRatio": 0.05 },
+      "worker": { "id": "worker", "kind": "worker", "name": "Sender", "instances": 2, "concurrency": 10, "queueLimit": 0, "service": { "dist": "lognormal", "meanUs": 50000, "cv": 0.5 } },
+      "dian": { "id": "dian", "kind": "external", "name": "DIAN", "service": { "dist": "lognormal", "meanUs": 100000, "cv": 0.5 }, "errorRate": 0.05 }
+    },
+    "edges": {
+      "e1": { "id": "e1", "from": "client", "to": "api", "mode": "sync" },
+      "e2": { "id": "e2", "from": "api", "to": "q", "mode": "async" },
+      "e3": { "id": "e3", "from": "q", "to": "worker", "mode": "async" },
+      "e4": { "id": "e4", "from": "worker", "to": "dian", "mode": "sync", "policy": { "timeoutUs": 1000000 } }
+    },
+    "layout": {
+      "client": { "x": 0, "y": 0 },
+      "api": { "x": 260, "y": 0 },
+      "q": { "x": 520, "y": 0 },
+      "worker": { "x": 780, "y": 0 },
+      "dian": { "x": 1040, "y": 0 }
+    }
+  },
+  "run": { "seed": 1, "endUs": 60000000 },
+  "objective": { "minSuccessRatio": 0.99, "maxRejectedAt": { "q": 0, "worker": 0 }, "maxLostAt": { "q": 0 } },
+  "constraints": { "locked": ["api", "worker", "dian"], "maxNodes": 5, "maxCapacity": { "q": 300 } },
+  "solution": [{ "op": "set", "path": "nodes.q.maxDeliveries", "value": 3 }]
+}

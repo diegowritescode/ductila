@@ -16,6 +16,7 @@
     "golden:browsers": "node tools/golden/run.mjs",
     "ci:local": "node tools/ci/local.mjs",
     "engine:freeze": "node tools/archive/freeze.mjs",
+    "scenario:audit": "node tools/audit/run.ts",
     "dev": "pnpm --filter @strukt/web dev",
     "build:web": "pnpm --filter @strukt/web build",
     "ship": "bash deploy/ship.sh",

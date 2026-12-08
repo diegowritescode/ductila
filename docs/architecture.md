@@ -147,7 +147,10 @@ the contract between the editor, the engine, the server and stored data.
   an optional robustness rule, limits (locked components, allowed kinds, maximum capacity), text in
   `en` and `es`, an optional public source, and a reference solution as patches. A test proves each
   scenario is fair: the start fails and the solution passes (`verifyScenario` in
-  [`check.ts`](../packages/scenarios/src/check.ts)). The scenario object, solution included, reaches
+  [`check.ts`](../packages/scenarios/src/check.ts)). The audit
+  ([`audit.ts`](../packages/scenarios/src/audit.ts), `pnpm scenario:audit`) adds that the usual tricks
+  fail and that every second the case names is a moment of the run; a test runs it on the library.
+  The scenario object, solution included, reaches
   the browser with the level page because the worker needs it; the solution is never displayed.
 - **Replay envelope** ([ADR-008](adr/ADR-008-replay-y-versionado.md)): `REPLAY_FORMAT = 1` in
   [`envelope.ts`](../packages/replay/src/envelope.ts): engine version, scenario id and version, the

@@ -11,8 +11,10 @@
   reentregas por muestra. Las pausas (GC) quedaron descartadas: con los cupos compartidos del modelo, una pausa solo
   pide más capacidad. Siguieron las réplicas de lectura en H79, con la lección 18 y el nivel 14, que el motor ya
   simulaba y nadie enseñaba; de paso, lo que da un nivel (el tiempo de servicio, la contención de la base, la
-  proporción de lecturas) se rechaza al cambiarlo en todos los componentes. La pregunta 5 de la sección 7 se decide
-  al llegar a su punto.
+  proporción de lecturas) se rechaza al cambiarlo en todos los componentes. Lo que quedaba de la idea 10 no encaja
+  en el motor de hoy (el bulkhead pide llamadas opcionales; la CDN, que el nivel fije su tasa de aciertos), y Diego
+  eligió el 2026-12-08 pasar al punto 6: el juez dejó de aceptar quitar llamadas (H80), y la auditoría de escenarios
+  está en H81, con la página interna después. La pregunta 5 de la sección 7 se decide al llegar a su punto.
 - **Pidió:** Diego, el 2026-12-07: analizar todo lo que hay y la visión, y evaluar qué más se le puede meter al
   producto que agregue valor. "Tenemos tiempo, no hay afán, me gustaría hacer un buen producto."
 - **Base:** [F](research/F-mercado-y-diferenciacion.md) (mercado), [07](07-rumbo.md) (rumbo), [08](08-ruta.md) (ruta),

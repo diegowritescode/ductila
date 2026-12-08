@@ -20,9 +20,9 @@ describe("library", () => {
     }
   });
 
-  it("has the fifteen levels, four incidents and three challenges, and five sandbox templates", () => {
+  it("has the seventeen levels, four incidents and three challenges, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([15, 4, 3, 5]);
+    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([17, 4, 3, 5]);
   });
 
   it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {
@@ -380,7 +380,7 @@ describe("the case each exercise opens with", () => {
   const invented = loaded.filter((l) => l.scenario.kind === "level" || l.scenario.kind === "challenge");
 
   it("every level and challenge tells an invented company's case, in both languages with the same parts", () => {
-    expect(invented.length).toBe(18);
+    expect(invented.length).toBe(20);
     for (const { scenario } of invented) {
       const es = scenario.text.es.case, en = scenario.text.en.case;
       expect(es && en, scenario.id).toBeTruthy();
@@ -411,6 +411,8 @@ describe("the case each exercise opens with", () => {
       "poison-message": /fallidos|dead[ -]letter|mensajes muertos|veneno|poison|(pocas|menos) (entregas|veces|intentos)|(few|fewer) (deliveries|times|tries)/i,
       "read-replicas": /r[eé]plica|replica|\bcopias?\b|\bcop(y|ies)\b|solo lectura|read[ -]only/i,
       degradation: /opcional|optional|degradad|degraded|timeout más corto|shorter timeout|seguir sin|go on without/i,
+      "double-charge": /clave|\bkey\b|idempoten/i,
+      "region-loss": /health[ -]?checks?|revis(a|ar|e|ión|iones)\b|cada segundo|every second/i,
       "url-shortener": /cach[eé]|cdn/i,
       "cold-cache": /breaker|circuito|circuit|presupuesto|budget|backoff|timeout más corto|shorter timeout/i,
       "ticket-sale": /sala de espera|waiting room|l[ií]mite de|rate limit|presupuesto|budget|backoff|puerta de enlace|gateway/i,
@@ -554,6 +556,18 @@ describe("traffic", () => {
     expect(at("zone-loss", ...scenario.solution, { op: "set", path: "edges.e4.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "db", edge: "e4" }]);
   });
 
+  it("keeps a locked client's timeout and retries, also on its own calls", () => {
+    const { scenario, model } = get("double-charge");
+    const run = (...patches: Patch[]) => checkSubmission(scenario, model, applyPatches(scenario.model, patches));
+    // The app is on the customers' phones: a call of its own that never retries would change how it calls.
+    expect(run({ op: "set", path: "edges.e1.policy", value: { timeoutUs: 60_000_000, maxRetries: 0 } }).violations).toEqual([{ code: "lockedNodeChanged", node: "client" }]);
+    // The same policy as the client's, written on the call, changes nothing.
+    const client = model.nodes.client!;
+    expect(client.kind === "source" && run({ op: "set", path: "edges.e1.policy", value: client.policy }).violations).toEqual([]);
+    // The key is the design's, and it is the fix.
+    expect(run({ op: "set", path: "edges.e2.idempotencyKey", value: true })).toMatchObject({ violations: [], pass: true });
+  });
+
   it("says why the engine cannot run a design instead of failing: a queue nobody reads", () => {
     const { scenario, model } = get("sandbox-queue-worker");
     const queueEdge = Object.values(model.edges).find((e) => model.nodes[e.from]!.kind === "queue")!;
@@ -675,6 +689,8 @@ describe("static findings agree with the library", () => {
     "too-many-connections": "connectionsPastPeak@db",
     "poison-message": "backlogGrows@q",
     "read-replicas": "overloadAtPeak@db",
+    "double-charge": "retryWithoutKey@e2",
+    "region-loss": "balancerWithoutHealthChecks@glb",
   };
   for (const l of loaded) {
     const expected = cause[l.scenario.id];
@@ -843,11 +859,14 @@ describe("the diagnosis of a break", () => {
       if (d.holdMs !== undefined) expect((d.servedPerS * d.holdMs) / 1000 / (d.instances! * d.concurrency!), id).toBeGreaterThan(0.9);
       if (d.waitsOn !== undefined) expect(d.ownMs, id).toBeDefined();
     }
-    // All but Heroku, where nothing fills up, and the lost cache and the lost zone, where what broke was down.
-    expect(said).toBe(exercises.length - 3);
+    // All but Heroku and the double charge, where nothing fills up, the lost cache and the lost zone, where what broke
+    // was down, and the lost region, where what broke was cut off.
+    expect(said).toBe(exercises.length - 5);
     expect(diagnosisOf("heroku-2013")).toBeNull();
+    expect(diagnosisOf("double-charge")).toBeNull();
     expect(diagnosisOf("cold-cache")).toBeNull();
     expect(diagnosisOf("zone-loss")).toBeNull();
+    expect(diagnosisOf("region-loss")).toBeNull();
   });
 
   it("more connections, fewer answers: every slot held, each query far slower than alone, less served than a normal day", () => {

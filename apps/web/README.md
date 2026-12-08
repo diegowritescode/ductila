@@ -120,7 +120,7 @@ On the server, accounts are always on: `deploy/deploy.sh` generates `BETTER_AUTH
 
 Search engines are kept out with an `X-Robots-Tag: noindex` header until `ALLOW_INDEXING=1` is set at the public launch. On the server the header is fixed when the image is built, so `deploy/deploy.sh` passes the variable to the build (runbook 8.6 in [docs/infrastructure.md](../../docs/infrastructure.md)).
 
-Not here yet: payments, team organizations, and deleting an account from the interface.
+Not here yet: payments and team organizations. An account deletes itself from its page (`/[locale]/account`, `DELETE /api/account`).
 
 ## Usage measurement (ADR-016)
 

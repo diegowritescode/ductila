@@ -41,7 +41,7 @@ apoya.
 
 | Qué hay | Qué enseña | Dónde |
 |---|---|---|
-| 15 niveles | Una idea cada uno, en orden: capacidad, caché, reintentos, colas, descarte de carga, autoescalado, perder una zona, demasiadas conexiones, mensajes que siempre fallan, réplicas de lectura, de qué puede prescindir una página | `/play/<nivel>` |
+| 17 niveles | Una idea cada uno, en orden: capacidad, caché, reintentos, colas, descarte de carga, autoescalado, perder una zona, demasiadas conexiones, mensajes que siempre fallan, réplicas de lectura, de qué puede prescindir una página, un reintento que cobra dos veces, un balanceador que revisa | `/play/<nivel>` |
 | 4 incidentes reales | Modelos simplificados de fallas que una empresa contó en público | `/play/<incidente>` |
 | 3 retos de entrevista | Preguntas clásicas de diseño de sistemas, como diseños que deben aguantar variaciones | `/play/<reto>` |
 | Un sandbox | 5 diseños que funcionan, para cargar, romper y comparar libremente | `/play/<plantilla>` |
@@ -102,7 +102,9 @@ la corrida, así que el servidor puede correrlo de nuevo y rechazar uno alterado
 - **Medido contra un sistema real, también cuando falla.** Strukt Lab publica los dos lados de cada
   experimento. La saturación y la tormenta de reintentos coinciden. El modelo de contención de la
   base de datos no: con 8 clientes el motor queda 19,4 % por debajo del sistema real, más allá del
-  límite de 15 % fijado antes de medir, y la página del Lab lo dice.
+  límite de 15 % fijado antes de medir, y la página del Lab lo dice. La misma página compara el motor
+  con las fórmulas de teoría de colas (Erlang C, Pollaczek-Khinchine, M/M/c/K, ley de Little) en cuatro
+  sistemas simples: queda dentro del 2 %.
 - **Comparaciones justas.** A y B comparten sus números aleatorios, y el veredicto cuenta semillas
   ganadas, así que una corrida con suerte no decide.
 - **Cada escenario está probado para fallar y para tener arreglo.** En cada uno, el diseño inicial
@@ -116,7 +118,7 @@ la corrida, así que el servidor puede correrlo de nuevo y rechazar uno alterado
 
 ## En números
 
-- **22 diseños rotos** por arreglar (15 niveles, 4 incidentes reales, 3 retos de entrevista) y 5
+- **24 diseños rotos** por arreglar (17 niveles, 4 incidentes reales, 3 retos de entrevista) y 5
   plantillas de sandbox, cada uno en inglés y en español.
 - **311 pruebas unitarias y de API**, y **61 recorridos en navegador** que corren en Chromium,
   Firefox y WebKit.

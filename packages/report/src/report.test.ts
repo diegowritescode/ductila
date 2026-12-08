@@ -63,6 +63,23 @@ describe("lost-messages objective", () => {
   });
 });
 
+describe("duplicates objective", () => {
+  const result = (duplicates: (number | undefined)[]) => {
+    const r = simulate(saturationModel(500), { seed: 1, endUs: 5 * SEC });
+    const nodes = r.nodes.map((n, i) => ({ ...n, duplicates: duplicates[i] })) as typeof r.nodes;
+    return { ...r, nodes };
+  };
+
+  it("adds the side effects done twice on every component, and fails over the limit", () => {
+    expect(evaluate(result([2, 3]), { maxDuplicates: 0 }).checks[0]).toMatchObject({ code: "duplicates", value: 5, limit: 0, pass: false });
+    expect(evaluate(result([2, 3]), { maxDuplicates: 5 }).pass).toBe(true);
+  });
+
+  it("reads a run of an engine before 0.10.0, which did not count them, as none", () => {
+    expect(evaluate(result([undefined, undefined]), { maxDuplicates: 0 }).checks[0]).toMatchObject({ value: 0, pass: true });
+  });
+});
+
 describe("compare", () => {
   it("says the retry budget is better than immediate retries, on every seed", () => {
     const c = compare(retryStormModel("naive"), retryStormModel("budget"), { seeds, endUs: 70 * SEC, objective: recovers });
@@ -356,6 +373,14 @@ describe("static findings", () => {
     expect(codes(m(2, true))).toEqual([]);
     expect(codes(m(0, false))).toEqual([]);
     expect(codes(m(2, false, false))).toEqual([]);
+    // A client that tries the request again makes the call again too, even when the call itself never retries.
+    const fromClient = (clientRetries: number, key: boolean) => build({
+      c: source(10, { timeoutUs: 5 * S, maxRetries: clientRetries, backoffBaseUs: 200 * MSu, jitter: true, budgetRatio: 0.1 }), store: service(100, 1, { queueLimit: 10 }), pay: { kind: "external", service: { dist: "const", meanUs: 300 * MSu }, sideEffect: true },
+    }, { e1: { from: "c", to: "store", mode: "sync" }, e2: { from: "store", to: "pay", mode: "sync", idempotencyKey: key, policy: { timeoutUs: 1 * S, maxConcurrent: 50 } } });
+    expect(codes(fromClient(2, false))).toEqual(["retryWithoutKey@e2"]);
+    expect(findings(fromClient(2, false))[0]!.values).toEqual({ maxRetries: 2 });
+    expect(codes(fromClient(2, true))).toEqual([]);
+    expect(codes(fromClient(0, false))).toEqual([]);
   });
 
   it("flags a balancer that sends to several zones without checking its targets (engine 0.10.0)", () => {

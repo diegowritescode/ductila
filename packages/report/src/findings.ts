@@ -315,6 +315,24 @@ export function findings(model: Model): Finding[] {
     }
   }
 
+  // The most times a component's work can be asked for again by the calls on the way to it: a retry or a queue's
+  // redelivery anywhere before it repeats everything after it. Each path counts its own repeats; the largest wins.
+  const before = new Map<string, number>();
+  const repeatedBefore = (id: string, seen = new Set<string>()): number => {
+    if (before.has(id)) return before.get(id)!;
+    if (seen.has(id)) return 0;
+    seen.add(id);
+    let most = 0;
+    for (const x of g.inn.get(id) ?? []) {
+      const caller = model.nodes[x.from]!;
+      const own = caller.kind === "queue" ? caller.maxDeliveries - 1 : policyOf(model, x)?.maxRetries ?? 0;
+      most = Math.max(most, own + repeatedBefore(x.from, seen));
+    }
+    seen.delete(id);
+    before.set(id, most);
+    return most;
+  };
+
   for (const id of Object.keys(model.edges).sort()) {
     const e = model.edges[id]!;
     if (!(e.from in model.nodes) || !(e.to in model.nodes)) continue;
@@ -325,9 +343,10 @@ export function findings(model: Model): Finding[] {
     }
     const p = policyOf(model, e);
     // A repeat of a call whose first try got through does the side effect again, unless the call carries a key. A queue
-    // repeats too: it hands a message out again after its consumer failed on it.
+    // repeats too: it hands a message out again after its consumer failed on it. So does a retry further up: a client
+    // that tries a request again makes every call after it again.
     const from = model.nodes[e.from]!;
-    const repeats = from.kind === "queue" ? from.maxDeliveries - 1 : p?.maxRetries ?? 0;
+    const repeats = (from.kind === "queue" ? from.maxDeliveries - 1 : p?.maxRetries ?? 0) + repeatedBefore(e.from);
     if (repeats > 0 && "sideEffect" in to && to.sideEffect && !e.idempotencyKey) out.push({ code: "retryWithoutKey", severity: "risk", edge: id, values: { maxRetries: repeats } });
     if (!p) continue;
     if (p.maxRetries > 0 && p.backoffBaseUs === 0) out.push({ code: "retryWithoutBackoff", severity: "risk", edge: id, values: { maxRetries: p.maxRetries } });

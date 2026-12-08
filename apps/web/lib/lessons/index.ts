@@ -24,11 +24,13 @@ import { lesson as whyMoreConnectionsServeLess, poolFigures } from "./16-why-mor
 import { lesson as aMessageThatAlwaysFails, deadLetterFigures } from "./17-a-message-that-always-fails.ts";
 import { lesson as whatAReplicaIsFor, replicaFigures } from "./18-what-a-replica-is-for.ts";
 import { lesson as whatAPageCanDoWithout, degradationFigures } from "./19-what-a-page-can-do-without.ts";
+import { lesson as whyARetryChargesTwice, retryKeyFigures } from "./20-why-a-retry-charges-twice.ts";
+import { lesson as whatABalancerChecks, healthCheckFigures } from "./21-what-a-balancer-checks.ts";
 
 export * from "./model.ts";
-export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures, replicaFigures, degradationFigures };
+export { apiFigures, cacheFigures, retryFigures, queueFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures, replicaFigures, degradationFigures, retryKeyFigures, healthCheckFigures };
 
-export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound, whatHappenedAtSquare, whatHappenedAtHeroku, whatHappenedAtSlack, whatHappenedAtGithub, whatTwoZonesAreFor, whyMoreConnectionsServeLess, aMessageThatAlwaysFails, whatAReplicaIsFor, whatAPageCanDoWithout];
+export const LESSONS: Lesson[] = [whyApisFall, whatACacheDoes, whyOutagesStay, whatAQueueIsFor, whySayingNoHelps, whySlowHurts, whyScalingLags, whatABalancerDecides, whyAQueueFills, whyIncidentsCompound, whatHappenedAtSquare, whatHappenedAtHeroku, whatHappenedAtSlack, whatHappenedAtGithub, whatTwoZonesAreFor, whyMoreConnectionsServeLess, aMessageThatAlwaysFails, whatAReplicaIsFor, whatAPageCanDoWithout, whyARetryChargesTwice, whatABalancerChecks];
 
 /** Each lesson's figures, by its id. */
 const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<string, number>> = {
@@ -51,6 +53,8 @@ const FIGURES: Record<string, (lesson: Lesson, runs: RunResult[]) => Record<stri
   [aMessageThatAlwaysFails.id]: deadLetterFigures,
   [whatAReplicaIsFor.id]: replicaFigures,
   [whatAPageCanDoWithout.id]: degradationFigures,
+  [whyARetryChargesTwice.id]: retryKeyFigures,
+  [whatABalancerChecks.id]: healthCheckFigures,
 };
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null;

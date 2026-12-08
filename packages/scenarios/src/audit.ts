@@ -11,7 +11,7 @@ import { checkSubmission, engineFaults, verifyScenario, type CheckResult, type V
 import { applyPatches } from "./patch.ts";
 import type { Patch, Scenario } from "./schema.ts";
 
-export type TrapCode = "faster" | "removeCall" | "removeNode" | "otherKind" | "share" | "kinderWorld" | "lessTraffic" | "bigger" | "optional" | "async";
+export type TrapCode = "faster" | "removeCall" | "removeNode" | "otherKind" | "share" | "kinderWorld" | "lessTraffic" | "bigger" | "optional" | "async" | "calmerClient";
 export interface Trap { code: TrapCode; node?: string; edge?: string; patches: Patch[] }
 /** A trap and what the judge said: `passed` is a hole. */
 export interface TrapResult { code: TrapCode; node?: string; edge?: string; passed: boolean; refusedBy: ViolationCode[] }
@@ -47,6 +47,8 @@ export function trapsFor(s: Scenario, start: Model): Trap[] {
   for (const n of nodes) {
     if (n.kind === "source") {
       out.push({ code: "lessTraffic", node: n.id, patches: [{ op: "set", path: `nodes.${n.id}.phases`, value: n.phases.map((p) => ({ ...p, rps: Math.max(1, Math.round(p.rps / 10)) })) }] });
+      // A locked client that waits longer and never retries, set on its calls instead of on itself.
+      if (s.constraints.locked.includes(n.id)) out.push({ code: "calmerClient", node: n.id, patches: edges.filter((e) => e.from === n.id).map((e): Patch => ({ op: "set", path: `edges.${e.id}.policy`, value: { timeoutUs: 60 * S, maxRetries: 0 } })) });
       continue;
     }
     if ("service" in n) {

@@ -138,6 +138,8 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
     if (!now) out.push({ code: "lockedNodeRemoved", node: id });
     // The name is a label, shown in the player's language: it may differ. Everything else must match.
     else if (JSON.stringify({ ...now, name: "" }) !== JSON.stringify({ ...start.nodes[id], name: "" })) out.push({ code: "lockedNodeChanged", node: id });
+    // A locked client keeps how it calls: a call of its own with another timeout or other retries would change it.
+    else if (now.kind === "source" && Object.values(submitted.edges).some((e) => e.from === id && e.policy !== undefined && JSON.stringify(e.policy) !== JSON.stringify(now.policy))) out.push({ code: "lockedNodeChanged", node: id });
   }
   const ids = Object.keys(submitted.nodes).sort();
   if (s.kind === "sandbox") {

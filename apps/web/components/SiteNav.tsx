@@ -64,6 +64,7 @@ export default function SiteNav({ locale }: { locale: Locale }) {
               {account && (
                 <span className="account-menu" id="account-menu">
                   <span className="who" title={email}>{email}</span>
+                  <Link href={`/${locale}/account`}>{t.accountPage}</Link>
                   <button type="button" onClick={signOut}>{t.signOut}</button>
                 </span>
               )}

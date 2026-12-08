@@ -145,3 +145,15 @@ El nivel nombra en `constraints.asyncCalls` las llamadas que se pueden dejar de 
 el correo de los niveles 4 y 10, que es la lección de las colas. La auditoría suma la trampa `async`: cada llamada
 síncrona del inicio que el nivel no nombra, hecha asíncrona, no debe pasar. Ninguna solución de referencia cambia de
 resultado.
+
+## Enmienda 2026-12-08: los cobros dobles, y un cliente bloqueado conserva cómo llama
+
+El objetivo suma `maxDuplicates` (entero, opcional): el tope de efectos hechos otra vez para una solicitud que ya los
+tenía, sumando todos los componentes (el motor 0.10.0 los cuenta en `duplicates`). Un cobro de más cuenta uno. Lo
+estrena el nivel 16, "El cobro doble", con tope 0: en el inicio casi todo sale bien (98,5 % atendido) y hay unos 550
+cobros de más; la clave de idempotencia en la llamada a la pasarela los deja en 0.
+
+Un cliente bloqueado conserva su timeout y sus reintentos también en sus llamadas: una llamada que sale de él con una
+política distinta de la suya se rechaza como `lockedNodeChanged`. Sin esto, el nivel 16 se pasaba poniéndole a la
+llamada de la app una política sin reintentos. En la biblioteca no pasaba nada (los cuatro escenarios con el cliente
+bloqueado fallan igual), pero la auditoría suma la trampa `calmerClient` para cada cliente bloqueado.

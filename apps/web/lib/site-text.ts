@@ -7,7 +7,7 @@ export type TrackKind = "level" | "incident" | "challenge" | "sandbox";
 export type Filter = "kind" | "topic" | "difficulty" | "progress";
 
 export interface SiteText {
-  nav: { path: string; levels: string; lab: string; model: string; signIn: string; register: string; signOut: string; menu: string; account: string; language: string };
+  nav: { path: string; levels: string; lab: string; model: string; signIn: string; register: string; signOut: string; menu: string; account: string; accountPage: string; language: string };
   board: {
     hello: string; progress: (done: number, total: number) => string; allDone: string;
     nextEyebrow: string; resumeEyebrow: string; open: string; resume: string; again: string;
@@ -48,11 +48,16 @@ export interface SiteText {
     errors: { credentials: string; exists: string; short: (n: number) => string; long: string; email: string; tooMany: string; other: string };
   };
   footer: { product: string; about: string; tagline: string; lessons: string };
+  accountPage: {
+    title: string; lede: string; signedOut: string; signInLink: string;
+    deleteTitle: string; deleteWhat: string[]; deleteKeeps: string; confirm: string; button: string; working: string;
+    mismatch: string; failed: string; done: string; home: string;
+  };
 }
 
 export const site: Record<Locale, SiteText> = {
   en: {
-    nav: { path: "Path", levels: "Exercises", lab: "Lab", model: "The model", signIn: "Sign in", register: "Create account", signOut: "Sign out", menu: "Menu", account: "Account", language: "Language" },
+    nav: { path: "Path", levels: "Exercises", lab: "Lab", model: "The model", signIn: "Sign in", register: "Create account", signOut: "Sign out", menu: "Menu", account: "Account", accountPage: "Your account", language: "Language" },
     board: {
       hello: "Exercises", progress: (d, t) => `${d} of ${t} solved`, allDone: "You solved everything. The sandbox has no end.",
       nextEyebrow: "Next", resumeEyebrow: "Where you left off", open: "Open", resume: "Continue", again: "Open again",
@@ -108,9 +113,19 @@ export const site: Record<Locale, SiteText> = {
       },
     },
     footer: { product: "Product", about: "About", lessons: "Lessons", tagline: "Design systems that bend without breaking." },
+    accountPage: {
+      title: "Your account", lede: "The account keeps your email, your progress and the designs you run, so they follow you to any device.",
+      signedOut: "You are not signed in.", signInLink: "Sign in",
+      deleteTitle: "Delete my account",
+      deleteWhat: ["Your email and your sign-in methods.", "Your progress and the design you ran in every exercise.", "The replays you stored: their links stop working."],
+      deleteKeeps: "It cannot be undone. The progress kept in this browser is cleared too. The anonymous counts the site keeps were never tied to your account, so there is nothing of yours left in them.",
+      confirm: "Type your email to confirm", button: "Delete my account for good", working: "Deleting…",
+      mismatch: "That is not this account's email.", failed: "The account could not be deleted now. Try again in a moment.",
+      done: "Your account and everything kept for it were deleted.", home: "Back to the start",
+    },
   },
   es: {
-    nav: { path: "Ruta", levels: "Ejercicios", lab: "Lab", model: "El modelo", signIn: "Entrar", register: "Crear cuenta", signOut: "Salir", menu: "Menú", account: "Cuenta", language: "Idioma" },
+    nav: { path: "Ruta", levels: "Ejercicios", lab: "Lab", model: "El modelo", signIn: "Entrar", register: "Crear cuenta", signOut: "Salir", menu: "Menú", account: "Cuenta", accountPage: "Tu cuenta", language: "Idioma" },
     board: {
       hello: "Ejercicios", progress: (d, t) => `${d} de ${t} resueltos`, allDone: "Resolviste todo. El sandbox no se acaba.",
       nextEyebrow: "Sigue este", resumeEyebrow: "Donde lo dejaste", open: "Abrir", resume: "Continuar", again: "Abrir de nuevo",
@@ -166,5 +181,15 @@ export const site: Record<Locale, SiteText> = {
       },
     },
     footer: { product: "Producto", about: "Acerca de", lessons: "Lecciones", tagline: "Diseña sistemas que ceden sin romperse." },
+    accountPage: {
+      title: "Tu cuenta", lede: "La cuenta guarda tu correo, tu progreso y los diseños que corres, para que te sigan a cualquier dispositivo.",
+      signedOut: "No has entrado.", signInLink: "Entrar",
+      deleteTitle: "Borrar mi cuenta",
+      deleteWhat: ["Tu correo y tus formas de entrar.", "Tu progreso y el diseño que corriste en cada ejercicio.", "Los replays que guardaste: sus links dejan de funcionar."],
+      deleteKeeps: "No se puede deshacer. El progreso guardado en este navegador también se borra. Los conteos anónimos que guarda el sitio nunca estuvieron ligados a tu cuenta, así que no queda nada tuyo en ellos.",
+      confirm: "Escribe tu correo para confirmar", button: "Borrar mi cuenta para siempre", working: "Borrando…",
+      mismatch: "Ese no es el correo de esta cuenta.", failed: "No se pudo borrar la cuenta ahora. Intenta de nuevo en un momento.",
+      done: "Se borraron tu cuenta y todo lo que se guardaba para ella.", home: "Volver al inicio",
+    },
   },
 };

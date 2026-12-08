@@ -18,8 +18,9 @@ What it checks, in this order:
 | `src/analyze.ts` | Writes the published summaries. |
 | `results/raw/` | Every real run: outcome per second, latency percentiles, per-second counters of each component and of the generator. |
 | `results/*.json` | The published summaries, one per experiment, with the engine version they were computed on. |
+| `src/theory.ts` | The engine against queueing theory (Erlang C, Pollaczek-Khinchine, M/M/c/K, Little's law): no real side, so `results/theory.json` is all recomputed by `analyze.ts`. |
 
-Experiments so far: saturation of one service, retry storm, and a database under contention (`usl`: a real PostgreSQL in containers, `bench/docker-compose.usl.yml`, fitted with the Universal Scalability Law in `src/usl.ts`). The engine does not agree on the last one at 8 clients, beyond the 15 % limit, and the page says so. Still to come (a synchronous chain with timeouts, a queue that absorbs a peak, a cache that goes down).
+Experiments so far: saturation of one service, retry storm, and a database under contention (`usl`: a real PostgreSQL in containers, `bench/docker-compose.usl.yml`, fitted with the Universal Scalability Law in `src/usl.ts`). The engine does not agree on the last one at 8 clients, beyond the 15 % limit, and the page says so. Besides these, the engine is checked against the formulas of queueing theory for four simple systems, within 5 % (`src/theory.ts`). Still to come on a real system (a synchronous chain with timeouts, a queue that absorbs a peak, a cache that goes down).
 
 ## Repeat it
 

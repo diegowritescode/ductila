@@ -1,0 +1,157 @@
+{
+ "experiment": "theory",
+ "engineVersion": "0.10.0",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "runSec": 300,
+ "tolerancePct": 5,
+ "rows": [
+  {
+   "family": "mmc",
+   "load": 0.7,
+   "formula": 0.739,
+   "engine": [
+    0.703,
+    0.784,
+    0.742
+   ],
+   "errorPct": 0.5
+  },
+  {
+   "family": "mmc",
+   "load": 0.8,
+   "formula": 2.046,
+   "engine": [
+    1.984,
+    2.11,
+    2.03
+   ],
+   "errorPct": -0.2
+  },
+  {
+   "family": "mmc",
+   "load": 0.9,
+   "formula": 6.687,
+   "engine": [
+    6.471,
+    6.996,
+    6.513
+   ],
+   "errorPct": -0.4
+  },
+  {
+   "family": "mmc",
+   "load": 0.95,
+   "formula": 16.512,
+   "engine": [
+    16.248,
+    17.348,
+    16.75
+   ],
+   "errorPct": 1.6
+  },
+  {
+   "family": "md1",
+   "load": 0.5,
+   "formula": 5,
+   "engine": [
+    5.029,
+    4.833,
+    5.28
+   ],
+   "errorPct": 1
+  },
+  {
+   "family": "md1",
+   "load": 0.7,
+   "formula": 11.667,
+   "engine": [
+    11.137,
+    11.808,
+    12.444
+   ],
+   "errorPct": 1.1
+  },
+  {
+   "family": "md1",
+   "load": 0.8,
+   "formula": 20,
+   "engine": [
+    18.461,
+    19.92,
+    22.211
+   ],
+   "errorPct": 1
+  },
+  {
+   "family": "md1",
+   "load": 0.9,
+   "formula": 45,
+   "engine": [
+    39.245,
+    43.874,
+    54.446
+   ],
+   "errorPct": 1.9
+  },
+  {
+   "family": "mmck",
+   "load": 0.9,
+   "formula": 2.951,
+   "engine": [
+    2.975,
+    2.991,
+    2.811
+   ],
+   "errorPct": -0.9
+  },
+  {
+   "family": "mmck",
+   "load": 1,
+   "formula": 6.821,
+   "engine": [
+    6.842,
+    6.991,
+    6.677
+   ],
+   "errorPct": 0.2
+  },
+  {
+   "family": "mmck",
+   "load": 1.2,
+   "formula": 17.967,
+   "engine": [
+    18.25,
+    18.108,
+    17.886
+   ],
+   "errorPct": 0.6
+  },
+  {
+   "family": "little",
+   "load": 0.5,
+   "formula": 5.035,
+   "engine": [
+    5.027,
+    5.005,
+    5.016
+   ],
+   "errorPct": -0.4
+  },
+  {
+   "family": "little",
+   "load": 0.9,
+   "formula": 14.996,
+   "engine": [
+    14.776,
+    15.314,
+    14.816
+   ],
+   "errorPct": -0.2
+  }
+ ],
+ "agrees": true
+}

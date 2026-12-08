@@ -70,8 +70,8 @@ test.describe("public pages", () => {
     const errors = watchErrors(page);
     await page.goto("/es/lab");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lab: el motor frente a un sistema real");
-    await expect(page.locator(".lab-verdict")).toHaveCount(3);
-    await expect(page.locator(".lab-verdict.verified")).toHaveCount(2);
+    await expect(page.locator(".lab-verdict")).toHaveCount(4);
+    await expect(page.locator(".lab-verdict.verified")).toHaveCount(3);
     // The database experiment does not agree within its limit, and the page says so.
     await expect(page.locator("#database .lab-verdict.mismatch")).toHaveText("El motor no coincide con el sistema real");
     await expect(page.locator("#database tbody tr")).toHaveCount(7);
@@ -79,10 +79,16 @@ test.describe("public pages", () => {
     await expect(page.locator("#retry-storm tbody tr")).toHaveCount(4);
     await expect(page.locator("#retry-storm tbody tr").nth(1)).toContainText("nunca");
     await expect(page.locator("#retry-storm svg")).toHaveCount(4);
+    // The engine against queueing theory: four systems, every case within its limit.
+    await expect(page.locator("#theory .lab-verdict.verified")).toHaveText("El motor coincide con las fórmulas");
+    await expect(page.locator("#theory table")).toHaveCount(4);
+    await expect(page.locator("#theory caption").first()).toContainText("Erlang C");
+    await expect(page.locator("#theory tbody tr")).toHaveCount(13);
     await expect(page.locator(".site-foot a", { hasText: "Lab" })).toHaveAttribute("href", "/es/lab");
     const data = await request.get("/api/lab/retry-storm");
     expect(data.status()).toBe(200);
     expect((await data.json()).order.agrees).toBe(true);
+    expect((await (await request.get("/api/lab/theory")).json()).agrees).toBe(true);
     expect((await request.get("/api/lab/nothing")).status()).toBe(404);
     await page.goto("/en/lab");
     await expect(page.locator(".lab-verdict").first()).toHaveText("The engine agrees with the real system");
@@ -155,7 +161,7 @@ test.describe("public pages", () => {
     expect((await page.locator(".consent").boundingBox())!.y).toBeGreaterThan(500);
     expect((await page.locator(".landing main").boundingBox())!.y).toBe(0);
     await expect(page.locator(".track")).toHaveCount(4);
-    await expect(page.locator(".track").first()).toContainText("15 niveles");
+    await expect(page.locator(".track").first()).toContainText("17 niveles");
     // The figures are level 1 run by the engine: before its fix the goal is missed, after it is met.
     await expect(page.locator(".cmp .cmp-row.broke")).toHaveCount(1);
     await expect(page.locator(".cmp .cmp-row.held")).toHaveCount(1);

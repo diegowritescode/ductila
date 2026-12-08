@@ -117,7 +117,7 @@ server before `next start` ([`playwright.config.ts`](../apps/web/playwright.conf
 | `rateLimit` | better-auth deletes rows older than its longest window (60 s here) when a key's window restarts |
 | `session` | Sign-out deletes the row. An expired session is deleted when it is presented again |
 | `verification` | better-auth; the application runs no cleanup |
-| `user`, `account`, `org`, `org_member`, `progress`, `replay` | Nothing. There is no route to delete a replay or an account, and better-auth's `deleteUser` is not enabled ([`apps/web/README.md`](../apps/web/README.md): "deleting an account from the interface" is not here yet) |
+| `user`, `account`, `org`, `org_member`, `progress`, `replay` | `DELETE /api/account` ([api.md](api.md), section 3.7), from the account's page: in one transaction, the personal organization (its progress and replays by cascade), the account's rows in any other organization, its memberships and the `user` row (its sessions, sign-in methods and study permission by cascade). There is no route to delete one replay, and better-auth's own `deleteUser` stays off |
 
 Backups: [`deploy/backup.sh`](../deploy/backup.sh) writes a compressed `pg_dump` before every
 deploy's migration and, once its cron line is added, every night. Files are kept 14 days in

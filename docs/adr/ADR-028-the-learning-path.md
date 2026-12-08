@@ -96,3 +96,17 @@ nothing taught graceful degradation. Unit 15, "What a page can do without", has 
 without?") and level 15 ("The page that waits for suggestions"), and no real outage yet. Its topic is dependencies;
 it comes last among the units, as new ones do. The path has 16 units with the challenges, 41 steps, 19 lessons and
 22 exercises.
+
+## Amendment, 2026-12-08: a sixteenth unit, a retry that charges twice
+
+Point 7 of [10](../10-que-mas-construir.md)'s order (Spanish): engine 0.10.0 counts a side effect done twice, and
+nothing taught idempotency. Unit 16, "A retry that charges twice", has lesson 20 ("Why does a retry charge
+twice?") and level 16 ("Charged twice"), and no real outage yet. Its topic is retries; it comes last among the units,
+as new ones do. The path has 17 units with the challenges, 43 steps, 20 lessons and 23 exercises.
+
+## Amendment, 2026-12-08: a seventeenth unit, a balancer that checks
+
+Point 7 of [10](../10-que-mas-construir.md)'s order (Spanish): engine 0.10.0 gives a balancer health checks, and
+nothing taught them. Unit 17, "A balancer that checks", has lesson 21 ("What does a balancer check?") and level 17
+("The balancer that never looked"), and no real outage yet. Its topic is availability; it comes last among the
+units, as new ones do. The path has 18 units with the challenges, 45 steps, 21 lessons and 24 exercises.

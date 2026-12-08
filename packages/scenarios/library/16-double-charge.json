@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "id": "double-charge",
+  "version": 1,
+  "kind": "level",
+  "order": 16,
+  "concept": "idempotency",
+  "topics": [
+    "retries",
+    "dependencies"
+  ],
+  "difficulty": 2,
+  "model": {
+    "schemaVersion": 1,
+    "id": "double-charge",
+    "name": "Charged twice",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "kind": "source",
+        "name": "Customers' app",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 120
+          }
+        ],
+        "policy": {
+          "timeoutUs": 2000000,
+          "maxRetries": 2,
+          "backoffBaseUs": 200000,
+          "jitter": true
+        }
+      },
+      "shop": {
+        "id": "shop",
+        "kind": "service",
+        "name": "Checkout",
+        "instances": 2,
+        "concurrency": 200,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 15000,
+          "cv": 0.5
+        }
+      },
+      "pay": {
+        "id": "pay",
+        "kind": "external",
+        "name": "Payment provider",
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 400000,
+          "cv": 0.5
+        },
+        "errorRate": 0.02,
+        "sideEffect": true
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "shop",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "shop",
+        "to": "pay",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 3000000
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 0,
+        "y": 0
+      },
+      "shop": {
+        "x": 280,
+        "y": 0
+      },
+      "pay": {
+        "x": 560,
+        "y": 0
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 40000000,
+    "faults": [
+      {
+        "node": "pay",
+        "kind": "slow",
+        "atUs": 10000000,
+        "untilUs": 25000000,
+        "factor": 4
+      }
+    ]
+  },
+  "objective": {
+    "minSuccessRatio": 0.97,
+    "maxDuplicates": 0
+  },
+  "constraints": {
+    "locked": [
+      "client",
+      "pay"
+    ],
+    "maxNodes": 3
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "edges.e2.idempotencyKey",
+      "value": true
+    }
+  ],
+  "text": {
+    "en": {
+      "title": "Charged twice",
+      "brief": "The app pays for every order through the checkout, which asks the payment provider to charge the card. When the provider turns slow, the app stops waiting and tries again, and some customers are charged twice.",
+      "goal": "Serve 97 % of the orders and charge no order twice. The app is already on the customers' phones and the payment provider belongs to another company: you cannot touch either, and no other component fits.",
+      "hints": [
+        "Why does the provider charge twice? Who asks it twice, and can it tell that it is the same order?",
+        "Taking the retries away would end the double charges, but the app's retries are not yours to change, and without them the orders whose payment fails are lost.",
+        "Give the call to the payment provider an idempotency key: the provider charges once per order, and a repeat gets the answer of the first time."
+      ],
+      "lesson": "A retry is safe only when doing the work twice does no harm. Reading a price twice is fine; charging a card twice is not. When a call is slow, the caller cannot tell whether it was done, so it tries again, and the work is done again. An idempotency key makes the repeat harmless: the provider knows it already charged that order and answers with the first result. Taking the retries away also ends the double charges, but it loses the orders whose payment failed.",
+      "case": {
+        "lead": "Cali, a Friday at 8 p.m. Farallones is an invented food delivery app: dinner from restaurants all over the city.",
+        "sections": [
+          {
+            "title": "How it works",
+            "body": "Every order goes from the app to the checkout, which asks the payment provider to charge the card and waits for its answer. The provider takes about 400 ms, and 2 % of its charges fail.\n\nThe app waits up to 2 seconds for each order. If the answer does not come, or comes as a failure, it tries again, up to twice. 120 orders arrive per second."
+          },
+          {
+            "title": "What changed",
+            "body": "At second 10 the payment provider starts taking four times longer, about 1.6 seconds: a busy night for all its clients. It stays that way for fifteen seconds."
+          },
+          {
+            "title": "What the team saw",
+            "body": "The dashboards looked fine: almost every order went through. But customers started writing to support: they had been charged twice, some three times, and the provider showed every charge as a payment of its own. Someone suggested turning off the app's retries, but the app is already on the customers' phones, and its retries are what save the orders whose payment fails."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "120 orders per second; the payment answers in about 400 ms."
+          },
+          {
+            "at": "Second 10",
+            "text": "The payment provider starts taking four times longer."
+          },
+          {
+            "at": "Second 10",
+            "text": "The app starts trying orders again after 2 seconds, and the provider charges them again."
+          },
+          {
+            "at": "Second 25",
+            "text": "The provider is back to normal; there were about 550 charges too many."
+          }
+        ],
+        "role": "You run Farallones' checkout. Serve 97 % of the orders and charge no order twice. The app is already on the customers' phones, the payment provider belongs to another company, and no other component fits.",
+        "simplified": [
+          "All customers arrive as one client.",
+          "Every charge after the first for the same order counts as one too many.",
+          "The payment provider only turns slow: it does not go down.",
+          "Farallones does not exist: the figures are the level's."
+        ]
+      }
+    },
+    "es": {
+      "title": "El cobro doble",
+      "brief": "La app paga cada pedido a través del checkout, que le pide a la pasarela de pagos cobrar la tarjeta. Cuando la pasarela se pone lenta, la app deja de esperar y vuelve a intentar, y a algunos clientes les cobran dos veces.",
+      "goal": "Atiende el 97 % de los pedidos y que a ningún pedido se le cobre dos veces. La app ya está en los teléfonos de los clientes y la pasarela es de otra empresa: no puedes tocar ninguna de las dos, y no cabe otro componente.",
+      "hints": [
+        "¿Por qué la pasarela cobra dos veces? ¿Quién le pide dos veces, y puede ella saber que es el mismo pedido?",
+        "Quitar los reintentos acabaría con los cobros dobles, pero los reintentos de la app no son tuyos, y sin ellos se pierden los pedidos cuyo pago falla.",
+        "Ponle una clave de idempotencia a la llamada a la pasarela: cobra una vez por pedido, y a una repetición le responde lo de la primera vez."
+      ],
+      "lesson": "Un reintento es seguro solo cuando hacer el trabajo dos veces no hace daño. Leer un precio dos veces no pasa nada; cobrar una tarjeta dos veces, sí. Cuando una llamada tarda, quien llama no sabe si se hizo, así que vuelve a intentar, y el trabajo se hace otra vez. Una clave de idempotencia vuelve inofensiva la repetición: la pasarela sabe que ya cobró ese pedido y responde con el primer resultado. Quitar los reintentos también acaba con los cobros dobles, pero pierde los pedidos cuyo pago falló.",
+      "names": {
+        "client": "App de clientes",
+        "shop": "Checkout",
+        "pay": "Pasarela de pagos"
+      },
+      "case": {
+        "lead": "Cali, un viernes a las 8 de la noche. Farallones es una app de domicilios inventada: comida de restaurantes de toda la ciudad.",
+        "sections": [
+          {
+            "title": "Cómo funciona",
+            "body": "Cada pedido va de la app al checkout, que le pide a la pasarela de pagos cobrar la tarjeta y espera su respuesta. La pasarela tarda unos 400 ms, y el 2 % de sus cobros falla.\n\nLa app espera hasta 2 segundos por cada pedido. Si la respuesta no llega, o llega como un fallo, vuelve a intentar, hasta dos veces. Llegan 120 pedidos por segundo."
+          },
+          {
+            "title": "Lo que cambió",
+            "body": "En el segundo 10, la pasarela de pagos empieza a tardar cuatro veces más, unos 1,6 segundos: una noche pesada para todos sus clientes. Así sigue quince segundos."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "Los tableros se veían bien: casi todos los pedidos salían. Pero los clientes empezaron a escribirle a soporte: les habían cobrado dos veces, a algunos tres, y la pasarela mostraba cada cobro como un pago aparte. Alguien propuso apagar los reintentos de la app, pero la app ya está en los teléfonos de los clientes, y sus reintentos son los que salvan los pedidos cuyo pago falla."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "120 pedidos por segundo; el pago responde en unos 400 ms."
+          },
+          {
+            "at": "Segundo 10",
+            "text": "La pasarela de pagos empieza a tardar cuatro veces más."
+          },
+          {
+            "at": "Segundo 10",
+            "text": "La app empieza a reintentar pedidos a los 2 segundos, y la pasarela los vuelve a cobrar."
+          },
+          {
+            "at": "Segundo 25",
+            "text": "La pasarela vuelve a la normalidad; hubo unos 550 cobros de más."
+          }
+        ],
+        "role": "Mantienes el checkout de Farallones. Atiende el 97 % de los pedidos y que a ningún pedido se le cobre dos veces. La app ya está en los teléfonos de los clientes, la pasarela es de otra empresa y no cabe otro componente.",
+        "simplified": [
+          "Todos los clientes llegan como un solo cliente.",
+          "Cada cobro después del primero para el mismo pedido cuenta como uno de más.",
+          "La pasarela de pagos solo se pone lenta: no se cae.",
+          "Farallones no existe: las cifras son las del nivel."
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,337 @@
+{
+  "schemaVersion": 1,
+  "id": "region-loss",
+  "version": 1,
+  "kind": "level",
+  "order": 17,
+  "concept": "health-checks",
+  "topics": [
+    "availability",
+    "balancing"
+  ],
+  "difficulty": 2,
+  "model": {
+    "schemaVersion": 1,
+    "id": "region-loss",
+    "name": "The balancer that never looked",
+    "groups": {
+      "sp": {
+        "id": "sp",
+        "name": "São Paulo",
+        "kind": "region"
+      },
+      "va": {
+        "id": "va",
+        "name": "Virginia",
+        "kind": "region"
+      }
+    },
+    "nodes": {
+      "client": {
+        "id": "client",
+        "kind": "source",
+        "name": "Travellers",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 300
+          }
+        ],
+        "policy": {
+          "timeoutUs": 2000000
+        }
+      },
+      "glb": {
+        "id": "glb",
+        "kind": "loadBalancer",
+        "name": "Global balancer",
+        "algorithm": "roundRobin"
+      },
+      "websp": {
+        "id": "websp",
+        "kind": "service",
+        "name": "Search (São Paulo)",
+        "group": "sp",
+        "instances": 2,
+        "concurrency": 10,
+        "queueLimit": 50,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 30000,
+          "cv": 0.5
+        }
+      },
+      "webva": {
+        "id": "webva",
+        "kind": "service",
+        "name": "Search (Virginia)",
+        "group": "va",
+        "instances": 2,
+        "concurrency": 10,
+        "queueLimit": 50,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 30000,
+          "cv": 0.5
+        }
+      },
+      "dbsp": {
+        "id": "dbsp",
+        "kind": "database",
+        "name": "Trips (São Paulo)",
+        "group": "sp",
+        "instances": 1,
+        "concurrency": 40,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 10000,
+          "cv": 0.5
+        }
+      },
+      "dbva": {
+        "id": "dbva",
+        "kind": "database",
+        "name": "Trips (Virginia)",
+        "group": "va",
+        "instances": 1,
+        "concurrency": 40,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 10000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "glb",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "glb",
+        "to": "websp",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "glb",
+        "to": "webva",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "e4": {
+        "id": "e4",
+        "from": "websp",
+        "to": "dbsp",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      },
+      "e5": {
+        "id": "e5",
+        "from": "webva",
+        "to": "dbva",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 500000
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 0,
+        "y": 0
+      },
+      "glb": {
+        "x": 240,
+        "y": 0
+      },
+      "websp": {
+        "x": 500,
+        "y": -110
+      },
+      "webva": {
+        "x": 500,
+        "y": 110
+      },
+      "dbsp": {
+        "x": 780,
+        "y": -110
+      },
+      "dbva": {
+        "x": 780,
+        "y": 110
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 60000000,
+    "faults": [
+      {
+        "group": "sp",
+        "kind": "partition",
+        "atUs": 12500000,
+        "untilUs": 27500000
+      },
+      {
+        "group": "va",
+        "kind": "partition",
+        "atUs": 37500000,
+        "untilUs": 52500000
+      }
+    ]
+  },
+  "objective": {
+    "minSuccessRatio": 0.98
+  },
+  "constraints": {
+    "locked": [
+      "client"
+    ],
+    "maxNodes": 6,
+    "inZones": true
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.glb.healthCheckUs",
+      "value": 1000000
+    }
+  ],
+  "text": {
+    "en": {
+      "title": "The balancer that never looked",
+      "brief": "A global balancer splits every search between two regions. When one region is cut off, the balancer keeps sending it half the searches, and half the travellers get an error.",
+      "goal": "Serve 98 % of the searches while each region is cut off in turn. The travellers' app is not yours to change, everything that does work stays in one of the two regions, and no other component fits.",
+      "hints": [
+        "Who decides where each search goes? Does it know that one region cannot be reached?",
+        "A balancer can check its targets every so often and stop sending to one that does not answer, until a check finds it back.",
+        "Have the global balancer check its regions every second."
+      ],
+      "lesson": "Two regions only help if traffic stops going to the one that is gone. A balancer that never checks its targets keeps sending a region it cannot reach its share. With health checks, it takes a target out at the first check that cannot reach it, and brings it back when one can. How often it checks is how long the failures last. Sending to the target with the fewest calls in progress also steers away from calls that hang, if it waits long enough, but it still sends a few.",
+      "case": {
+        "lead": "Bogotá, a Tuesday morning. Rutas del Sur is an invented site that sells bus tickets across Colombia and Ecuador.",
+        "sections": [
+          {
+            "title": "How it works",
+            "body": "Every search for a trip reaches a global balancer, which takes turns sending it to one of two copies of the site: one in the São Paulo region and one in Virginia. Each copy has its own database of trips, and each can carry all the searches alone.\n\n300 searches arrive per second. The balancer sends each one to the next region in turn, without looking at either."
+          },
+          {
+            "title": "What changed",
+            "body": "The team runs a drill: it cuts each region off the network on purpose, one after the other, to check that the other carries everything. São Paulo is cut off at second 12 and is back at second 27; Virginia is cut off at second 37 and is back at second 52."
+          },
+          {
+            "title": "What the team saw",
+            "body": "While a region was cut off, half the searches hung for a second and failed: the balancer kept taking turns, and every other search went to the region it could not reach. The region that was up had room to spare. Someone suggested sending everything to Virginia for good, but then cutting Virginia off takes the whole site down."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "300 searches per second, half to each region."
+          },
+          {
+            "at": "Second 12",
+            "text": "São Paulo is cut off; half the searches fail."
+          },
+          {
+            "at": "Second 27",
+            "text": "São Paulo is back."
+          },
+          {
+            "at": "Second 37",
+            "text": "Virginia is cut off; half the searches fail again."
+          },
+          {
+            "at": "Second 52",
+            "text": "Virginia is back; about 4,500 searches failed."
+          }
+        ],
+        "role": "You run Rutas del Sur's site. Serve 98 % of the searches while each region is cut off in turn. The travellers' app is not yours to change, everything that does work stays in one of the two regions, and no other component fits.",
+        "simplified": [
+          "All travellers arrive as one client.",
+          "A region that is cut off keeps working inside, but nothing from outside reaches it.",
+          "Each region's database has every trip: copying them between regions is not modelled.",
+          "Rutas del Sur does not exist: the figures are the level's."
+        ]
+      }
+    },
+    "es": {
+      "title": "El balanceador que no miraba",
+      "brief": "Un balanceador global reparte cada búsqueda entre dos regiones. Cuando una región queda aislada, el balanceador le sigue mandando la mitad de las búsquedas, y a la mitad de los viajeros les sale un error.",
+      "goal": "Atiende el 98 % de las búsquedas mientras cada región queda aislada por turnos. La app de los viajeros no es tuya, todo lo que trabaja se queda en una de las dos regiones, y no cabe otro componente.",
+      "hints": [
+        "¿Quién decide a dónde va cada búsqueda? ¿Sabe que a una región no se puede llegar?",
+        "Un balanceador puede revisar sus destinos cada cierto tiempo y dejar de mandarle a uno que no responde, hasta que una revisión lo encuentre de vuelta.",
+        "Haz que el balanceador global revise sus regiones cada segundo."
+      ],
+      "lesson": "Dos regiones solo sirven si el tráfico deja de ir a la que se fue. Un balanceador que nunca revisa sus destinos le sigue mandando su parte a una región a la que no llega. Con health checks, saca a un destino en la primera revisión que no lo alcanza, y lo vuelve a meter cuando una sí. Cada cuánto revisa es cuánto duran los fallos. Mandar al destino con menos llamadas en curso también aparta de las llamadas colgadas, si las espera lo suficiente, pero igual manda algunas.",
+      "names": {
+        "client": "Viajeros",
+        "glb": "Balanceador global",
+        "websp": "Búsqueda (São Paulo)",
+        "webva": "Búsqueda (Virginia)",
+        "dbsp": "Viajes (São Paulo)",
+        "dbva": "Viajes (Virginia)"
+      },
+      "case": {
+        "lead": "Bogotá, un martes en la mañana. Rutas del Sur es un sitio inventado que vende pasajes de bus en Colombia y Ecuador.",
+        "sections": [
+          {
+            "title": "Cómo funciona",
+            "body": "Cada búsqueda de un viaje llega a un balanceador global, que por turnos la manda a una de dos copias del sitio: una en la región de São Paulo y otra en Virginia. Cada copia tiene su propia base de viajes, y cada una puede llevar sola todas las búsquedas.\n\nLlegan 300 búsquedas por segundo. El balanceador manda cada una a la región que sigue en el turno, sin mirar a ninguna."
+          },
+          {
+            "title": "Lo que cambió",
+            "body": "El equipo hace un simulacro: aísla cada región de la red a propósito, una después de la otra, para comprobar que la otra lleva todo. São Paulo queda aislada en el segundo 12 y vuelve en el 27; Virginia queda aislada en el segundo 37 y vuelve en el 52."
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "Mientras una región estaba aislada, la mitad de las búsquedas se quedaba colgada un segundo y fallaba: el balanceador seguía con sus turnos, y una de cada dos búsquedas iba a la región a la que no llegaba. La región conectada tenía espacio de sobra. Alguien propuso mandar todo a Virginia para siempre, pero entonces aislar a Virginia tumba todo el sitio."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "300 búsquedas por segundo, la mitad a cada región."
+          },
+          {
+            "at": "Segundo 12",
+            "text": "São Paulo queda aislada; la mitad de las búsquedas falla."
+          },
+          {
+            "at": "Segundo 27",
+            "text": "São Paulo vuelve."
+          },
+          {
+            "at": "Segundo 37",
+            "text": "Virginia queda aislada; la mitad de las búsquedas vuelve a fallar."
+          },
+          {
+            "at": "Segundo 52",
+            "text": "Virginia vuelve; fallaron unas 4.500 búsquedas."
+          }
+        ],
+        "role": "Mantienes el sitio de Rutas del Sur. Atiende el 98 % de las búsquedas mientras cada región queda aislada por turnos. La app de los viajeros no es tuya, todo lo que trabaja se queda en una de las dos regiones, y no cabe otro componente.",
+        "simplified": [
+          "Todos los viajeros llegan como un solo cliente.",
+          "Una región aislada sigue trabajando por dentro, pero nada de afuera llega a ella.",
+          "La base de cada región tiene todos los viajes: copiarlos entre regiones no se modela.",
+          "Rutas del Sur no existe: las cifras son las del nivel."
+        ]
+      }
+    }
+  }
+}

@@ -6,8 +6,9 @@ import { newAccount, watchErrors } from "./helpers";
 test.use({ reducedMotion: "reduce" });
 // A reload while the next part's code is still loading: Firefox reports each script and worker it cut
 // short as an error, in more than one wording (from the page, or from Playwright's own worker hook).
-// WebKit reports each code chunk it cut short as a NetworkError that says only "Load failed".
-const RELOAD = [/NS_BINDING_ABORTED/, /^Load failed$/];
+// WebKit reports each code chunk it cut short as a NetworkError that says only "Load failed", or as a chunk it
+// "cannot load due to access control checks".
+const RELOAD = [/NS_BINDING_ABORTED/, /^Load failed$/, /\/_next\/static\/chunks\/[\w-]+\.js due to access control checks\.$/];
 
 async function stored(code: string) {
   const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
@@ -73,9 +74,11 @@ async function quiz(page: Page) {
 }
 
 test.describe("the E-12 study", () => {
-  // These run near the end in WebKit, where the browser has slowed down: the webkit project gives every test more time.
+  // These run near the end in WebKit, where the browser has slowed down: the webkit project gives every test more time,
+  // and these two, the longest, get three times that (one ran out of it with every step still moving, about 1 s each).
 
-  test("a person goes through the four parts without an account, and the server keeps what each part measured", async ({ page }) => {
+  test("a person goes through the four parts without an account, and the server keeps what each part measured", async ({ page, browserName }) => {
+    test.slow(browserName === "webkit", "the longest tests, near the end of a slowed-down WebKit");
     const errors = watchErrors(page, RELOAD);
     await begin(page);
     await lesson(page);
@@ -121,7 +124,8 @@ test.describe("the E-12 study", () => {
     expect(errors).toEqual([]);
   });
 
-  test("a reload goes on where it was, and the level can be left unsolved", async ({ page }) => {
+  test("a reload goes on where it was, and the level can be left unsolved", async ({ page, browserName }) => {
+    test.slow(browserName === "webkit", "the longest tests, near the end of a slowed-down WebKit");
     const errors = watchErrors(page, RELOAD);
     await begin(page);
     await lesson(page);

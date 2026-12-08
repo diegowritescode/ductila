@@ -92,7 +92,9 @@ export default function Inspector({ node, edge, edgeFromKind, locked, traffic, z
   if (edge) {
     const fromQueue = edgeFromKind === "queue";
     const fromSource = edgeFromKind === "source";
+    const fromBalancer = edgeFromKind === "loadBalancer";
     const sync = edge.mode === "sync";
+    const flag = (key: string, on: boolean) => { const { [key]: _drop, ...rest } = edge; void _drop; onEdge(on ? { ...rest, [key]: true } : rest); };
     return (
       <div className="inspector">
         <h3>{t.edge}: {edge.from} → {edge.to}</h3>
@@ -108,6 +110,10 @@ export default function Inspector({ node, edge, edgeFromKind, locked, traffic, z
         )}
         {sync && !fromSource && !fromQueue && <PolicyFields prefix="edge" bulkhead policy={edge.policy ?? { timeoutUs: 1000 * MS }} disabled={false} t={t} set={(p) => onEdge({ ...edge, policy: p })} />}
         {!fromQueue && !fromSource && <Num id="edge-share" label={t.callShare} value={edge.probability ?? 1} step={0.05} min={0.01} max={1} onChange={(v) => onEdge({ ...edge, probability: Math.min(1, Math.max(0.01, v)) })} />}
+        {/* A client has no answer of its own and a balancer only forwards: neither can go on without the call. */}
+        {sync && !fromSource && !fromQueue && !fromBalancer && <label className="field check" htmlFor="edge-optional"><input id="edge-optional" type="checkbox" checked={!!edge.optional} onChange={(e) => flag("optional", e.target.checked)} /><span>{t.optionalCall}</span></label>}
+        <label className="field check" htmlFor="edge-key"><input id="edge-key" type="checkbox" checked={!!edge.idempotencyKey} onChange={(e) => flag("idempotencyKey", e.target.checked)} /><span>{t.idempotencyKey}</span></label>
+        {!fromQueue && <Num id="edge-latency" label={t.networkMs} value={(edge.latencyUs ?? 0) / MS} step={0.5} onChange={(v) => { const { latencyUs: _drop, ...rest } = edge; void _drop; const latencyUs = us(v); onEdge(latencyUs > 0 ? { ...rest, latencyUs } : rest); }} />}
         <button type="button" className="danger" onClick={onRemove}>{t.remove}</button>
       </div>
     );
@@ -156,11 +162,22 @@ export default function Inspector({ node, edge, edgeFromKind, locked, traffic, z
       {n.kind === "database" && <Num id="node-contention" label={t.contention} value={n.contention ?? 0} step={0.01} max={1} disabled={locked} onChange={(v) => onNode({ ...n, contention: Math.min(1, Math.max(0, v)) })} />}
       {n.kind === "database" && <Num id="node-coherency" label={t.coherency} value={n.coherency ?? 0} step={0.001} max={1} disabled={locked} onChange={(v) => onNode({ ...n, coherency: Math.min(1, Math.max(0, v)) })} />}
       {n.kind === "loadBalancer" && (
-        <label className="field wide" htmlFor="node-algo"><span>{t.algorithm}</span>
-          <select id="node-algo" value={n.algorithm} disabled={locked} onChange={(e) => onNode({ ...n, algorithm: e.target.value })}>
-            <option value="roundRobin">{t.roundRobin}</option><option value="leastConnections">{t.leastConnections}</option><option value="random">{t.random}</option>
-          </select>
-        </label>
+        <>
+          <label className="field wide" htmlFor="node-algo"><span>{t.algorithm}</span>
+            <select id="node-algo" value={n.algorithm} disabled={locked} onChange={(e) => onNode({ ...n, algorithm: e.target.value })}>
+              <option value="roundRobin">{t.roundRobin}</option><option value="leastConnections">{t.leastConnections}</option><option value="random">{t.random}</option>
+            </select>
+          </label>
+          <Num id="node-health" label={t.healthCheckMs} value={(n.healthCheckUs ?? 0) / MS} step={100} disabled={locked} onChange={(v) => {
+            const { healthCheckUs: _drop, ...rest } = n; void _drop;
+            const every = us(v);
+            onNode(every > 0 ? { ...rest, healthCheckUs: every } : rest);
+          }} />
+        </>
+      )}
+      {["service", "worker", "database", "external"].includes(n.kind) && (
+        <label className="field check" htmlFor="node-effect"><input id="node-effect" type="checkbox" checked={!!n.sideEffect} disabled={locked}
+          onChange={(e) => { const { sideEffect: _drop, ...rest } = n; void _drop; onNode(e.target.checked ? { ...rest, sideEffect: true } : rest); }} /><span>{t.sideEffect}</span></label>
       )}
       {(n.kind === "service" || n.kind === "worker") && (
         <>

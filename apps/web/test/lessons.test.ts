@@ -3,7 +3,7 @@ import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
 import { downAt } from "@/lib/doc";
-import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
+import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures, replicaFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
 // scenes here and pin what the text will say, so a change to the engine shows up before a learner reads it.
@@ -576,6 +576,34 @@ describe("lesson 17: a message that always fails", () => {
     const end = lesson.steps.at(-1)!;
     expect(end.kind === "end" && end.practice).toBe("poison-message");
     expect(allScenarios().find((s) => s.id === "poison-message")!.kind).toBe("level");
+  });
+});
+
+describe("lesson 18: what a read replica is for", () => {
+  const lesson = LESSONS.find((l) => l.order === 18)!;
+  const runs = runAll(lesson);
+  const f = replicaFigures(lesson, runs);
+
+  it("falls behind at the peak with no replica, still with one, and serves everything with two", () => {
+    expect(f).toEqual({
+      rps: 500, peakRps: 1500, peakFrom: 10, conc: 10, ownMs: 10, capRps: 1000, readsOf10: 9, writesOf10: 1,
+      calmUse: 44, served0: 1000, rejected0: 490, share0: 67,
+      peakReads: 1350, peakWrites: 150, twoCaps: 2000, rejected1: 340, share1: 77, perReplica2: 675, share2: 100,
+    });
+    // What the text claims in words: with no replica the database serves what one copy serves; with one, the replica
+    // turns away the reads one copy cannot serve, and the writes fit in the main copy; with two, nothing is turned away.
+    expect(Math.abs(f.served0 - f.capRps)).toBeLessThan(50);
+    expect(Math.abs(f.rejected1 - (f.peakReads - f.capRps))).toBeLessThan(50);
+    expect(f.peakWrites).toBeLessThan(f.capRps);
+    expect(f.peakReads).toBeGreaterThan(f.capRps);
+    expect(f.perReplica2).toBeLessThan(f.capRps);
+    expect(runs[2]!.nodes.find((n) => n.id === "db")!.rejected).toBe(0);
+  });
+
+  it("practises the level where everyone is looking for a seat", () => {
+    const end = lesson.steps.at(-1)!;
+    expect(end.kind === "end" && end.practice).toBe("read-replicas");
+    expect(allScenarios().find((s) => s.id === "read-replicas")!.kind).toBe("level");
   });
 });
 

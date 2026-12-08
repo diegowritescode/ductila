@@ -17,6 +17,8 @@ export interface BreakWhy {
   instances?: number; concurrency?: string; holdMs?: string; ownMs?: string; waitsOn?: string; retries?: string; retriedBy?: string; limit?: string;
   /** Behind a queue: messages a second it handed out again, after a consumer failed on them. */
   redelivered?: string;
+  /** A database's read replicas, and the reads a second that went to them. */
+  replicas?: number; reads?: string;
 }
 
 /** The numbers behind a static finding. Every value a formatter reads is present for its code. */
@@ -103,7 +105,8 @@ const en = {
     const retries = w.retries !== undefined ? ` About ${w.retries} a second of what reached it were retries from ${w.retriedBy}.` : "";
     const limit = w.limit !== undefined ? ` Its limit is ${w.limit} a second.` : "";
     const again = w.redelivered !== undefined ? ` About ${w.redelivered} a second of those messages had already failed and were coming back.` : "";
-    return `${head}${slots}.${own}${retries}${again}${limit}`;
+    const reads = w.reads !== undefined ? ` About ${w.reads} a second of those were reads, which go to ${w.replicas === 1 ? "its read replica, as big as the main copy" : `its ${w.replicas} read replicas, each as big as the main copy`}; the writes stay on the main copy.` : "";
+    return `${head}${slots}.${reads}${own}${retries}${again}${limit}`;
   },
   // What a run that passed left spare (06, section 3).
   spareTitle: "What is spare",
@@ -132,7 +135,7 @@ const en = {
   node: "Component", edge: "Connection", name: "Name",
   instances: "Instances", concurrency: "Concurrent requests per instance", queueLimit: "Queue limit", serviceMs: "Service time (ms)",
   rateLimit: "Rate limit (requests/s, 0 = none)", hitRatio: "Hit ratio (0 to 1)", warmupS: "Warm-up (s)", capacityMessages: "Capacity (messages)",
-  timeoutMs: "Timeout (ms)", maxRetries: "Retries", backoffMs: "First backoff (ms)", jitter: "Jitter", budget: "Retry budget (0 to 1, 0 = none)", maxConcurrent: "Calls at the same time (0 = no limit)", contention: "Contention (0 to 1)", coherency: "Coherency (0 to 1)", maxDeliveries: "Deliveries per message (1 = no redelivery)", poisonRatio: "Poison messages (0 to 1)", readReplicas: "Read replicas", readRatio: "Share of reads (0 to 1)", connectionLimit: "Connection limit (0 = none)",
+  timeoutMs: "Timeout (ms)", maxRetries: "Retries", backoffMs: "First backoff (ms)", jitter: "Jitter", budget: "Retry budget (0 to 1, 0 = none)", maxConcurrent: "Calls at the same time (0 = no limit)", contention: "Contention (0 to 1)", coherency: "Coherency (0 to 1)", maxDeliveries: "Deliveries per message (1 = no redelivery)", poisonRatio: "Poison messages (0 to 1)", readReplicas: "Read replicas", replicasTag: (n: number): string => `+${n} ${n === 1 ? "replica" : "replicas"}`, readRatio: "Share of reads (0 to 1)", connectionLimit: "Connection limit (0 = none)",
   mode: "Mode", sync: "Waits for the reply", async: "Does not wait", breaker: "Circuit breaker", breakerFails: "Failures to open", breakerOpenMs: "Open time (ms)",
   clientPolicy: "How the client calls",
   view2d: "2D", viewIso: "Isometric", viewLabel: "View", isoNote: "Click a structure or a bridge to edit it. Drag a structure to move it, and the ground to turn the maquette; pinch or Ctrl + wheel to zoom.", isoCamera: "Camera", isoTurnLeft: "Turn left", isoTurnRight: "Turn right", isoZoomIn: "Zoom in", isoZoomOut: "Zoom out", isoHome: "Reset view", isoFigures: "Figures", isoLink: "Connect", isoLinkFrom: "Click the structure that makes the call.", isoLinkTo: (from: string) => `From ${from}: now click the structure it calls.`, isoUnsupported: "This browser cannot draw the isometric view. Use the 2D view.",
@@ -346,7 +349,7 @@ const en = {
     groupMissing: "Unknown group", selfLoop: "A component calls itself", sourceHasInbound: "Nothing can call the client", syncCycle: "Synchronous calls form a loop", noSource: "There is no client", syncPolicyMissing: "A waiting connection needs a timeout",
     missingPolicy: "A waiting connection needs a timeout", balancerNeedsTarget: "The load balancer has no target", queueNeedsConsumer: "The queue has no consumer",
   } as Record<string, string>,
-  violations: { lockedNodeChanged: "You changed a locked component", lockedNodeRemoved: "You removed a locked component", kindNotAllowed: "That kind of component is not allowed in this level", tooManyNodes: "Too many components", capacityOverLimit: "Capacity is over the limit of this level", provisionTooShort: "In this level a new server takes longer to be ready", trafficChanged: "You changed the traffic. In a level the traffic is the problem to solve", givenChanged: "That is part of the problem, not of the design: how often an outside service fails and how many messages no one can process stay as they are", tooMuchTraffic: "Too much traffic: the sandbox runs up to 5,000 requests per second in total", outsideZones: "In this level everything that does work lives in one of its zones", zoneChanged: "In this level the zones stay as they are" } as Record<string, string>,
+  violations: { lockedNodeChanged: "You changed a locked component", lockedNodeRemoved: "You removed a locked component", kindNotAllowed: "That kind of component is not allowed in this level", tooManyNodes: "Too many components", capacityOverLimit: "Capacity is over the limit of this level", provisionTooShort: "In this level a new server takes longer to be ready", trafficChanged: "You changed the traffic. In a level the traffic is the problem to solve", givenChanged: "That is part of the problem, not of the design. What the level gives stays as it is: how long each component's own work takes, how often an outside service fails, how many messages always fail, how a database slows down with many queries at once, and how many of its queries only read", tooMuchTraffic: "Too much traffic: the sandbox runs up to 5,000 requests per second in total", outsideZones: "In this level everything that does work lives in one of its zones", zoneChanged: "In this level the zones stay as they are" } as Record<string, string>,
 };
 
 const es: typeof en = {
@@ -427,7 +430,8 @@ const es: typeof en = {
     const retries = w.retries !== undefined ? ` De lo que le llegaba, ${some} ${w.retries} por segundo eran reintentos de ${w.retriedBy}.` : "";
     const limit = w.limit !== undefined ? ` Su límite es de ${w.limit} por segundo.` : "";
     const again = w.redelivered !== undefined ? ` De esos mensajes, unos ${w.redelivered} por segundo ya habían fallado y volvían.` : "";
-    return `${head}${slots}.${own}${retries}${again}${limit}`;
+    const reads = w.reads !== undefined ? ` De esas, unas ${w.reads} por segundo eran lecturas, que van a ${w.replicas === 1 ? "su réplica de lectura, tan grande como la principal" : `sus ${w.replicas} réplicas de lectura, cada una tan grande como la principal`}; las escrituras se quedan en la principal.` : "";
+    return `${head}${slots}.${reads}${own}${retries}${again}${limit}`;
   },
   spareTitle: "Lo que sobra",
   spareNone: "En lo que puedes cambiar no sobra nada: cada componente trabajó, y cada uno usó al menos el 10 % de su capacidad en su momento de más trabajo.",
@@ -454,7 +458,7 @@ const es: typeof en = {
   node: "Componente", edge: "Conexión", name: "Nombre",
   instances: "Instancias", concurrency: "Solicitudes simultáneas por instancia", queueLimit: "Límite de la cola", serviceMs: "Tiempo de servicio (ms)",
   rateLimit: "Límite de tasa (solicitudes/s, 0 = sin límite)", hitRatio: "Tasa de acierto (0 a 1)", warmupS: "Calentamiento (s)", capacityMessages: "Capacidad (mensajes)",
-  timeoutMs: "Timeout (ms)", maxRetries: "Reintentos", backoffMs: "Primer backoff (ms)", jitter: "Jitter", budget: "Presupuesto de reintentos (0 a 1, 0 = sin presupuesto)", maxConcurrent: "Llamadas al mismo tiempo (0 = sin límite)", contention: "Contención (0 a 1)", coherency: "Coherencia (0 a 1)", maxDeliveries: "Entregas por mensaje (1 = sin reentrega)", poisonRatio: "Mensajes envenenados (0 a 1)", readReplicas: "Réplicas de lectura", readRatio: "Proporción de lecturas (0 a 1)", connectionLimit: "Límite de conexiones (0 = sin límite)",
+  timeoutMs: "Timeout (ms)", maxRetries: "Reintentos", backoffMs: "Primer backoff (ms)", jitter: "Jitter", budget: "Presupuesto de reintentos (0 a 1, 0 = sin presupuesto)", maxConcurrent: "Llamadas al mismo tiempo (0 = sin límite)", contention: "Contención (0 a 1)", coherency: "Coherencia (0 a 1)", maxDeliveries: "Entregas por mensaje (1 = sin reentrega)", poisonRatio: "Mensajes envenenados (0 a 1)", readReplicas: "Réplicas de lectura", replicasTag: (n: number): string => `+${n} ${n === 1 ? "réplica" : "réplicas"}`, readRatio: "Proporción de lecturas (0 a 1)", connectionLimit: "Límite de conexiones (0 = sin límite)",
   mode: "Modo", sync: "Espera la respuesta", async: "No espera", breaker: "Circuit breaker", breakerFails: "Fallas para abrir", breakerOpenMs: "Tiempo abierto (ms)",
   clientPolicy: "Cómo llama el cliente",
   view2d: "2D", viewIso: "Isométrica", viewLabel: "Vista", isoNote: "Haz clic en una estructura o en un puente para editarlo. Arrastra una estructura para moverla, y el suelo para girar la maqueta; pellizca o usa Ctrl + rueda para acercar.", isoCamera: "Cámara", isoTurnLeft: "Girar a la izquierda", isoTurnRight: "Girar a la derecha", isoZoomIn: "Acercar", isoZoomOut: "Alejar", isoHome: "Vista inicial", isoFigures: "Cifras", isoLink: "Conectar", isoLinkFrom: "Haz clic en la estructura que hace la llamada.", isoLinkTo: (from) => `Desde ${from}: ahora haz clic en la estructura a la que llama.`, isoUnsupported: "Este navegador no puede dibujar la vista isométrica. Usa la vista 2D.",
@@ -664,7 +668,7 @@ const es: typeof en = {
     groupMissing: "Grupo desconocido", selfLoop: "Un componente se llama a sí mismo", sourceHasInbound: "Nada puede llamar al cliente", syncCycle: "Las llamadas que esperan forman un ciclo", noSource: "No hay cliente", syncPolicyMissing: "Una conexión que espera necesita timeout",
     missingPolicy: "Una conexión que espera necesita timeout", balancerNeedsTarget: "El balanceador no tiene destino", queueNeedsConsumer: "La cola no tiene consumidor",
   },
-  violations: { lockedNodeChanged: "Cambiaste un componente bloqueado", lockedNodeRemoved: "Quitaste un componente bloqueado", kindNotAllowed: "Ese tipo de componente no se permite en este nivel", tooManyNodes: "Demasiados componentes", capacityOverLimit: "La capacidad supera el límite de este nivel", provisionTooShort: "En este nivel, un servidor nuevo tarda más en estar listo", trafficChanged: "Cambiaste el tráfico. En un nivel el tráfico es el problema por resolver", givenChanged: "Eso es parte del problema, no del diseño: cada cuánto falla un servicio externo y cuántos mensajes nadie puede procesar se quedan como están", tooMuchTraffic: "Demasiado tráfico: el sandbox corre hasta 5.000 solicitudes por segundo en total", outsideZones: "En este nivel todo lo que trabaja vive en una de sus zonas", zoneChanged: "En este nivel las zonas se quedan como están" },
+  violations: { lockedNodeChanged: "Cambiaste un componente bloqueado", lockedNodeRemoved: "Quitaste un componente bloqueado", kindNotAllowed: "Ese tipo de componente no se permite en este nivel", tooManyNodes: "Demasiados componentes", capacityOverLimit: "La capacidad supera el límite de este nivel", provisionTooShort: "En este nivel, un servidor nuevo tarda más en estar listo", trafficChanged: "Cambiaste el tráfico. En un nivel el tráfico es el problema por resolver", givenChanged: "Eso es parte del problema, no del diseño. Lo que da el nivel se queda como está: cuánto tarda el trabajo propio de cada componente, cada cuánto falla un servicio externo, cuántos mensajes fallan siempre, cómo se vuelve lenta una base con muchas consultas a la vez, y cuántas de sus consultas solo leen", tooMuchTraffic: "Demasiado tráfico: el sandbox corre hasta 5.000 solicitudes por segundo en total", outsideZones: "En este nivel todo lo que trabaja vive en una de sus zonas", zoneChanged: "En este nivel las zonas se quedan como están" },
 };
 
 export type Messages = typeof en;

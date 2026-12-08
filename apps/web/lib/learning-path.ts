@@ -39,6 +39,8 @@ export const UNITS: Unit[] = [
   { id: "connections", topic: "capacity", lesson: "why-more-connections-serve-less", level: "too-many-connections", incidents: [] },
   // A message that always fails: handed out again and again it takes the consumers; handed out once, failures are lost.
   { id: "poison", topic: "queues", lesson: "a-message-that-always-fails", level: "poison-message", incidents: [] },
+  // A database that mostly reads: copies take the reads off it, and the writes stay on the main copy.
+  { id: "replicas", topic: "scaling", lesson: "what-a-replica-is-for", level: "read-replicas", incidents: [] },
 ];
 
 /** The last stretch, after the units: the interview challenges. */

@@ -26,11 +26,13 @@ function Comp({ data, selected }: NodeProps<Node<CompData>>) {
   const instances = typeof node.instances !== "number" ? 1
     : !node.autoscale ? node.instances
     : finite && typeof node.concurrency === "number" ? Math.round(sample!.servers / node.concurrency) : 1;
+  // A database's read replicas, each as big as it: on the box too, since they change what it serves.
+  const replicas = node.kind === "database" && typeof node.readReplicas === "number" ? node.readReplicas : 0;
   const state = sample ? (finite ? level(Math.max(util, qf > 0.5 ? 1 : 0)) : qf > 0.5 ? "hot" : "calm") : "idle";
   return (
     <div className={`comp ${state}${selected ? " selected" : ""}${node.kind === "source" ? " is-client" : ""}${dim ? " dim" : ""}${broken ? ` break-${broken}` : ""}${off ? " off" : ""}`}>
       {node.kind !== "source" && <Handle type="target" position={vertical ? Position.Top : Position.Left} />}
-      <div className="comp-head"><span className="comp-kind">{t.kinds[kind] ?? node.kind}</span>{instances > 1 && <span className="comp-inst" title={`${t.instances}: ${instances}`}>×{instances}</span>}{typeof node.group === "string" && <span className={`zone-tag z-${zoneLabel(node.group).toLowerCase()}`} title={`${t.zone} ${zoneLabel(node.group)}`}>{zoneLabel(node.group)}</span>}{locked && <span className="lock" title={t.locked}>●</span>}{off && <span className="off-tag">{t.off}</span>}</div>
+      <div className="comp-head"><span className="comp-kind">{t.kinds[kind] ?? node.kind}</span>{instances > 1 && <span className="comp-inst" title={`${t.instances}: ${instances}`}>×{instances}</span>}{replicas > 0 && <span className="comp-inst" title={`${t.readReplicas}: ${replicas}`}>{t.replicasTag(replicas)}</span>}{typeof node.group === "string" && <span className={`zone-tag z-${zoneLabel(node.group).toLowerCase()}`} title={`${t.zone} ${zoneLabel(node.group)}`}>{zoneLabel(node.group)}</span>}{locked && <span className="lock" title={t.locked}>●</span>}{off && <span className="off-tag">{t.off}</span>}</div>
       <div className="comp-name">{node.name}</div>
       {sample && node.kind !== "source" && (
         <div className="comp-stats">

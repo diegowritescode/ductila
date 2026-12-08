@@ -61,13 +61,17 @@ function capacityOf(n: Model["nodes"][string]): number {
 }
 
 /**
- * What the world does to a component, which no design chooses: how often an outside service fails, and the share of
- * a queue's messages no consumer can process. In a level they are part of the problem, like the traffic.
+ * What the world does to a component, which no design chooses: how long its own work takes, how often an outside
+ * service fails, the share of a queue's messages no consumer can process, and how a database slows down with queries
+ * in progress and how many of them only read. In a level they are part of the problem, like the traffic, and they stay
+ * whatever the component is turned into: a database made into a service keeps its contention.
  */
-function givens(n: Model["nodes"][string]): unknown {
-  if (n.kind === "external") return n.errorRate;
-  if (n.kind === "queue") return n.poisonRatio;
-  return null;
+function givens(n: Model["nodes"][string]): string {
+  const own = "service" in n ? n.service : null;
+  if (n.kind === "external") return JSON.stringify([own, n.errorRate]);
+  if (n.kind === "queue") return JSON.stringify([n.poisonRatio]);
+  if (n.kind === "database") return JSON.stringify([own, n.contention, n.coherency, n.readRatio]);
+  return JSON.stringify([own]);
 }
 
 /** Who sends traffic and how much, in id order. */
@@ -106,7 +110,7 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
   if (s.kind !== "sandbox") {
     for (const id of Object.keys(start.nodes).sort()) {
       const before = start.nodes[id]!, now = submitted.nodes[id];
-      if (now && now.kind === before.kind && givens(now) !== givens(before)) out.push({ code: "givenChanged", node: id });
+      if (now && givens(now) !== givens(before)) out.push({ code: "givenChanged", node: id });
     }
   }
   if (c.maxNodes !== undefined && ids.length > c.maxNodes) out.push({ code: "tooManyNodes", limit: c.maxNodes, value: ids.length });

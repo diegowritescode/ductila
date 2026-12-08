@@ -155,7 +155,7 @@ test.describe("public pages", () => {
     expect((await page.locator(".consent").boundingBox())!.y).toBeGreaterThan(500);
     expect((await page.locator(".landing main").boundingBox())!.y).toBe(0);
     await expect(page.locator(".track")).toHaveCount(4);
-    await expect(page.locator(".track").first()).toContainText("13 niveles");
+    await expect(page.locator(".track").first()).toContainText("14 niveles");
     // The figures are level 1 run by the engine: before its fix the goal is missed, after it is met.
     await expect(page.locator(".cmp .cmp-row.broke")).toHaveCount(1);
     await expect(page.locator(".cmp .cmp-row.held")).toHaveCount(1);

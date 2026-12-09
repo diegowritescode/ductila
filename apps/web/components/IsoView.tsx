@@ -18,6 +18,7 @@ import type { RunResult } from "@strukt/engine";
 import type { Messages } from "@/lib/i18n";
 import { zoneLabel, type Json, type ModelDoc } from "@/lib/doc";
 import { declutter } from "@/lib/declutter";
+import { CRACK_FROM, CRACK_SPAN, limitOf, stress, TILT_SPAN, tiltOf } from "@/lib/iso-read";
 import { Kit, MAQUETTE, rng } from "./lesson-city/kit";
 import { bridge, MAX_FLOORS, piece, type Piece } from "./iso-pieces";
 import type { Fracture } from "@/lib/useBreakPoint";
@@ -76,18 +77,6 @@ function idSeed(id: string): number {
 
 function cssVar(name: string): string { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888"; }
 
-/** Share of the last `span` ticks in which the node was saturated with a backlog. Pure function of the samples. */
-function stress(run: RunResult, i: number, tick: number, span: number, limit: number): number {
-  let hot = 0, n = 0;
-  for (let k = Math.max(0, tick - span + 1); k <= tick; k++) {
-    const s = run.samples[k]?.[i];
-    if (!s) continue;
-    n++;
-    const full = Number.isFinite(s.servers) ? s.busy >= 0.95 * s.servers : true;
-    if (full && limit > 0 && s.queued > 0.25 * limit) hot++;
-  }
-  return n ? hot / n : 0;
-}
 
 interface Built {
   id: string; name: string; zone: string; node: Json;
@@ -493,10 +482,10 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
           for (const w of b.piece.windows) w.set(util);
           if (b.piece.parcels) b.piece.parcels.count = Math.round(qf * b.piece.parcels.instanceMatrix.count);
           // Cracks follow recent saturation and close when it eases. A sustained overload tilts the structure.
-          const recent = r && i !== undefined ? stress(r, i, k, 20, b.limit) : 0;
-          const sustained = r && i !== undefined ? stress(r, i, k, 60, b.limit) : 0;
+          const recent = r && i !== undefined ? stress(r, i, k, CRACK_SPAN, b.limit) : 0;
+          const sustained = r && i !== undefined ? stress(r, i, k, TILT_SPAN, b.limit) : 0;
           for (const c of b.piece.cracks) c.set(recent);
-          const tilt = Math.max(0, (sustained - 0.7) / 0.3);
+          const tilt = tiltOf(sustained);
           b.group.rotation.z = -0.14 * tilt;
           b.group.position.y = -0.25 * tilt;
           collapse(b, brokenAt.get(b.id), fr?.origin.node === b.id, nowUs, dt, ts);
@@ -509,7 +498,7 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
           const pct = Math.round(util * 100), queued = s ? Math.round(s.queued) : 0;
           const full = !s ? "" : finite ? `${tt.util} ${pct} %${b.limit > 0 ? ` · ${tt.queue} ${queued}` : ""}` : b.limit > 0 ? `${tt.queue} ${queued}` : `${Math.round(s.received * 10)} ${tt.calls}`;
           // A piece that broke keeps its whole card open, as one brought down by overload does.
-          const trouble = tilt > 0.5 || brokenAt.has(b.id) ? "down" : recent > 0.5 ? "hot" : "";
+          const trouble = tilt > 0.5 || brokenAt.has(b.id) ? "down" : recent > CRACK_FROM ? "hot" : "";
           // Open: the whole card. Compact: one line with a use meter, the queue only when there is one, so the
           // pieces can be compared while the run plays. Names: the figures off (or no run yet), kept for screen readers.
           const open = trouble !== "" || chosen || st.hover === b.id;
@@ -653,7 +642,7 @@ export default function IsoView({ doc, positions, run, tick, playing, t, selecte
         labelHost.appendChild(label);
       }
       used.add(label);
-      const limit = kind === "queue" ? Number(n.capacityMessages) : Number(n.queueLimit ?? 0);
+      const limit = limitOf(n);
       const zone = typeof n.group === "string" ? zoneLabel(n.group) : "";
       const perInstance = kind === "service" && n.autoscale && typeof n.concurrency === "number" ? n.concurrency : 0;
       const b = { id, name, zone, node: n, group: g, floors: 0, perInstance, turn, top: 0, limit, label, labelBox: { w: 0, h: 0, stale: true, x: 0, y: 0 } } as Built;

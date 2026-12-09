@@ -339,6 +339,26 @@ with the 2D diagram on lesson 1. The levels' view draws any design as buildings 
 - Not offered over the city of lesson 1, nor where the browser cannot draw it, nor in the E-12 study: its lesson
   compares the diagram with the city and nothing else, and a test checks that no step of it offers the view.
 - The texts still speak of boxes and the diagram. A short legend, folded under the maquette, says how to read it
-  (floors, windows, parcels, figures, cracks), with the same words as a level.
+  (floors, windows, parcels, figures, cracks), with the same words as a level. *Changed the same day (H93):* see below.
 - This does not decide E-12: the city stays on lesson 1 only, and "2D only, until the test decides" still holds for the
   city.
+
+## Amendment, 2026-12-08: the maquette's own words
+
+Diego asked for texts of their own over the isometric view. A look through the 21 lessons showed that their words
+seldom name the drawing: they tell the run in numbers ("it works at 100 %, its queue is full"). What the maquette
+needs is the other half: what to look at.
+
+- **Under the maquette, what it shows.** Once a step's scene stands still, a line says what the maquette shows of the
+  step's components: up to three, the step's focus in its order, else the ones in most trouble. Windows (dark, a few,
+  about half, most, every one in red: the building is full), floors for an autoscaled service, cracks and a lean, a
+  queue's racks, and a component whose zone is down. Pieces the run does not change (a square, a stall, a roundabout,
+  a toll gate) are left out.
+- **Read the way the drawing reads.** `lib/iso-read.ts` holds the thresholds, and both `IsoView` and the words use it:
+  red windows from 97 % of the slots, cracks from half of the last 2 s saturated with a line, a lean past 70 % of the
+  last 6 s. The words describe the tick the drawing shows, not a second's average, so they cannot say what is not on
+  screen (a dyno with one slot is full or empty at an instant, as its one window is).
+- **The same pattern as the figures.** Nothing is written by hand per step: the words come from the run, and a test
+  runs every step of every lesson and checks that both languages say something sensible, with the thresholds pinned.
+- **Own words where the diagram's name the diagram.** A step gets `iso: { title?, body? }` where its text speaks of
+  boxes or bars, as `city` does for the city version. Today only lesson 1's client ("the number on the box").

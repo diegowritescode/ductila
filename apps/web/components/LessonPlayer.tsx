@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { messages, type Locale } from "@/lib/i18n";
 import { fill, lastSecond, lessonFigures, stepsFor, versionFor, wordsFor, type Lesson, type Step, type Version } from "@/lib/lessons";
 import { downAt } from "@/lib/doc";
+import { sayScene } from "@/lib/iso-read";
 import { markLessonSeen } from "@/lib/lessons-seen";
 import { site } from "@/lib/site-text";
 import { useNarrow } from "@/lib/useNarrow";
@@ -89,7 +90,6 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const step: Step = steps[Math.min(at, steps.length - 1)]!;
   const scene = step.scene;
-  const words = wordsFor(step, version);
   // What draws the scene: the maquette, the maquette flattening into the diagram, or the diagram.
   const view = version === "2d" || scene.diagram ? "diagram" : scene.morph ? "morph" : "city";
   const [flat, setFlat] = useState(false);
@@ -98,6 +98,7 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
   const [look, setLook] = useLook();
   const offerIso = !study && webgl && view === "diagram";
   const iso = offerIso && look === "iso";
+  const words = wordsFor(step, version, iso);
   useEffect(() => setFlat(false), [step.id]);
   // Seen to the end: the path marks it done (08). Not in the E-12 study, which keeps nothing in the browser.
   useEffect(() => { if (step.kind === "end" && !study) markLessonSeen(lesson.id); }, [step.kind, study, lesson.id]);
@@ -122,6 +123,12 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
   const samples = useMemo(() => (run && !scene.bare ? lastSecond(run, tick) : null), [run, tick, scene.bare]);
   // A zone the run takes down: its boxes say so while it is dark.
   const off = useMemo(() => (samples && lesson.run.faults ? downAt(lesson.run.faults, docs[scene.design]!, (tick + 1) * SAMPLE_US) : []), [samples, lesson, docs, scene.design, tick]);
+  // Over the maquette, what it shows of the step's components, in words, once the scene stands still. Read from the
+  // same samples as the drawing (lib/iso-read), up to three: the step's focus in its order, else the ones in trouble.
+  const seen = useMemo(
+    () => (!iso || !run || scene.bare || playing ? null : sayScene(run, docs[scene.design]!.nodes as Record<string, Record<string, unknown>>, tick, scene.focus, locale, off)),
+    [iso, run, scene, playing, docs, tick, locale, off],
+  );
   // The city draws the API; a lesson without a city may have no API at all (lesson 8 has servers).
   const api = lesson.designs[scene.design]!.nodes.api ?? {};
   const cityText = useMemo(() => ({
@@ -192,6 +199,7 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
             </div>
           )}
         </div>
+        {seen && <p className="lesson-iso-seen" aria-live="polite"><b>{L.isoSeen}</b> {seen}</p>}
         {iso && <details className="assumptions lesson-iso-key"><summary>{L.isoKeyTitle}</summary><p>{t.isoKey}</p></details>}
         {scene.play && run && (
           <div className="lesson-scene-foot">

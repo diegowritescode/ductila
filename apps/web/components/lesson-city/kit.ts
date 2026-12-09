@@ -7,6 +7,7 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { WINDOW_HOT } from "@/lib/iso-read";
 
 export type Part =
   | "wall" | "roof" | "trim" | "plinth" | "deck" | "rail" | "ground"
@@ -109,7 +110,7 @@ export class Windows {
   }
   set(utilisation: number) {
     const lit = Math.round(Math.max(0, Math.min(1, utilisation)) * this.total);
-    const hot = utilisation >= 0.97;
+    const hot = utilisation >= WINDOW_HOT;
     const c = new THREE.Color();
     for (let j = 0; j < this.order.length; j++) {
       c.setHex(this.order[j]! < lit ? (hot ? MAQUETTE.winHot : MAQUETTE.winOn) : MAQUETTE.winOff);

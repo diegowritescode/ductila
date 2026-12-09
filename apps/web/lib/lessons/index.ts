@@ -65,11 +65,12 @@ export const versionFor = (lesson: Lesson, asked: Version): Version => (asked ==
 /** The steps a version shows, in order. */
 export const stepsFor = (lesson: Lesson, version: Version) => lesson.steps.filter((s) => !s.only || s.only === version);
 
-/** A step's title and body as a version says them. */
-export function wordsFor(step: Step, version: Version): { title: Text; body?: Text } {
+/** A step's title and body as a version says them, and over the levels' isometric maquette when `iso`. */
+export function wordsFor(step: Step, version: Version, iso = false): { title: Text; body?: Text } {
   const body = step.kind === "slide" || step.kind === "watch" ? step.body : undefined;
-  if (version !== "city" || !step.city) return { title: step.title, body };
-  return { title: step.city.title ?? step.title, body: step.city.body ?? body };
+  const own = iso ? step.iso : version === "city" ? step.city : undefined;
+  if (!own) return { title: step.title, body };
+  return { title: own.title ?? step.title, body: own.body ?? body };
 }
 
 /**

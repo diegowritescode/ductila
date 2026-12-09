@@ -622,17 +622,28 @@ test.describe("the isometric view", () => {
     await expect(key.getByText(/Cada piso es una instancia/)).toBeHidden();
     await key.getByText("Cómo leer la maqueta").click();
     await expect(key.getByText(/Cada piso es una instancia/)).toBeVisible();
-    // The steps go on over the maquette.
+    // The steps go on over the maquette, which says what it shows of the step's components, from the same run.
     const card = page.locator(".lesson-step");
+    const seen = page.locator(".lesson-iso-seen");
     await card.getByRole("button", { name: "Continuar" }).click();
     await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 2 de 10");
     await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
+    await expect(seen).toHaveCount(0);
+    await card.getByRole("button", { name: "Continuar" }).click();
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 3 de 10");
+    await expect(seen).toHaveText("En la maqueta: Base de datos: todas sus ventanas encendidas, en rojo: el edificio está lleno. El edificio tiene grietas y está inclinado: lleva varios segundos lleno y con fila.");
     // The choice is kept for the next lesson, and 2D brings the diagram back.
     await page.goto("/es/learn/a-message-that-always-fails");
     await expect(view.getByRole("button", { name: "Isométrica" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
+    // A step whose words name the diagram has its own over the maquette: lesson 1's client is the square.
+    await page.goto("/es/learn/why-apis-fall?v=2d");
+    await card.getByRole("button", { name: "Continuar" }).click();
+    await expect(card).toContainText("En la maqueta es la plaza");
     await view.getByRole("button", { name: "2D" }).click();
     await expect(page.locator(".lesson-diagram")).toBeVisible();
+    await expect(card).toContainText("El número en la caja");
+    await expect(seen).toHaveCount(0);
     await page.reload();
     await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
     expect(errors).toEqual([]);

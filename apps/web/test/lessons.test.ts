@@ -3,6 +3,7 @@ import { simulate } from "@strukt/engine";
 import { loadModel } from "@strukt/model";
 import { allScenarios } from "@/lib/library";
 import { downAt } from "@/lib/doc";
+import { isoLook, sayLook, sayScene, WINDOW_HOT } from "@/lib/iso-read";
 import { apiFigures, cacheFigures, fill, queueFigures, retryFigures, shedFigures, slowFigures, scaleFigures, balanceFigures, backlogFigures, incidentFigures, squareFigures, herokuFigures, slackFigures, githubFigures, zoneFigures, poolFigures, deadLetterFigures, replicaFigures, degradationFigures, retryKeyFigures, healthCheckFigures, avg, lastSecond, lessonFigures, LESSONS, stepsFor, versionFor, wordsFor, type Text } from "@/lib/lessons";
 
 // A lesson's text quotes numbers the engine computes in the browser. These tests run the same
@@ -15,7 +16,7 @@ const runAll = (lesson: (typeof LESSONS)[number]) => lesson.designs.map((d) => {
 
 /** Every text of a step, in both languages and in both versions. */
 function texts(step: (typeof LESSONS)[number]["steps"][number]): Text[] {
-  const city = [step.city?.title, step.city?.body].filter((t): t is Text => t !== undefined);
+  const city = [step.city?.title, step.city?.body, step.iso?.title, step.iso?.body].filter((t): t is Text => t !== undefined);
   switch (step.kind) {
     case "slide": case "watch": return [step.title, step.body, ...city];
     case "predict": return [step.title, step.question, ...step.choices.flatMap((c) => [c.text, c.why]), ...city];
@@ -23,8 +24,52 @@ function texts(step: (typeof LESSONS)[number]["steps"][number]): Text[] {
   }
 }
 
+describe("the isometric maquette in words", () => {
+  const building = { kind: "building" as const, util: 0, racks: 0, cracks: false, tilted: false, floors: null };
+  it("says what the windows, cracks, tilt, floors and racks show, with the drawing's thresholds", () => {
+    expect(sayLook("Base de datos", { ...building, util: WINDOW_HOT }, "es")).toBe("Base de datos: todas sus ventanas encendidas, en rojo: el edificio está lleno.");
+    expect(sayLook("API", { ...building, util: 0.96 }, "es")).toBe("API: casi todas sus ventanas encendidas, todavía no en rojo.");
+    expect(sayLook("API", { ...building, util: 0.5 }, "en")).toBe("API: about half its windows lit.");
+    expect(sayLook("API", { ...building, util: 0.05 }, "es")).toBe("API: sus ventanas casi todas apagadas: le sobra lugar.");
+    expect(sayLook("API", { ...building, util: 1, cracks: true, tilted: true, floors: 3 }, "es"))
+      .toBe("API: 3 pisos, uno por instancia encendida; todas sus ventanas encendidas, en rojo: el edificio está lleno. El edificio tiene grietas y está inclinado: lleva varios segundos lleno y con fila.");
+    expect(sayLook("API", { ...building, util: 1, cracks: true }, "en")).toBe("API: every window lit, in red: the building is full. The building is cracked: it has been full, with a line, for a while.");
+    expect(sayLook("Servidor A", { ...building, util: 0 }, "es", true)).toBe("Servidor A: apagado: su zona está caída.");
+    expect(sayLook("Cola", { ...building, kind: "queue", racks: 1 }, "es")).toBe("Cola: sus estantes están llenos: no recibe más mensajes.");
+    expect(sayLook("Queue", { ...building, kind: "queue", racks: 0.4 }, "en")).toBe("Queue: its racks are 40 % full.");
+  });
+
+  it("reads a lesson's run as the maquette draws it: lesson 2's database, full with a line, cracks", () => {
+    const lesson = LESSONS.find((l) => l.id === "what-a-cache-does")!;
+    const run = runAll(lesson)[0]!;
+    const i = run.nodes.findIndex((n) => n.id === "db");
+    const look = isoLook(run, i, 99, lesson.designs[0]!.nodes.db as Record<string, unknown>)!;
+    expect(look.util).toBeGreaterThanOrEqual(WINDOW_HOT);
+    expect(look.cracks).toBe(true);
+    // A square, a cache's stall and a roundabout do not change with the run: nothing to say about them.
+    expect(isoLook(run, run.nodes.findIndex((n) => n.id === "client"), 99, lesson.designs[0]!.nodes.client as Record<string, unknown>)).toBeNull();
+  });
+});
+
 describe.each(LESSONS.map((l) => [l.id, l] as const))("lesson %s", (_, lesson) => {
-  const f = lessonFigures(lesson, runAll(lesson));
+  const runs = runAll(lesson);
+  const f = lessonFigures(lesson, runs);
+
+  it("says what the isometric maquette shows on each step on the diagram, from the same run, in both languages", () => {
+    for (const step of lesson.steps.filter((s) => !s.only || s.only === "2d")) {
+      if (step.scene.bare) continue;
+      const run = runs[step.scene.design]!;
+      // The tick a still scene stands at, and a playing one ends at, as the player has it.
+      const tick = Math.max(0, Math.min(run.samples.length - 1, Math.round(step.scene.to * 10) - 1));
+      const said = (["en", "es"] as const).map((locale) => {
+        const nodes = Object.fromEntries(Object.entries(lesson.designs[step.scene.design]!.nodes).map(([id, n]) => [id, { ...n, name: lesson.names[id]![locale] }]));
+        const down = lesson.run.faults ? downAt(lesson.run.faults, lesson.designs[step.scene.design]!, (tick + 1) * 100_000) : [];
+        return sayScene(run, nodes, tick, step.scene.focus, locale, down);
+      });
+      expect(said[0] === null, step.id).toBe(said[1] === null);
+      for (const text of said) if (text !== null) expect(text, step.id).not.toMatch(/undefined|NaN|[{}]/);
+    }
+  });
 
   it("says every step in both languages, with every number filled", () => {
     for (const step of lesson.steps) {

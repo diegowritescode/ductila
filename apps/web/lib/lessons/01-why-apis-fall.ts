@@ -61,6 +61,12 @@ export const lesson: Lesson = {
         en: "The client stands for the people and apps that send requests. Right now they send {calmRps} per second. The number on the box says how many arrive each second.",
         es: "El cliente representa a las personas y apps que mandan pedidos. Ahora mandan {calmRps} por segundo. El número en la caja dice cuántos llegan cada segundo.",
       },
+      iso: {
+        body: {
+          en: "The client stands for the people and apps that send requests. In the model it is the square, and the figures on the bridge are its requests on their way. Right now they send {calmRps} per second, and the label gives the number.",
+          es: "El cliente representa a las personas y apps que mandan pedidos. En la maqueta es la plaza, y las figuras en el puente son sus pedidos en camino. Ahora mandan {calmRps} por segundo, y la etiqueta da el número.",
+        },
+      },
       scene: { design: 0, from: 0, to: 5, focus: ["client"] },
     },
     {

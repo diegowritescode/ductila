@@ -235,7 +235,7 @@ const en = {
   assumptions: (seed: number, engine: string) => `Assumptions: seed ${seed} · engine ${engine} · values are illustrative: use them to compare, not to predict.`,
   lessonPlayer: {
     eyebrow: (n: number): string => `Lesson ${n}`, step: (i: number, n: number): string => `Step ${i} of ${n}`,
-    next: "Continue", back: "Back", skip: "I know it: skip", replay: "Watch again", isoKeyTitle: "How to read the maquette",
+    next: "Continue", back: "Back", skip: "I know it: skip", replay: "Watch again", isoKeyTitle: "How to read the model", isoSeen: "In the model:",
     second: (s: number, total: number): string => `Second ${s} of ${total}`,
     preparing: "Preparing the lesson: the engine is running its scenes…", failed: "The lesson could not run its scenes.",
     pick: "Pick an answer to continue.", right: "Right.", notQuite: "Not quite.", answer: "The answer:",
@@ -561,7 +561,7 @@ const es: typeof en = {
   assumptions: (seed, engine) => `Supuestos: semilla ${seed} · motor ${engine} · los valores son ilustrativos: sirven para comparar, no para predecir.`,
   lessonPlayer: {
     eyebrow: (n) => `Lección ${n}`, step: (i, n) => `Paso ${i} de ${n}`,
-    next: "Continuar", back: "Atrás", skip: "Ya la conozco: saltar", replay: "Ver otra vez", isoKeyTitle: "Cómo leer la maqueta",
+    next: "Continuar", back: "Atrás", skip: "Ya la conozco: saltar", replay: "Ver otra vez", isoKeyTitle: "Cómo leer la maqueta", isoSeen: "En la maqueta:",
     second: (s, total) => `Segundo ${s} de ${total}`,
     preparing: "Preparando la lección: el motor está corriendo sus escenas…", failed: "La lección no pudo correr sus escenas.",
     pick: "Elige una respuesta para continuar.", right: "Correcto.", notQuite: "No exactamente.", answer: "La respuesta:",

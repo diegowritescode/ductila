@@ -48,6 +48,8 @@ interface Common {
   only?: Version;
   /** What the city version says instead, where the maquette needs its own words. */
   city?: { title?: Text; body?: Text };
+  /** What the step says over the levels' isometric maquette, where the diagram's words name the diagram. */
+  iso?: { title?: Text; body?: Text };
 }
 
 export type Step = Common & (

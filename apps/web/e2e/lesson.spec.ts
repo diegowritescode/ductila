@@ -66,6 +66,8 @@ test.describe("lesson 1", () => {
     const next = card.getByRole("button", { name: "Continuar" });
     await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 1 de 12");
     await expect(page.locator(".city canvas")).toBeVisible();
+    // The city is its own maquette: the isometric view of the levels is not offered over it.
+    await expect(page.getByRole("button", { name: "Isométrica" })).toHaveCount(0);
     await next.click();
     // The pieces are introduced as the maquette shows them, with their numbers on them.
     await expect(card.getByRole("heading", { level: 1 })).toHaveText("La pieza: el cliente, una plaza");
@@ -109,6 +111,8 @@ test.describe("lesson 1", () => {
     await card.getByRole("button", { name: "Continuar" }).click();
     await expect(card.getByRole("heading", { level: 1 })).toHaveText("La pieza: el cliente");
     await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API"]);
+    // Nor the isometric view, which needs the same drawing.
+    await expect(page.getByRole("button", { name: "Isométrica" })).toHaveCount(0);
   });
 
   test("speaks English, and an unknown lesson is not found", async ({ page, request }) => {
@@ -599,6 +603,38 @@ test.describe("lessons 11 to 14", () => {
     await next.click();
     await card.getByRole("link", { name: "Ahora prueba el incidente 4" }).click();
     await expect(page).toHaveURL(/\/es\/play\/github-2026$/);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("the isometric view", () => {
+  test("a lesson's diagram can be the levels' maquette, with the same run, and the next lesson opens the same way", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/learn/what-a-cache-does");
+    const view = page.getByRole("group", { name: "Vista" });
+    await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".lesson-diagram")).toBeVisible();
+    await view.getByRole("button", { name: "Isométrica" }).click();
+    await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
+    await expect(page.locator(".lesson-diagram")).toHaveCount(0);
+    // How to read it, folded until asked for.
+    const key = page.locator(".lesson-iso-key");
+    await expect(key.getByText(/Cada piso es una instancia/)).toBeHidden();
+    await key.getByText("Cómo leer la maqueta").click();
+    await expect(key.getByText(/Cada piso es una instancia/)).toBeVisible();
+    // The steps go on over the maquette.
+    const card = page.locator(".lesson-step");
+    await card.getByRole("button", { name: "Continuar" }).click();
+    await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 2 de 10");
+    await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
+    // The choice is kept for the next lesson, and 2D brings the diagram back.
+    await page.goto("/es/learn/a-message-that-always-fails");
+    await expect(view.getByRole("button", { name: "Isométrica" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
+    await view.getByRole("button", { name: "2D" }).click();
+    await expect(page.locator(".lesson-diagram")).toBeVisible();
+    await page.reload();
+    await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
     expect(errors).toEqual([]);
   });
 });

@@ -326,3 +326,19 @@ order). It ends in level 14, "Everyone looking for a seat".
 - It has three designs and shows all three. The engine's samples count the replicas' slots with the main copy's,
   so the text quotes what is turned away, which only the replicas do, and not each copy's use.
 - A replica in the engine is never behind; the takeaway says that a real one is.
+
+## Amendment, 2026-12-08: the levels' isometric view in every lesson
+
+Diego asked for it: most lessons had no isometric option. The city of lesson 1 and the isometric view of the levels
+are two different drawings. The city (E-12) draws one API as a square with walking figures, and the test compares it
+with the 2D diagram on lesson 1. The levels' view draws any design as buildings and bridges, from the same run.
+
+- Every step that shows the diagram offers "2D" and "Isométrica", as a level does. It shows the step's design and run at
+  the same tick, with the same playback. A step without numbers (`bare`) shows the maquette standing still. 2D is the
+  default; the choice is kept in this browser (`ductila.lessonView.v1`), so the next lesson opens the same way.
+- Not offered over the city of lesson 1, nor where the browser cannot draw it, nor in the E-12 study: its lesson
+  compares the diagram with the city and nothing else, and a test checks that no step of it offers the view.
+- The texts still speak of boxes and the diagram. A short legend, folded under the maquette, says how to read it
+  (floors, windows, parcels, figures, cracks), with the same words as a level.
+- This does not decide E-12: the city stays on lesson 1 only, and "2D only, until the test decides" still holds for the
+  city.

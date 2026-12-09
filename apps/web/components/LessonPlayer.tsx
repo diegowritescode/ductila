@@ -12,6 +12,17 @@ import { useRuns } from "@/lib/useRuns";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
 const CityScene = dynamic(() => import("./lesson-city/CityScene"), { ssr: false });
+const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
+
+/** The view chosen for a lesson's diagram, kept in this browser so the next lesson opens the same way. */
+const VIEW_KEY = "ductila.lessonView.v1";
+type Look = "2d" | "iso";
+function useLook(): [Look, (v: Look) => void] {
+  const [look, setLook] = useState<Look>("2d");
+  useEffect(() => { try { if (localStorage.getItem(VIEW_KEY) === "iso") setLook("iso"); } catch { /* storage can be unavailable: 2D then */ } }, []);
+  const choose = (v: Look) => { setLook(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* the choice then lasts this page only */ } };
+  return [look, choose];
+}
 
 const SAMPLE_US = 100_000;
 const PER_S = 1_000_000 / SAMPLE_US;
@@ -82,6 +93,11 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
   // What draws the scene: the maquette, the maquette flattening into the diagram, or the diagram.
   const view = version === "2d" || scene.diagram ? "diagram" : scene.morph ? "morph" : "city";
   const [flat, setFlat] = useState(false);
+  // Where the lesson shows its diagram, it can show the isometric maquette of the levels instead, with the same run.
+  // Not in the E-12 study, which compares the 2D diagram with the city of lesson 1 and nothing else.
+  const [look, setLook] = useLook();
+  const offerIso = !study && webgl && view === "diagram";
+  const iso = offerIso && look === "iso";
   useEffect(() => setFlat(false), [step.id]);
   // Seen to the end: the path marks it done (08). Not in the E-12 study, which keeps nothing in the browser.
   useEffect(() => { if (step.kind === "end" && !study) markLessonSeen(lesson.id); }, [step.kind, study, lesson.id]);
@@ -147,9 +163,17 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
       <div className="lesson-scene">
         <div className="lesson-scene-head">
           <span className="eyebrow">{lesson.designLabels[scene.design]?.[locale]}</span>
-          {run && !scene.bare && (
-            <span className="clock">{L.second(Math.min(lesson.run.endS, Math.round((tick + 1) / PER_S)), lesson.run.endS)}</span>
-          )}
+          <span className="lesson-scene-tools">
+            {offerIso && (
+              <span className="seg" role="group" aria-label={t.viewLabel}>
+                <button type="button" aria-pressed={!iso} onClick={() => setLook("2d")}>{t.view2d}</button>
+                <button type="button" aria-pressed={iso} onClick={() => setLook("iso")}>{t.viewIso}</button>
+              </span>
+            )}
+            {run && !scene.bare && (
+              <span className="clock">{L.second(Math.min(lesson.run.endS, Math.round((tick + 1) / PER_S)), lesson.run.endS)}</span>
+            )}
+          </span>
         </div>
         <div className={`canvas lesson-canvas${view !== "diagram" ? " is-city" : ""}`}>
           {view !== "diagram" && run && (
@@ -158,7 +182,8 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
               focus={scene.focus} flatten={view === "morph"} onFlat={() => setFlat(true)} vertical={narrow} text={cityText}
             />
           )}
-          {(view === "diagram" || flat) && (
+          {iso && <IsoView doc={docs[scene.design]!} positions={lesson.layout} run={scene.bare ? null : run} tick={tick} playing={playing} t={t} />}
+          {!iso && (view === "diagram" || flat) && (
             <div className={view === "morph" ? "lesson-overlay" : "lesson-diagram"}>
               <Canvas
                 key={narrow ? "column" : "row"} doc={docs[scene.design]!} positions={layout} samples={samples} locked={[]} selected={null}
@@ -167,6 +192,7 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
             </div>
           )}
         </div>
+        {iso && <details className="assumptions lesson-iso-key"><summary>{L.isoKeyTitle}</summary><p>{t.isoKey}</p></details>}
         {scene.play && run && (
           <div className="lesson-scene-foot">
             <button type="button" onClick={replay} disabled={playing}>{L.replay}</button>

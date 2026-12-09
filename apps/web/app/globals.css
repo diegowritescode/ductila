@@ -659,6 +659,12 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 .lesson-page { max-width: 1180px; margin: 0 auto; padding: 28px 20px 56px; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 18px; align-items: start; }
 .lesson-scene { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 76px; }
 .lesson-scene-head, .lesson-scene-foot { display: flex; justify-content: space-between; align-items: center; min-height: 28px; }
+.lesson-scene-tools { display: flex; align-items: center; gap: 10px; }
+.lesson-scene-tools .seg { margin-right: 0; }
+.lesson-scene-tools .seg button { padding: 4px 10px; font-size: 13px; }
+.lesson-iso-key { margin: 0; font-size: 12.5px; }
+.lesson-iso-key summary { cursor: pointer; width: fit-content; }
+.lesson-iso-key p { margin: 6px 0 0; }
 .lesson-canvas { height: 380px; position: relative; }
 .lesson-canvas.is-city { background: #E9E5DD; }
 .lesson-diagram, .lesson-overlay { position: absolute; inset: 0; }

@@ -77,7 +77,7 @@ test.describe("accounts", () => {
     await register(page, email);
     await openLevel(page, "saturation");
     await solveLevelOne(page);
-    await openTools(page);
+    await openTools(page, "Compartir");
     await page.getByRole("button", { name: "Crear link" }).click();
     const link = await page.locator("#share-link").inputValue();
     expect(link).toMatch(/\/es\/r\/[A-Za-z0-9]{10}$/);

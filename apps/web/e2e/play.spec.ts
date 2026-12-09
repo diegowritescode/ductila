@@ -309,7 +309,7 @@ test.describe("playing", () => {
       groups: { "zone-a": { id: "zone-a", name: "A", kind: "zone" }, "zone-b": { id: "zone-b", name: "B", kind: "zone" } },
       layout: { client: { x: 0, y: 85 }, lb: { x: 260, y: 85 }, weba: { x: 520, y: 0 }, webb: { x: 520, y: 170 }, db: { x: 800, y: 0 }, dbb: { x: 800, y: 170 } },
     }));
-    await openTools(page);
+    await openTools(page, "Archivo");
     await page.locator("#import-json").setInputFiles(file);
     await run(page);
     await expect(page.locator(".verdict.fail")).toContainText("En este nivel todo lo que trabaja vive en una de sus zonas o regiones (Base de datos B)");
@@ -611,7 +611,7 @@ test.describe("playing", () => {
   test("the design review is asked for, names the cause, and follows the design as it changes", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "square-2017");
-    await openTools(page);
+    await openTools(page, "Revisión");
     const card = page.locator(".findings");
     // Nothing is given away until the player asks.
     await expect(card.locator("li")).toHaveCount(0);
@@ -633,7 +633,7 @@ test.describe("playing", () => {
   test("the design review also says what the shape of the design implies, apart from the warnings", async ({ page }) => {
     await page.goto("/es/play/sandbox-microservices");
     await expect(page.locator(".verdict.pass")).toBeVisible();
-    await openTools(page);
+    await openTools(page, "Revisión");
     const card = page.locator(".findings");
     await card.getByRole("button", { name: "Mostrar lo que dice el diseño" }).click();
     // Every request goes through the gateway; the catalog database is four waits away.
@@ -641,6 +641,31 @@ test.describe("playing", () => {
     await expect(card.locator("li.structure", { hasText: "BD del catálogo" })).toContainText("espera a 4 componentes seguidos");
     await expect(card.locator("li.structure .tag").first()).toHaveText("Estructura");
     await expect(card.locator("li.structure")).toHaveCount(2);
+  });
+
+  test("on a wide screen the way back sits above the title, the side column scrolls on its own, and more tools shows one at a time", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 1440, height: 820 });
+    await openLevel(page, "saturation");
+    await expect(page.locator(".play-head .crumbs .back")).toHaveText("← Tu ruta");
+    await expect(page.locator(".play-head .crumbs .eyebrow")).toHaveText("Nivel 1");
+    // Nothing beside the title pushes it right: it starts where the toolbar and the canvas start.
+    const title = (await page.locator(".play-head h1").boundingBox())!, bar = (await page.locator(".stage .toolbar").boundingBox())!;
+    expect(Math.abs(title.x - bar.x)).toBeLessThan(2);
+    // The side column stays under the bar and scrolls on its own, so it does not stretch the page.
+    await openTools(page);
+    const side = page.locator(".play-grid > .side");
+    expect(await side.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    expect(await side.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    // One tool at a time: the comparison first.
+    const tools = page.locator("details.tools");
+    await expect(tools.getByRole("tab", { name: "Comparar" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#compare-card")).toBeVisible();
+    await expect(page.locator("#tool-file")).toBeHidden();
+    await tools.getByRole("tab", { name: "Archivo" }).click();
+    await expect(page.locator("#tool-file")).toBeVisible();
+    await expect(page.locator("#compare-card")).toBeHidden();
+    expect(errors).toEqual([]);
   });
 
   test.describe("the view of a level", () => {

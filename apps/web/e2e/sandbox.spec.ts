@@ -54,7 +54,7 @@ test.describe("sandbox", () => {
     await select(page, "Base de datos");
     await expect(page.locator("#total-rejected")).not.toHaveText("0");
 
-    await openTools(page);
+    await openTools(page, "Compartir");
 
     await page.getByRole("button", { name: "Crear link" }).click();
     const link = await page.locator("#share-link").inputValue();
@@ -90,7 +90,7 @@ test.describe("sandbox", () => {
     await run(page);
     await expect(page.locator(".verdict.fail")).toBeVisible();
 
-    await openTools(page);
+    await openTools(page, "Compartir");
 
     await page.getByRole("button", { name: "Crear link" }).click();
     const link = await page.locator("#share-link").inputValue();
@@ -123,7 +123,7 @@ test.describe("sandbox", () => {
     await select(page, "Pagos");
     await page.locator("#node-effect").check();
     await expect(page.locator(".comp", { hasText: "Pagos" }).locator(".comp-inst")).toHaveText("efecto");
-    await openTools(page);
+    await openTools(page, "Revisión");
     const card = page.locator(".findings");
     await card.getByRole("button", { name: "Mostrar lo que dice el diseño" }).click();
     // The call to the payments goes to the inspector from what the review says about it.
@@ -142,7 +142,7 @@ test.describe("sandbox", () => {
 
   test("a balancer over two zones can check its targets (engine 0.10.0)", async ({ page }) => {
     await openTemplate(page, "sandbox-two-zones");
-    await openTools(page);
+    await openTools(page, "Revisión");
     const card = page.locator(".findings");
     await card.getByRole("button", { name: "Mostrar lo que dice el diseño" }).click();
     await expect(card).toContainText("sin revisarlos");

@@ -8,7 +8,7 @@ function watchEvents(page: Page): { name: string; anonId: string; props: Record<
   return sent;
 }
 const compare = async (page: Page) => {
-  await openTools(page);
+  await openTools(page, "Comparar");
   await page.locator(".compare").getByRole("button", { name: "Comparar", exact: true }).click();
   await expect(page.locator(".compare .cmp-verdict")).toBeVisible();
 };
@@ -23,7 +23,7 @@ test.describe("usage measurement", () => {
     await expect(page.locator(".consent")).toBeVisible();
     await compare(page);
     await solveLevelOne(page);
-    await openTools(page);
+    await openTools(page, "Compartir");
     await page.getByRole("button", { name: "Crear link" }).click();
     await expect(page.locator("#share-link")).toBeVisible();
 
@@ -50,7 +50,7 @@ test.describe("usage measurement", () => {
     await compare(page);
     expect((await stored).status()).toBe(204);
     await solveLevelOne(page);
-    await openTools(page);
+    await openTools(page, "Compartir");
     await page.getByRole("button", { name: "Crear link" }).click();
     await expect(page.locator("#share-link")).toBeVisible();
     await expect.poll(() => sent.map((e) => e.name)).toEqual(["comparisonRun", "scenarioCompleted", "replayShared"]);

@@ -158,7 +158,7 @@ const en = {
   cmpError: (who: string, why: string) => `Cannot compare${who ? `: ${who} has a problem` : ""}. ${why}`,
   cmpStale: "The designs changed since this comparison. Compare again to update it.",
   cmpNote: (n: number, engine: string) => `${n} variations, the same for both designs · engine ${engine} · use this to compare designs, not to predict production.`,
-  tools: "More tools", toolsNote: "Compare with the starting design, share the run, review the design, export or import it.",
+  tools: "More tools", toolTabs: { compare: "Compare", share: "Share", review: "Review", file: "File" },
   guide: {
     steps: ["See it fail", "Change the design", "Run it", "Result"],
     stepOf: (i: number, n: number): string => `Step ${i} of ${n}`,
@@ -489,7 +489,7 @@ const es: typeof en = {
   cmpError: (who, why) => `No se puede comparar${who ? `: ${who} tiene un problema` : ""}. ${why}`,
   cmpStale: "Los diseños cambiaron desde esta comparación. Compara de nuevo para actualizarla.",
   cmpNote: (n, engine) => `${n} variaciones, las mismas para los dos diseños · motor ${engine} · sirve para comparar diseños, no para predecir producción.`,
-  tools: "Más herramientas", toolsNote: "Comparar con el diseño inicial, compartir la corrida, revisar el diseño, exportarlo o importarlo.",
+  tools: "Más herramientas", toolTabs: { compare: "Comparar", share: "Compartir", review: "Revisión", file: "Archivo" },
   guide: {
     steps: ["Mira cómo falla", "Cambia el diseño", "Córrelo", "Resultado"],
     stepOf: (i, n) => `Paso ${i} de ${n}`,

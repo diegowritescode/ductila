@@ -404,11 +404,17 @@ export default function Play({ scenario: base, locale, next = null, before = [],
   const solution = useMemo(() => (solved ? (localizedSolution(base, locale) as ModelDoc) : null), [solved, base, locale]);
   const toolsRef = useRef<HTMLDetailsElement>(null);
   const [compareAsk, setCompareAsk] = useState(0);
+  // "More tools" shows one tool at a time, so the side column stays short. Every tool stays mounted: a comparison
+  // or a link already made is still there when its tab comes back.
+  const [toolTab, setToolTab] = useState<"compare" | "share" | "review" | "file">("compare");
   const compareWithSolution = () => {
     if (toolsRef.current) toolsRef.current.open = true;
+    setToolTab("compare");
     setCompareAsk((n) => n + 1);
     requestAnimationFrame(() => document.getElementById("compare-card")?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
+
+  const shownTab = toolTab === "share" && !result?.run ? "compare" : toolTab;
 
   // What the player can say breaks first: every component of the design about to run except where traffic comes from.
   const predictChoices = useMemo(() => Object.values(doc.nodes).filter((n) => n.kind !== "source").map((n) => ({ id: String(n.id), name: String(n.name) })), [doc]);
@@ -442,11 +448,15 @@ export default function Play({ scenario: base, locale, next = null, before = [],
   const attemptsCard = <Attempts attempts={attempts} current={onScreen} t={t} onOpen={openAttempt} />;
 
   return (
-    <main className="play">
-      <header className="play-head">
-        {study ? <span /> : <Link href={`/${locale}`} className="back">← {t.back}</Link>}
+    // `play-dock`: on a wide screen the side column stays in view and scrolls on its own, so a long column does not
+    // stretch the page. Not in the E-12 study, whose level stays as it was when the study began (ADR-025).
+    <main className={`play${inStudy ? "" : " play-dock"}`}>
+      <header className={`play-head${study ? " study-head" : ""}`}>
+        {study && <span />}
         <div>
-          {!study && <p className="eyebrow">{t.trackLabel(scenario.kind)} {scenario.order}</p>}<h1>{text.title}</h1>
+          {/* Where this level sits: back to the path, then the track and number, in one line above the title. */}
+          {!study && <p className="crumbs"><Link href={`/${locale}`} className="back">← {t.back}</Link><span className="eyebrow">{t.trackLabel(scenario.kind)} {scenario.order}</span></p>}
+          <h1>{text.title}</h1>
           {/* The lessons that lead here, on the path (08). Not in the E-12 study, whose level stays as it was. */}
           {!study && before.length > 0 && (
             <p className="before">{site[locale].path.before} {before.map((b, i) => <span key={b.href}>{i > 0 && " · "}<Link href={b.href}>{b.label}: {b.title}</Link></span>)}</p>
@@ -471,9 +481,12 @@ export default function Play({ scenario: base, locale, next = null, before = [],
                 <button type="button" aria-pressed={view === "iso"} onClick={() => setView("iso")}>{t.viewIso}</button>
               </div>
             )}
+            {/* The components to add, as one group: when the row is too narrow it wraps inside the group, beside its label. */}
             <span className="eyebrow">{t.addNode}</span>
-            {allowed.map((k) => <button key={k} type="button" onClick={() => addNode(k)}>{t.kinds[k as keyof typeof t.kinds] ?? k}</button>)}
-            {view === "iso" && <button type="button" aria-pressed={linking} onClick={() => setLinking((v) => !v)}>{t.isoLink}</button>}
+            <div className="tool-add">
+              {allowed.map((k) => <button key={k} type="button" onClick={() => addNode(k)}>{t.kinds[k as keyof typeof t.kinds] ?? k}</button>)}
+              {view === "iso" && <button type="button" className="tool-link" aria-pressed={linking} onClick={() => setLinking((v) => !v)}>{t.isoLink}</button>}
+            </div>
           </div>
           <div className="canvas">
             {view === "2d" ? (
@@ -532,10 +545,16 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           {/* Everything a player does not need to get through the level, folded away. */}
           <details className="tools" ref={toolsRef}>
             <summary>{t.tools}</summary>
-            <p className="muted">{t.toolsNote}</p>
-            <Compare scenario={scenario} start={start} current={doc} locale={locale} t={t} solution={solution} ask={compareAsk} />
+            <div className="tool-tabs" role="tablist" aria-label={t.tools}>
+              {(["compare", "share", "review", "file"] as const).filter((id) => id !== "share" || result?.run).map((id) => (
+                <button key={id} type="button" role="tab" id={`tool-tab-${id}`} aria-controls={`tool-${id}`} aria-selected={shownTab === id} onClick={() => setToolTab(id)}>{t.toolTabs[id]}</button>
+              ))}
+            </div>
+            <div role="tabpanel" id="tool-compare" aria-labelledby="tool-tab-compare" hidden={shownTab !== "compare"}>
+              <Compare scenario={scenario} start={start} current={doc} locale={locale} t={t} solution={solution} ask={compareAsk} />
+            </div>
             {result?.run && (
-              <section className="card">
+              <section className="card" role="tabpanel" id="tool-share" aria-labelledby="tool-tab-share" hidden={shownTab !== "share"}>
                 <h2>{t.share}</h2>
                 {share ? (
                   <div className="share">
@@ -547,8 +566,10 @@ export default function Play({ scenario: base, locale, next = null, before = [],
                 <p className="muted">{t.shareNote}</p>
               </section>
             )}
-            <Findings doc={doc} t={t} onSelect={setSelected} />
-            <section className="card">
+            <div role="tabpanel" id="tool-review" aria-labelledby="tool-tab-review" hidden={shownTab !== "review"}>
+              <Findings doc={doc} t={t} onSelect={setSelected} />
+            </div>
+            <section className="card" role="tabpanel" id="tool-file" aria-labelledby="tool-tab-file" hidden={shownTab !== "file"}>
               <h2>{t.designFile}</h2>
               <div className="row file-row">
                 <button type="button" onClick={exportJson}>{t.exportJson}</button>

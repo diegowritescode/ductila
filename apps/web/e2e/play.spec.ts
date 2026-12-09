@@ -35,6 +35,8 @@ test.describe("playing", () => {
     }
     await back.click();
     await expect(page.locator(".board .count")).toHaveText("1 de 45 pasos");
+    // Beside the units, how far by kind of step: the lesson just seen.
+    await expect(page.locator(".wide-side .tally div").first()).toHaveText("Lecciones vistas1 / 21");
     await expect(page.locator(".step.done")).toHaveAttribute("data-step", "why-apis-fall");
     await expect(page.locator("a.next-up")).toHaveAttribute("href", "/es/play/saturation");
     // The other orders, a click away; the menu puts the path first.

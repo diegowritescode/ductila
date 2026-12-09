@@ -71,38 +71,58 @@ export default function LearningPath({ locale, exercises, lessons }: { locale: L
     );
   };
 
+  // How far, by kind of step: lessons seen, levels, real outages and design challenges solved.
+  const tally = ([
+    ["lessons", (s: PathStep) => s.kind === "lesson"],
+    ["levels", (s: PathStep) => s.kind === "exercise" && exercises[s.id]?.kind === "level"],
+    ["incidents", (s: PathStep) => s.kind === "exercise" && exercises[s.id]?.kind === "incident"],
+    ["challenges", (s: PathStep) => s.kind === "exercise" && exercises[s.id]?.kind === "challenge"],
+  ] as const).map(([key, is]) => ({ key, of: PATH.filter(is).length, done: ready ? PATH.filter((s) => is(s) && done(s)).length : 0 })).filter((x) => x.of > 0);
+
+  // The wide frame (H98): the units in the main column, and beside them, in a column that stays in view, the next step,
+  // how far this player is, and the same steps in another order.
   return (
-    <main className="board path">
-      <header className="board-head">
-        <div>
-          <h1>{t.title}</h1>
-          <p className="lede">{t.lede}</p>
-          <p className="board-progress"><span className="count">{t.progress(count, PATH.length)}</span></p>
-          <div className="meter" role="img" aria-label={t.progress(count, PATH.length)}><i style={{ width: `${(100 * count) / PATH.length}%` }} /></div>
-        </div>
-        {nextCard()}
+    <main className="board path wide">
+      <header className="wide-head">
+        <h1>{t.title}</h1>
+        <p className="lede">{t.lede}</p>
       </header>
 
-      <ol className="units">
-        {UNITS.map((u, i) => (
-          <li key={u.id} className="unit" data-unit={u.id}>
-            <h2><span className="eyebrow">{t.unit(i + 1)}</span> {t.units[u.id]}</h2>
-            <ol className="steps">
-              {row({ kind: "lesson", id: u.lesson })}
-              {row({ kind: "exercise", id: u.level })}
-              {u.incidents.flatMap((inc) => [inc.lesson ? row({ kind: "lesson", id: inc.lesson }) : null, row({ kind: "exercise", id: inc.exercise }, true)])}
-            </ol>
+      <div className="wide-grid">
+        <ol className="units">
+          {UNITS.map((u, i) => (
+            <li key={u.id} className="unit" data-unit={u.id}>
+              <h2><span className="eyebrow">{t.unit(i + 1)}</span> {t.units[u.id]}</h2>
+              <ol className="steps">
+                {row({ kind: "lesson", id: u.lesson })}
+                {row({ kind: "exercise", id: u.level })}
+                {u.incidents.flatMap((inc) => [inc.lesson ? row({ kind: "lesson", id: inc.lesson }) : null, row({ kind: "exercise", id: inc.exercise }, true)])}
+              </ol>
+            </li>
+          ))}
+          <li className="unit final" data-unit="final">
+            <h2><span className="eyebrow">{t.final}</span> {t.finalName}</h2>
+            <ol className="steps">{FINAL.map((id) => row({ kind: "exercise", id }))}</ol>
           </li>
-        ))}
-        <li className="unit final" data-unit="final">
-          <h2><span className="eyebrow">{t.final}</span> {t.finalName}</h2>
-          <ol className="steps">{FINAL.map((id) => row({ kind: "exercise", id }))}</ol>
-        </li>
-      </ol>
+        </ol>
 
-      <p className="muted path-more">
-        {t.everything} <Link href={`/${locale}/exercises`}>{t.exercises}</Link> · <Link href={`/${locale}/learn`}>{t.lessons}</Link>
-      </p>
+        <aside className="wide-side side-first">
+          {nextCard()}
+          <section className="card side-progress">
+            <h2>{site[locale].frame.progress}</h2>
+            <p className="board-progress"><span className="count">{t.progress(count, PATH.length)}</span></p>
+            <div className="meter" role="img" aria-label={t.progress(count, PATH.length)}><i style={{ width: `${(100 * count) / PATH.length}%` }} /></div>
+            <dl className="tally">
+              {tally.map((x) => <div key={x.key}><dt>{t.tally[x.key]}</dt><dd>{x.done} / {x.of}</dd></div>)}
+            </dl>
+          </section>
+          <section className="card path-more">
+            <h2>{t.everything.replace(/:$/, "")}</h2>
+            <p><Link href={`/${locale}/exercises`}>{t.exercises} →</Link></p>
+            <p><Link href={`/${locale}/learn`}>{t.lessons} →</Link></p>
+          </section>
+        </aside>
+      </div>
     </main>
   );
 }

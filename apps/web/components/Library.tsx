@@ -76,71 +76,81 @@ export default function Library({ items, locale, initial }: { items: LibraryItem
     </label>
   );
 
+  // The wide frame (H98): the list in the main column; the next exercise, how far this player is and the filters in a
+  // column beside it that stays in view.
   return (
-    <main className="board">
-      <header className="board-head">
-        <div>
-          <h1>{t.hello}</h1>
-          <p className="board-progress"><span className="count">{t.progress(done, solvable.length)}</span></p>
-          <div className="meter" role="img" aria-label={t.progress(done, solvable.length)}><i style={{ width: `${(100 * done) / Math.max(1, solvable.length)}%` }} /></div>
-        </div>
-        {!loaded ? <div className="next-up waiting" /> : (next ? (
-          <Link className="next-up" href={`/${locale}/play/${next.id}`}>
-            <span className="eyebrow">{started ? t.resumeEyebrow : t.nextEyebrow} · {m.trackLabel(next.kind)} {next.order}</span>
-            <strong>{next.title}</strong>
-            <span className="brief">{next.brief}</span>
-            <span className="go">{started ? t.resume : t.open} →</span>
-          </Link>
-        ) : <p className="next-up all-done">{t.allDone}</p>)}
+    <main className="board wide">
+      <header className="wide-head">
+        <h1>{t.hello}</h1>
       </header>
 
-      <div className="filters" role="group" aria-label={t.filtersLabel}>
-        {select("kind", KINDS.map((k) => ({ value: k, label: t.kinds[k] })))}
-        {select("topic", topics.map((x) => ({ value: x, label: t.topics[x] })))}
-        {select("difficulty", ([1, 2, 3] as const).map((d) => ({ value: String(d), label: t.difficulty[d] })))}
-        {select("progress", PROGRESS.map((p) => ({ value: p, label: t.progressFilter[p] })))}
-        <p className="shown" aria-live="polite">{t.shown(rows.length, items.length)}</p>
-        {active && <button type="button" className="reset" onClick={reset}>{t.reset}</button>}
-      </div>
-      {filters.kind && <p className="muted panel-note">{t.notes[filters.kind]}</p>}
-
-      {rows.length === 0 ? <p className="library-none muted">{t.none}</p> : (
-        <table className="library">
-          <thead>
-            <tr>
-              <th scope="col" className="c-progress">{t.columns.progress}</th>
-              <th scope="col">{t.columns.exercise}</th>
-              <th scope="col" className="c-topics">{t.columns.topics}</th>
-              <th scope="col">{t.columns.difficulty}</th>
-              <th scope="col">{t.columns.stars}</th>
-              <th scope="col" className="c-attempts">{t.columns.attempts}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((i) => {
-              const s = state(i);
-              const stars = progress[i.id]?.grade;
-              const sandbox = i.kind === "sandbox";
-              return (
-                <tr key={i.id} className={`row-${s}`} data-id={i.id}>
-                  <td className="c-progress">{sandbox ? null : <span className={`state ${s}`}>{s === "solved" ? "✓ " : ""}{t.state[s]}</span>}</td>
-                  <td className="c-exercise">
-                    <Link href={`/${locale}/play/${i.id}`}>
-                      <span className="eyebrow">{m.trackLabel(i.kind)} {i.order}</span>
-                      <strong>{i.title}</strong>
-                    </Link>
-                    <span className="brief">{i.brief}</span>
-                  </td>
-                  <td className="c-topics"><ul className="topics">{i.topics.map((x) => <li key={x}>{t.topics[x]}</li>)}</ul></td>
-                  <td className="c-difficulty" data-label={t.columns.difficulty}>{i.difficulty ? <span className={`difficulty d${i.difficulty}`}>{t.difficulty[i.difficulty]}</span> : <span className="none">—</span>}</td>
-                  <td className="c-stars" data-label={t.columns.stars}>{s === "solved" && stars ? <Stars n={stars} label={m.guide.stars(stars)} /> : <span className="none">—</span>}</td>
-                  <td className="c-attempts" data-label={t.columns.attempts}>{sandbox ? <span className="none">—</span> : attempts[i.id] ?? 0}</td>
+      <div className="wide-grid">
+        <div className="wide-main">
+          {filters.kind && <p className="muted panel-note">{t.notes[filters.kind]}</p>}
+          {rows.length === 0 ? <p className="library-none muted">{t.none}</p> : (
+            <table className="library">
+              <thead>
+                <tr>
+                  <th scope="col" className="c-progress">{t.columns.progress}</th>
+                  <th scope="col">{t.columns.exercise}</th>
+                  <th scope="col" className="c-topics">{t.columns.topics}</th>
+                  <th scope="col">{t.columns.difficulty}</th>
+                  <th scope="col">{t.columns.stars}</th>
+                  <th scope="col" className="c-attempts">{t.columns.attempts}</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
+              </thead>
+              <tbody>
+                {rows.map((i) => {
+                  const s = state(i);
+                  const stars = progress[i.id]?.grade;
+                  const sandbox = i.kind === "sandbox";
+                  return (
+                    <tr key={i.id} className={`row-${s}`} data-id={i.id}>
+                      <td className="c-progress">{sandbox ? null : <span className={`state ${s}`}>{s === "solved" ? "✓ " : ""}{t.state[s]}</span>}</td>
+                      <td className="c-exercise">
+                        <Link href={`/${locale}/play/${i.id}`}>
+                          <span className="eyebrow">{m.trackLabel(i.kind)} {i.order}</span>
+                          <strong>{i.title}</strong>
+                        </Link>
+                        <span className="brief">{i.brief}</span>
+                      </td>
+                      <td className="c-topics"><ul className="topics">{i.topics.map((x) => <li key={x}>{t.topics[x]}</li>)}</ul></td>
+                      <td className="c-difficulty" data-label={t.columns.difficulty}>{i.difficulty ? <span className={`difficulty d${i.difficulty}`}>{t.difficulty[i.difficulty]}</span> : <span className="none">—</span>}</td>
+                      <td className="c-stars" data-label={t.columns.stars}>{s === "solved" && stars ? <Stars n={stars} label={m.guide.stars(stars)} /> : <span className="none">—</span>}</td>
+                      <td className="c-attempts" data-label={t.columns.attempts}>{sandbox ? <span className="none">—</span> : attempts[i.id] ?? 0}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <aside className="wide-side side-first">
+          {!loaded ? <div className="next-up waiting" /> : (next ? (
+            <Link className="next-up" href={`/${locale}/play/${next.id}`}>
+              <span className="eyebrow">{started ? t.resumeEyebrow : t.nextEyebrow} · {m.trackLabel(next.kind)} {next.order}</span>
+              <strong>{next.title}</strong>
+              <span className="brief">{next.brief}</span>
+              <span className="go">{started ? t.resume : t.open} →</span>
+            </Link>
+          ) : <p className="next-up all-done">{t.allDone}</p>)}
+          <section className="card side-progress">
+            <h2>{site[locale].frame.progress}</h2>
+            <p className="board-progress"><span className="count">{t.progress(done, solvable.length)}</span></p>
+            <div className="meter" role="img" aria-label={t.progress(done, solvable.length)}><i style={{ width: `${(100 * done) / Math.max(1, solvable.length)}%` }} /></div>
+          </section>
+          <div className="card filters" role="group" aria-label={t.filtersLabel}>
+            <h2>{t.filtersLabel}</h2>
+            {select("kind", KINDS.map((k) => ({ value: k, label: t.kinds[k] })))}
+            {select("topic", topics.map((x) => ({ value: x, label: t.topics[x] })))}
+            {select("difficulty", ([1, 2, 3] as const).map((d) => ({ value: String(d), label: t.difficulty[d] })))}
+            {select("progress", PROGRESS.map((p) => ({ value: p, label: t.progressFilter[p] })))}
+            <p className="shown" aria-live="polite">{t.shown(rows.length, items.length)}</p>
+            {active && <button type="button" className="reset" onClick={reset}>{t.reset}</button>}
+          </div>
+        </aside>
+        </div>
     </main>
   );
 }

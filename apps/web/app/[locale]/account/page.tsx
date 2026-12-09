@@ -21,17 +21,33 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   const t = site[locale].accountPage;
   const { sessionEmail } = await import("@/lib/server/session");
   const email = await sessionEmail();
+  const nav = site[locale].nav;
+  // The wide frame (H98): what the account keeps and where to go in the main column; deleting it in the side column.
   return (
-    <main className="home prose account-page">
-      <h1>{t.title}</h1>
+    <main className="wide prose account-page">
+      <header className="wide-head">
+        <h1>{t.title}</h1>
+        {email !== null && <p className="who">{email}</p>}
+      </header>
       {email === null ? (
         <p>{t.signedOut} <Link href={`/${locale}/login?next=/${locale}/account`}>{t.signInLink}</Link></p>
       ) : (
-        <>
-          <p className="who">{email}</p>
-          <p className="muted">{t.lede}</p>
-          <AccountDelete locale={locale} email={email} />
-        </>
+        <div className="wide-grid">
+          <div className="wide-main">
+            <p className="lede">{t.lede}</p>
+            <section className="card account-go">
+              <h2>{t.goTitle}</h2>
+              <ul>
+                <li><Link href={`/${locale}`}>{nav.path} →</Link></li>
+                <li><Link href={`/${locale}/learn`}>{nav.lessons} →</Link></li>
+                <li><Link href={`/${locale}/exercises`}>{nav.levels} →</Link></li>
+              </ul>
+            </section>
+          </div>
+          <aside className="wide-side">
+            <AccountDelete locale={locale} email={email} />
+          </aside>
+        </div>
       )}
     </main>
   );

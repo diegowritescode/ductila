@@ -5,6 +5,8 @@ import { RESULTS, THEORY_RESULT, USL_RESULT, USL_TOLERANCE_PCT, median, type Row
 import { isLocale, type Locale } from "@/lib/i18n";
 import { lab, type LabText } from "@/lib/lab";
 import { pageMetadata } from "@/lib/site";
+import { site } from "@/lib/site-text";
+import Toc from "@/components/Toc";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -137,69 +139,90 @@ export default async function LabPage({ params }: { params: Promise<{ locale: st
   const order = (tiers: string[][]) => tiers.map((tier) => tier.map((id) => t.retry.policies[id] ?? id).join(" = ")).join(" › ");
   const calls = (id: string, which: "real" | "engine") => median(storm.rows.find((r) => r.id === id)![which].dbReceived);
   const times = (which: "real" | "engine") => Math.round((calls("immediate", which) / calls("none", which)) * 10) / 10;
+  const verdict = (ok: boolean) => ({ text: ok ? t.agreesShort : t.differsShort, ok });
   return (
-    <main className="home prose lab">
-      <header><h1>{t.title}</h1><p className="lede">{t.lede}</p></header>
-      <section><h2>{t.checkTitle}</h2><p>{t.check}</p></section>
-      <section><h2>{t.setupTitle}</h2><ul>{t.setup.map((s) => <li key={s}>{s}</li>)}</ul></section>
+    // The wide frame (H98): the experiments in the main column, wide enough for their tables and charts; beside them,
+    // a column that stays in view with every section and its verdict, and the data.
+    <main className="wide prose reading lab">
+      <header className="wide-head"><h1>{t.title}</h1><p className="lede">{t.lede}</p></header>
+      <div className="wide-grid">
+        <div className="wide-main">
+          <section id="check"><h2>{t.checkTitle}</h2><p>{t.check}</p></section>
+          <section id="setup"><h2>{t.setupTitle}</h2><ul>{t.setup.map((s) => <li key={s}>{s}</li>)}</ul></section>
 
-      <section id="saturation">
-        <h2>{t.saturation.title}</h2>
-        <p>{t.saturation.intro}</p>
-        {sat.curve && <Agreement ok={sat.curve.agrees} t={t} />}
-        {sat.curve && <ul><li>{t.saturation.knee(sat.curve.knee.real, sat.curve.knee.engine)}</li><li>{t.saturation.breaking(sat.curve.breaking.real, sat.curve.breaking.engine)}</li><li>{t.saturation.error(signed(locale, sat.rows.map((r) => r.p50ErrorPct)), signed(locale, sat.rows.map((r) => r.p99ErrorPct)))}</li></ul>}
-        <Curve rows={sat.rows} t={t} />
-        <div className="table-wrap"><table>
-          <thead><tr><th scope="col">{t.saturation.load}</th><th scope="col">p50 · {t.real}</th><th scope="col">p50 · {t.engine}</th><th scope="col">p99 · {t.real}</th><th scope="col">p99 · {t.engine}</th><th scope="col">{t.saturation.served} · {t.real}</th><th scope="col">{t.saturation.served} · {t.engine}</th></tr></thead>
-          <tbody>{sat.rows.map((r) => <tr key={r.id}><th scope="row">{r.rps}</th><td>{range(locale, r.real.p50Ms, "ms")}</td><td>{range(locale, r.engine.p50Ms, "ms")}</td><td>{range(locale, r.real.p99Ms, "ms")}</td><td>{range(locale, r.engine.p99Ms, "ms")}</td><td>{pct(r.real.success)}</td><td>{pct(r.engine.success)}</td></tr>)}</tbody>
-        </table></div>
-        <p className="assumptions">{t.version(sat.engineVersion, sat.measured.from, sat.measured.to, sat.reps, sat.seeds.length)}</p>
-      </section>
+          <section id="saturation">
+            <h2>{t.saturation.title}</h2>
+            <p>{t.saturation.intro}</p>
+            {sat.curve && <Agreement ok={sat.curve.agrees} t={t} />}
+            {sat.curve && <ul><li>{t.saturation.knee(sat.curve.knee.real, sat.curve.knee.engine)}</li><li>{t.saturation.breaking(sat.curve.breaking.real, sat.curve.breaking.engine)}</li><li>{t.saturation.error(signed(locale, sat.rows.map((r) => r.p50ErrorPct)), signed(locale, sat.rows.map((r) => r.p99ErrorPct)))}</li></ul>}
+            <Curve rows={sat.rows} t={t} />
+            <div className="table-wrap"><table>
+              <thead><tr><th scope="col">{t.saturation.load}</th><th scope="col">p50 · {t.real}</th><th scope="col">p50 · {t.engine}</th><th scope="col">p99 · {t.real}</th><th scope="col">p99 · {t.engine}</th><th scope="col">{t.saturation.served} · {t.real}</th><th scope="col">{t.saturation.served} · {t.engine}</th></tr></thead>
+              <tbody>{sat.rows.map((r) => <tr key={r.id}><th scope="row">{r.rps}</th><td>{range(locale, r.real.p50Ms, "ms")}</td><td>{range(locale, r.engine.p50Ms, "ms")}</td><td>{range(locale, r.real.p99Ms, "ms")}</td><td>{range(locale, r.engine.p99Ms, "ms")}</td><td>{pct(r.real.success)}</td><td>{pct(r.engine.success)}</td></tr>)}</tbody>
+            </table></div>
+            <p className="assumptions">{t.version(sat.engineVersion, sat.measured.from, sat.measured.to, sat.reps, sat.seeds.length)}</p>
+          </section>
 
-      <section id="retry-storm">
-        <h2>{t.retry.title}</h2>
-        <p>{t.retry.intro}</p>
-        {storm.order && <Agreement ok={storm.order.agrees} t={t} />}
-        {storm.order && <ul><li>{t.retry.order(order(storm.order.real), order(storm.order.engine))}</li><li>{t.retry.amplification(num(locale, times("real"), 1), num(locale, times("engine"), 1))}</li></ul>}
-        <div className="table-wrap"><table>
-          <thead><tr><th scope="col">{t.retry.policy}</th><th scope="col">{t.retry.back} · {t.real}</th><th scope="col">{t.retry.back} · {t.engine}</th><th scope="col">{t.retry.recovery} · {t.real}</th><th scope="col">{t.retry.recovery} · {t.engine}</th><th scope="col">{t.retry.dbCalls} · {t.real}</th><th scope="col">{t.retry.dbCalls} · {t.engine}</th></tr></thead>
-          <tbody>{storm.rows.map((r) => {
-            const rec = storm.order?.recovers[r.id];
-            return <tr key={r.id}><th scope="row">{t.retry.policies[r.id] ?? r.id}</th><td>{rec?.real ? t.retry.yes : t.retry.no}</td><td>{rec?.engine ? t.retry.yes : t.retry.no}</td><td>{recovery(r.real.recoverySec)}</td><td>{recovery(r.engine.recoverySec)}</td><td>{range(locale, r.real.dbReceived, "")}</td><td>{range(locale, r.engine.dbReceived, "")}</td></tr>;
-          })}</tbody>
-        </table></div>
-        <div className="lab-grid">{storm.rows.map((r) => <Spike key={r.id} id={r.id} series={storm.series[r.id]!} t={t} />)}</div>
-        <div className="legend"><span><i className="sw arrivals" />{locale === "es" ? "Llegan" : "Arriving"}</span><span><i className="sw served-a" />{t.real}</span><span><i className="sw served" />{t.engine}</span></div>
-        <p className="assumptions">{t.version(storm.engineVersion, storm.measured.from, storm.measured.to, storm.reps, storm.seeds.length)}</p>
-      </section>
+          <section id="retry-storm">
+            <h2>{t.retry.title}</h2>
+            <p>{t.retry.intro}</p>
+            {storm.order && <Agreement ok={storm.order.agrees} t={t} />}
+            {storm.order && <ul><li>{t.retry.order(order(storm.order.real), order(storm.order.engine))}</li><li>{t.retry.amplification(num(locale, times("real"), 1), num(locale, times("engine"), 1))}</li></ul>}
+            <div className="table-wrap"><table>
+              <thead><tr><th scope="col">{t.retry.policy}</th><th scope="col">{t.retry.back} · {t.real}</th><th scope="col">{t.retry.back} · {t.engine}</th><th scope="col">{t.retry.recovery} · {t.real}</th><th scope="col">{t.retry.recovery} · {t.engine}</th><th scope="col">{t.retry.dbCalls} · {t.real}</th><th scope="col">{t.retry.dbCalls} · {t.engine}</th></tr></thead>
+              <tbody>{storm.rows.map((r) => {
+                const rec = storm.order?.recovers[r.id];
+                return <tr key={r.id}><th scope="row">{t.retry.policies[r.id] ?? r.id}</th><td>{rec?.real ? t.retry.yes : t.retry.no}</td><td>{rec?.engine ? t.retry.yes : t.retry.no}</td><td>{recovery(r.real.recoverySec)}</td><td>{recovery(r.engine.recoverySec)}</td><td>{range(locale, r.real.dbReceived, "")}</td><td>{range(locale, r.engine.dbReceived, "")}</td></tr>;
+              })}</tbody>
+            </table></div>
+            <div className="lab-grid">{storm.rows.map((r) => <Spike key={r.id} id={r.id} series={storm.series[r.id]!} t={t} />)}</div>
+            <div className="legend"><span><i className="sw arrivals" />{locale === "es" ? "Llegan" : "Arriving"}</span><span><i className="sw served-a" />{t.real}</span><span><i className="sw served" />{t.engine}</span></div>
+            <p className="assumptions">{t.version(storm.engineVersion, storm.measured.from, storm.measured.to, storm.reps, storm.seeds.length)}</p>
+          </section>
 
-      <section id="database">
-        <h2>{t.db.title}</h2>
-        <p>{t.db.intro}</p>
-        <ul>{t.db.setup.map((s) => <li key={s}>{s}</li>)}</ul>
-        <Agreement ok={usl.agrees} t={t} />
-        <ul>
-          <li>{t.db.fit(num(locale, usl.fit.perSecondAlone), num(locale, usl.fit.contention, 3), num(locale, usl.fit.coherency, 4))}</li>
-          <li>{t.db.peak(usl.peak.real, usl.peak.engine)}</li>
-          <li>{t.db.checks(USL_TOLERANCE_PCT, one(worstCheck.errorPct), worstCheck.n)}</li>
-          <li>{t.db.engineVsLaw(`${num(locale, worstVsLaw, 1)} %`)}</li>
-        </ul>
-        <Scaling rows={usl.rows} t={t} />
-        <div className="table-wrap"><table>
-          <thead><tr><th scope="col">{t.db.clients}</th><th scope="col">{t.db.throughput} · {t.real}</th><th scope="col">{t.engine}</th><th scope="col">{t.db.law}</th><th scope="col">{t.db.error}</th><th scope="col">{t.db.role}</th></tr></thead>
-          <tbody>{usl.rows.map((r) => <tr key={r.n}><th scope="row">{r.n}</th><td>{range(locale, r.real, "")}</td><td>{num(locale, r.engine)}</td><td>{num(locale, r.law)}</td><td>{one(r.errorPct)}</td><td>{r.fitted ? t.db.fitted : t.db.check}</td></tr>)}</tbody>
-        </table></div>
-        {!usl.agrees && <p>{t.db.why}</p>}
-        <p>{t.db.meaning}</p>
-        <p className="assumptions">{t.db.version(usl.engineVersion, usl.measured.from, usl.measured.to, usl.reps, usl.environment.postgres)}</p>
-      </section>
+          <section id="database">
+            <h2>{t.db.title}</h2>
+            <p>{t.db.intro}</p>
+            <ul>{t.db.setup.map((s) => <li key={s}>{s}</li>)}</ul>
+            <Agreement ok={usl.agrees} t={t} />
+            <ul>
+              <li>{t.db.fit(num(locale, usl.fit.perSecondAlone), num(locale, usl.fit.contention, 3), num(locale, usl.fit.coherency, 4))}</li>
+              <li>{t.db.peak(usl.peak.real, usl.peak.engine)}</li>
+              <li>{t.db.checks(USL_TOLERANCE_PCT, one(worstCheck.errorPct), worstCheck.n)}</li>
+              <li>{t.db.engineVsLaw(`${num(locale, worstVsLaw, 1)} %`)}</li>
+            </ul>
+            <Scaling rows={usl.rows} t={t} />
+            <div className="table-wrap"><table>
+              <thead><tr><th scope="col">{t.db.clients}</th><th scope="col">{t.db.throughput} · {t.real}</th><th scope="col">{t.engine}</th><th scope="col">{t.db.law}</th><th scope="col">{t.db.error}</th><th scope="col">{t.db.role}</th></tr></thead>
+              <tbody>{usl.rows.map((r) => <tr key={r.n}><th scope="row">{r.n}</th><td>{range(locale, r.real, "")}</td><td>{num(locale, r.engine)}</td><td>{num(locale, r.law)}</td><td>{one(r.errorPct)}</td><td>{r.fitted ? t.db.fitted : t.db.check}</td></tr>)}</tbody>
+            </table></div>
+            {!usl.agrees && <p>{t.db.why}</p>}
+            <p>{t.db.meaning}</p>
+            <p className="assumptions">{t.db.version(usl.engineVersion, usl.measured.from, usl.measured.to, usl.reps, usl.environment.postgres)}</p>
+          </section>
 
-      <Theory locale={locale} t={t} />
+          <Theory locale={locale} t={t} />
 
-      <section><h2>{t.lessonTitle}</h2><p>{t.lesson}</p></section>
-      <section><h2>{t.limitsTitle}</h2><ul>{t.limits.map((s) => <li key={s}>{s}</li>)}</ul></section>
-      <section><h2>{t.dataTitle}</h2><p>{t.data} {Object.entries(t.dataLinks).map(([id, name], i) => <span key={id}>{i > 0 && " · "}<a href={`/api/lab/${id}`}>{name}</a></span>)}</p></section>
-      <Link href={`/${locale}`} className="back">← {t.back}</Link>
+          <section id="first-round"><h2>{t.lessonTitle}</h2><p>{t.lesson}</p></section>
+          <section id="limits"><h2>{t.limitsTitle}</h2><ul>{t.limits.map((s) => <li key={s}>{s}</li>)}</ul></section>
+        </div>
+        <aside className="wide-side">
+          <Toc title={site[locale].frame.toc} items={[
+            { id: "check", label: t.checkTitle }, { id: "setup", label: t.setupTitle },
+            { id: "saturation", label: t.saturation.title, ...(sat.curve ? { note: verdict(sat.curve.agrees) } : {}) },
+            { id: "retry-storm", label: t.retry.title, ...(storm.order ? { note: verdict(storm.order.agrees) } : {}) },
+            { id: "database", label: t.db.title, note: verdict(usl.agrees) },
+            { id: "theory", label: t.theory.title, note: verdict(THEORY_RESULT.agrees) },
+            { id: "first-round", label: t.lessonTitle }, { id: "limits", label: t.limitsTitle },
+          ]} />
+          <section className="card" id="data">
+            <h2>{t.dataTitle}</h2>
+            <p>{t.data}</p>
+            <ul className="data-links">{Object.entries(t.dataLinks).map(([id, name]) => <li key={id}><a href={`/api/lab/${id}`}>{name}</a></li>)}</ul>
+          </section>
+          <Link href={`/${locale}`} className="back">← {t.back}</Link>
+        </aside>
+      </div>
     </main>
   );
 }

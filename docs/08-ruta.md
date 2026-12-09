@@ -83,6 +83,14 @@ reparte mal. Slack y GitHub van en la 7: los dos son capacidad que no llegó a t
   bajo la barra y se desplaza sola, así que no alarga la página ni deja un hueco al lado del lienzo. "Más
   herramientas" muestra una herramienta a la vez, en pestañas: Comparar, Compartir, Revisión y Archivo. El nivel del
   estudio E-12 queda como estaba.
+- **El marco ancho, en todo el sitio** (*cambio del 2026-12-09, H98, pedido por Diego:* "reestructura todo usando
+  como referencia este estilo"): cada página de la app ocupa hasta 1760 px, igual que la barra y el pie. Arriba va un
+  título grande. Debajo, una columna principal y, a su lado, una columna que se queda a la vista y se desplaza sola. En
+  la ruta, esa columna lleva el siguiente paso, el avance por tipo de paso y los otros órdenes. En los ejercicios lleva
+  el siguiente ejercicio, el avance y los filtros. En las lecciones, la primera lección sin ver y el avance. En el
+  Lab, el modelo y la privacidad lleva las secciones de la página, con la que se está leyendo marcada; en el Lab,
+  cada experimento lleva su veredicto. En el modelo y la privacidad cada sección es una tarjeta, en dos columnas. En
+  un teléfono hay una sola columna. La página de presentación para visitantes y el estudio E-12 no cambian.
 
 ## 5. E-12 sigue, con una pregunta más
 

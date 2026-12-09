@@ -28,10 +28,15 @@ export async function run(page: Page) {
 }
 
 /** Unfolds "More tools" on a level's page: comparing, sharing, the design review, export and import. */
-export async function openTools(page: Page) {
+export async function openTools(page: Page, tab?: "Comparar" | "Compartir" | "Revisión" | "Archivo") {
   const tools = page.locator("details.tools");
   if ((await tools.getAttribute("open")) === null) await tools.locator(":scope > summary").click();
   await expect(tools).toHaveAttribute("open", "");
+  // One tool at a time: the comparison first, the others behind their tabs.
+  if (tab) {
+    await tools.getByRole("tab", { name: tab }).click();
+    await expect(tools.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
+  }
 }
 
 /** Selects a component on the canvas by its name. */

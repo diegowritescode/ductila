@@ -78,6 +78,11 @@ reparte mal. Slack y GitHub van en la 7: los dos son capacidad que no llegó a t
 - **La caída real:** dice qué lecciones conviene ver antes. A quien llega desde un clip le ofrece la lección del
   incidente sin bloquearle el ejercicio.
 - **La página del nivel, ordenada:** primero el caso, la guía, el veredicto y el quiebre. Lo demás va plegado.
+  *Cambio del 2026-12-09 (H97), pedido por Diego:* "← Tu ruta" va en una línea arriba del título, junto al número
+  del nivel, y el título empieza donde empieza el lienzo. En pantalla ancha la columna derecha se queda a la vista
+  bajo la barra y se desplaza sola, así que no alarga la página ni deja un hueco al lado del lienzo. "Más
+  herramientas" muestra una herramienta a la vez, en pestañas: Comparar, Compartir, Revisión y Archivo. El nivel del
+  estudio E-12 queda como estaba.
 
 ## 5. E-12 sigue, con una pregunta más
 

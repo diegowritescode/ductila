@@ -92,4 +92,7 @@ E-3 (prueba A/B) y revisión de que ningún efecto tapa una métrica.
   isométrica ([ADR-025](ADR-025-the-e12-study-in-the-product.md)), la versión ciudad de la lección 1, cuya maqueta se
   aplana en el diagrama a propósito, y un navegador que no dibuja WebGL. Los tests e2e arrancan con 2D elegido,
   porque leen las cajas del diagrama; los del valor por defecto lo borran.
+- **2026-12-08, de vuelta al 2D por defecto (decidió Diego, H95):** con las lecciones como escenario, Diego prefirió
+  que el 2D sea el valor por defecto. Queda la elección única para todo el sitio (`ductila.view.v1`): quien elige la
+  isométrica la mantiene en niveles y lecciones. Los tests e2e ya no necesitan arrancar con 2D elegido.
 

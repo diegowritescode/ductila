@@ -1,6 +1,6 @@
 "use client";
 /*
- * How a design is drawn: the isometric maquette or the 2D diagram. The maquette is the default; the choice is one
+ * How a design is drawn: the 2D diagram or the isometric maquette. The diagram is the default; the choice is one
  * for the whole site, kept in this browser, so a level and a lesson open the same way. It never leaves the browser.
  */
 import { useEffect, useState } from "react";
@@ -23,7 +23,7 @@ export function hasWebGL(): boolean {
 }
 
 export function useViewPref(): [View, (v: View) => void] {
-  const [view, setView] = useState<View>("iso");
+  const [view, setView] = useState<View>("2d");
   useEffect(() => {
     try {
       const kept = localStorage.getItem(KEY) ?? localStorage.getItem(LESSONS_KEY);

@@ -110,7 +110,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
   const startedAt = useRef(0);
   useEffect(() => { startedAt.current = Date.now(); }, []);
   const [layoutKey, setLayoutKey] = useState(0);
-  // The maquette by default, as the site's choice says (lib/view-pref). The study's level is solved on the 2D diagram
+  // The view the site's choice says (lib/view-pref), 2D unless the maquette was chosen. The study's level is solved on the 2D diagram
   // (E-12, section 11), and a browser that cannot draw the maquette gets the diagram too.
   const [pref, setView] = useViewPref();
   const [webgl, setWebgl] = useState(true);

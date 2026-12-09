@@ -33,6 +33,7 @@ import LevelGuide, { starsFor, type GuidePhase } from "./LevelGuide";
 import { BreakNote, Chart, NodeTotals, SpareNote, Verdict } from "./Results";
 import Attempts from "./Attempts";
 import SaveCard from "./SaveCard";
+import { hasWebGL, useViewPref } from "@/lib/view-pref";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
 const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
@@ -109,7 +110,12 @@ export default function Play({ scenario: base, locale, next = null, before = [],
   const startedAt = useRef(0);
   useEffect(() => { startedAt.current = Date.now(); }, []);
   const [layoutKey, setLayoutKey] = useState(0);
-  const [view, setView] = useState<"2d" | "iso">("2d");
+  // The maquette by default, as the site's choice says (lib/view-pref). The study's level is solved on the 2D diagram
+  // (E-12, section 11), and a browser that cannot draw the maquette gets the diagram too.
+  const [pref, setView] = useViewPref();
+  const [webgl, setWebgl] = useState(true);
+  useEffect(() => setWebgl(hasWebGL()), []);
+  const view = inStudy || !webgl ? "2d" : pref;
   // Isometric view: after "Connect", the next two structures clicked become a connection.
   const [linking, setLinking] = useState(false);
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
@@ -459,7 +465,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
         <section className="stage" aria-label={t.design}>
           <div className="toolbar">
             {/* The study's level is solved on the 2D diagram (E-12, section 11): the isometric view is not offered there. */}
-            {!inStudy && (
+            {!inStudy && webgl && (
               <div className="seg" role="group" aria-label={t.viewLabel}>
                 <button type="button" aria-pressed={view === "2d"} onClick={() => { setView("2d"); setLinking(false); }}>{t.view2d}</button>
                 <button type="button" aria-pressed={view === "iso"} onClick={() => setView("iso")}>{t.viewIso}</button>

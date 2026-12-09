@@ -362,3 +362,21 @@ needs is the other half: what to look at.
   runs every step of every lesson and checks that both languages say something sensible, with the thresholds pinned.
 - **Own words where the diagram's name the diagram.** A step gets `iso: { title?, body? }` where its text speaks of
   boxes or bars, as `city` does for the city version. Today only lesson 1's client ("the number on the box").
+
+## Amendment, 2026-12-08: the lesson as a stage, on the maquette by default
+
+Diego found the maquette too small to appreciate. At 1900×980 it took about 700×380 px, the page kept to 1180 px
+wide, and, the page being short, the site's footer took a third of the screen. Of three layouts he chose the stage:
+
+- **The scene fills the screen below the bar.** The page is as tall as the window (with a floor of 560 px, below
+  which it scrolls), up to 1760 px wide. The scene, with its view switch and clock above it and what the maquette
+  shows, the legend and "watch again" under it, takes everything but the step's panel.
+- **The step is a panel.** About a quarter of the width (340 to 440 px). Its text scrolls inside it if it is long,
+  and its buttons stay at its foot, above a rule. The text is a little larger (16.5 px, line height 1.6).
+- **The site's footer waits** until the lesson is left: a lesson page does not show it.
+- **On a phone** the scene comes first, at 55 % of the screen's height, and the step follows below it.
+- **The maquette by default** ([ADR-014](ADR-014-vistas-isometrica-y-2d.md) amendment): every step on the diagram
+  opens on the isometric view unless the person chose 2D, once, for the whole site.
+- **Not in the E-12 study.** Its lesson keeps the page it began with and the 2D diagram, so the test still compares
+  what it set out to compare.
+

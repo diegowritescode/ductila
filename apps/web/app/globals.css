@@ -659,6 +659,9 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 .lesson-page { max-width: 1180px; margin: 0 auto; padding: 28px 20px 56px; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 18px; align-items: start; }
 .lesson-scene { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 76px; }
 .lesson-scene-head, .lesson-scene-foot { display: flex; justify-content: space-between; align-items: center; min-height: 28px; }
+.lesson-scene-foot { gap: 12px; align-items: flex-start; }
+.lesson-scene-notes { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.lesson-step-body { display: flex; flex-direction: column; gap: 12px; }
 .lesson-scene-tools { display: flex; align-items: center; gap: 10px; }
 .lesson-scene-tools .seg { margin-right: 0; }
 .lesson-scene-tools .seg button { padding: 4px 10px; font-size: 13px; }
@@ -711,6 +714,27 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 @media (max-width: 600px) {
   .lesson-canvas { height: 340px; }
 }
+/* The lesson as a stage (H94): the scene fills the screen below the bar, the step is a panel whose buttons stay at
+   its foot, and the site's footer waits until the lesson is left. The E-12 study keeps the page above. */
+body:has(.lesson-stage) .site-foot { display: none; }
+/* The bar lines up with the stage, which is wider than the rest of the site. */
+body:has(.lesson-stage) .top-in { max-width: 1760px; }
+.lesson-stage { max-width: 1760px; height: calc(100dvh - 61px); min-height: 560px; padding: 16px 20px; grid-template-columns: minmax(0, 1fr) clamp(340px, 27vw, 440px); gap: 16px; align-items: stretch; }
+.lesson-stage .lesson-scene { position: static; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; }
+.lesson-stage .lesson-canvas { flex: 1; height: auto; min-height: 0; border-radius: 8px; overflow: hidden; }
+.lesson-stage .lesson-scene-foot { min-height: 0; }
+.lesson-stage .lesson-scene-foot:empty { display: none; }
+.lesson-stage .lesson-step { min-height: 0; padding: 20px 22px 16px; gap: 0; }
+.lesson-stage .lesson-step-body { flex: 1; min-height: 0; overflow-y: auto; gap: 14px; padding-right: 4px; }
+.lesson-stage .lesson-step h1 { font-size: clamp(24px, 2vw, 30px); line-height: 1.15; }
+.lesson-stage .lesson-step-body > p, .lesson-stage .lesson-feedback p { font-size: 16.5px; line-height: 1.6; }
+.lesson-stage .lesson-nav { margin-top: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+@media (max-width: 900px) {
+  .lesson-stage { height: auto; min-height: 0; padding: 12px; grid-template-columns: minmax(0, 1fr); }
+  .lesson-stage .lesson-canvas { flex: none; height: 55svh; min-height: 300px; }
+  .lesson-stage .lesson-step-body { overflow: visible; }
+}
+
 /* The account page (10, idea 24): deleting it asks for the email again. */
 .account-page .who { font-weight: 600; }
 .account-delete { display: flex; flex-direction: column; gap: 10px; }

@@ -608,23 +608,6 @@ test.describe("playing", () => {
     expect(errors).toEqual([]);
   });
 
-  test("a browser without WebGL is told to use the 2D view", async ({ page }) => {
-    // The 3D library reports the missing WebGL in the console itself.
-    const errors = watchErrors(page, [/WebGL/]);
-    await page.addInitScript(() => {
-      const real = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
-        return kind.startsWith("webgl") ? null : (real as (...a: unknown[]) => unknown).call(this, kind, ...rest);
-      } as typeof real;
-    });
-    await openLevel(page, "saturation");
-    await page.getByRole("button", { name: "Isométrica" }).click();
-    await expect(page.locator(".iso-fallback")).toHaveText("Este navegador no puede dibujar la vista isométrica. Usa la vista 2D.");
-    await page.getByRole("button", { name: "2D" }).click();
-    await expect(page.locator(".comp-name", { hasText: "API" })).toBeVisible();
-    expect(errors).toEqual([]);
-  });
-
   test("the design review is asked for, names the cause, and follows the design as it changes", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "square-2017");
@@ -658,6 +641,40 @@ test.describe("playing", () => {
     await expect(card.locator("li.structure", { hasText: "BD del catálogo" })).toContainText("espera a 4 componentes seguidos");
     await expect(card.locator("li.structure .tag").first()).toHaveText("Estructura");
     await expect(card.locator("li.structure")).toHaveCount(2);
+  });
+
+  test.describe("the maquette by default", () => {
+    // A new visitor: nothing chosen yet.
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test("a level opens on the isometric maquette, and a choice of 2D is kept for the next one", async ({ page }) => {
+      const errors = watchErrors(page);
+      await openLevel(page, "saturation");
+      const view = page.getByRole("group", { name: "Vista" });
+      await expect(view.getByRole("button", { name: "Isométrica" })).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".canvas .iso canvas")).toBeVisible();
+      await view.getByRole("button", { name: "2D" }).click();
+      await expect(page.locator(".comp-name").first()).toBeVisible();
+      await page.goto("/es/play/read-cache");
+      await startCase(page);
+      await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".comp-name").first()).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+
+    test("a browser without WebGL gets the 2D diagram, with no isometric view offered", async ({ page }) => {
+      const errors = watchErrors(page);
+      await page.addInitScript(() => {
+        const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+          return kind.startsWith("webgl") ? null : (real as (...a: unknown[]) => unknown).call(this, kind, ...rest);
+        } as typeof real;
+      });
+      await openLevel(page, "saturation");
+      await expect(page.locator(".comp-name", { hasText: "API" })).toBeVisible();
+      await expect(page.getByRole("group", { name: "Vista" })).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
   });
 
   test.describe("editing in the isometric view", () => {

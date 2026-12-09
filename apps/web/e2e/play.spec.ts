@@ -650,8 +650,16 @@ test.describe("playing", () => {
       const view = page.getByRole("group", { name: "Vista" });
       await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator(".comp-name").first()).toBeVisible();
+      // The guide points at what is drawn: boxes on the diagram, buildings and bridges on the maquette.
+      const guide = page.locator(".guide");
+      await expect(guide).toContainText("En el lienzo, una caja en rojo no da abasto");
       await view.getByRole("button", { name: "Isométrica" }).click();
       await expect(page.locator(".canvas .iso canvas")).toBeVisible();
+      await expect(guide).toContainText("En la maqueta, un edificio con las ventanas en rojo está lleno");
+      await expect(guide).not.toContainText("lienzo");
+      await guide.getByRole("button", { name: "Entendido: a cambiarlo" }).click();
+      await expect(guide).toContainText("Haz clic en una estructura o en un puente");
+      await expect(guide).not.toContainText("lienzo");
       await page.goto("/es/play/read-cache");
       await startCase(page);
       await expect(view.getByRole("button", { name: "Isométrica" })).toHaveAttribute("aria-pressed", "true");

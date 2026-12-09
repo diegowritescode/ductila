@@ -95,4 +95,8 @@ E-3 (prueba A/B) y revisión de que ningún efecto tapa una métrica.
 - **2026-12-08, de vuelta al 2D por defecto (decidió Diego, H95):** con las lecciones como escenario, Diego prefirió
   que el 2D sea el valor por defecto. Queda la elección única para todo el sitio (`ductila.view.v1`): quien elige la
   isométrica la mantiene en niveles y lecciones. Los tests e2e ya no necesitan arrancar con 2D elegido.
-
+- **2026-12-09, la guía del nivel habla de lo que se ve (pidió Diego, H96):** dos pasos de la guía señalan el dibujo.
+  En la isométrica, "Mira cómo falla" dice que un edificio con las ventanas en rojo está lleno y que la gráfica va
+  bajo la maqueta, y "Cambia el diseño" dice que se hace clic en una estructura o en un puente, que se agrega un
+  componente desde la barra de arriba de la maqueta y que "Conectar" une dos estructuras. En 2D las palabras siguen
+  iguales (caja en rojo, lienzo), así que el nivel del estudio E-12, siempre en 2D, no cambia.

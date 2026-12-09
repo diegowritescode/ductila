@@ -503,7 +503,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
               predict={offerPrediction ? { choices: predictChoices, onPick: predict, onSkip: () => submit(doc) } : null} predicted={judged}
               hints={text.hints} shown={hints} onHint={() => setHints((h) => h + 1)} earned={earned} best={inStudy ? null : progress[scenario.id]?.grade ?? null}
               grade={inStudy ? null : grade} grading={grading}
-              takeaway={text.lesson} next={next} board={`/${locale}`} t={t}
+              takeaway={text.lesson} next={next} board={`/${locale}`} iso={view === "iso"} t={t}
               study={study && { onContinue: endStudy, continueLabel: study.continueLabel, onGiveUp: endStudy, giveUpLabel: study.giveUpLabel }} />
           )}
           <Verdict result={result} error={error} t={t} names={runNames} />

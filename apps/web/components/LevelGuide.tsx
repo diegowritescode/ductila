@@ -43,6 +43,8 @@ interface Props {
   predicted?: { said: string | null; actual: string | null; passed: boolean; refused: boolean } | null;
   /** In the E-12 study the level ends in one button that goes on, and can be left unsolved (ADR-025). */
   study?: { onContinue: () => void; continueLabel: string; onGiveUp: () => void; giveUpLabel: string };
+  /** The design is on the isometric model: the steps that point at the drawing say buildings and bridges, not boxes. */
+  iso?: boolean;
   t: Messages;
 }
 
@@ -50,12 +52,12 @@ interface Props {
  * The thread of a level, in one card: see it fail, change the design, run it, result. It says what to do
  * now and offers one button for it; when the level is solved it gives the stars and the next level.
  */
-export default function LevelGuide({ phase, running, onAck, onRun, hints, shown, onHint, earned, best, grade, grading, takeaway, next, board, predict = null, predicted = null, study, t }: Props) {
+export default function LevelGuide({ phase, running, onAck, onRun, hints, shown, onHint, earned, best, grade, grading, takeaway, next, board, predict = null, predicted = null, study, iso = false, t }: Props) {
   const g = t.guide;
   const step = STEP[phase];
   const asking = phase === "run" && predict !== null && !running;
   const title = asking ? g.predictTitle : { watch: g.watchTitle, change: g.changeTitle, retry: g.retryTitle, run: g.runTitle, done: g.doneTitle }[phase];
-  const body = asking ? g.predictBody : { watch: g.watchBody, change: g.changeBody, retry: study ? g.retryBody : g.retryBodyFree, run: g.runBody, done: null }[phase];
+  const body = asking ? g.predictBody : { watch: iso ? g.watchBodyIso : g.watchBody, change: iso ? g.changeBodyIso : g.changeBody, retry: study ? g.retryBody : g.retryBodyFree, run: g.runBody, done: null }[phase];
   const canHint = phase !== "done" && shown < hints.length;
   return (
     <section className="card guide" data-phase={phase} aria-labelledby="guide-title">

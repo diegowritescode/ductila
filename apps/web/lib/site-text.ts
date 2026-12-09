@@ -7,7 +7,7 @@ export type TrackKind = "level" | "incident" | "challenge" | "sandbox";
 export type Filter = "kind" | "topic" | "difficulty" | "progress";
 
 export interface SiteText {
-  nav: { path: string; levels: string; lab: string; model: string; signIn: string; register: string; signOut: string; menu: string; account: string; accountPage: string; language: string };
+  nav: { path: string; lessons: string; levels: string; lab: string; model: string; signIn: string; register: string; signOut: string; menu: string; account: string; accountPage: string; language: string };
   board: {
     hello: string; progress: (done: number, total: number) => string; allDone: string;
     nextEyebrow: string; resumeEyebrow: string; open: string; resume: string; again: string;
@@ -57,7 +57,7 @@ export interface SiteText {
 
 export const site: Record<Locale, SiteText> = {
   en: {
-    nav: { path: "Path", levels: "Exercises", lab: "Lab", model: "The model", signIn: "Sign in", register: "Create account", signOut: "Sign out", menu: "Menu", account: "Account", accountPage: "Your account", language: "Language" },
+    nav: { path: "Path", lessons: "Lessons", levels: "Exercises", lab: "Lab", model: "The model", signIn: "Sign in", register: "Create account", signOut: "Sign out", menu: "Menu", account: "Account", accountPage: "Your account", language: "Language" },
     board: {
       hello: "Exercises", progress: (d, t) => `${d} of ${t} solved`, allDone: "You solved everything. The sandbox has no end.",
       nextEyebrow: "Next", resumeEyebrow: "Where you left off", open: "Open", resume: "Continue", again: "Open again",
@@ -125,7 +125,7 @@ export const site: Record<Locale, SiteText> = {
     },
   },
   es: {
-    nav: { path: "Ruta", levels: "Ejercicios", lab: "Lab", model: "El modelo", signIn: "Entrar", register: "Crear cuenta", signOut: "Salir", menu: "Menú", account: "Cuenta", accountPage: "Tu cuenta", language: "Idioma" },
+    nav: { path: "Ruta", lessons: "Lecciones", levels: "Ejercicios", lab: "Lab", model: "El modelo", signIn: "Entrar", register: "Crear cuenta", signOut: "Salir", menu: "Menú", account: "Cuenta", accountPage: "Tu cuenta", language: "Idioma" },
     board: {
       hello: "Ejercicios", progress: (d, t) => `${d} de ${t} resueltos`, allDone: "Resolviste todo. El sandbox no se acaba.",
       nextEyebrow: "Sigue este", resumeEyebrow: "Donde lo dejaste", open: "Abrir", resume: "Continuar", again: "Abrir de nuevo",

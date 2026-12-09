@@ -66,7 +66,9 @@ reparte mal. Slack y GitHub van en la 7: los dos son capacidad que no llegó a t
 - **La tabla pasa a "Ejercicios"** (`/ejercicios` en el menú, `/<idioma>/exercises`). Es para quien solo quiere
   practicar o preparar una entrevista. Un enlace viejo con filtros (`/es?kind=incident`) sigue abriendo la tabla.
 - **El menú:** "Ruta" y "Ejercicios". Lab y El modelo pasan al pie de página: son la parte de credibilidad, no el
-  recorrido.
+  recorrido. *Cambio del 2026-12-08 (H91), pedido por Diego:* toda página que se puede abrir sola va en el menú: "Ruta",
+  "Lecciones", "Ejercicios", "Lab" y "El modelo". La ruta sigue primero. El landing enlaza las mismas cuatro páginas en
+  su propia barra.
 - **El landing:** el botón principal es "Empieza por la primera lección". La lección se ve sin cuenta; la cuenta se pide
   para jugar el nivel, como hoy.
 - **La lección:** al final, además de "Ahora prueba el nivel", vuelve a la ruta. Una lección vista queda marcada en

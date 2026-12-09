@@ -484,7 +484,8 @@ nav.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, 
 .account-menu { position: absolute; right: 0; top: 46px; min-width: 220px; max-width: min(320px, calc(100vw - 40px)); display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.16); }
 .account-menu .who { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .burger { display: none; width: 40px; height: 40px; padding: 0; align-items: center; justify-content: center; }
-@media (max-width: 760px) {
+/* The whole bar, signed out, needs about 800 px in either language; below 860 its links fold into the menu. */
+@media (max-width: 860px) {
   .top-in { gap: 12px; justify-content: space-between; }
   .burger { display: inline-flex; }
   .top-links { display: none; }

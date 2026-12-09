@@ -40,7 +40,7 @@ test.describe("playing", () => {
     // The other orders, a click away; the menu puts the path first.
     await expect(page.locator(".path-more").getByRole("link", { name: "todos los ejercicios, con filtros" })).toHaveAttribute("href", "/es/exercises");
     await expect(page.locator(".path-more").getByRole("link", { name: "todas las lecciones" })).toHaveAttribute("href", "/es/learn");
-    await expect(page.locator("#top-links a")).toHaveText(["Ruta", "Ejercicios"]);
+    await expect(page.locator("#top-links a")).toHaveText(["Ruta", "Lecciones", "Ejercicios", "Lab", "El modelo"]);
     expect(errors).toEqual([]);
   });
 

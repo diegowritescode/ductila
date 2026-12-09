@@ -34,6 +34,8 @@ export interface SiteText {
     units: Record<string, string>;
     lesson: (n: number) => string; outage: string; seen: string; solved: string;
     everything: string; exercises: string; lessons: string;
+    /** How far, by kind of step, in the side column. */
+    tally: { lessons: string; levels: string; incidents: string; challenges: string };
     /** On a level and on the page a visitor sees: the lessons that lead to it. */
     before: string;
     /** At the end of a lesson. */
@@ -48,10 +50,14 @@ export interface SiteText {
     errors: { credentials: string; exists: string; short: (n: number) => string; long: string; email: string; tooMany: string; other: string };
   };
   footer: { product: string; about: string; tagline: string; lessons: string };
+  /** The wide frame's side column (H98): its list of sections, and the card of how far someone is. */
+  frame: { toc: string; progress: string; goOn: string };
   accountPage: {
     title: string; lede: string; signedOut: string; signInLink: string;
     deleteTitle: string; deleteWhat: string[]; deleteKeeps: string; confirm: string; button: string; working: string;
     mismatch: string; failed: string; done: string; home: string;
+    /** Where to go from the account page. */
+    goTitle: string;
   };
 }
 
@@ -93,6 +99,7 @@ export const site: Record<Locale, SiteText> = {
       units: { capacity: "Capacity", caching: "Caching", retries: "Retries", queues: "Queues", admission: "Saying no", dependencies: "Slow dependencies", scaling: "Autoscaling", balancing: "Balancing", backlog: "Queues that grow", together: "All together", availability: "Losing a zone", connections: "Too many at once", poison: "Messages that always fail", replicas: "Copies that only read" },
       lesson: (n) => `Lesson ${n}`, outage: "Real outage", seen: "Seen", solved: "Solved",
       everything: "Everything, in another order:", exercises: "every exercise, with filters", lessons: "every lesson",
+      tally: { lessons: "Lessons seen", levels: "Levels solved", incidents: "Real outages solved", challenges: "Design challenges solved" },
       before: "Before:", back: "Back to your path",
     },
     auth: {
@@ -113,6 +120,7 @@ export const site: Record<Locale, SiteText> = {
       },
     },
     footer: { product: "Product", about: "About", lessons: "Lessons", tagline: "Design systems that bend without breaking." },
+    frame: { toc: "On this page", progress: "Your progress", goOn: "Go on" },
     accountPage: {
       title: "Your account", lede: "The account keeps your email, your progress and the designs you run, so they follow you to any device.",
       signedOut: "You are not signed in.", signInLink: "Sign in",
@@ -121,7 +129,7 @@ export const site: Record<Locale, SiteText> = {
       deleteKeeps: "It cannot be undone. The progress kept in this browser is cleared too. The anonymous counts the site keeps were never tied to your account, so there is nothing of yours left in them.",
       confirm: "Type your email to confirm", button: "Delete my account for good", working: "Deleting…",
       mismatch: "That is not this account's email.", failed: "The account could not be deleted now. Try again in a moment.",
-      done: "Your account and everything kept for it were deleted.", home: "Back to the start",
+      done: "Your account and everything kept for it were deleted.", home: "Back to the start", goTitle: "Where to go",
     },
   },
   es: {
@@ -161,6 +169,7 @@ export const site: Record<Locale, SiteText> = {
       units: { capacity: "Capacidad", caching: "Cache", retries: "Reintentos", queues: "Colas", admission: "Decir que no", dependencies: "Dependencias lentas", scaling: "Autoescalado", balancing: "Balanceo", backlog: "Colas que crecen", together: "Todo junto", availability: "Perder una zona", connections: "Demasiadas a la vez", poison: "Mensajes que siempre fallan", replicas: "Copias que solo leen" },
       lesson: (n) => `Lección ${n}`, outage: "Caída real", seen: "Vista", solved: "Resuelto",
       everything: "Todo, en otro orden:", exercises: "todos los ejercicios, con filtros", lessons: "todas las lecciones",
+      tally: { lessons: "Lecciones vistas", levels: "Niveles resueltos", incidents: "Caídas reales resueltas", challenges: "Retos de diseño resueltos" },
       before: "Antes:", back: "Volver a tu ruta",
     },
     auth: {
@@ -181,6 +190,7 @@ export const site: Record<Locale, SiteText> = {
       },
     },
     footer: { product: "Producto", about: "Acerca de", lessons: "Lecciones", tagline: "Diseña sistemas que ceden sin romperse." },
+    frame: { toc: "En esta página", progress: "Tu avance", goOn: "Sigue" },
     accountPage: {
       title: "Tu cuenta", lede: "La cuenta guarda tu correo, tu progreso y los diseños que corres, para que te sigan a cualquier dispositivo.",
       signedOut: "No has entrado.", signInLink: "Entrar",
@@ -189,7 +199,7 @@ export const site: Record<Locale, SiteText> = {
       deleteKeeps: "No se puede deshacer. El progreso guardado en este navegador también se borra. Los conteos anónimos que guarda el sitio nunca estuvieron ligados a tu cuenta, así que no queda nada tuyo en ellos.",
       confirm: "Escribe tu correo para confirmar", button: "Borrar mi cuenta para siempre", working: "Borrando…",
       mismatch: "Ese no es el correo de esta cuenta.", failed: "No se pudo borrar la cuenta ahora. Intenta de nuevo en un momento.",
-      done: "Se borraron tu cuenta y todo lo que se guardaba para ella.", home: "Volver al inicio",
+      done: "Se borraron tu cuenta y todo lo que se guardaba para ella.", home: "Volver al inicio", goTitle: "Para seguir",
     },
   },
 };

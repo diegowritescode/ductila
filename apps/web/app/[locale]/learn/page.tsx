@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale, messages, type Locale } from "@/lib/i18n";
+import LessonsSide from "@/components/LessonsSide";
 import { LESSONS, type Lesson } from "@/lib/lessons";
 import { allScenarios } from "@/lib/library";
 import { pageMetadata } from "@/lib/site";
@@ -39,20 +40,29 @@ export default async function LearnIndex({ params }: { params: Promise<{ locale:
     );
   };
   const of = (kind: string) => LESSONS.filter((l) => practised(l).kind === kind);
+  const levels = of("level"), incidents = of("incident");
+  // The wide frame (H98): the lessons in the main column, four across on a wide screen; beside them, a column that
+  // stays in view with the next lesson, how many are seen and the two sections.
   return (
-    <main className="home prose">
-      <header>
+    <main className="board wide prose lessons-page">
+      <header className="wide-head">
         <h1>{t.title}</h1>
         <p className="lede">{t.lede}</p>
       </header>
-      <section>
-        <h2>{t.levels}</h2>
-        <ul className="lesson-index">{of("level").map((l) => card(l, locale))}</ul>
-      </section>
-      <section>
-        <h2>{t.incidents}</h2>
-        <ul className="lesson-index">{of("incident").map((l) => card(l, locale))}</ul>
-      </section>
+      <div className="wide-grid">
+        <div className="wide-main">
+          <section id="for-levels">
+            <h2>{t.levels}</h2>
+            <ul className="lesson-index">{levels.map((l) => card(l, locale))}</ul>
+          </section>
+          <section id="for-incidents">
+            <h2>{t.incidents}</h2>
+            <ul className="lesson-index">{incidents.map((l) => card(l, locale))}</ul>
+          </section>
+        </div>
+        <LessonsSide locale={locale} lessons={LESSONS.map((l) => ({ id: l.id, order: l.order, title: l.title[locale], summary: l.summary[locale] }))}
+          toc={[{ id: "for-levels", label: `${t.levels} · ${levels.length}` }, { id: "for-incidents", label: `${t.incidents} · ${incidents.length}` }]} />
+      </div>
     </main>
   );
 }

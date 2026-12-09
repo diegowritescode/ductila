@@ -7,6 +7,8 @@ export interface LabText {
   setupTitle: string; setup: string[];
   version: (engine: string, from: string, to: string, reps: number, seeds: number) => string;
   real: string; engine: string; agrees: string; differs: string;
+  /** The same verdict, short, beside each experiment in the side column. */
+  agreesShort: string; differsShort: string;
   saturation: {
     title: string; intro: string; load: string; served: string; chart: string;
     knee: (real: number | null, engine: number | null) => string; breaking: (real: number | null, engine: number | null) => string;
@@ -54,7 +56,7 @@ export const lab: Record<Locale, LabText> = {
       "The engine receives exactly the same parameters, from the same file.",
     ],
     version: (engine, from, to, reps, seeds) => `Engine ${engine} · real runs of ${from === to ? from : `${from} to ${to}`} · ${reps} real runs and ${seeds} engine seeds per row · ranges show the lowest and the highest value.`,
-    real: "Real", engine: "Engine", agrees: "The engine agrees with the real system", differs: "The engine does not agree with the real system",
+    real: "Real", engine: "Engine", agrees: "The engine agrees with the real system", differs: "The engine does not agree with the real system", agreesShort: "agrees", differsShort: "does not agree",
     saturation: {
       title: "Saturation of one service",
       intro: "One service with 20 slots of 50 ms can serve 400 requests per second. It receives a constant load for 30 seconds, from 30 % to 110 % of that. The client waits one second and does not retry.",
@@ -136,7 +138,7 @@ export const lab: Record<Locale, LabText> = {
       "El motor recibe exactamente los mismos parámetros, del mismo archivo.",
     ],
     version: (engine, from, to, reps, seeds) => `Motor ${engine} · corridas reales del ${from === to ? from : `${from} al ${to}`} · ${reps} corridas reales y ${seeds} semillas del motor por fila · los rangos muestran el valor más bajo y el más alto.`,
-    real: "Real", engine: "Motor", agrees: "El motor coincide con el sistema real", differs: "El motor no coincide con el sistema real",
+    real: "Real", engine: "Motor", agrees: "El motor coincide con el sistema real", differs: "El motor no coincide con el sistema real", agreesShort: "coincide", differsShort: "no coincide",
     saturation: {
       title: "Saturación de un servicio",
       intro: "Un servicio con 20 cupos de 50 ms puede atender 400 solicitudes por segundo. Recibe una carga constante durante 30 segundos, del 30 % al 110 % de eso. El cliente espera un segundo y no reintenta.",

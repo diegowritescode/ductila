@@ -95,6 +95,26 @@ test.describe("public pages", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a page to read has a side column that stays in view, with every section and the one being read", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("/es/lab");
+    const side = page.locator(".wide-side");
+    expect(await side.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    // Every section, and beside each experiment its verdict.
+    const toc = side.locator(".toc");
+    await expect(toc.getByRole("link")).toHaveCount(8);
+    await expect(toc.locator(".toc-note.ok")).toHaveCount(3);
+    await expect(toc.locator(".toc-note.bad")).toHaveText(["no coincide"]);
+    const database = toc.getByRole("link", { name: /Una base de datos real/ });
+    await database.click();
+    await expect(page).toHaveURL(/#database$/);
+    await expect(database).toHaveAttribute("aria-current", "location");
+    // The model: its four parts.
+    await page.goto("/es/model");
+    await expect(page.locator(".wide-side .toc").getByRole("link")).toHaveText(["Cómo funciona una corrida", "Qué representa bien", "Qué simplifica", "Qué deja por fuera"]);
+    expect(errors).toEqual([]);
+  });
+
   test("the sitemap lists every content page in both languages", async ({ request }) => {
     const xml = await (await request.get("/sitemap.xml")).text();
     for (const path of ["/es", "/en", "/es/model", "/en/model", "/es/play/saturation", "/en/play/saturation", "/es/play/square-2017"]) expect(xml, path).toContain(`<loc>${BASE}${path}</loc>`);

@@ -643,22 +643,19 @@ test.describe("playing", () => {
     await expect(card.locator("li.structure")).toHaveCount(2);
   });
 
-  test.describe("the maquette by default", () => {
-    // A new visitor: nothing chosen yet.
-    test.use({ storageState: { cookies: [], origins: [] } });
-
-    test("a level opens on the isometric maquette, and a choice of 2D is kept for the next one", async ({ page }) => {
+  test.describe("the view of a level", () => {
+    test("a level opens on the 2D diagram, and a choice of the maquette is kept for the next one", async ({ page }) => {
       const errors = watchErrors(page);
       await openLevel(page, "saturation");
       const view = page.getByRole("group", { name: "Vista" });
-      await expect(view.getByRole("button", { name: "Isométrica" })).toHaveAttribute("aria-pressed", "true");
-      await expect(page.locator(".canvas .iso canvas")).toBeVisible();
-      await view.getByRole("button", { name: "2D" }).click();
-      await expect(page.locator(".comp-name").first()).toBeVisible();
-      await page.goto("/es/play/read-cache");
-      await startCase(page);
       await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator(".comp-name").first()).toBeVisible();
+      await view.getByRole("button", { name: "Isométrica" }).click();
+      await expect(page.locator(".canvas .iso canvas")).toBeVisible();
+      await page.goto("/es/play/read-cache");
+      await startCase(page);
+      await expect(view.getByRole("button", { name: "Isométrica" })).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".canvas .iso canvas")).toBeVisible();
       expect(errors).toEqual([]);
     });
 

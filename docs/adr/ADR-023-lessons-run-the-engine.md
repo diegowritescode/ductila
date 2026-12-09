@@ -376,7 +376,8 @@ wide, and, the page being short, the site's footer took a third of the screen. O
 - **The site's footer waits** until the lesson is left: a lesson page does not show it.
 - **On a phone** the scene comes first, at 55 % of the screen's height, and the step follows below it.
 - **The maquette by default** ([ADR-014](ADR-014-vistas-isometrica-y-2d.md) amendment): every step on the diagram
-  opens on the isometric view unless the person chose 2D, once, for the whole site.
+  opens on the isometric view unless the person chose 2D, once, for the whole site. *Changed the same day (H95):*
+  Diego preferred 2D as the default once the stage was in; the maquette is a click away and the choice is kept.
 - **Not in the E-12 study.** Its lesson keeps the page it began with and the 2D diagram, so the test still compares
   what it set out to compare.
 

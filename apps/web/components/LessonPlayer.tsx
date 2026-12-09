@@ -76,8 +76,8 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
   // What draws the scene: the maquette, the maquette flattening into the diagram, or the diagram.
   const view = version === "2d" || scene.diagram ? "diagram" : scene.morph ? "morph" : "city";
   const [flat, setFlat] = useState(false);
-  // Where the lesson shows its diagram, it shows the levels' isometric maquette instead, with the same run, unless the
-  // person chose 2D. Not in the E-12 study, which compares the 2D diagram with the city of lesson 1 and nothing else,
+  // Where the lesson shows its diagram, it can show the levels' isometric maquette instead, with the same run, if the
+  // person chose it. Not in the E-12 study, which compares the 2D diagram with the city of lesson 1 and nothing else,
   // nor in lesson 1's city version, whose maquette flattens into the diagram on purpose.
   const [look, setLook] = useViewPref();
   const offerIso = !study && webgl && view === "diagram" && version === "2d";

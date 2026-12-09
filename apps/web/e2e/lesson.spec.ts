@@ -608,20 +608,19 @@ test.describe("lessons 11 to 14", () => {
 });
 
 test.describe("the isometric view", () => {
-  // A new visitor: nothing chosen yet.
-  test.use({ storageState: { cookies: [], origins: [] } });
-
-  test("a lesson opens on the levels' maquette, says what it shows, and keeps a choice of 2D", async ({ page }) => {
+  test("a lesson opens on the diagram, as a stage; the maquette says what it shows, and the choice is kept", async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/es/learn/what-a-cache-does");
     const view = page.getByRole("group", { name: "Vista" });
-    await expect(view.getByRole("button", { name: "Isométrica" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
-    await expect(page.locator(".lesson-diagram")).toHaveCount(0);
+    await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".lesson-diagram")).toBeVisible();
     // A stage: the scene takes the screen beside the step, and the site's footer waits.
     await expect(page.locator(".site-foot")).toBeHidden();
     expect((await page.locator(".lesson-canvas").boundingBox())!.height).toBeGreaterThan(600);
+    await view.getByRole("button", { name: "Isométrica" }).click();
+    await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
+    await expect(page.locator(".lesson-diagram")).toHaveCount(0);
     // How to read it, folded until asked for.
     const key = page.locator(".lesson-iso-key");
     await expect(key.getByText(/Cada piso es una instancia/)).toBeHidden();
@@ -636,17 +635,17 @@ test.describe("the isometric view", () => {
     await card.getByRole("button", { name: "Continuar" }).click();
     await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 3 de 10");
     await expect(seen).toHaveText("En la maqueta: Base de datos: todas sus ventanas encendidas, en rojo: el edificio está lleno. El edificio tiene grietas y está inclinado: lleva varios segundos lleno y con fila.");
-    // A step whose words name the diagram has its own over the maquette: lesson 1's client is the square.
+    // The choice is kept for the next lesson. A step whose words name the diagram has its own over the maquette:
+    // lesson 1's client is the square.
     await page.goto("/es/learn/why-apis-fall");
+    await expect(view.getByRole("button", { name: "Isométrica" })).toHaveAttribute("aria-pressed", "true");
     await card.getByRole("button", { name: "Continuar" }).click();
     await expect(card).toContainText("En la maqueta es la plaza");
-    // 2D brings the diagram and its words back, and the choice is kept for the next lesson and the levels.
+    // 2D brings the diagram and its words back, and stays after a reload.
     await view.getByRole("button", { name: "2D" }).click();
     await expect(page.locator(".lesson-diagram")).toBeVisible();
     await expect(card).toContainText("El número en la caja");
     await expect(seen).toHaveCount(0);
-    await page.goto("/es/learn/a-message-that-always-fails");
-    await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
     await page.reload();
     await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
     expect(errors).toEqual([]);
@@ -655,7 +654,7 @@ test.describe("the isometric view", () => {
   test("on a phone the scene comes first and the step follows below it", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/es/learn/what-a-cache-does");
-    await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
+    await expect(page.locator(".lesson-diagram")).toBeVisible();
     const scene = (await page.locator(".lesson-canvas").boundingBox())!;
     const step = (await page.locator(".lesson-step").boundingBox())!;
     expect(step.y).toBeGreaterThanOrEqual(scene.y + scene.height);

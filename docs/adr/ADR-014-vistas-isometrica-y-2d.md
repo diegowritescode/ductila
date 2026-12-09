@@ -85,3 +85,11 @@ E-3 (prueba A/B) y revisión de que ningún efecto tapa una métrica.
   dyno 2, y en el clip del experimento 3 se veía. Ahora las etiquetas de adelante, más abajo en la pantalla, se
   quedan en su sitio. Una de atrás que taparía a otra sube hasta quedar libre. El tamaño de cada etiqueta se
   vuelve a medir solo cuando cambia su texto.
+- **2026-12-08, la maqueta por defecto (decidió Diego, H94):** los niveles y las lecciones abren en la vista
+  isométrica. Las dos vistas siguen siendo de igual rango y el botón "2D" sigue a un clic. La elección es una sola
+  para todo el sitio y queda en el navegador (`ductila.view.v1`, en [`lib/view-pref.ts`](../../apps/web/lib/view-pref.ts)):
+  un nivel y una lección abren igual. Quedan en 2D el nivel y la lección del estudio E-12, que no ofrecen la
+  isométrica ([ADR-025](ADR-025-the-e12-study-in-the-product.md)), la versión ciudad de la lección 1, cuya maqueta se
+  aplana en el diagrama a propósito, y un navegador que no dibuja WebGL. Los tests e2e arrancan con 2D elegido,
+  porque leen las cajas del diagrama; los del valor por defecto lo borran.
+

@@ -10,20 +10,11 @@ import { markLessonSeen } from "@/lib/lessons-seen";
 import { site } from "@/lib/site-text";
 import { useNarrow } from "@/lib/useNarrow";
 import { useRuns } from "@/lib/useRuns";
+import { hasWebGL, useViewPref } from "@/lib/view-pref";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
 const CityScene = dynamic(() => import("./lesson-city/CityScene"), { ssr: false });
 const IsoView = dynamic(() => import("./IsoView"), { ssr: false });
-
-/** The view chosen for a lesson's diagram, kept in this browser so the next lesson opens the same way. */
-const VIEW_KEY = "ductila.lessonView.v1";
-type Look = "2d" | "iso";
-function useLook(): [Look, (v: Look) => void] {
-  const [look, setLook] = useState<Look>("2d");
-  useEffect(() => { try { if (localStorage.getItem(VIEW_KEY) === "iso") setLook("iso"); } catch { /* storage can be unavailable: 2D then */ } }, []);
-  const choose = (v: Look) => { setLook(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* the choice then lasts this page only */ } };
-  return [look, choose];
-}
 
 const SAMPLE_US = 100_000;
 const PER_S = 1_000_000 / SAMPLE_US;
@@ -56,15 +47,6 @@ function usePlayback(key: string, from: number, to: number, play: boolean) {
 }
 
 
-/** A lesson (E-12): one step at a time over a scene that the engine runs in the browser. */
-function hasWebGL() {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
 
 /**
  * The E-12 study plays a lesson as its first part (ADR-025): it hears each prediction with the time it
@@ -72,6 +54,7 @@ function hasWebGL() {
  */
 export interface LessonStudy { onAnswer: (a: { step: string; choice: string; ms: number }) => void; onFinish: (shown: Version) => void; finishLabel: string }
 
+/** A lesson (E-12): one step at a time over a scene that the engine runs in the browser. */
 export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKind = "level", version: asked, study }: { lesson: Lesson; locale: Locale; practiceLevel: number; practiceKind?: string; version: Version; study?: LessonStudy }) {
   const t = messages[locale];
   const L = t.lessonPlayer;
@@ -93,10 +76,11 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
   // What draws the scene: the maquette, the maquette flattening into the diagram, or the diagram.
   const view = version === "2d" || scene.diagram ? "diagram" : scene.morph ? "morph" : "city";
   const [flat, setFlat] = useState(false);
-  // Where the lesson shows its diagram, it can show the isometric maquette of the levels instead, with the same run.
-  // Not in the E-12 study, which compares the 2D diagram with the city of lesson 1 and nothing else.
-  const [look, setLook] = useLook();
-  const offerIso = !study && webgl && view === "diagram";
+  // Where the lesson shows its diagram, it shows the levels' isometric maquette instead, with the same run, unless the
+  // person chose 2D. Not in the E-12 study, which compares the 2D diagram with the city of lesson 1 and nothing else,
+  // nor in lesson 1's city version, whose maquette flattens into the diagram on purpose.
+  const [look, setLook] = useViewPref();
+  const offerIso = !study && webgl && view === "diagram" && version === "2d";
   const iso = offerIso && look === "iso";
   const words = wordsFor(step, version, iso);
   useEffect(() => setFlat(false), [step.id]);
@@ -166,7 +150,9 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
   if (error) return <main className="lesson-page"><p className="bad" role="alert">{L.failed} {error}</p></main>;
 
   return (
-    <main className="lesson-page">
+    // Outside the study the lesson is a stage: the scene fills the screen beside the step, and the site's footer waits
+    // (H94). The study keeps the page it began with (E-12).
+    <main className={`lesson-page${study ? "" : " lesson-stage"}`}>
       <div className="lesson-scene">
         <div className="lesson-scene-head">
           <span className="eyebrow">{lesson.designLabels[scene.design]?.[locale]}</span>
@@ -199,16 +185,21 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
             </div>
           )}
         </div>
-        {seen && <p className="lesson-iso-seen" aria-live="polite"><b>{L.isoSeen}</b> {seen}</p>}
-        {iso && <details className="assumptions lesson-iso-key"><summary>{L.isoKeyTitle}</summary><p>{t.isoKey}</p></details>}
-        {scene.play && run && (
+        {(seen || iso || (scene.play && run)) && (
           <div className="lesson-scene-foot">
-            <button type="button" onClick={replay} disabled={playing}>{L.replay}</button>
+            {(seen || iso) && (
+              <div className="lesson-scene-notes">
+                {seen && <p className="lesson-iso-seen" aria-live="polite"><b>{L.isoSeen}</b> {seen}</p>}
+                {iso && <details className="assumptions lesson-iso-key"><summary>{L.isoKeyTitle}</summary><p>{t.isoKey}</p></details>}
+              </div>
+            )}
+            {scene.play && run && <button type="button" onClick={replay} disabled={playing}>{L.replay}</button>}
           </div>
         )}
       </div>
 
       <section className="lesson-step card" aria-live="polite">
+        <div className="lesson-step-body">
         <div className="lesson-meta">
           <span className="eyebrow">{L.eyebrow(lesson.order)}</span>
           <span className="eyebrow">{L.step(at + 1, steps.length)}</span>
@@ -269,6 +260,7 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
             )}
           </>
         )}
+        </div>
 
         <div className="lesson-nav">
           {at > 0 && <button type="button" onClick={() => go(at - 1)}>{L.back}</button>}

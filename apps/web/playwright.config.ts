@@ -37,7 +37,12 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: "e2e/.report" }]] : "list",
   outputDir: "e2e/.results",
-  use: { baseURL: BASE, locale: "es-CO", trace: "retain-on-failure" },
+  // The site draws designs as the isometric maquette by default (lib/view-pref). Most tests read the 2D diagram's
+  // boxes, so their browser starts with 2D chosen; the tests of the default clear it (`storageState` with no origins).
+  use: {
+    baseURL: BASE, locale: "es-CO", trace: "retain-on-failure",
+    storageState: { cookies: [], origins: [{ origin: BASE, localStorage: [{ name: "ductila.view.v1", value: "2d" }] }] },
+  },
   projects: [{
     name: "chromium",
     use: {

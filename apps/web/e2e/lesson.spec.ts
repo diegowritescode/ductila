@@ -608,15 +608,20 @@ test.describe("lessons 11 to 14", () => {
 });
 
 test.describe("the isometric view", () => {
-  test("a lesson's diagram can be the levels' maquette, with the same run, and the next lesson opens the same way", async ({ page }) => {
+  // A new visitor: nothing chosen yet.
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("a lesson opens on the levels' maquette, says what it shows, and keeps a choice of 2D", async ({ page }) => {
     const errors = watchErrors(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/es/learn/what-a-cache-does");
     const view = page.getByRole("group", { name: "Vista" });
-    await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".lesson-diagram")).toBeVisible();
-    await view.getByRole("button", { name: "Isométrica" }).click();
+    await expect(view.getByRole("button", { name: "Isométrica" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
     await expect(page.locator(".lesson-diagram")).toHaveCount(0);
+    // A stage: the scene takes the screen beside the step, and the site's footer waits.
+    await expect(page.locator(".site-foot")).toBeHidden();
+    expect((await page.locator(".lesson-canvas").boundingBox())!.height).toBeGreaterThan(600);
     // How to read it, folded until asked for.
     const key = page.locator(".lesson-iso-key");
     await expect(key.getByText(/Cada piso es una instancia/)).toBeHidden();
@@ -627,26 +632,34 @@ test.describe("the isometric view", () => {
     const seen = page.locator(".lesson-iso-seen");
     await card.getByRole("button", { name: "Continuar" }).click();
     await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 2 de 10");
-    await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
     await expect(seen).toHaveCount(0);
     await card.getByRole("button", { name: "Continuar" }).click();
     await expect(card.locator(".eyebrow").nth(1)).toHaveText("Paso 3 de 10");
     await expect(seen).toHaveText("En la maqueta: Base de datos: todas sus ventanas encendidas, en rojo: el edificio está lleno. El edificio tiene grietas y está inclinado: lleva varios segundos lleno y con fila.");
-    // The choice is kept for the next lesson, and 2D brings the diagram back.
-    await page.goto("/es/learn/a-message-that-always-fails");
-    await expect(view.getByRole("button", { name: "Isométrica" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
     // A step whose words name the diagram has its own over the maquette: lesson 1's client is the square.
-    await page.goto("/es/learn/why-apis-fall?v=2d");
+    await page.goto("/es/learn/why-apis-fall");
     await card.getByRole("button", { name: "Continuar" }).click();
     await expect(card).toContainText("En la maqueta es la plaza");
+    // 2D brings the diagram and its words back, and the choice is kept for the next lesson and the levels.
     await view.getByRole("button", { name: "2D" }).click();
     await expect(page.locator(".lesson-diagram")).toBeVisible();
     await expect(card).toContainText("El número en la caja");
     await expect(seen).toHaveCount(0);
+    await page.goto("/es/learn/a-message-that-always-fails");
+    await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
     await page.reload();
     await expect(view.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
     expect(errors).toEqual([]);
+  });
+
+  test("on a phone the scene comes first and the step follows below it", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/es/learn/what-a-cache-does");
+    await expect(page.locator(".lesson-canvas .iso canvas")).toBeVisible();
+    const scene = (await page.locator(".lesson-canvas").boundingBox())!;
+    const step = (await page.locator(".lesson-step").boundingBox())!;
+    expect(step.y).toBeGreaterThanOrEqual(scene.y + scene.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 });
 

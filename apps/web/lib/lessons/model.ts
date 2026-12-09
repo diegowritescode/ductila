@@ -7,7 +7,8 @@
  * Lesson 1 has two versions with the same script and the same predictions (E-12): "2d" shows the
  * diagram throughout; "city" shows the scene as a maquette, then flattens it into the diagram, and
  * the last steps (the question that transfers and the summary) are on the diagram in both. The other
- * lessons are in 2D only until the test decides which form they take (E-12, section 9).
+ * lessons have no city until the test decides which form they take (E-12, section 9). Outside the study,
+ * any step on the diagram can show the levels' isometric view instead (`LessonPlayer`).
  */
 import type { Fault, RunResult } from "@strukt/engine";
 import type { Locale } from "../i18n";

@@ -52,7 +52,12 @@ async function lesson(page: Page) {
     // Wait until the step can be acted on: "Continuar" stays off until the runs are in and, on a prediction,
     // until a choice is made, so a look before the step has drawn its choices would miss them.
     await expect(finish.or(next).or(choice).first()).toBeVisible();
-    if (await finish.isVisible()) { await finish.click(); return; }
+    if (await finish.isVisible()) {
+      // The study compares the 2D diagram with the city: its lesson offers no isometric view, on any step.
+      await expect(page.getByRole("button", { name: "Isométrica" })).toHaveCount(0);
+      await finish.click();
+      return;
+    }
     if (await choice.isVisible()) await choice.click();
     // The next look waits for the next step: right after the click the old one can still be on screen.
     const counter = card.locator(".lesson-meta .eyebrow").last();

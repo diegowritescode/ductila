@@ -722,11 +722,15 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 .visitor-card h2 { font-size: 19px; line-height: 1.2; letter-spacing: -0.01em; text-transform: none; color: var(--ink); }
 .visitor-card p { margin: 0; }
 .visitor-card .pill { min-height: 42px; font-size: 14.5px; }
+/* On a phone, where the clips are watched: room under the menu, the summary cut to three lines, and the maquette
+   close to the card, so the way in shows on the first screen. */
 @media (max-width: 900px) {
+  .locked { padding-top: 24px; }
   .locked .auth-stage { gap: 10px; }
   .locked .auth-stage .kicker { display: flex; }
-  .locked .auth-art-wrap { margin: 0 auto; }
-  .locked .auth-side { margin-top: 18px; }
+  .locked .auth-stage > .lede { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 16px; }
+  .locked .auth-art-wrap { margin: 0 auto -22px; }
+  .locked .auth-side { margin-top: 12px; }
 }
 
 /* Shared by the sign-in, sign-up and missing pages (H100), after the landing page: a fine grid that fades out and a

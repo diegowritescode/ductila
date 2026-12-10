@@ -394,6 +394,7 @@ test.describe("public pages", () => {
     // The path is the home page of someone signed in. Signed out the home page is the landing, so the bar offers no
     // path (H104); the logo still leads home.
     await expect(links.getByRole("link", { name: "Ruta", exact: true })).toHaveCount(0);
+    await expect(page.locator(".site-foot").getByRole("link", { name: "Ruta", exact: true })).toHaveCount(0);
     await expect(page.locator(".top .brand")).toHaveAttribute("href", "/es");
     for (const p of pages) {
       await links.getByRole("link", { name: p.name, exact: true }).click();

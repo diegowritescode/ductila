@@ -5,7 +5,11 @@ import { lab } from "@/lib/lab";
 import { pages } from "@/lib/pages";
 import { site } from "@/lib/site-text";
 
-export default function SiteFooter({ locale }: { locale: Locale }) {
+/**
+ * The foot of every page. `path` is false for a visitor without an account: the home page is then the landing, not the
+ * path, so the path is not offered (H105), as in the top bar.
+ */
+export default function SiteFooter({ locale, path = true }: { locale: Locale; path?: boolean }) {
   const t = site[locale];
   const p = pages[locale].footer;
   return (
@@ -17,7 +21,7 @@ export default function SiteFooter({ locale }: { locale: Locale }) {
         </div>
         <div className="foot-col">
           <h2>{t.footer.product}</h2>
-          <Link href={`/${locale}`}>{t.nav.path}</Link>
+          {path && <Link href={`/${locale}`}>{t.nav.path}</Link>}
           <Link href={`/${locale}/exercises`}>{t.nav.levels}</Link>
           <Link href={`/${locale}/learn`}>{t.footer.lessons}</Link>
           <Link href={`/${locale}/lab`}>{lab[locale].footer}</Link>

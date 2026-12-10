@@ -119,6 +119,11 @@ que se abre sin cuenta. Al entrar vuelve al mismo lugar, con el diseño comparti
 candado con "Con cuenta" en lo demás, y en la columna de al lado cuántos se abren sin cuenta ("4 de 29", "2 de
 21") con los botones para entrar. Lo que sigue se elige entre lo abierto.
 
+*Cambio del 2026-12-10 (H104), pedido por Diego:* la marca chica no se notaba en el computador. Ahora lo abierto
+resalta con borde verde y "Sin cuenta · Pruébalo"; lo cerrado se ve apagado, con borde punteado y un candado, y
+vuelve a verse al pasar el cursor. El botón "Siguiente" de un nivel y las lecciones de antes llevan candado cuando
+piden cuenta. Sin sesión, el menú ya no muestra "Ruta", que llevaba a la presentación.
+
 **No cambia:** lo de la sección 7 para lo abierto (la tarjeta tras el pase, la subida del avance), el Lab, El
 modelo, los replays compartidos (`/r/<id>`), el reproductor (`/embed`) ni el estudio E-12. Sin cuentas en el
 servidor, todo sigue abierto.

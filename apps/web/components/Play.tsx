@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import LockIcon from "@/components/LockIcon";
 import { site } from "@/lib/site-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type NodeSample } from "@strukt/engine";
@@ -64,7 +65,8 @@ function embedSnippet(link: string, locale: string): string {
 }
 
 /** The level after this one, for the guide's "Next" button. */
-export interface NextLevel { href: string; label: string; title: string }
+/** A step of the path linked from a level; `locked` when it opens with an account and nobody is signed in (H104). */
+export interface NextLevel { href: string; label: string; title: string; locked?: boolean }
 
 /**
  * The E-12 study's level (ADR-025): it starts from the level's own design, saves and measures nothing, and
@@ -459,7 +461,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
           <h1>{text.title}</h1>
           {/* The lessons that lead here, on the path (08). Not in the E-12 study, whose level stays as it was. */}
           {!study && before.length > 0 && (
-            <p className="before">{site[locale].path.before} {before.map((b, i) => <span key={b.href}>{i > 0 && " · "}<Link href={b.href}>{b.label}: {b.title}</Link></span>)}</p>
+            <p className="before">{site[locale].path.before} {before.map((b, i) => <span key={b.href}>{i > 0 && " · "}<Link href={b.href} className={b.locked ? "shut" : undefined}>{b.locked && <LockIcon size={11} />}{b.label}: {b.title}</Link></span>)}</p>
           )}
         </div>
         <div className="actions" hidden={caseOpen}>

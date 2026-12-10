@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Topic } from "@strukt/scenarios";
-import AccessTag from "@/components/AccessTag";
+import LockIcon from "@/components/LockIcon";
 import VisitorCard from "@/components/VisitorCard";
 import { attemptCounts } from "@/lib/attempts";
 import { useBackend } from "@/lib/backend";
@@ -112,15 +112,18 @@ export default function Library({ items, locale, initial }: { items: LibraryItem
                   const s = state(i);
                   const stars = progress[i.id]?.grade;
                   const sandbox = i.kind === "sandbox";
+                  // For a visitor without an account (09, section 8; H104): the open ones stand out, the others are
+                  // dimmed and say they open with an account.
+                  const access = !visitor ? null : isOpen("exercise", i.id) ? "open" : "locked";
                   return (
-                    <tr key={i.id} className={`row-${s}`} data-id={i.id}>
-                      <td className="c-progress">{sandbox ? null : <span className={`state ${s}`}>{s === "solved" ? "✓ " : ""}{t.state[s]}</span>}</td>
+                    <tr key={i.id} className={`row-${s}${access ? ` is-${access}` : ""}`} data-id={i.id}>
+                      <td className="c-progress">{access === "locked" ? <span className="state shut"><LockIcon size={12} />{site[locale].locked.tag}</span> : sandbox ? null : <span className={`state ${s}`}>{s === "solved" ? "✓ " : ""}{t.state[s]}</span>}</td>
                       <td className="c-exercise">
                         <Link href={`/${locale}/play/${i.id}`}>
                           <span className="eyebrow">{m.trackLabel(i.kind)} {i.order}</span>
                           <strong>{i.title}</strong>
                         </Link>
-                        <AccessTag kind="exercise" id={i.id} locale={locale} />
+                        {access === "open" && <span className="access open">{site[locale].locked.tryIt.exercise}</span>}
                         <span className="brief">{i.brief}</span>
                       </td>
                       <td className="c-topics"><ul className="topics">{i.topics.map((x) => <li key={x}>{t.topics[x]}</li>)}</ul></td>

@@ -136,7 +136,10 @@ test.describe("accounts", () => {
     await expect(page.locator(".lesson-step")).toBeVisible();
     await page.goto("/es/exercises");
     await expect(page.locator(".library tbody tr").first()).toBeVisible();
-    await expect(page.locator(".access, .visitor-card")).toHaveCount(0);
+    await expect(page.locator(".access, .visitor-card, .is-open, .is-locked, .state.shut")).toHaveCount(0);
+    await page.goto("/es/learn");
+    await expect(page.locator(".lesson-index li").first()).toBeVisible();
+    await expect(page.locator(".access, .visitor-card, .is-open, .is-locked, .lock-corner")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import AccessTag from "@/components/AccessTag";
+import LockIcon from "@/components/LockIcon";
 import { isLocale, messages, type Locale } from "@/lib/i18n";
 import LessonsSide from "@/components/LessonsSide";
 import { LESSONS, type Lesson } from "@/lib/lessons";
 import { allScenarios } from "@/lib/library";
+import { isOpen } from "@/lib/open";
+import { isVisitor } from "@/lib/server/locked";
+import { site } from "@/lib/site-text";
 import { pageMetadata } from "@/lib/site";
 
 // Like the lessons, on trial while E-12 runs: reachable by its link, out of search engines, the sitemap and the site's links.
@@ -21,23 +24,31 @@ export default async function LearnIndex({ params }: { params: Promise<{ locale:
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = messages[locale].learnIndex;
+  const lt = site[locale].locked;
   const scenarios = allScenarios();
+  // A visitor without an account sees which lessons open for anyone and which need one (09, section 8; H104): the open
+  // ones stand out, the others are dimmed with a padlock.
+  const visitor = await isVisitor();
   const practised = (l: Lesson) => {
     const end = l.steps.at(-1)!;
     return scenarios.find((s) => end.kind === "end" && s.id === end.practice)!;
   };
   const card = (l: Lesson, loc: Locale) => {
     const s = practised(l);
+    const access = !visitor ? null : isOpen("lesson", l.id) ? "open" : "locked";
     return (
       // The whole card opens the lesson: the title's link covers it, and the city version's link sits above.
-      <li key={l.id}>
+      <li key={l.id} className={access ? `is-${access}` : undefined}>
         <span className="eyebrow">{t.lesson(l.order)}</span>
-        <AccessTag kind="lesson" id={l.id} locale={loc} />
+        {access === "open" && <span className="access open">{lt.tryIt.lesson}</span>}
+        {access === "locked" && <span className="lock-corner"><LockIcon size={13} />{lt.tag}</span>}
         <h3><Link href={`/${loc}/learn/${l.id}`}>{l.title[loc]}</Link></h3>
         <p>{l.summary[loc]}</p>
         <p className="muted">{t.ends(s.kind, s.order, s.text[loc].title)}</p>
-        <p className="lesson-open" aria-hidden="true">{t.open} →</p>
-        {l.city && <p className="lesson-city"><Link href={`/${loc}/learn/${l.id}?v=city`}>{t.city}</Link></p>}
+        {access === "locked"
+          ? <p className="lesson-open" aria-hidden="true"><LockIcon size={13} /> {lt.cardCta} →</p>
+          : <p className="lesson-open" aria-hidden="true">{t.open} →</p>}
+        {l.city && access !== "locked" && <p className="lesson-city"><Link href={`/${loc}/learn/${l.id}?v=city`}>{t.city}</Link></p>}
       </li>
     );
   };

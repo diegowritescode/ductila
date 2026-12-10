@@ -43,6 +43,8 @@ test.describe("playing", () => {
     await expect(page.locator(".path-more").getByRole("link", { name: "todos los ejercicios, con filtros" })).toHaveAttribute("href", "/es/exercises");
     await expect(page.locator(".path-more").getByRole("link", { name: "todas las lecciones" })).toHaveAttribute("href", "/es/learn");
     await expect(page.locator("#top-links a")).toHaveText(["Ruta", "Lecciones", "Ejercicios", "Lab", "El modelo"]);
+    // Signed in, the foot of the page offers the path too (H105).
+    await expect(page.locator(".site-foot").getByRole("link", { name: "Ruta", exact: true })).toHaveAttribute("href", "/es");
     expect(errors).toEqual([]);
   });
 

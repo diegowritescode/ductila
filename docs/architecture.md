@@ -303,7 +303,7 @@ from it ([infrastructure.md](infrastructure.md), section 4).
   one of each kind ([`lib/open.ts`](../apps/web/lib/open.ts)). Any other lesson or exercise shows
   `Locked`, decided on the server ([`lib/server/locked.ts`](../apps/web/lib/server/locked.ts)), and the
   lists set the open items apart and dim the locked ones for a visitor, with a padlock, and say how many
-  open (`VisitorCard`, H104). Signed out, the bar has no link to the path, since the home page is the landing. After a pass,
+  open (`VisitorCard`, H104). Signed out, neither the bar nor the footer links to the path, since the home page is the landing. After a pass,
   a card offers the account; when it is made, or the player signs in, the levels played signed out go
   to it at once ([flows.md](flows.md#1-from-visitor-to-player)). Signing out clears the browser's
   progress.

@@ -24,7 +24,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             <SiteNav locale={locale} />
             <ConsentBanner locale={locale} />
             {children}
-            <SiteFooter locale={locale} />
+            <SiteFooter locale={locale} path={!backendEnabled || email !== null} />
           </SessionProvider>
         </BackendProvider>
       </body>

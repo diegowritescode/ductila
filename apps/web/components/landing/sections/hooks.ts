@@ -1,4 +1,4 @@
-// Hooks and the scene context shared by the scenes below the 3D story (copied from the Zyrcle landing).
+// Hooks and the scene context shared by the scenes below the drawn story (copied from the Zyrcle landing).
 import { motionValue, useMotionValueEvent, useTransform, type MotionValue } from "framer-motion";
 import { createContext, useContext, useLayoutEffect, useRef, useState, type RefObject } from "react";
 

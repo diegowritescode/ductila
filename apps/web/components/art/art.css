@@ -1,7 +1,7 @@
-/* The illustrations of the sign-in, sign-up and missing pages (components/art, H100): the landing page's maquette,
-   drawn flat. Colours from the maquette's palette (components/landing/scene/palette.ts) in light, and from the
-   dark tokens of app/globals.css in dark. Each box face takes --t (top), --l (left) and --r (right) from its tone.
-   Only CSS moves it; with reduced motion every animation stops at the picture of the end. */
+/* The drawn maquettes (components/art, H100 and H101): the sign-in, sign-up and missing pages, and the story of the
+   landing page. Colours from the brand tokens in light, and from the dark tokens of app/globals.css in dark, except
+   on a page that stays light (.light: the landing page). Each box face takes --t (top), --l (left) and --r (right)
+   from its tone. Only CSS moves the small ones; with reduced motion every animation stops at the picture of the end. */
 .art {
   --slot-off: #24515C; --slot-on: #7FD1C0; --slot-hot: #E39A63;
   --req: #0F3B46; --req-bad: #B42318; --road: #CCD8D4; --lane: #F6F8F6; --grid: #C9D5D1;
@@ -20,19 +20,19 @@
 .art .copper { --t: #EBAA79; --l: #B8632B; --r: #994F1E; }
 .art .white { --t: #FFFFFF; --l: #EEF3F1; --r: #D8E2DF; }
 @media (prefers-color-scheme: dark) {
-  .art {
+  .art:not(.light) {
     --slot-off: #0E2E36; --req: #7FD1C0; --req-bad: #F97066; --road: #27474F; --lane: #3D5F68; --grid: #24434C;
     --shade: rgba(0, 0, 0, 0.28); --drop: rgba(0, 0, 0, 0.6);
     --chip-bg: rgba(18, 36, 42, 0.94); --chip-line: #2C4A54; --chip-ink: #E6EFEC; --chip-stem: #4E6A72;
   }
-  .art .plate { --t: #1A3239; --l: #142A30; --r: #102328; }
-  .art .rack { --t: #12242A; --l: #0E1D22; --r: #0B181C; }
-  .art .steel { --t: #5F7C84; --l: #4E6A72; --r: #3F5960; }
-  .art .steel-light { --t: #718D95; --l: #5F7C84; --r: #4E6A72; }
-  .art .steel-dark { --t: #46626B; --l: #3B555C; --r: #2F474E; }
-  .art .petrol { --t: #24707F; --l: #1B5664; --r: #134552; }
-  .art .roof { --t: #2E8595; }
-  .art .white { --t: #E6EFEC; --l: #C9D5D1; --r: #AEBFBA; }
+  .art:not(.light) .plate { --t: #1A3239; --l: #142A30; --r: #102328; }
+  .art:not(.light) .rack { --t: #12242A; --l: #0E1D22; --r: #0B181C; }
+  .art:not(.light) .steel { --t: #5F7C84; --l: #4E6A72; --r: #3F5960; }
+  .art:not(.light) .steel-light { --t: #718D95; --l: #5F7C84; --r: #4E6A72; }
+  .art:not(.light) .steel-dark { --t: #46626B; --l: #3B555C; --r: #2F474E; }
+  .art:not(.light) .petrol { --t: #24707F; --l: #1B5664; --r: #134552; }
+  .art:not(.light) .roof { --t: #2E8595; }
+  .art:not(.light) .white { --t: #E6EFEC; --l: #C9D5D1; --r: #AEBFBA; }
 }
 .art .box .t { fill: var(--t); } .art .box .l { fill: var(--l); } .art .box .r { fill: var(--r); }
 .art .grid line { stroke: var(--grid); stroke-width: 0.6; opacity: 0.85; }
@@ -59,9 +59,9 @@
 .art .c-404 .chip-in { animation: art-chip 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) 0.5s both, art-bob 4.2s ease-in-out 1.3s infinite; }
 .art .c-none text { fill: #9A4F1E; } .art .c-none rect { stroke: #E9B48C; }
 @media (prefers-color-scheme: dark) {
-  .art .c-held text { fill: #5FD3A6; } .art .c-held rect { stroke: #2F6B57; }
-  .art .c-rise text, .art .c-none text { fill: #E39A63; } .art .c-rise rect, .art .c-none rect { stroke: #6B4128; }
-  .art .c-404 rect { fill: #7FD1C0; stroke: #7FD1C0; } .art .c-404 text { fill: #0B181C; }
+  .art:not(.light) .c-held text { fill: #5FD3A6; } .art:not(.light) .c-held rect { stroke: #2F6B57; }
+  .art:not(.light) .c-rise text, .art:not(.light) .c-none text { fill: #E39A63; } .art:not(.light) .c-rise rect, .art:not(.light) .c-none rect { stroke: #6B4128; }
+  .art:not(.light) .c-404 rect { fill: #7FD1C0; stroke: #7FD1C0; } .art:not(.light) .c-404 text { fill: #0B181C; }
 }
 
 /* Signing in: both instances stand, the load holds. */
@@ -80,8 +80,8 @@
 .art .ghost .edges { fill: none; stroke: #869CA2; stroke-width: 1.4; stroke-dasharray: 5 6; animation: art-march 1.8s linear infinite; }
 .art .road-gap { fill: none; stroke: #9FB4B9; stroke-width: 1.2; stroke-dasharray: 4 5; }
 @media (prefers-color-scheme: dark) {
-  .art .ghost .lot { fill: rgba(227, 154, 99, 0.08); stroke: #E39A63; }
-  .art .ghost .edges, .art .road-gap { stroke: #4E6A72; }
+  .art:not(.light) .ghost .lot { fill: rgba(227, 154, 99, 0.08); stroke: #E39A63; }
+  .art:not(.light) .ghost .edges, .art:not(.light) .road-gap { stroke: #4E6A72; }
 }
 
 @keyframes art-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }

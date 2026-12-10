@@ -2,7 +2,8 @@
 // 1 the traffic arrives, 2 the queue fills and requests are rejected, 3 a second instance rises,
 // 4 the same load holds. Every value is a pure function of t, so scrolling back plays it backwards.
 // The per-second figures come from the real runs of level 1 (lib/landing-figures.ts), handed in with setRuns.
-import { Vector3 } from "three";
+// Places are in the units of the isometric drawing (components/art/iso.tsx): x runs along the road from the
+// clients to the API, y across it, toward the second instance.
 import { clamp01, ease, seg, smooth } from "../story";
 import type { LandingFigures, Run } from "../types";
 
@@ -37,6 +38,8 @@ export function queueCount(t: number) {
 export const rejectFrac = (t: number) => ((B.failed / B.requests) * ease(t, 2.1, 2.3)) * (1 - ease(t, 3.2, 3.45));
 /** The second instance: 0 under the plate, 1 standing. */
 export const api2 = (t: number) => ease(t, 3.02, 3.42);
+/** The road to the second instance: 0 not there, 1 drawn. */
+export const branch = (t: number) => ease(t, 3.15, 3.45);
 /** Share of requests that go to the second instance. */
 export const split = (t: number) => 0.5 * ease(t, 3.25, 3.5);
 /** Busy slots of each instance, 0 to all of them. */
@@ -53,94 +56,112 @@ export const rejectedPerSec = (t: number) => at(B.failPerSec, t, 2.2, 3.2);
 export const verdictBefore = (t: number) => ease(t, 2.45, 2.6) * (1 - ease(t, 3.0, 3.1));
 export const verdictAfter = (t: number) => ease(t, 4.05, 4.2);
 
-// ---------- The places the requests travel ----------
-export const API_X = 1.2;
-export const API2_Z = -1.25;
-export const P = {
-  clients: new Vector3(-2.05, 0.1, 0),
-  queue: new Vector3(-0.45, 0.1, 0),
-  apiIn: (z: number) => new Vector3(API_X - 0.5, 0.1, z),
-  apiOut: (z: number) => new Vector3(API_X + 0.5, 0.1, z),
-  end: (z: number) => new Vector3(3.45, 0.1, z),
+// ---------- The maquette ----------
+/** The plate, the two lanes and the places on them. */
+export const M = {
+  plateW: 560, plateD: 340,
+  lane: 122, lane2: 284, road: 16,
+  /** Where the requests leave the clients, and where the road to the second instance turns off. */
+  exit: 126, fork: 214,
+  /** The queue ends at the door of the API and grows back from it. */
+  queueEnd: 324, queueLen: 80,
+  apiX: 330, apiW: 50, apiD: 50, apiH: 96,
+  end: 540,
 };
+/** Where the queue starts: arriving requests stop here, or are turned away here when it is full. */
+export const queueTail = (t: number) => M.queueEnd - M.queueLen * queueFill(t) - 4;
 
 const hash = (i: number, k: number) => {
   const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
   return x - Math.floor(x);
 };
-export const PARTICLES = 260;
-export type Particle = { visible: boolean; x: number; y: number; z: number; s: number; tone: "go" | "ok" | "bad" };
-const tmp = new Vector3();
-const a = new Vector3();
-const b = new Vector3();
+const lerp = (a: number, b: number, v: number) => a + (b - a) * v;
 
-/** Where request i is at time t. */
-export function particle(i: number, t: number, out: Particle): Particle {
-  const phase = (i * 0.6180339887) % 1;
-  const u = (phase + t * 2.4) % 1;
-  out.visible = hash(i, 3) < rate(t) / RPS;
-  const jitter = (hash(i, 4) - 0.5) * 0.24;
-  const rejected = hash(i, 1) < rejectFrac(t);
-  const z = !rejected && hash(i, 2) < split(t) ? API2_Z : 0;
-  out.s = 1;
+export type Dot = { on: boolean; x: number; y: number; z: number; o: number; tone: "go" | "ok" | "bad" };
+
+/**
+ * Where request i is at story time t. `clock` turns once per trip: it runs with the wall clock, so the traffic
+ * keeps flowing while the page stands still, and with t, so scrolling moves it too. Each trip decides again
+ * whether the request is turned away or goes to the second instance, with the shares of time t.
+ */
+export function dot(i: number, t: number, clock: number, out: Dot): Dot {
+  const turn = ((i * 0.6180339887) % 1) + clock;
+  const u = turn - Math.floor(turn);
+  const trip = Math.floor(turn) * 131 + i;
+  const jitter = (hash(i, 4) - 0.5) * 9;
+  out.on = hash(i, 3) < rate(t) / RPS;
+  out.z = 4;
+  out.o = 1;
   out.tone = "go";
-  if (u < 0.42) {
-    tmp.lerpVectors(P.clients, P.queue, u / 0.42);
-    tmp.z += jitter;
+  const rejected = hash(trip, 1) < rejectFrac(t);
+  const second = !rejected && hash(trip, 2) < split(t);
+  const lane = second ? M.lane2 : M.lane;
+  if (second && u < 0.44) {
+    // Along the road, then across to the second lane.
+    if (u < 0.22) {
+      const v = u / 0.22;
+      out.x = lerp(M.exit, M.fork, v);
+      out.y = M.lane + jitter;
+    } else {
+      const v = smooth(seg(u, 0.22, 0.44));
+      out.x = M.fork + jitter * 0.6;
+      out.y = lerp(M.lane + jitter, M.lane2 + jitter * 0.4, v);
+    }
+  } else if (second && u < 0.64) {
+    const v = seg(u, 0.44, 0.64);
+    out.x = lerp(M.fork + jitter * 0.6, M.apiX + 6, v);
+    out.y = M.lane2 + jitter * 0.4 * (1 - v);
+  } else if (!second && u < 0.46) {
+    const v = u / 0.46;
+    out.x = lerp(M.exit, queueTail(t), v);
+    out.y = M.lane + jitter * (1 - 0.5 * v);
   } else if (rejected) {
-    // Turned away at the door of the queue: it jumps back and fades.
-    const v = seg(u, 0.42, 0.7);
-    tmp.copy(P.queue);
-    tmp.x -= v * 0.9;
-    tmp.y += Math.sin(v * Math.PI) * 0.75;
-    tmp.z += jitter + v * 0.7;
-    out.s = 1 - v;
+    // Turned away at the end of the queue: it jumps back, turns red and fades.
+    const v = seg(u, 0.46, 0.72);
+    out.x = queueTail(t) - 34 * v;
+    out.y = M.lane + jitter * 0.5 + 20 * v;
+    out.z = 4 + 26 * Math.sin(v * Math.PI);
+    out.o = 1 - v * v;
     out.tone = "bad";
-    if (v >= 1) out.visible = false;
-  } else if (u < 0.66) {
-    const v = smooth(seg(u, 0.42, 0.66));
-    a.copy(P.queue);
-    b.copy(P.apiIn(z));
-    tmp.lerpVectors(a, b, v);
-    tmp.z += jitter * (1 - v) * (z === 0 ? 1 : 0.6);
-    tmp.y = 0.1 + 0.12 * queueFill(t) * Math.sin(v * Math.PI);
+    if (v >= 1) out.on = false;
+  } else if (u < 0.64) {
+    const v = smooth(seg(u, 0.46, 0.64));
+    out.x = lerp(queueTail(t), M.apiX + 6, v);
+    out.y = M.lane + jitter * 0.5 * (1 - v);
   } else if (u < 0.74) {
-    out.visible = false;
+    // Inside the API.
+    out.on = false;
+    out.x = M.apiX;
+    out.y = lane;
   } else {
     const v = seg(u, 0.74, 1);
-    tmp.lerpVectors(P.apiOut(z), P.end(z), v);
-    tmp.z += jitter * v;
+    out.x = lerp(M.apiX + M.apiW, M.end, v);
+    out.y = lane + jitter * 0.5 * v;
     out.tone = "ok";
-    out.s = 1 - smooth(seg(v, 0.75, 1));
+    out.o = 1 - smooth(seg(v, 0.72, 1));
   }
-  out.x = tmp.x;
-  out.y = tmp.y;
-  out.z = tmp.z;
   return out;
 }
 
 // ---------- Camera ----------
-type Shot = { t: number; pos: [number, number, number]; target: [number, number, number] };
+/** What the screen frames at time t: a point of the drawing and how wide a stretch of it shows. */
+type Shot = { t: number; x: number; y: number; span: number };
 const SHOTS: Shot[] = [
-  { t: 0.5, pos: [-5.8, 5.5, 7.8], target: [-0.7, 0.1, -0.2] },
-  { t: 1.15, pos: [-5.3, 4.4, 6.7], target: [-0.6, 0.3, 0] },
-  { t: 1.75, pos: [-4.3, 3.7, 5.9], target: [0.25, 0.35, 0] },
-  { t: 2.55, pos: [-3.3, 3.1, 5.1], target: [0.55, 0.4, 0] },
-  { t: 3.0, pos: [-3.5, 3.3, 5.3], target: [0.65, 0.4, -0.3] },
-  { t: 3.45, pos: [-4.3, 4.4, 6.3], target: [0.85, 0.3, -0.6] },
-  { t: 3.9, pos: [-4.1, 4.3, 6.1], target: [0.95, 0.3, -0.6] },
-  { t: 4.6, pos: [-6.0, 5.9, 8.0], target: [0.2, 0.1, -0.5] },
-  { t: 5.0, pos: [-6.1, 6.0, 8.1], target: [0.2, 0.1, -0.5] },
+  { t: 0.5, x: 125, y: 222, span: 620 },
+  { t: 1.15, x: 92, y: 204, span: 600 },
+  { t: 1.75, x: 130, y: 210, span: 520 },
+  { t: 2.55, x: 150, y: 212, span: 430 },
+  { t: 3.0, x: 146, y: 218, span: 450 },
+  { t: 3.45, x: 120, y: 248, span: 610 },
+  { t: 3.9, x: 122, y: 250, span: 590 },
+  { t: 4.6, x: 112, y: 236, span: 680 },
+  { t: 5.0, x: 112, y: 236, span: 680 },
 ];
-const s0 = new Vector3();
-const s1 = new Vector3();
-export function cameraAt(t: number, pos: Vector3, target: Vector3, k: number) {
+export function cameraAt(t: number) {
   let i = 0;
   while (i < SHOTS.length - 2 && t > SHOTS[i + 1]!.t) i++;
-  const A0 = SHOTS[i]!;
-  const A1 = SHOTS[i + 1]!;
-  const u = smooth(clamp01((t - A0.t) / (A1.t - A0.t)));
-  pos.lerpVectors(s0.fromArray(A0.pos), s1.fromArray(A1.pos), u);
-  target.lerpVectors(s0.fromArray(A0.target), s1.fromArray(A1.target), u);
-  if (k !== 1) pos.sub(target).multiplyScalar(k).add(target);
+  const a = SHOTS[i]!;
+  const b = SHOTS[i + 1]!;
+  const u = smooth(clamp01((t - a.t) / (b.t - a.t)));
+  return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), span: lerp(a.span, b.span, u) };
 }

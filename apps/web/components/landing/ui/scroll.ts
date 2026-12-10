@@ -1,4 +1,4 @@
-// One scroll listener for every 2D animation below the 3D story. Each registered element gets a
+// One scroll listener for every 2D animation below the drawn story. Each registered element gets a
 // callback with its box and the viewport height, once per frame while the page moves.
 import { useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
 

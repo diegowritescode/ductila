@@ -1,31 +1,20 @@
 "use client";
-// The landing page: a 3D story of level 1 (the traffic arrives, the queue fills, a second instance rises,
-// the same load holds) that moves with the scroll, then scenes on the curve, what is inside, the Lab and the
-// way in. Words in text.ts; figures from lib/landing-figures.ts. The 3D scene loads on this page only.
-import dynamic from "next/dynamic";
+// The landing page: a story of level 1 drawn as a maquette (the traffic arrives, the queue fills, a second
+// instance rises, the same load holds) that moves with the scroll, then scenes on the curve, what is inside, the
+// Lab and the way in. Words in text.ts; figures from lib/landing-figures.ts.
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Logo from "@/components/Logo";
 import { LOCALES, type Locale } from "@/lib/i18n";
 import { site } from "@/lib/site-text";
 import { LandingContext } from "./context";
+import { Maquette } from "./scene/Maquette";
 import { Sections } from "./sections/Sections";
 import { ease, onStory, startStory, story } from "./story";
 import { formatter, landingText, type LandingText } from "./text";
 import type { LandingFigures } from "./types";
 import { Words } from "./ui/Words";
 import "./landing.css";
-
-const Scene = dynamic(() => import("./scene/Scene"), { ssr: false });
-
-function hasWebGL() {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
 
 function HeroTitle({ t }: { t: LandingText }) {
   const [a, b] = t.hero.title;
@@ -61,7 +50,6 @@ export default function Landing({ locale, figures, fontClass }: { locale: Locale
   const fmt = useMemo(() => formatter(locale), [locale]);
   const ctx = useMemo(() => ({ locale, t, f: figures, fmt }), [locale, t, figures, fmt]);
   const storyRef = useRef<HTMLElement>(null);
-  const [webgl, setWebgl] = useState<boolean | null>(null);
   const other = LOCALES.find((l) => l !== locale) ?? locale;
   const app = `/${locale}`;
   // The same pages as the site's bar: the landing stands in for the path until there is an account.
@@ -75,7 +63,6 @@ export default function Landing({ locale, figures, fontClass }: { locale: Locale
   const [menu, setMenu] = useState(false);
   const header = useRef<HTMLElement>(null);
 
-  useEffect(() => setWebgl(hasWebGL()), []);
   useEffect(() => startStory(storyRef.current!), []);
   useEffect(() => {
     // Each caption's heading assembles as its moment arrives.
@@ -120,8 +107,8 @@ export default function Landing({ locale, figures, fontClass }: { locale: Locale
   return (
     <LandingContext.Provider value={ctx}>
       <div className={`landing ${fontClass}`}>
-        <div className={`scene-wrap${webgl === false ? " no-webgl" : ""}`} aria-hidden="true">
-          {webgl ? <Scene text={t} figures={figures} fmt={fmt} /> : null}
+        <div className="scene-wrap" aria-hidden="true">
+          <Maquette text={t} figures={figures} fmt={fmt} />
         </div>
 
         <header className="nav" ref={header}>
@@ -186,7 +173,7 @@ export default function Landing({ locale, figures, fontClass }: { locale: Locale
             ))}
           </section>
 
-          {/* Labels that ride on the maquette, placed by the scene */}
+          {/* Labels that ride on the maquette, placed by it */}
           <div className="labels" aria-hidden="true">
             <div className="label" data-label="clients"><span>{L.clients}</span><b className="num" data-v /></div>
             <div className="label dark" data-label="api"><span>{L.api}</span><b className="num" data-v /></div>

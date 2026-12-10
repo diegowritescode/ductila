@@ -252,13 +252,18 @@ views edit the design. Every figure carries its seed and engine version
 ([ADR-015](adr/ADR-015-supuestos-visibles.md)).
 
 **The landing page** (`d809a8c`). Signed out, the home page is a scroll story in
-[`components/landing`](../apps/web/components/landing/Landing.tsx): a 3D model of level 1 (React
-Three Fiber, perspective camera), then the waiting-time curve, what there is to play, the Lab, and
-a close. Lenis and Framer Motion are used on this page only; the product views still follow
-ADR-014 ([05-mvp.md](05-mvp.md), reversible defaults). One clock, `t` from 0 to 5 in
-[`story.ts`](../apps/web/components/landing/story.ts), drives the scene and the captions. With
-reduced motion each moment is a still; without WebGL the scene is skipped. The landing hides the
-site navigation and footer with `body:has(> .landing)` in `landing.css`.
+[`components/landing`](../apps/web/components/landing/Landing.tsx): a maquette of level 1, then the
+waiting-time curve, what there is to play, the Lab, and a close. Since H101 the maquette is drawn in
+SVG ([`scene/Maquette.tsx`](../apps/web/components/landing/scene/Maquette.tsx)) with the isometric kit
+of the sign-in pages ([`components/art/iso.tsx`](../apps/web/components/art/iso.tsx)); until then it
+was a React Three Fiber scene with a perspective camera. Lenis and Framer Motion are used on this page
+only; the product views still follow ADR-014 ([05-mvp.md](05-mvp.md), reversible defaults). One clock,
+`t` from 0 to 5 in [`story.ts`](../apps/web/components/landing/story.ts), drives the maquette and the
+captions: its frame, queue, lit windows, second instance and labels are functions of `t`
+([`scene/timeline.ts`](../apps/web/components/landing/scene/timeline.ts)). The requests also move with
+the wall clock, so the traffic keeps flowing while the page stands still; they stop when the story is
+off screen. With reduced motion each moment is a still. The landing hides the site navigation and
+footer with `body:has(> .landing)` in `landing.css`.
 
 Its figures are computed, not copied ([`landing-figures.ts`](../apps/web/lib/landing-figures.ts)).
 Level 1 (`saturation`) runs in the engine before and after its reference solution, on the

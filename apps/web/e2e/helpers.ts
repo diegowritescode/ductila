@@ -95,9 +95,11 @@ export function watchErrors(page: Page, allow: RegExp[] = []): string[] {
   // itself is not affected.
   // The id after _rsc= can hold a hyphen ("_rsc=NaGnHFzDo-ElI_Rk"), which \w alone missed.
   // The same happens to the session check of the sign-in library when a page navigates away while it is asking.
+  // Firefox does the same to the engine's worker when a page reloads while the worker is still loading its
+  // scripts: it reports the cut-short load as NS_BINDING_ABORTED. The reloaded page starts a new worker.
   // WebKit reports as an error that a resize observer (the canvas library has one) could not deliver every
   // notification in one frame. The browser delivers the rest in the next frame; nothing is lost.
-  const always = [/^Failed to fetch RSC payload for .* Falling back to browser navigation/, /^ResizeObserver loop completed with undelivered notifications/, /[?&]_rsc=[\w-]+ due to access control checks\.$/, /\/api\/auth\/get-session due to access control checks\.$/];
+  const always = [/^Failed to fetch RSC payload for .* Falling back to browser navigation/, /^ResizeObserver loop completed with undelivered notifications/, /[?&]_rsc=[\w-]+ due to access control checks\.$/, /\/api\/auth\/get-session due to access control checks\.$/, /^"NS_BINDING_ABORTED: " \{file: "[^"]*\/_next\/static\/chunks\//];
   const add = (text: string) => { if (![...always, ...allow].some((a) => a.test(text))) errors.push(text); };
   // Playwright's own script checks what a click will hit. In WebKit it can throw while the page is laying itself
   // out, and the page reports that as its own error. It is the test tool's, not the app's.

@@ -10,7 +10,6 @@
     "migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs"
   },
   "dependencies": {
-    "@react-three/fiber": "^9.8.2",
     "@strukt/engine": "workspace:*",
     "@strukt/engine-archive": "workspace:*",
     "@strukt/lab": "workspace:*",

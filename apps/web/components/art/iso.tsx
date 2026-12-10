@@ -1,6 +1,7 @@
-// Isometric drawing in SVG, for the illustrations of the sign-in, sign-up and missing pages (H100): the maquette
-// of the landing page (components/landing/scene) drawn flat, with no WebGL and no script. A box shows three faces;
-// its tone (a class) gives their colours, which art.css takes from the brand tokens, in both colour schemes.
+// Isometric drawing in SVG: the maquette of level 1 drawn flat, with no WebGL. The sign-in, sign-up and missing
+// pages draw it small and move it with CSS only (H100); the landing page draws it large and moves it with the
+// scroll (components/landing/scene/Maquette.tsx, H101). A box shows three faces; its tone (a class) gives their
+// colours, which art.css takes from the brand tokens, in both colour schemes.
 import type { CSSProperties, ReactNode } from "react";
 import "./art.css";
 

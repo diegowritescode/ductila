@@ -67,3 +67,11 @@ languages.
 
 The signal stays at 100 accounts from one place. It is harder to reach than before, since nobody needs an
 account to try; an account made after a pass says more than one made to start.
+
+## Amendment, 2026-12-10: a link to an exercise that opens with an account
+
+Since the sample of [ADR-022](ADR-022-accounts-with-a-password.md) (amendment of 2026-12-10), most exercises open
+with an account. A shared link to one of those shows the way in: the visit is counted there, once per tab, and its
+links carry the ref in `next`, so the account made from it counts for the place. The run and the pass then come
+signed in, as before 2026-12-07. Links to the open exercises (Square 2017, level 1) behave as in the amendment
+above. The signal is unchanged.

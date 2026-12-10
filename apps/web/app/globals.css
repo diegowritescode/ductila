@@ -700,6 +700,35 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
   .missing-go .pill { flex: 1 1 auto; }
 }
 
+/* A lesson or an exercise that opens with an account (H102), in the sign-in page's frame: what it is and a maquette of
+   a fenced block behind a closed gate; beside them, a card with the way in and what opens without an account. Then the
+   marks a visitor sees in the lists, and the card in their side column. */
+.locked-title { font-size: clamp(32px, 1rem + 2.2vw, 54px); font-weight: 600; line-height: 1.04; letter-spacing: -0.03em; max-width: 18ch; }
+.locked .auth-stage > .lede { max-width: 60ch; font-size: 17px; }
+.lock-tag { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; margin: 0; padding: 5px 11px; border-radius: 999px; background: color-mix(in srgb, var(--copper) 12%, transparent); color: var(--copper); font-family: var(--font-mono), ui-monospace, monospace; font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.locked-card h2 { font-size: clamp(24px, 2vw, 30px); line-height: 1.15; letter-spacing: -0.02em; text-transform: none; color: var(--ink); }
+.gate-links { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.gate-links .pill { width: 100%; }
+.open-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.open-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color 0.15s ease, transform 0.15s ease; }
+.open-list a:hover { border-color: var(--pri); transform: translateX(2px); }
+.open-list .eyebrow { grid-column: 1; }
+.open-list strong { grid-column: 1; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.open-list .go { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--pri); font-weight: 600; }
+.access { display: inline-flex; align-items: center; gap: 5px; width: fit-content; margin-top: 4px; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.7; }
+.access.open { background: color-mix(in srgb, var(--ok) 13%, transparent); color: var(--ok); }
+.access.shut { background: color-mix(in srgb, var(--muted) 12%, transparent); color: var(--muted); }
+.visitor-card { display: flex; flex-direction: column; gap: 10px; border-color: color-mix(in srgb, var(--copper) 45%, var(--line)); }
+.visitor-card h2 { font-size: 19px; line-height: 1.2; letter-spacing: -0.01em; text-transform: none; color: var(--ink); }
+.visitor-card p { margin: 0; }
+.visitor-card .pill { min-height: 42px; font-size: 14.5px; }
+@media (max-width: 900px) {
+  .locked .auth-stage { gap: 10px; }
+  .locked .auth-stage .kicker { display: flex; }
+  .locked .auth-art-wrap { margin: 0 auto; }
+  .locked .auth-side { margin-top: 18px; }
+}
+
 /* Shared by the sign-in, sign-up and missing pages (H100), after the landing page: a fine grid that fades out and a
    warm glow behind, a mono line in copper over a large title whose end is in the italic serif with a mark that
    draws under it, words that rise in on arrival, and round buttons. The two typefaces come from lib/landing-fonts. */

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import AccessTag from "@/components/AccessTag";
 import { isLocale, messages, type Locale } from "@/lib/i18n";
 import LessonsSide from "@/components/LessonsSide";
 import { LESSONS, type Lesson } from "@/lib/lessons";
@@ -31,6 +32,7 @@ export default async function LearnIndex({ params }: { params: Promise<{ locale:
       // The whole card opens the lesson: the title's link covers it, and the city version's link sits above.
       <li key={l.id}>
         <span className="eyebrow">{t.lesson(l.order)}</span>
+        <AccessTag kind="lesson" id={l.id} locale={loc} />
         <h3><Link href={`/${loc}/learn/${l.id}`}>{l.title[loc]}</Link></h3>
         <p>{l.summary[loc]}</p>
         <p className="muted">{t.ends(s.kind, s.order, s.text[loc].title)}</p>

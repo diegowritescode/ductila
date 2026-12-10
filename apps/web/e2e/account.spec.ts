@@ -115,6 +115,31 @@ test.describe("accounts", () => {
     await secondContext.close();
   });
 
+  test("an account made from the door of a level opens that level, and the lists drop their marks", async ({ page }) => {
+    const errors = watchErrors(page);
+    // A design shared in the address travels through the door (09, amendment of 2026-12-10).
+    await page.goto("/es/play/retry-storm#d=x");
+    const door = page.locator("main.locked");
+    await expect(door.getByRole("link", { name: "Crear cuenta gratis" })).toHaveAttribute("href", "/es/register?next=%2Fes%2Fplay%2Fretry-storm%23d%3Dx");
+    await page.goto("/es/play/retry-storm");
+    await door.getByRole("link", { name: "Crear cuenta gratis" }).click();
+    await expect(page).toHaveURL(/\/es\/register\?next=%2Fes%2Fplay%2Fretry-storm$/);
+    await page.locator("#auth-email").fill(`e2e-door-${Date.now()}@example.com`);
+    await page.locator("#auth-password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+    await expect(page).toHaveURL(/\/es\/play\/retry-storm$/);
+    await startCase(page);
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+    await expect(page.locator("main.locked")).toHaveCount(0);
+    // Signed in, every lesson opens and the lists mark nothing.
+    await page.goto("/es/learn/what-a-cache-does");
+    await expect(page.locator(".lesson-step")).toBeVisible();
+    await page.goto("/es/exercises");
+    await expect(page.locator(".library tbody tr").first()).toBeVisible();
+    await expect(page.locator(".access, .visitor-card")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test("a wrong password and an address already taken are refused, each with its reason", async ({ page }) => {
     const taken = `e2e-taken-${Date.now()}@example.com`;
     await register(page, taken);

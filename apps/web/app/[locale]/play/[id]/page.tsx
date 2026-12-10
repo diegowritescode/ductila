@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Locked from "@/components/Locked";
 import Play, { type NextLevel } from "@/components/Play";
 import { isLocale, messages, type Locale } from "@/lib/i18n";
 import { lessonBefore, lessonsFor, stepAfter, type PathStep } from "@/lib/learning-path";
 import { lessonById } from "@/lib/lessons";
 import { allScenarios } from "@/lib/library";
 import { isRef } from "@/lib/refs";
+import { lockedFor } from "@/lib/server/locked";
 import { pageMetadata } from "@/lib/site";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
@@ -27,8 +29,12 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
   // Where the link was shared, when it says so (ADR-027).
   const { ref } = await searchParams;
   const from = isRef(ref) ? ref : null;
-  // A level is played with or without an account (09): signed out, its progress stays in the browser until an account
-  // is made.
+  // A few exercises are played without an account, the rest with one (09 and its amendment of 2026-12-10). Signed out,
+  // an open exercise keeps its progress in the browser until an account is made; one that is not shows the way in.
+  if (await lockedFor({ kind: "exercise", id: scenario.id })) {
+    const path = `/${locale}/play/${scenario.id}${from ? `?ref=${from}` : ""}`;
+    return <Locked locale={locale} kind="exercise" eyebrow={`${messages[locale].trackLabel(scenario.kind)} ${scenario.order}`} title={scenario.text[locale].title} brief={scenario.text[locale].brief} path={path} from={from} scenario={scenario.id} />;
+  }
   // The next step of the path (08): a real outage, or the next unit's lesson, or a level. A sandbox template is not on it.
   const step = stepAfter({ kind: "exercise", id: scenario.id });
   const next = step ? linkTo(step, locale) : null;

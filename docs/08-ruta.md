@@ -106,6 +106,9 @@ reparte mal. Slack y GitHub van en la 7: los dos son capacidad que no llegó a t
   el scroll y las mismas cifras de las corridas del nivel 1: llega el tráfico, la cola se llena y rechaza, sube una
   segunda instancia y la carga aguanta. Las solicitudes siguen moviéndose aunque la página esté quieta, y al llegar la
   maqueta se arma. La escena 3D y React Three Fiber salen de la presentación; las vistas del producto no cambian.
+  *Cambio del 2026-12-10 (H102), pedido por Diego:* sin cuenta se abre una muestra, uno de cada tipo: las lecciones 1
+  y 11, el nivel 1, Square 2017, el reto 1 y la plantilla del monolito. El resto muestra una puerta dibujada con la
+  forma de entrar ([09](09-jugar-sin-cuenta.md), sección 8). La ruta no cambia: empieza por lo abierto.
 
 ## 5. E-12 sigue, con una pregunta más
 

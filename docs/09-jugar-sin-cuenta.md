@@ -1,6 +1,8 @@
 # 09 · Jugar sin cuenta
 
 - **Estado:** decidida el 2026-12-07: Diego eligió C ("si, opción C"). Construida en H68 (sección 7).
+  Enmendada el 2026-12-10: sin cuenta se abre una muestra, uno de cada tipo; el resto pide cuenta (sección 8,
+  H102).
 - **Pidió:** es la decisión que quedó abierta en [08](08-ruta.md), sección 6 ("Jugar sin cuenta es otra decisión,
   todavía abierta"), y en el análisis del proyecto del 2026-12-07.
 - **Base:** [E-15](experiments/E-15-clips-de-caidas.md) (los clips y su señal), [ADR-027](adr/ADR-027-shared-exercise-links.md)
@@ -89,5 +91,43 @@ Un PR antes del 9 con lo siguiente:
 - **Los pasos de `?ref=`** se cuentan una vez por pestaña, no por carga de página: la corrida y el pase después
   de crear la cuenta no cuentan otra vez. La pestaña recuerda qué pasos contó, sin identificador, y lo olvida
   al cerrarse. La página de privacidad lo dice.
+- **Enmiendas:** [ADR-022](adr/ADR-022-accounts-with-a-password.md), [ADR-027](adr/ADR-027-shared-exercise-links.md)
+  y [E-15](experiments/E-15-clips-de-caidas.md).
+
+## 8. Enmienda del 2026-12-10: una muestra sin cuenta (H102)
+
+Diego vio que, sin entrar, el menú lleva a todas las lecciones y a todos los ejercicios. Pidió bloquearlos o dejar
+"el mejor nivel de cada uno" para probar Ductila sin cuenta, y pedir la cuenta para el resto, con un componente
+bonito en la página.
+
+**Qué se abre sin cuenta** ([`lib/open.ts`](../apps/web/lib/open.ts)), uno de cada tipo:
+
+| Tipo | Abierto | Por qué ese |
+|---|---|---|
+| Lección | 1, "¿Por qué se cae una API?", y la 11, la de Square | El botón principal del landing abre la 1. La 11 cuenta la caída abierta |
+| Nivel | 1, "Más tráfico que servidores" | Es el que cuenta la maqueta del landing y el final de la lección 1 |
+| Caída real | Square 2017 | La lista de espera y el primer clip llevan ahí |
+| Reto | 1, el acortador de URLs | El primero de la ronda de entrevista |
+| Plantilla | 1, el monolito | El sandbox más simple |
+
+**Lo demás pide cuenta.** Sin sesión, `/play/<id>` y `/learn/<id>` de algo cerrado muestran `Locked`: qué es (el
+título y el resumen), una maqueta dibujada de un bloque cercado tras un portón con candado (`LockedArt`, en el
+estilo de la página de entrar), qué abre una cuenta y una tarjeta con "Crear cuenta gratis", "Ya tengo cuenta" y lo
+que se abre sin cuenta. Al entrar vuelve al mismo lugar, con el diseño compartido (`#d=`) y el `?ref=` si los traía.
+
+**Las listas lo marcan.** En Ejercicios y en Lecciones, quien no tiene sesión ve "Sin cuenta" en lo abierto y un
+candado con "Con cuenta" en lo demás, y en la columna de al lado cuántos se abren sin cuenta ("4 de 29", "2 de
+21") con los botones para entrar. Lo que sigue se elige entre lo abierto.
+
+**No cambia:** lo de la sección 7 para lo abierto (la tarjeta tras el pase, la subida del avance), el Lab, El
+modelo, los replays compartidos (`/r/<id>`), el reproductor (`/embed`) ni el estudio E-12. Sin cuentas en el
+servidor, todo sigue abierto.
+
+**Lo que hay que saber:**
+
+- **Los clips.** El de Square lleva a un ejercicio abierto. Los de Slack, Heroku y GitHub llevan a la puerta: ahí
+  se cuenta la visita, y la cuenta creada desde ahí cuenta para el lugar ([E-15](experiments/E-15-clips-de-caidas.md)).
+- **La puerta no es un secreto.** Decide qué muestra la página. Los archivos de los ejercicios siguen públicos en
+  el repositorio y el motor corre en el navegador.
 - **Enmiendas:** [ADR-022](adr/ADR-022-accounts-with-a-password.md), [ADR-027](adr/ADR-027-shared-exercise-links.md)
   y [E-15](experiments/E-15-clips-de-caidas.md).

@@ -52,3 +52,24 @@ test("a link without a place, or with one that is not a plain name, counts nothi
   expect(await query("select 1 from ref_step where ref like 'Ana%'", [])).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("a shared link to an exercise that opens with an account counts the visit at the door, and the account made there", async ({ page }) => {
+  const errors = watchErrors(page);
+  const ref = `e2e-door-${Date.now()}`;
+  const at = (step: string) => ({ step, scenario: "retry-storm", locale: "es" });
+  await page.goto(`/es/play/retry-storm?ref=${ref}`);
+  const door = page.locator("main.locked");
+  await expect(door).toBeVisible();
+  await expect.poll(() => steps(ref)).toEqual([at("visit")]);
+  // The way in keeps the place (09, amendment of 2026-12-10), and coming back to the exercise is not a second visit.
+  await door.getByRole("link", { name: "Crear cuenta gratis" }).click();
+  await expect(page).toHaveURL(new RegExp(`/es/register\\?next=%2Fes%2Fplay%2Fretry-storm%3Fref%3D${ref}$`));
+  await page.locator("#auth-email").fill(`e2e-door-${Date.now()}@example.com`);
+  await page.locator("#auth-password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/es/play/retry-storm\\?ref=${ref}$`));
+  await startCase(page);
+  await expect(page.locator(".verdict.fail")).toBeVisible();
+  await expect.poll(() => steps(ref)).toEqual([at("visit"), at("account")]);
+  expect(errors).toEqual([]);
+});

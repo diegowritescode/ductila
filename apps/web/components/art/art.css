@@ -1,10 +1,10 @@
-/* The drawn maquettes (components/art, H100 and H101): the sign-in, sign-up and missing pages, and the story of the
-   landing page. Colours from the brand tokens in light, and from the dark tokens of app/globals.css in dark, except
+/* The drawn maquettes (components/art, H100 to H102): the sign-in, sign-up and missing pages, the story of the
+   landing page, and the page of something that opens with an account. Colours from the brand tokens in light, and from the dark tokens of app/globals.css in dark, except
    on a page that stays light (.light: the landing page). Each box face takes --t (top), --l (left) and --r (right)
    from its tone. Only CSS moves the small ones; with reduced motion every animation stops at the picture of the end. */
 .art {
   --slot-off: #24515C; --slot-on: #7FD1C0; --slot-hot: #E39A63;
-  --req: #0F3B46; --req-bad: #B42318; --road: #CCD8D4; --lane: #F6F8F6; --grid: #C9D5D1;
+  --req: #0F3B46; --req-bad: #B42318; --req-wait: #B8632B; --road: #CCD8D4; --lane: #F6F8F6; --grid: #C9D5D1;
   --shade: rgba(15, 59, 70, 0.1); --drop: rgba(15, 59, 70, 0.32);
   --chip-bg: rgba(255, 255, 255, 0.94); --chip-line: #D5DEDB; --chip-ink: #0F2A32; --chip-stem: #9FB4B9;
   display: block; width: 100%; height: auto; overflow: visible;
@@ -21,7 +21,7 @@
 .art .white { --t: #FFFFFF; --l: #EEF3F1; --r: #D8E2DF; }
 @media (prefers-color-scheme: dark) {
   .art:not(.light) {
-    --slot-off: #0E2E36; --req: #7FD1C0; --req-bad: #F97066; --road: #27474F; --lane: #3D5F68; --grid: #24434C;
+    --slot-off: #0E2E36; --req: #7FD1C0; --req-bad: #F97066; --req-wait: #E39A63; --road: #27474F; --lane: #3D5F68; --grid: #24434C;
     --shade: rgba(0, 0, 0, 0.28); --drop: rgba(0, 0, 0, 0.6);
     --chip-bg: rgba(18, 36, 42, 0.94); --chip-line: #2C4A54; --chip-ink: #E6EFEC; --chip-stem: #4E6A72;
   }
@@ -46,6 +46,7 @@
 .art .req.go1 { animation-name: art-go1; }
 .art .req.go3 { animation-name: art-go3; }
 .art .req.stops { animation-name: art-stop; }
+.art .req.waits { animation-name: art-wait; }
 .art text { font-family: var(--font-mono), ui-monospace, Menlo, monospace; font-weight: 600; letter-spacing: 0.02em; fill: var(--chip-ink); }
 .art .chip line { stroke: var(--chip-stem); stroke-width: 1; }
 .art .chip circle { fill: var(--chip-stem); }
@@ -84,6 +85,29 @@
   .art:not(.light) .ghost .edges, .art:not(.light) .road-gap { stroke: #4E6A72; }
 }
 
+/* Something that opens with an account (H102): a lit building open to anyone, and a fenced block whose windows are
+   dark, behind a closed gate with a padlock over it, where the requests wait. */
+.art .slot.dim { fill: var(--slot-off); opacity: 0.7; animation: none; }
+.art .block-lot { fill: rgba(15, 59, 70, 0.05); stroke: #9FB4B9; stroke-width: 1; stroke-dasharray: 4 5; }
+.art .c-you rect { stroke: #9FB4B9; }
+.art .padlock line { stroke: var(--chip-stem); stroke-width: 1; }
+.art .padlock .stem { fill: var(--chip-stem); }
+.art .padlock .disc { fill: #0F3B46; filter: drop-shadow(0 10px 16px rgba(15, 59, 70, 0.35)); }
+.art .padlock .shackle { fill: none; stroke: #F6F8F6; stroke-width: 2.4; stroke-linecap: round; }
+.art .padlock .body { fill: #F6F8F6; }
+.art .padlock .hole { fill: #0F3B46; }
+.art .padlock-in { animation: art-chip 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) 0.7s both, art-bob 4.2s ease-in-out 1.5s infinite; }
+.locked-art .c-held .chip-in { animation-delay: 0.9s; }
+.locked-art .c-rise .chip-in { animation-delay: 1.1s; }
+@media (prefers-color-scheme: dark) {
+  .art:not(.light) .block-lot { fill: rgba(127, 209, 192, 0.04); stroke: #3F5960; }
+  .art:not(.light) .c-you rect { stroke: #4E6A72; }
+  .art:not(.light) .padlock .disc { fill: #7FD1C0; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5)); }
+  .art:not(.light) .padlock .shackle { stroke: #0B181C; }
+  .art:not(.light) .padlock .body { fill: #0B181C; }
+  .art:not(.light) .padlock .hole { fill: #7FD1C0; }
+}
+
 @keyframes art-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes art-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 @keyframes art-cool { to { fill: var(--slot-on); } }
@@ -98,6 +122,12 @@
   60% { transform: translate(var(--x1), var(--y1)); fill: var(--req); }
   66% { transform: translate(calc(var(--x1) - 3px), calc(var(--y1) - 2px)); fill: var(--req-bad); }
   84% { opacity: 1; fill: var(--req-bad); } 100% { transform: translate(calc(var(--x1) - 3px), calc(var(--y1) - 2px)); opacity: 0; fill: var(--req-bad); }
+}
+@keyframes art-wait {
+  0% { transform: translate(0, 0); opacity: 0; fill: var(--req); } 8% { opacity: 1; }
+  52% { transform: translate(var(--x1), var(--y1)); fill: var(--req); }
+  60% { fill: var(--req-wait); } 88% { opacity: 1; fill: var(--req-wait); }
+  100% { transform: translate(var(--x1), var(--y1)); opacity: 0; fill: var(--req-wait); }
 }
 @keyframes art-chip { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes art-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }

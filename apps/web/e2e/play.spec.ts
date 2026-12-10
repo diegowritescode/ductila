@@ -446,6 +446,43 @@ test.describe("playing", () => {
     expect(errors).toEqual([]);
   });
 
+  test("on a wide screen the case is as wide as the level, with the player's part first in a side column that stays in view", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 1600, height: 860 });
+    await page.goto("/es/play/square-2017");
+    const kase = page.locator("section.case");
+    await expect(kase).toContainText("Jueves 16 de marzo de 2017");
+    // The head and the case take the level's width, not the narrow column they once had.
+    const head = (await page.locator(".play-head").boundingBox())!;
+    const box = (await kase.boundingBox())!;
+    expect(box.width).toBeGreaterThan(1400);
+    expect(Math.abs(head.width - box.width)).toBeLessThan(2);
+    // The story's parts are panels, two side by side.
+    const parts = kase.locator(".case-parts > section");
+    await expect(parts).toHaveCount(4);
+    const xs = await parts.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)));
+    expect(new Set(xs).size).toBe(2);
+    // The side column: the player's part first; it stays in view under the bar and, longer than the screen, scrolls
+    // on its own. The way in stays at the bottom of the screen from the top of the page to its end.
+    const side = kase.locator(".case-side");
+    expect(await side.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    await expect(side.locator(":scope > :first-child")).toHaveClass(/case-role/);
+    expect(await side.evaluate((el) => el.clientHeight <= window.innerHeight - 73 && el.scrollHeight > el.clientHeight)).toBe(true);
+    const start = kase.getByRole("button", { name: "Empezar el ejercicio" });
+    await expect(start).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    await expect(start).toBeInViewport();
+    // On a phone: one column, the side column after the story, and the way in still at hand.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(await side.evaluate((el) => getComputedStyle(el).position)).toBe("static");
+    const story = (await kase.locator(".case-story").boundingBox())!;
+    expect((await side.boundingBox())!.y).toBeGreaterThan(story.y + story.height - 1);
+    await expect(start).toBeInViewport();
+    expect(errors).toEqual([]);
+  });
+
   test("once solved, our solution says what it changes, what it costs, and compares with the player's design", async ({ page }) => {
     const errors = watchErrors(page);
     await openLevel(page, "saturation");

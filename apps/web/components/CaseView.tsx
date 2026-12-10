@@ -10,10 +10,11 @@ import CaseStory from "./CaseStory";
 export default function CaseView({ kase, source, t, again, onStart }: { kase: StoryCase; source: Scenario["source"]; t: Messages; again: boolean; onStart: () => void }) {
   return (
     <section className="case" aria-labelledby="case-title">
-      <CaseStory kase={kase} source={source} t={t} />
-      <div className="case-actions">
-        <button type="button" className="primary" onClick={onStart}>{again ? t.caseBack : t.caseStart}</button>
-      </div>
+      <CaseStory kase={kase} source={source} t={t}>
+        <div className="case-actions">
+          <button type="button" className="primary" onClick={onStart}>{again ? t.caseBack : t.caseStart}</button>
+        </div>
+      </CaseStory>
     </section>
   );
 }

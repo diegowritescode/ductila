@@ -115,6 +115,57 @@ test.describe("public pages", () => {
     expect(errors).toEqual([]);
   });
 
+  test("signing in and signing up show the product beside the form, with a maquette of level 1", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/es/login");
+    await expect(page.locator(".auth-title")).toHaveText("Diseña sistemas que ceden sin romperse.");
+    await expect(page.locator(".auth-points li")).toHaveCount(3);
+    // Signing in, both instances already stand and the load holds.
+    const art = page.locator(".auth-art");
+    await expect(art).toHaveClass(/steady/);
+    await expect(art.locator(".c-held")).toContainText("Aguanta");
+    await expect(art.locator(".c-rise")).toHaveCount(0);
+    const card = (await page.locator(".auth-card").boundingBox())!;
+    expect(card.x).toBeGreaterThan((await art.boundingBox())!.x + 500);
+    // Signing up, the story plays once: the full API, a second instance, the load held.
+    await page.goto("/es/register");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Crea tu cuenta");
+    await expect(art).toHaveClass(/story/);
+    await expect(art.locator(".c-rise")).toContainText("+1 instancia");
+    // With reduced motion it is the picture of the end: the queue gone, the second instance standing.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    expect(await art.locator(".q").first().evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+    expect(await art.locator(".rise").evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+    // On a phone the maquette comes small over the form, without the title.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator(".auth-title")).toBeHidden();
+    await expect(art).toBeVisible();
+    expect((await art.boundingBox())!.y).toBeLessThan((await page.locator(".auth-card").boundingBox())!.y);
+    expect(errors).toEqual([]);
+  });
+
+  test("an address that leads nowhere has its own page, in the site's frame and language", async ({ page }) => {
+    const errors = watchErrors(page, [/404/]);
+    const res = await page.goto("/es/nada/por/aqui");
+    expect(res?.status()).toBe(404);
+    await expect(page.locator(".top")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta página no existe.");
+    // The drawing of a road that ends before an empty plot, and the ways on.
+    await expect(page.locator(".missing-art")).toBeVisible();
+    await expect(page.locator(".missing-art .c-404")).toContainText("404");
+    const go = page.locator(".missing-go");
+    await expect(go.getByRole("link")).toHaveText(["Ir al inicio", "Ejercicios", "Lecciones"]);
+    await go.getByRole("link", { name: "Ejercicios" }).click();
+    await expect(page).toHaveURL(/\/es\/exercises$/);
+    // A level that does not exist, in English.
+    expect((await page.goto("/en/play/no-such-level"))?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist.");
+    await expect(page.locator(".missing-go").getByRole("link").first()).toHaveAttribute("href", "/en");
+    expect(errors).toEqual([]);
+  });
+
   test("the sitemap lists every content page in both languages", async ({ request }) => {
     const xml = await (await request.get("/sitemap.xml")).text();
     for (const path of ["/es", "/en", "/es/model", "/en/model", "/es/play/saturation", "/en/play/saturation", "/es/play/square-2017"]) expect(xml, path).toContain(`<loc>${BASE}${path}</loc>`);

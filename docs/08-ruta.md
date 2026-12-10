@@ -91,6 +91,16 @@ reparte mal. Slack y GitHub van en la 7: los dos son capacidad que no llegó a t
   Lab, el modelo y la privacidad lleva las secciones de la página, con la que se está leyendo marcada; en el Lab,
   cada experimento lleva su veredicto. En el modelo y la privacidad cada sección es una tarjeta, en dos columnas. En
   un teléfono hay una sola columna. La página de presentación para visitantes y el estudio E-12 no cambian.
+  *Cambio del 2026-12-09 (H99), pedido por Diego:* "estas vistas te faltaron", con el caso de un nivel. El caso que
+  abre cada ejercicio toma el ancho del nivel: las partes de la historia son tarjetas, dos lado a lado si caben, y al
+  lado va la columna que se queda a la vista, con tu papel primero, luego lo que pasó en orden, lo que simplifica el
+  modelo y la fuente. El botón para empezar queda abajo en la pantalla. Una corrida compartida toma la columna lateral
+  del nivel, y una dirección que no existe tiene su propia página, en el marco del sitio y en su idioma.
+  *Cambio del 2026-12-09 (H100), pedido por Diego:* entrar, crear cuenta y la página que no existe se veían
+  provisionales al lado de la presentación. Ahora llevan su estilo: un título grande que termina en la letra cursiva,
+  una maqueta isométrica de dibujo que se mueve y la tarjeta del formulario flotando. Al crear cuenta, la maqueta cuenta
+  el nivel 1: el API se llena, sube una segunda instancia y la carga aguanta. La página que no existe muestra una
+  calle que termina en una barrera, antes de un lote vacío con el "404" encima.
 
 ## 5. E-12 sigue, con una pregunta más
 

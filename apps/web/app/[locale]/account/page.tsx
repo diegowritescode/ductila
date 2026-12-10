@@ -35,7 +35,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
         <div className="wide-grid">
           <div className="wide-main">
             <p className="lede">{t.lede}</p>
-            <section className="card account-go">
+            <section className="card go-links">
               <h2>{t.goTitle}</h2>
               <ul>
                 <li><Link href={`/${locale}`}>{nav.path} →</Link></li>

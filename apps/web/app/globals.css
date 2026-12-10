@@ -715,9 +715,31 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 .open-list .eyebrow { grid-column: 1; }
 .open-list strong { grid-column: 1; font-size: 15px; font-weight: 600; line-height: 1.25; }
 .open-list .go { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--pri); font-weight: 600; }
-.access { display: inline-flex; align-items: center; gap: 5px; width: fit-content; margin-top: 4px; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.7; }
-.access.open { background: color-mix(in srgb, var(--ok) 13%, transparent); color: var(--ok); }
-.access.shut { background: color-mix(in srgb, var(--muted) 12%, transparent); color: var(--muted); }
+/* What a visitor sees in the lists (H104): the open ones stand out, with a green edge and "try it"; the others are
+   dimmed behind a dashed edge, with a padlock that says they open with an account. Hovering a locked one brings it
+   back, since it still leads to the way in. */
+.access { display: inline-flex; align-items: center; gap: 5px; width: fit-content; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; line-height: 1.7; }
+.access.open { background: var(--ok); color: var(--on-pri); }
+.lesson-index li.is-open { border: 1.5px solid var(--ok); background: linear-gradient(165deg, color-mix(in srgb, var(--ok) 10%, var(--surface)) 0%, var(--surface) 55%); box-shadow: 0 22px 44px -30px color-mix(in srgb, var(--ok) 90%, transparent); }
+.lesson-index li.is-open .lesson-open { color: var(--ok); }
+.lesson-index li.is-locked { background: color-mix(in srgb, var(--surface) 35%, var(--bg)); border: 1px dashed color-mix(in srgb, var(--muted) 45%, var(--line)); }
+.lesson-index li.is-locked > :is(.eyebrow, h3, p:not(.lesson-open)) { opacity: 0.5; transition: opacity 0.15s ease; }
+.lesson-index li.is-locked .lesson-open { display: inline-flex; align-items: center; gap: 6px; color: var(--copper); }
+.lesson-index li.is-locked:hover { border-color: var(--copper); }
+.lesson-index li.is-locked:hover > :is(.eyebrow, h3, p:not(.lesson-open)) { opacity: 0.85; }
+.lock-corner { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--copper) 14%, var(--surface)); color: var(--copper); font-size: 12px; font-weight: 700; pointer-events: none; }
+.library tr.is-open td { background: color-mix(in srgb, var(--ok) 7%, transparent); }
+.library tr.is-open td:first-child { box-shadow: inset 4px 0 0 var(--ok); }
+.library tr.is-open .c-exercise strong { color: var(--ink); }
+.library tr.is-locked td:not(.c-progress) { opacity: 0.45; transition: opacity 0.15s ease; }
+.library tr.is-locked:hover td:not(.c-progress) { opacity: 0.8; }
+.state.shut { display: inline-flex; align-items: center; gap: 5px; border-color: transparent; background: color-mix(in srgb, var(--copper) 13%, transparent); color: var(--copper); font-weight: 700; }
+.play-head .before a.shut { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.button.shut { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+@media (max-width: 760px) {
+  .library tr.is-open { padding-left: 12px; box-shadow: inset 4px 0 0 var(--ok); background: color-mix(in srgb, var(--ok) 7%, transparent); }
+  .library tr.is-open td, .library tr.is-open td:first-child { background: none; box-shadow: none; }
+}
 .visitor-card { display: flex; flex-direction: column; gap: 10px; border-color: color-mix(in srgb, var(--copper) 45%, var(--line)); }
 .visitor-card h2 { font-size: 19px; line-height: 1.2; letter-spacing: -0.01em; text-transform: none; color: var(--ink); }
 .visitor-card p { margin: 0; }
@@ -725,7 +747,7 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 /* On a phone, where the clips are watched: room under the menu, the summary cut to three lines, and the maquette
    close to the card, so the way in shows on the first screen. */
 @media (max-width: 900px) {
-  .locked { padding-top: 24px; }
+  .auth.locked { padding-top: 24px; }
   .locked .auth-stage { gap: 10px; }
   .locked .auth-stage .kicker { display: flex; }
   .locked .auth-stage > .lede { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 16px; }

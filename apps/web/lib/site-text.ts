@@ -66,6 +66,8 @@ export interface SiteText {
     points: (n: { levels: number; incidents: number; challenges: number; lessons: number }) => string[];
     art: { you: string; open: string; locked: string };
     side: { title: string; text: (open: number, total: number) => string };
+    /** In the lists (H104): an open item's mark, and the line a locked lesson ends with. */
+    tryIt: { lesson: string; exercise: string }; cardCta: string;
   };
   accountPage: {
     title: string; lede: string; signedOut: string; signInLink: string;
@@ -150,6 +152,7 @@ export const site: Record<Locale, SiteText> = {
       points: (n) => [`${n.levels} levels, ${n.incidents} real outages and ${n.challenges} interview challenges.`, `${n.lessons} lessons that run the same engine as the exercises.`, "Your progress, your designs and your stars, on any device."],
       art: { you: "You", open: "No account", locked: "With your account" },
       side: { title: "An account opens everything", text: (open, total) => `Without an account you can open ${open} of ${total}. An account opens all of them and keeps your progress.` },
+      tryIt: { lesson: "No account needed · Try it", exercise: "No account needed · Try it" }, cardCta: "Open it with your account",
     },
     accountPage: {
       title: "Your account", lede: "The account keeps your email, your progress and the designs you run, so they follow you to any device.",
@@ -235,6 +238,7 @@ export const site: Record<Locale, SiteText> = {
       points: (n) => [`${n.levels} niveles, ${n.incidents} caídas reales y ${n.challenges} retos de entrevista.`, `${n.lessons} lecciones que corren el mismo motor que los ejercicios.`, "Tu avance, tus diseños y tus estrellas, en cualquier dispositivo."],
       art: { you: "Tú", open: "Sin cuenta", locked: "Con tu cuenta" },
       side: { title: "Con cuenta se abre todo", text: (open, total) => `Sin cuenta puedes abrir ${open} de ${total}. Con una cuenta se abren todos y tu avance queda guardado.` },
+      tryIt: { lesson: "Sin cuenta · Pruébala", exercise: "Sin cuenta · Pruébalo" }, cardCta: "Ábrela con tu cuenta",
     },
     accountPage: {
       title: "Tu cuenta", lede: "La cuenta guarda tu correo, tu progreso y los diseños que corres, para que te sigan a cualquier dispositivo.",

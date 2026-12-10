@@ -34,9 +34,11 @@ export default function SiteNav({ locale }: { locale: Locale }) {
   const rest = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "");
   const under = (path: string) => rest === path || rest.startsWith(`${path}/`);
   // Every page a visitor can open on its own is a link here: the path first (08), then its lessons and exercises, then
-  // how the engine is checked and what it simulates.
+  // how the engine is checked and what it simulates. Signed out, the home page is the landing, not the path, so the
+  // path is not offered (H104); the logo still leads home.
+  const visitor = enabled && !email;
   const links = [
-    { href: `/${locale}`, label: t.path, current: rest === "" },
+    ...(visitor ? [] : [{ href: `/${locale}`, label: t.path, current: rest === "" }]),
     { href: `/${locale}/learn`, label: t.lessons, current: under("/learn") },
     { href: `/${locale}/exercises`, label: t.levels, current: under("/exercises") || under("/play") },
     { href: `/${locale}/lab`, label: t.lab, current: under("/lab") },

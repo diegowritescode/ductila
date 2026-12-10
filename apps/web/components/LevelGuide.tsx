@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import LockIcon from "@/components/LockIcon";
 import type { Grade } from "@strukt/scenarios";
 import type { Messages } from "@/lib/i18n";
 
@@ -32,7 +33,7 @@ interface Props {
   grade: Grade | null;
   grading: boolean;
   takeaway?: string;
-  next: { href: string; label: string; title: string } | null;
+  next: { href: string; label: string; title: string; locked?: boolean } | null;
   board: string;
   /**
    * Before the first run of a visit, where the player thinks the design breaks (10, idea 7): the components to pick
@@ -113,7 +114,7 @@ export default function LevelGuide({ phase, running, onAck, onRun, hints, shown,
             <div className="cta"><button type="button" className="primary big" onClick={study.onContinue}>{study.continueLabel} →</button></div>
           ) : (
             <div className="cta">
-              {next ? <Link className="button primary big" href={next.href}>{g.next(next.label, next.title)} →</Link> : null}
+              {next ? <Link className={`button primary big${next.locked ? " shut" : ""}`} href={next.href}>{next.locked && <LockIcon size={14} />}{g.next(next.label, next.title)} →</Link> : null}
               <Link className={next ? "button" : "button primary big"} href={board}>{g.toBoard}</Link>
             </div>
           )}

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { startCase, watchErrors } from "./helpers";
+import { solveLevelOne, startCase, watchErrors } from "./helpers";
 
 /* What search engines and link previews get: titles, descriptions, translations, the sitemap and the launch switch. */
 const BASE = "http://localhost:4311";
@@ -73,6 +73,10 @@ test.describe("public pages", () => {
     await expect(page).toHaveURL(/\/es\/play\/saturation$/);
     await startCase(page);
     await expect(page.locator(".verdict.fail")).toBeVisible();
+    // Once solved, the next step opens with an account, and its button says so with a padlock (H104).
+    await solveLevelOne(page);
+    await expect(page.locator(".button.shut .lock-icon")).toBeVisible();
+    await expect(page.locator(".button.shut")).toContainText("Lección 2");
 
     // A lesson that is not open shows the same door; lesson 1 opens.
     await page.goto("/es/learn/what-a-cache-does");
@@ -81,14 +85,18 @@ test.describe("public pages", () => {
     await page.goto("/es/learn/why-apis-fall");
     await expect(page.locator(".lesson-step").getByRole("heading", { level: 1 })).toHaveText("¿Por qué se cae una API?");
 
-    // The lists mark what opens without an account and what needs one.
+    // The lists set apart what opens without an account, and dim what needs one behind a padlock (H104).
     await page.goto("/es/exercises");
-    await expect(page.locator('tr[data-id="saturation"] .access.open')).toHaveText("Sin cuenta");
-    await expect(page.locator('tr[data-id="retry-storm"] .access.shut')).toHaveText("Con cuenta");
-    await expect(page.locator(".access.open")).toHaveCount(4);
+    await expect(page.locator('tr.is-open[data-id="saturation"] .access.open')).toHaveText("Sin cuenta · Pruébalo");
+    await expect(page.locator('tr.is-locked[data-id="retry-storm"] .state.shut')).toHaveText("Con cuenta");
+    await expect(page.locator("tr.is-open")).toHaveCount(4);
+    await expect(page.locator("tr.is-locked")).toHaveCount(25);
+    expect(Number(await page.locator('tr[data-id="retry-storm"] .c-exercise').evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(0.6);
     await expect(page.locator(".visitor-card")).toContainText("Sin cuenta puedes abrir 4 de 29.");
     await page.goto("/es/learn");
-    await expect(page.locator(".lesson-index .access.open")).toHaveCount(2);
+    await expect(page.locator(".lesson-index li.is-open .access.open")).toHaveText(["Sin cuenta · Pruébala", "Sin cuenta · Pruébala"]);
+    await expect(page.locator(".lesson-index li.is-locked .lock-corner")).toHaveCount(19);
+    await expect(page.locator(".lesson-index li.is-locked").first()).toContainText("Ábrela con tu cuenta");
     await expect(page.locator(".visitor-card")).toContainText("Sin cuenta puedes abrir 2 de 21.");
     expect(errors).toEqual([]);
   });
@@ -383,8 +391,10 @@ test.describe("public pages", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/es/privacy");
     const links = page.locator("#top-links");
-    // The path is the home page: signed out, the landing, which has its own bar.
-    await expect(links.getByRole("link", { name: "Ruta", exact: true })).toHaveAttribute("href", "/es");
+    // The path is the home page of someone signed in. Signed out the home page is the landing, so the bar offers no
+    // path (H104); the logo still leads home.
+    await expect(links.getByRole("link", { name: "Ruta", exact: true })).toHaveCount(0);
+    await expect(page.locator(".top .brand")).toHaveAttribute("href", "/es");
     for (const p of pages) {
       await links.getByRole("link", { name: p.name, exact: true }).click();
       await expect(page).toHaveURL(p.url);
@@ -411,7 +421,8 @@ test.describe("public pages", () => {
     const links = page.locator("#top-links");
     await expect(links).toBeHidden();
     await page.getByRole("button", { name: "Menú" }).click();
-    for (const name of ["Ruta", "Lecciones", "Ejercicios", "Lab", "El modelo", "Crear cuenta"]) await expect(links.getByRole("link", { name, exact: true })).toBeVisible();
+    for (const name of ["Lecciones", "Ejercicios", "Lab", "El modelo", "Crear cuenta"]) await expect(links.getByRole("link", { name, exact: true })).toBeVisible();
+    await expect(links.getByRole("link", { name: "Ruta", exact: true })).toHaveCount(0);
     // Nothing is wider than the screen.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await links.getByRole("link", { name: "Ejercicios" }).click();

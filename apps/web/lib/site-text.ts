@@ -46,14 +46,18 @@ export interface SiteText {
     name: string; nameHint: string; email: string; password: string; passwordHint: (n: number) => string; show: string; hide: string;
     signIn: string; register: string; working: string; or: string; github: string;
     toRegister: string; toRegisterLink: string; toSignIn: string; toSignInLink: string;
-    panelTitle: string; panel: string[]; off: string; terms: string; privacy: string;
+    /** The title beside the form, its second part in the accent (H100). */
+    panelTitle: [string, string]; panel: string[]; off: string; terms: string; privacy: string;
+    /** The line over that title, and the labels of the maquette beside the form (H100). */
+    eyebrowSignIn: string; eyebrowRegister: string;
+    art: { clients: string; api: string; rise: string; held: string };
     errors: { credentials: string; exists: string; short: (n: number) => string; long: string; email: string; tooMany: string; other: string };
   };
   footer: { product: string; about: string; tagline: string; lessons: string };
   /** The wide frame's side column (H98): its list of sections, and the card of how far someone is. */
   frame: { toc: string; progress: string; goOn: string };
   /** The page for an address that leads nowhere (H99). */
-  missing: { eyebrow: string; title: string; lede: string; go: string };
+  missing: { eyebrow: string; title: [string, string]; lede: string; home: string; art: string };
   accountPage: {
     title: string; lede: string; signedOut: string; signInLink: string;
     deleteTitle: string; deleteWhat: string[]; deleteKeeps: string; confirm: string; button: string; working: string;
@@ -110,7 +114,9 @@ export const site: Record<Locale, SiteText> = {
       name: "Name", nameHint: "Optional", email: "Email", password: "Password", passwordHint: (n) => `At least ${n} characters.`, show: "Show", hide: "Hide",
       signIn: "Sign in", register: "Create account", working: "One moment…", or: "or", github: "Continue with GitHub",
       toRegister: "No account yet?", toRegisterLink: "Create one", toSignIn: "Already have an account?", toSignInLink: "Sign in",
-      panelTitle: "Design systems that bend without breaking.",
+      panelTitle: ["Design systems", "that bend without breaking."],
+      eyebrowSignIn: "Your path is waiting", eyebrowRegister: "Free account",
+      art: { clients: "Clients", api: "API", rise: "+1 instance", held: "Holds" },
       panel: ["Every level starts with an architecture that fails under load.", "You change the design and run it: the same traffic, second by second.", "Made to compare two designs, not to predict production."],
       off: "Accounts are not turned on in this installation. Everything is open, and your progress is saved in this browser.",
       terms: "An account stores your email, your progress and your designs.", privacy: "What is stored, and why",
@@ -123,7 +129,7 @@ export const site: Record<Locale, SiteText> = {
     },
     footer: { product: "Product", about: "About", lessons: "Lessons", tagline: "Design systems that bend without breaking." },
     frame: { toc: "On this page", progress: "Your progress", goOn: "Go on" },
-    missing: { eyebrow: "Error 404", title: "This page does not exist", lede: "The address may be mistyped, or the page may have moved.", go: "Where to go" },
+    missing: { eyebrow: "Error 404", title: ["This page", "does not exist."], lede: "The address may be mistyped, or the page may have moved.", home: "Go home", art: "No destination" },
     accountPage: {
       title: "Your account", lede: "The account keeps your email, your progress and the designs you run, so they follow you to any device.",
       signedOut: "You are not signed in.", signInLink: "Sign in",
@@ -181,7 +187,9 @@ export const site: Record<Locale, SiteText> = {
       name: "Nombre", nameHint: "Opcional", email: "Correo", password: "Contraseña", passwordHint: (n) => `Mínimo ${n} caracteres.`, show: "Mostrar", hide: "Ocultar",
       signIn: "Entrar", register: "Crear cuenta", working: "Un momento…", or: "o", github: "Continuar con GitHub",
       toRegister: "¿Aún no tienes cuenta?", toRegisterLink: "Créala", toSignIn: "¿Ya tienes cuenta?", toSignInLink: "Entra",
-      panelTitle: "Diseña sistemas que ceden sin romperse.",
+      panelTitle: ["Diseña sistemas", "que ceden sin romperse."],
+      eyebrowSignIn: "Tu ruta te espera", eyebrowRegister: "Cuenta gratis",
+      art: { clients: "Clientes", api: "API", rise: "+1 instancia", held: "Aguanta" },
       panel: ["Cada nivel empieza con una arquitectura que falla bajo carga.", "Cambias el diseño y lo corres: el mismo tráfico, segundo a segundo.", "Sirve para comparar dos diseños, no para predecir producción."],
       off: "Las cuentas no están activadas en esta instalación. Todo está abierto, y tu progreso se guarda en este navegador.",
       terms: "Una cuenta guarda tu correo, tu progreso y tus diseños.", privacy: "Qué se guarda y para qué",
@@ -194,7 +202,7 @@ export const site: Record<Locale, SiteText> = {
     },
     footer: { product: "Producto", about: "Acerca de", lessons: "Lecciones", tagline: "Diseña sistemas que ceden sin romperse." },
     frame: { toc: "En esta página", progress: "Tu avance", goOn: "Sigue" },
-    missing: { eyebrow: "Error 404", title: "Esta página no existe", lede: "Puede que la dirección esté mal escrita o que la página haya cambiado de lugar.", go: "Para seguir" },
+    missing: { eyebrow: "Error 404", title: ["Esta página", "no existe."], lede: "Puede que la dirección esté mal escrita o que la página haya cambiado de lugar.", home: "Ir al inicio", art: "Sin destino" },
     accountPage: {
       title: "Tu cuenta", lede: "La cuenta guarda tu correo, tu progreso y los diseños que corres, para que te sigan a cualquier dispositivo.",
       signedOut: "No has entrado.", signInLink: "Entrar",

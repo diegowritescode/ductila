@@ -1,0 +1,116 @@
+/* The illustrations of the sign-in, sign-up and missing pages (components/art, H100): the landing page's maquette,
+   drawn flat. Colours from the maquette's palette (components/landing/scene/palette.ts) in light, and from the
+   dark tokens of app/globals.css in dark. Each box face takes --t (top), --l (left) and --r (right) from its tone.
+   Only CSS moves it; with reduced motion every animation stops at the picture of the end. */
+.art {
+  --slot-off: #24515C; --slot-on: #7FD1C0; --slot-hot: #E39A63;
+  --req: #0F3B46; --req-bad: #B42318; --road: #CCD8D4; --lane: #F6F8F6; --grid: #C9D5D1;
+  --shade: rgba(15, 59, 70, 0.1); --drop: rgba(15, 59, 70, 0.32);
+  --chip-bg: rgba(255, 255, 255, 0.94); --chip-line: #D5DEDB; --chip-ink: #0F2A32; --chip-stem: #9FB4B9;
+  display: block; width: 100%; height: auto; overflow: visible;
+  animation: art-in 1s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+.art .plate { --t: #E6EDEA; --l: #D6E0DC; --r: #C7D3CF; }
+.art .rack { --t: #CFDAD6; --l: #BCCAC5; --r: #ACBBB6; }
+.art .steel { --t: #B9CACE; --l: #9FB4B9; --r: #869CA2; }
+.art .steel-light { --t: #DAE4E6; --l: #C3D1D4; --r: #A9BBBF; }
+.art .steel-dark { --t: #97ABB0; --l: #7E9399; --r: #687E84; }
+.art .petrol { --t: #1B5664; --l: #0F3B46; --r: #0A2C35; }
+.art .roof { --t: #24707F; }
+.art .copper { --t: #EBAA79; --l: #B8632B; --r: #994F1E; }
+.art .white { --t: #FFFFFF; --l: #EEF3F1; --r: #D8E2DF; }
+@media (prefers-color-scheme: dark) {
+  .art {
+    --slot-off: #0E2E36; --req: #7FD1C0; --req-bad: #F97066; --road: #27474F; --lane: #3D5F68; --grid: #24434C;
+    --shade: rgba(0, 0, 0, 0.28); --drop: rgba(0, 0, 0, 0.6);
+    --chip-bg: rgba(18, 36, 42, 0.94); --chip-line: #2C4A54; --chip-ink: #E6EFEC; --chip-stem: #4E6A72;
+  }
+  .art .plate { --t: #1A3239; --l: #142A30; --r: #102328; }
+  .art .rack { --t: #12242A; --l: #0E1D22; --r: #0B181C; }
+  .art .steel { --t: #5F7C84; --l: #4E6A72; --r: #3F5960; }
+  .art .steel-light { --t: #718D95; --l: #5F7C84; --r: #4E6A72; }
+  .art .steel-dark { --t: #46626B; --l: #3B555C; --r: #2F474E; }
+  .art .petrol { --t: #24707F; --l: #1B5664; --r: #134552; }
+  .art .roof { --t: #2E8595; }
+  .art .white { --t: #E6EFEC; --l: #C9D5D1; --r: #AEBFBA; }
+}
+.art .box .t { fill: var(--t); } .art .box .l { fill: var(--l); } .art .box .r { fill: var(--r); }
+.art .grid line { stroke: var(--grid); stroke-width: 0.6; opacity: 0.85; }
+.art .drop { fill: var(--drop); }
+.art .road polygon { fill: var(--road); }
+.art .road .lane { stroke: var(--lane); stroke-width: 1.2; stroke-dasharray: 5 6; stroke-linecap: round; }
+.art .shade { fill: var(--shade); }
+.art .slot { fill: var(--slot-on); animation: art-blink 2.8s ease-in-out infinite; animation-delay: calc(var(--k) * -0.41s); }
+.art .slot:nth-child(5n + 2), .art .slot:nth-child(7n) { fill: var(--slot-off); animation: none; }
+.art .req { fill: var(--req); filter: drop-shadow(0 1px 2px rgba(15, 59, 70, 0.35)); opacity: 0; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: backwards; }
+.art .req.go1 { animation-name: art-go1; }
+.art .req.go3 { animation-name: art-go3; }
+.art .req.stops { animation-name: art-stop; }
+.art text { font-family: var(--font-mono), ui-monospace, Menlo, monospace; font-weight: 600; letter-spacing: 0.02em; fill: var(--chip-ink); }
+.art .chip line { stroke: var(--chip-stem); stroke-width: 1; }
+.art .chip circle { fill: var(--chip-stem); }
+.art .chip rect { fill: var(--chip-bg); stroke: var(--chip-line); stroke-width: 1; filter: drop-shadow(0 6px 10px rgba(15, 59, 70, 0.14)); }
+.art .chip-in { animation: art-chip 0.6s cubic-bezier(0.2, 0.7, 0.1, 1) 0.6s both; }
+.art .c-api .chip-in { animation-delay: 0.8s; }
+.art .c-held rect { stroke: #8FCDB4; } .art .c-held text { fill: #1F7A5C; } .art .c-held circle, .art .c-held line { fill: #1F7A5C; stroke: #8FCDB4; }
+.art .c-rise rect { stroke: #E9B48C; } .art .c-rise text { fill: #9A4F1E; }
+.art .c-404 rect { fill: #0F3B46; stroke: #0F3B46; filter: drop-shadow(0 10px 18px rgba(15, 59, 70, 0.35)); }
+.art .c-404 text { fill: #F6F8F6; font-weight: 700; letter-spacing: 0.06em; }
+.art .c-404 .chip-in { animation: art-chip 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) 0.5s both, art-bob 4.2s ease-in-out 1.3s infinite; }
+.art .c-none text { fill: #9A4F1E; } .art .c-none rect { stroke: #E9B48C; }
+@media (prefers-color-scheme: dark) {
+  .art .c-held text { fill: #5FD3A6; } .art .c-held rect { stroke: #2F6B57; }
+  .art .c-rise text, .art .c-none text { fill: #E39A63; } .art .c-rise rect, .art .c-none rect { stroke: #6B4128; }
+  .art .c-404 rect { fill: #7FD1C0; stroke: #7FD1C0; } .art .c-404 text { fill: #0B181C; }
+}
+
+/* Signing in: both instances stand, the load holds. */
+.steady .c-held .chip-in { animation-delay: 1.1s; }
+/* Signing up: the API is full and its queue fills; a second instance rises; the queue drains and the load holds. */
+.story .slot.hot { fill: var(--slot-hot); animation: art-blink 0.9s ease-in-out infinite, art-cool 0.6s ease 3.4s forwards; animation-delay: calc(var(--k) * -0.23s), 3.4s; }
+.story .slot.hot:nth-child(5n + 2), .story .slot.hot:nth-child(7n) { fill: var(--slot-off); animation: none; }
+.story .q { transform-box: fill-box; transform-origin: 50% 100%; animation: art-pop 0.35s cubic-bezier(0.2, 0.7, 0.1, 1) backwards, art-drain 0.45s cubic-bezier(0.5, 0, 0.75, 0) forwards; animation-delay: calc(0.4s + var(--k) * 0.07s), calc(3.3s + var(--k) * 0.08s); }
+.story .rise { animation: art-rise 1.25s cubic-bezier(0.2, 0.7, 0.1, 1) 1.7s both; }
+.story .branch { animation: art-fade 0.6s ease 2.5s both; }
+.story .c-rise .chip-in { animation-delay: 2.7s; }
+.story .c-held .chip-in { animation-delay: 4.2s; }
+
+/* The missing page: the plot that is empty and the road that ends. */
+.art .ghost .lot { fill: rgba(184, 99, 43, 0.07); stroke: #B8632B; stroke-width: 1.2; stroke-dasharray: 6 5; }
+.art .ghost .edges { fill: none; stroke: #869CA2; stroke-width: 1.4; stroke-dasharray: 5 6; animation: art-march 1.8s linear infinite; }
+.art .road-gap { fill: none; stroke: #9FB4B9; stroke-width: 1.2; stroke-dasharray: 4 5; }
+@media (prefers-color-scheme: dark) {
+  .art .ghost .lot { fill: rgba(227, 154, 99, 0.08); stroke: #E39A63; }
+  .art .ghost .edges, .art .road-gap { stroke: #4E6A72; }
+}
+
+@keyframes art-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes art-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes art-cool { to { fill: var(--slot-on); } }
+@keyframes art-go1 { 0% { transform: translate(0, 0); opacity: 0; } 8% { opacity: 1; } 86% { opacity: 1; } 100% { transform: translate(var(--x1), var(--y1)); opacity: 0; } }
+@keyframes art-go3 {
+  0% { transform: translate(0, 0); opacity: 0; } 6% { opacity: 1; }
+  28% { transform: translate(var(--x1), var(--y1)); } 58% { transform: translate(var(--x2), var(--y2)); }
+  90% { opacity: 1; } 100% { transform: translate(var(--x3), var(--y3)); opacity: 0; }
+}
+@keyframes art-stop {
+  0% { transform: translate(0, 0); opacity: 0; fill: var(--req); } 8% { opacity: 1; }
+  60% { transform: translate(var(--x1), var(--y1)); fill: var(--req); }
+  66% { transform: translate(calc(var(--x1) - 3px), calc(var(--y1) - 2px)); fill: var(--req-bad); }
+  84% { opacity: 1; fill: var(--req-bad); } 100% { transform: translate(calc(var(--x1) - 3px), calc(var(--y1) - 2px)); opacity: 0; fill: var(--req-bad); }
+}
+@keyframes art-chip { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes art-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes art-pop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes art-drain { to { opacity: 0; transform: translateY(-8px) scale(0.5); } }
+@keyframes art-rise { from { transform: translateY(80px); opacity: 0; } 30% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes art-fade { from { opacity: 0; } }
+@keyframes art-march { to { stroke-dashoffset: -22; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .art, .art * { animation: none !important; }
+  .art .req { opacity: 0; }
+  .story .q { opacity: 0; }
+  .story .slot.hot { fill: var(--slot-on); }
+  .story .slot.hot:nth-child(5n + 2), .story .slot.hot:nth-child(7n) { fill: var(--slot-off); }
+}

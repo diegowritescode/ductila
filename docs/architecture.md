@@ -213,12 +213,12 @@ in [`next.config.mjs`](../apps/web/next.config.mjs)).
 | `/[locale]/study/[id]` | The E-12 study (`Study`), only `e12`: consent, the lesson in an assigned version, three questions, level 1, a preference; no account, `noindex`, closed in `robots.txt` ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)) |
 | `/[locale]/study/[id]/results` | The study's answers (`StudyPanel`), only for accounts the owner granted with `pnpm study grant`; a 404 for anyone else; `noindex` ([ADR-025](adr/ADR-025-the-e12-study-in-the-product.md)) |
 | `/[locale]/waitlist` | The waitlist experiment (`Waitlist`): one of four messages drawn per visit (`?m=` previews one, `?ref=` names where the link was shared) and an email with an authorization; no account, `noindex`, closed in `robots.txt`, linked from nowhere ([ADR-026](adr/ADR-026-the-waitlist-experiment.md)) |
-| `/[locale]/login`, `/[locale]/register` | `AuthPage` with `AuthForm`; `?next=` is checked by `safeNext` ([`next-path.ts`](../apps/web/lib/next-path.ts)), which keeps a fragment and a `?ref=`, and no other query |
+| `/[locale]/login`, `/[locale]/register` | `AuthPage` with `AuthForm` and a drawing of level 1 (`AuthArt`); `?next=` is checked by `safeNext` ([`next-path.ts`](../apps/web/lib/next-path.ts)), which keeps a fragment and a `?ref=`, and no other query |
 | `/[locale]/replay` | A replay carried in the address fragment, which the server never sees |
 | `/[locale]/r/[id]` | A stored replay, public, with its own link preview picture |
 | `/[locale]/lab`, `/[locale]/model`, `/[locale]/privacy` | Strukt Lab, the scope statement, privacy and consent |
 | `/[locale]/internal/audit` | The scenario audit (`AuditView`, [10](10-que-mas-construir.md) idea 15), in English: a library scenario or one pasted as JSON, its problems, the usual tricks and what refused each, the case's seconds against the run, the start's figures, and the start against our solution on the same traffic. Internal: open in development; on a production server a 404 unless `DUCTILA_INTERNAL_TOOLS=1`, which compose.yml does not pass; `noindex`, linked from nowhere |
-| `/[locale]/[...missing]` | Any other address under a language: the language's 404 page ([`not-found.tsx`](../apps/web/app/[locale]/not-found.tsx)), in the site's frame, with links to the path, the exercises and the lessons |
+| `/[locale]/[...missing]` | Any other address under a language: the language's 404 page ([`not-found.tsx`](../apps/web/app/[locale]/not-found.tsx)), in the site's frame, with a drawing of a road that ends (`MissingArt`) and links to the home page, the exercises and the lessons |
 | `/embed/[locale]`, `/embed/[locale]/r/[id]` | The player frame, with its own layout and no navigation |
 | `/api/auth/[...all]`, `/api/progress`, `/api/replays`, `/api/events`, `/api/study`, `/api/waitlist`, `/api/refs`, `/api/health`, `/api/lab/[id]` | API routes |
 

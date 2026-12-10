@@ -115,6 +115,23 @@ test.describe("public pages", () => {
     expect(errors).toEqual([]);
   });
 
+  test("an address that leads nowhere has its own page, in the site's frame and language", async ({ page }) => {
+    const errors = watchErrors(page, [/404/]);
+    const res = await page.goto("/es/nada/por/aqui");
+    expect(res?.status()).toBe(404);
+    await expect(page.locator(".top")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta página no existe");
+    const go = page.locator(".missing .go-links");
+    await expect(go.getByRole("link")).toHaveText(["Ruta →", "Ejercicios →", "Lecciones →"]);
+    await go.getByRole("link", { name: "Ejercicios →" }).click();
+    await expect(page).toHaveURL(/\/es\/exercises$/);
+    // A level that does not exist, in English.
+    expect((await page.goto("/en/play/no-such-level"))?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist");
+    await expect(page.locator(".missing .go-links").getByRole("link").first()).toHaveAttribute("href", "/en");
+    expect(errors).toEqual([]);
+  });
+
   test("the sitemap lists every content page in both languages", async ({ request }) => {
     const xml = await (await request.get("/sitemap.xml")).text();
     for (const path of ["/es", "/en", "/es/model", "/en/model", "/es/play/saturation", "/en/play/saturation", "/es/play/square-2017"]) expect(xml, path).toContain(`<loc>${BASE}${path}</loc>`);

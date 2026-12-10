@@ -218,6 +218,7 @@ in [`next.config.mjs`](../apps/web/next.config.mjs)).
 | `/[locale]/r/[id]` | A stored replay, public, with its own link preview picture |
 | `/[locale]/lab`, `/[locale]/model`, `/[locale]/privacy` | Strukt Lab, the scope statement, privacy and consent |
 | `/[locale]/internal/audit` | The scenario audit (`AuditView`, [10](10-que-mas-construir.md) idea 15), in English: a library scenario or one pasted as JSON, its problems, the usual tricks and what refused each, the case's seconds against the run, the start's figures, and the start against our solution on the same traffic. Internal: open in development; on a production server a 404 unless `DUCTILA_INTERNAL_TOOLS=1`, which compose.yml does not pass; `noindex`, linked from nowhere |
+| `/[locale]/[...missing]` | Any other address under a language: the language's 404 page ([`not-found.tsx`](../apps/web/app/[locale]/not-found.tsx)), in the site's frame, with links to the path, the exercises and the lessons |
 | `/embed/[locale]`, `/embed/[locale]/r/[id]` | The player frame, with its own layout and no navigation |
 | `/api/auth/[...all]`, `/api/progress`, `/api/replays`, `/api/events`, `/api/study`, `/api/waitlist`, `/api/refs`, `/api/health`, `/api/lab/[id]` | API routes |
 

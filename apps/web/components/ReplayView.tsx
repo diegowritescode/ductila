@@ -107,7 +107,8 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
   }
 
   return (
-    <main className="play">
+    // `play-dock`, as on a level: on a wide screen the side column stays in view and scrolls on its own.
+    <main className="play play-dock">
       <header className="play-head">
         <div><p className="crumbs"><Link href={`/${locale}`} className="back">← {t.back}</Link><span className="eyebrow">{t.replayTitle} · {t.trackLabel(scenario.kind)} {scenario.order}</span></p><h1>{text.title}</h1></div>
         <div className="actions"><Link className="button primary" href={`/${locale}/play/${scenario.id}#d=${state.text}`}>{t.openInEditor}</Link></div>

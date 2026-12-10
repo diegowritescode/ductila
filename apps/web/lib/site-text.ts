@@ -52,6 +52,8 @@ export interface SiteText {
   footer: { product: string; about: string; tagline: string; lessons: string };
   /** The wide frame's side column (H98): its list of sections, and the card of how far someone is. */
   frame: { toc: string; progress: string; goOn: string };
+  /** The page for an address that leads nowhere (H99). */
+  missing: { eyebrow: string; title: string; lede: string; go: string };
   accountPage: {
     title: string; lede: string; signedOut: string; signInLink: string;
     deleteTitle: string; deleteWhat: string[]; deleteKeeps: string; confirm: string; button: string; working: string;
@@ -121,6 +123,7 @@ export const site: Record<Locale, SiteText> = {
     },
     footer: { product: "Product", about: "About", lessons: "Lessons", tagline: "Design systems that bend without breaking." },
     frame: { toc: "On this page", progress: "Your progress", goOn: "Go on" },
+    missing: { eyebrow: "Error 404", title: "This page does not exist", lede: "The address may be mistyped, or the page may have moved.", go: "Where to go" },
     accountPage: {
       title: "Your account", lede: "The account keeps your email, your progress and the designs you run, so they follow you to any device.",
       signedOut: "You are not signed in.", signInLink: "Sign in",
@@ -191,6 +194,7 @@ export const site: Record<Locale, SiteText> = {
     },
     footer: { product: "Producto", about: "Acerca de", lessons: "Lecciones", tagline: "Diseña sistemas que ceden sin romperse." },
     frame: { toc: "En esta página", progress: "Tu avance", goOn: "Sigue" },
+    missing: { eyebrow: "Error 404", title: "Esta página no existe", lede: "Puede que la dirección esté mal escrita o que la página haya cambiado de lugar.", go: "Para seguir" },
     accountPage: {
       title: "Tu cuenta", lede: "La cuenta guarda tu correo, tu progreso y los diseños que corres, para que te sigan a cualquier dispositivo.",
       signedOut: "No has entrado.", signInLink: "Entrar",

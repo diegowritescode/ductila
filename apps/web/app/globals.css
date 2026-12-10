@@ -52,33 +52,40 @@ button.danger { color: var(--bad); border-color: var(--bad); align-self: flex-st
 .crumbs .back { padding: 0; font-size: 13.5px; }
 .crumbs .eyebrow { margin: 0; }
 .crumbs .back + .eyebrow::before { content: "/"; margin-right: 10px; color: var(--line); font-weight: 400; }
-/* While the case is open, the head lines up with the case under it. */
-.play:has(> .case) > .play-head { width: 100%; max-width: 1180px; margin: 0 auto; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .play-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
-/* The case an exercise opens with (07, section 3): the story first, then the workspace. */
-.case { width: 100%; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-.case-lead { font-size: 22px; line-height: 1.45; margin: 4px 0 0; max-width: 60ch; }
-.case-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 32px; align-items: start; }
-.case-story section + section { margin-top: 22px; }
+/* The case an exercise opens with (07, section 3): the story first, then the workspace. In the wide frame (H99) the
+   story is a main column of panels, two side by side when there is room, beside a side column that stays in view under
+   the bar (`wide-side`): the player's part, what happened in order, what the model simplifies. The way into the exercise
+   sticks to the bottom of the screen, under the story on a wide screen and after the side column on a narrow one. */
+.case { width: 100%; }
+.case-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 24vw, 420px); grid-template-areas: "story side" "go side"; gap: 0 24px; align-items: start; }
+.case-story { grid-area: story; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.case-side { grid-area: side; }
+.case-parts { columns: 2 420px; column-gap: 20px; }
+.case-parts > section { break-inside: avoid; margin: 0 0 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px 10px; }
 .case h2 { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 8px; }
-.case-story p { font-size: 16px; line-height: 1.65; margin: 0 0 10px; max-width: 64ch; }
-.case-side { display: flex; flex-direction: column; gap: 14px; }
-.case-side > section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.case-parts p { font-size: 16px; line-height: 1.65; margin: 0 0 10px; }
+.case-lead { font-size: clamp(20px, 1.5vw, 24px); line-height: 1.45; margin: 0 0 10px; max-width: 64ch; }
+.case-side > section { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
 .case-timeline ol { list-style: none; margin: 0 0 0 5px; padding: 0; display: flex; flex-direction: column; gap: 10px; border-left: 2px solid var(--line); }
 .case-timeline li { display: flex; flex-direction: column; gap: 1px; padding-left: 14px; position: relative; font-size: 14px; line-height: 1.45; }
 .case-timeline li::before { content: ""; position: absolute; left: -7px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--surface); border: 2px solid var(--copper); }
 .case-timeline .at { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--copper); }
 .case-timeline .muted { font-size: 12.5px; margin: 10px 0 0; }
 .case-side > .case-role { border-color: var(--copper); }
-.case-role p, .case-model li { font-size: 14.5px; line-height: 1.5; margin: 0; }
+.case-role p, .case-model li { font-size: 15px; line-height: 1.5; margin: 0; }
 .case-model ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
-.case-source { font-size: 13px; margin: 0; }
-.case-actions { display: flex; gap: 10px; position: sticky; bottom: 0; padding: 14px 0 16px; background: linear-gradient(to bottom, transparent, var(--bg) 35%); }
+.case-source { font-size: 13px; margin: 0; padding: 0 4px; }
+.case-actions { grid-area: go; display: flex; gap: 10px; position: sticky; bottom: 0; z-index: 1; padding: 14px 0 16px; background: linear-gradient(to bottom, transparent, var(--bg) 35%); }
 .play-head .actions[hidden] { display: none; }
-.case-actions .primary { padding: 10px 18px; }
+.case-actions .primary { padding: 11px 22px; font-size: 15px; }
 button.link { background: none; border: none; border-radius: 0; padding: 0; color: var(--copper); text-decoration: underline; text-underline-offset: 3px; align-self: flex-start; font-size: 14px; }
-@media (max-width: 860px) { .case-grid { grid-template-columns: 1fr; gap: 20px; } .case-lead { font-size: 19px; } }
+@media (max-width: 980px) {
+  .case-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "story" "side" "go"; gap: 18px; }
+  .case-parts > section { padding: 16px 18px 8px; margin-bottom: 14px; }
+  .case-actions { padding-top: 8px; }
+}
 .stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; }
 .toolbar > .eyebrow { line-height: 29px; flex: none; }
@@ -632,7 +639,8 @@ a.next-up:hover { box-shadow: 0 8px 24px rgb(0 0 0 / 0.1); }
 
 /* Signing in and creating an account */
 .auth { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
-.auth-panel { background: #0F3B46; color: #F6F8F6; padding: 56px 48px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+/* The panel's words start where the bar's logo does, in the wide frame (H99). */
+.auth-panel { background: #0F3B46; color: #F6F8F6; padding: 56px 48px 56px max(48px, calc((100vw - 1720px) / 2)); display: flex; flex-direction: column; justify-content: center; gap: 22px; }
 .auth-panel .logo .stem, .closing .logo .stem { stroke: #F6F8F6; } .auth-panel .logo .bend { stroke: #E39A63; } .auth-panel .logo .word { fill: #F6F8F6; }
 .auth-panel-title { font-size: clamp(28px, 3vw, 40px); font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; max-width: 14ch; text-wrap: balance; }
 .auth-panel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-width: 40ch; }
@@ -810,10 +818,12 @@ body:has(.lesson-stage) .site-foot { display: none; }
 .toc-note { flex: none; font-size: 12px; font-weight: 600; }
 .toc-note.ok { color: var(--ok); } .toc-note.bad { color: var(--bad); }
 .wide-side .data-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
-/* Where to go from the account: three tiles. */
-.prose .account-go ul { list-style: none; padding: 0; margin: 0; max-width: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-.account-go a { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
-.account-go a:hover { border-color: var(--pri); color: var(--pri); }
+/* Where to go from the account, or from an address that leads nowhere (H99): three tiles. */
+.prose .go-links ul { list-style: none; padding: 0; margin: 0; max-width: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.go-links a { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
+.go-links a:hover { border-color: var(--pri); color: var(--pri); }
+.missing { flex: 1; width: 100%; }
+.missing .go-links { max-width: 760px; }
 .foot-note { max-width: 1720px; }
 @media (max-width: 1760px) { .foot-note { margin-inline: 20px; } }
 /* A page to read (the Lab, the model, privacy): each section a panel, as the cards of a level. The model and privacy,

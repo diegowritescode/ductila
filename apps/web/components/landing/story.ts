@@ -1,7 +1,7 @@
 // The story clock. Scroll position inside the story section becomes `t`, a number from 0 to 5:
 // block 0 is the hero, blocks 1 to 4 are the four moments, and t = i + how far block i has
-// travelled past the middle of the screen. The 3D scene and the HTML overlays all read the same t,
-// so they can never drift apart. Rendering is on demand: nothing draws while t stands still.
+// travelled past the middle of the screen. The maquette and the HTML overlays all read the same t,
+// so they can never drift apart. The clock runs only while t moves toward the scroll position.
 import Lenis from "lenis";
 
 type Listener = (t: number) => void;
@@ -16,7 +16,6 @@ export const story = {
   t: 0.5,
   reduced: reducedQuery?.matches ?? false,
   listeners: new Set<Listener>(),
-  invalidate: (() => {}) as () => void,
 };
 
 // With reduced motion every block shows one finished still instead of an animation.
@@ -52,7 +51,6 @@ function frame(now: number) {
   if (story.reduced || Math.abs(diff) < 0.0005) story.t = story.target;
   else story.t += diff * (1 - Math.exp(-dt * 9));
   story.listeners.forEach((l) => l(story.t));
-  story.invalidate();
   if (story.t !== story.target) requestAnimationFrame(frame);
   else running = false;
 }
@@ -106,7 +104,7 @@ export function onStory(l: Listener) {
   };
 }
 
-// Timeline helpers shared by the scene and the overlays.
+// Timeline helpers shared by the maquette and the overlays.
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export const seg = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
 export const smooth = (x: number) => x * x * (3 - 2 * x);

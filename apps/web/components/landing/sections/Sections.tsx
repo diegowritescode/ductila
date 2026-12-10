@@ -1,5 +1,5 @@
 "use client";
-// Everything below the 3D story. The scenes are transparent and this wrapper paints the
+// Everything below the drawn story. The scenes are transparent and this wrapper paints the
 // background, so the one change of light (to the dark close) is a blend, not an edge.
 import { motion, transform, useScroll, useTransform } from "framer-motion";
 import { useLayoutEffect, useRef } from "react";

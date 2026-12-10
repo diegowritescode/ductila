@@ -252,6 +252,39 @@ test.describe("public pages", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the landing page's maquette plays level 1 as the visitor scrolls, and its traffic keeps flowing", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/es");
+    // A drawing, not a 3D canvas: it is there for every browser, and it assembles once it is framed.
+    const maquette = page.locator(".landing .scene-wrap svg.mq");
+    await expect(maquette).toHaveClass(/ready/);
+    await expect(page.locator(".landing .scene-wrap canvas")).toHaveCount(0);
+    // Standing still, the requests keep moving down the road.
+    const where = () => maquette.locator(".rq").evaluateAll((list) => list.map((c) => `${c.getAttribute("cx")},${c.getAttribute("cy")}`).join(" "));
+    const before = await where();
+    await expect.poll(where).not.toBe(before);
+    // Story time t: block i of the story, and how far its middle has gone past the middle of the screen.
+    const scrollTo = (t: number) => page.evaluate((t) => {
+      const blocks = Array.from(document.querySelectorAll<HTMLElement>("[data-block]"));
+      const b = blocks[Math.floor(t)]!.getBoundingClientRect();
+      window.scrollTo(0, b.top + window.scrollY + (t % 1) * b.height - window.innerHeight / 2);
+    }, t);
+    // The second moment: the queue is full, the API's windows are copper, requests are turned away.
+    await scrollTo(2.7);
+    await expect.poll(() => maquette.locator(".qc.in").count()).toBeGreaterThanOrEqual(18);
+    await expect(maquette.locator(".api1 .win.hot").first()).toBeAttached();
+    await expect.poll(() => maquette.locator(".rq.bad").count()).toBeGreaterThan(0);
+    await expect(page.locator('[data-label="queue"]')).toHaveCSS("opacity", "1");
+    // The last: a second instance stands, the queue is empty, the load holds.
+    await scrollTo(4.7);
+    await expect.poll(() => maquette.locator(".mq-rise").evaluate((g) => getComputedStyle(g).opacity)).toBe("1");
+    await expect.poll(() => maquette.locator(".qc.in").count()).toBe(0);
+    await expect(maquette.locator(".api1 .win.hot")).toHaveCount(0);
+    await expect(page.locator('[data-label="verdict-after"]')).toHaveCSS("opacity", "1");
+    expect(errors).toEqual([]);
+  });
+
   test("the landing page opens in the other language and fits a phone", async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -285,6 +318,13 @@ test.describe("public pages", () => {
     const errors = watchErrors(page);
     await page.goto("/es");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // The maquette is a picture: its requests stand where they are.
+    const maquette = page.locator(".landing svg.mq");
+    await expect(maquette).toHaveClass(/ready/);
+    const where = () => maquette.locator(".rq").evaluateAll((list) => list.map((c) => `${c.getAttribute("cx")},${c.getAttribute("cy")}`).join(" "));
+    const first = await where();
+    await page.waitForTimeout(400);
+    expect(await where()).toBe(first);
     await page.locator("#lab").scrollIntoViewIfNeeded();
     await expect(page.locator("#lab .verdict-tag").first()).toBeVisible();
     expect(errors).toEqual([]);

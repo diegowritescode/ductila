@@ -1,5 +1,5 @@
 "use client";
-// The pieces every scene below the 3D story is built from. A Scene pins its stage to the screen
+// The pieces every scene below the drawn story is built from. A Scene pins its stage to the screen
 // while its section scrolls past and hands its children one progress value, 0 to 1. The ring, its
 // arcs and the numbers read that value, so the drawing moves only when the visitor scrolls and runs
 // backwards when they scroll back up. With reduced motion every scene shows its finished state.

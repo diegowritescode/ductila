@@ -2,9 +2,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Topic } from "@strukt/scenarios";
+import AccessTag from "@/components/AccessTag";
+import VisitorCard from "@/components/VisitorCard";
 import { attemptCounts } from "@/lib/attempts";
+import { useBackend } from "@/lib/backend";
 import { messages, type Locale } from "@/lib/i18n";
 import { filterQuery, KINDS, PROGRESS, type Filters } from "@/lib/library-filters";
+import { isOpen } from "@/lib/open";
 import { useProgress } from "@/lib/progress";
 import { useSession } from "@/lib/session";
 import { site, type Filter, type TrackKind } from "@/lib/site-text";
@@ -22,7 +26,10 @@ export default function Library({ items, locale, initial }: { items: LibraryItem
   const t = site[locale].board;
   const m = messages[locale];
   const { email } = useSession();
+  const { enabled } = useBackend();
   const { progress, loaded } = useProgress(email !== null);
+  // A visitor without an account opens only a few (09, amendment of 2026-12-10): what comes next is one of those.
+  const visitor = enabled && email === null;
   const [filters, setFilters] = useState<Filters>(initial);
   const [attempts, setAttempts] = useState<Record<string, number>>({});
   useEffect(() => { setAttempts(attemptCounts()); }, []);
@@ -47,8 +54,9 @@ export default function Library({ items, locale, initial }: { items: LibraryItem
   const solvable = items.filter((i) => i.kind !== "sandbox");
   const done = solvable.filter((i) => state(i) === "solved").length;
   // What to play now: something started and not solved, else the first thing not solved, in order.
-  const started = solvable.find((i) => state(i) === "started");
-  const next = started ?? solvable.find((i) => state(i) !== "solved");
+  const playable = visitor ? solvable.filter((i) => isOpen("exercise", i.id)) : solvable;
+  const started = playable.find((i) => state(i) === "started");
+  const next = started ?? playable.find((i) => state(i) !== "solved");
   // Only the topics some exercise has, in the order of their labels.
   const topics = useMemo(() => (Object.keys(t.topics) as Topic[]).filter((x) => items.some((i) => i.topics.includes(x))), [items, t.topics]);
 
@@ -112,6 +120,7 @@ export default function Library({ items, locale, initial }: { items: LibraryItem
                           <span className="eyebrow">{m.trackLabel(i.kind)} {i.order}</span>
                           <strong>{i.title}</strong>
                         </Link>
+                        <AccessTag kind="exercise" id={i.id} locale={locale} />
                         <span className="brief">{i.brief}</span>
                       </td>
                       <td className="c-topics"><ul className="topics">{i.topics.map((x) => <li key={x}>{t.topics[x]}</li>)}</ul></td>
@@ -134,7 +143,8 @@ export default function Library({ items, locale, initial }: { items: LibraryItem
               <span className="brief">{next.brief}</span>
               <span className="go">{started ? t.resume : t.open} →</span>
             </Link>
-          ) : <p className="next-up all-done">{t.allDone}</p>)}
+          ) : visitor ? null : <p className="next-up all-done">{t.allDone}</p>)}
+          <VisitorCard locale={locale} open={items.filter((i) => isOpen("exercise", i.id)).length} total={items.length} path={`/${locale}/exercises`} />
           <section className="card side-progress">
             <h2>{site[locale].frame.progress}</h2>
             <p className="board-progress"><span className="count">{t.progress(done, solvable.length)}</span></p>

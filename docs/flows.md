@@ -33,7 +33,9 @@ replays and at 2 KiB for events.
 Since H68 ([09](09-jugar-sin-cuenta.md), Spanish; [ADR-022](adr/ADR-022-accounts-with-a-password.md)
 amendment) a level is played with or without an account. The account is offered after a pass, and
 what the browser played goes to it when it is made. From `cb9853d` until then, a level was played
-only by someone signed in.
+only by someone signed in. Since H102 (09, section 8; ADR-022 amendment of 2026-12-10) that holds
+for a sample, one of each kind ([`open.ts`](../apps/web/lib/open.ts)); any other lesson or exercise
+asks a visitor for an account first.
 
 ```mermaid
 sequenceDiagram
@@ -66,8 +68,11 @@ sequenceDiagram
    without `next`; after sign-up that leads to the path ([ADR-028](adr/ADR-028-the-learning-path.md)).
    The landing page's main button opens lesson 1, which needs no account.
 2. A level address (a shared link, the sitemap, or "Open this design in the editor" on a replay)
-   renders `Play` with or without a session
-   ([`play/[id]/page.tsx`](../apps/web/app/[locale]/play/[id]/page.tsx)). A shared design travels in
+   renders `Play` ([`play/[id]/page.tsx`](../apps/web/app/[locale]/play/[id]/page.tsx)), with or
+   without a session for an open one. Signed out, any other renders
+   [`Locked`](../apps/web/components/Locked.tsx) instead ([`locked.ts`](../apps/web/lib/server/locked.ts)):
+   its links to sign up or sign in carry the address, the place and the fragment in `next`, so the
+   same level opens after. A lesson address works the same way. A shared design travels in
    the fragment (`#d=...`) and opens at once. Signed out, `save` marks each level `local`
    ([`progress.ts`](../apps/web/lib/progress.ts)). After a pass,
    [`SaveCard`](../apps/web/components/SaveCard.tsx) offers the account; its links carry the level, and

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { watchErrors } from "./helpers";
+import { startCase, watchErrors } from "./helpers";
 
 /* What search engines and link previews get: titles, descriptions, translations, the sitemap and the launch switch. */
 const BASE = "http://localhost:4311";
@@ -33,10 +33,13 @@ test.describe("public pages", () => {
     expect((await head(page, 'meta[name="description"]'))!.length).toBeGreaterThan(60);
     expect(await head(page, 'link[rel="canonical"]', "href")).toBe(`${BASE}/es/play/retry-storm`);
     expect(await head(page, 'link[rel="alternate"][hreflang="en"]', "href")).toBe(`${BASE}/en/play/retry-storm`);
-    // The level's text is in the HTML the server sends: its title and the case it opens with, for anyone (09).
+    // The level's title is in the HTML the server sends. Without an account a level that is not open shows the way in
+    // (09, amendment of 2026-12-10); one that is open sends the case it opens with.
     const html = await (await request.get("/en/play/retry-storm")).text();
     expect(html).toContain("<h1");
-    expect(html).toContain('class="case-lead"');
+    expect(html).toContain("auth locked");
+    expect(html).not.toContain('class="case-lead"');
+    expect(await (await request.get("/en/play/square-2017")).text()).toContain('class="case-lead"');
     expect((await request.get("/es/play/no-such-level")).status()).toBe(404);
   });
 
@@ -50,6 +53,44 @@ test.describe("public pages", () => {
       expect(res.headers()["content-type"]).toContain("image/png");
     }
     expect((await request.get("/es/play/no-such-level/opengraph-image")).status()).toBe(404);
+  });
+
+  test("without an account a few lessons and exercises open, and the rest show the way in", async ({ page }) => {
+    const errors = watchErrors(page);
+    // A level that is not open (09, amendment of 2026-12-10): what it is, the drawn gate, the way in and what is open.
+    await page.goto("/es/play/retry-storm");
+    const door = page.locator("main.locked");
+    await expect(door.getByRole("heading", { level: 1 })).toHaveText("El pico terminó. La caída, no.");
+    await expect(door.locator("svg.locked-art")).toBeVisible();
+    await expect(page.locator(".play-head")).toHaveCount(0);
+    await expect(door.getByRole("heading", { name: "Este ejercicio se abre con tu cuenta" })).toBeVisible();
+    await expect(door.getByRole("link", { name: "Crear cuenta gratis" })).toHaveAttribute("href", "/es/register?next=%2Fes%2Fplay%2Fretry-storm");
+    await expect(door.getByRole("link", { name: "Ya tengo cuenta" })).toHaveAttribute("href", "/es/login?next=%2Fes%2Fplay%2Fretry-storm");
+    const open = door.locator(".open-list a");
+    expect(await open.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["/es/learn/why-apis-fall", "/es/play/saturation", "/es/play/square-2017", "/es/play/url-shortener", "/es/play/sandbox-monolith"]);
+    // Level 1 is one of them, and it plays.
+    await open.filter({ hasText: "Nivel 1" }).click();
+    await expect(page).toHaveURL(/\/es\/play\/saturation$/);
+    await startCase(page);
+    await expect(page.locator(".verdict.fail")).toBeVisible();
+
+    // A lesson that is not open shows the same door; lesson 1 opens.
+    await page.goto("/es/learn/what-a-cache-does");
+    await expect(page.locator("main.locked").getByRole("heading", { name: "Esta lección se abre con tu cuenta" })).toBeVisible();
+    await expect(page.locator("main.locked").getByRole("link", { name: "Crear cuenta gratis" })).toHaveAttribute("href", "/es/register?next=%2Fes%2Flearn%2Fwhat-a-cache-does");
+    await page.goto("/es/learn/why-apis-fall");
+    await expect(page.locator(".lesson-step").getByRole("heading", { level: 1 })).toHaveText("¿Por qué se cae una API?");
+
+    // The lists mark what opens without an account and what needs one.
+    await page.goto("/es/exercises");
+    await expect(page.locator('tr[data-id="saturation"] .access.open')).toHaveText("Sin cuenta");
+    await expect(page.locator('tr[data-id="retry-storm"] .access.shut')).toHaveText("Con cuenta");
+    await expect(page.locator(".access.open")).toHaveCount(4);
+    await expect(page.locator(".visitor-card")).toContainText("Sin cuenta puedes abrir 4 de 29.");
+    await page.goto("/es/learn");
+    await expect(page.locator(".lesson-index .access.open")).toHaveCount(2);
+    await expect(page.locator(".visitor-card")).toContainText("Sin cuenta puedes abrir 2 de 21.");
+    expect(errors).toEqual([]);
   });
 
   test("the scope page says what the simulation models and what it leaves out", async ({ page }) => {

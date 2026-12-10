@@ -4,6 +4,9 @@
   formatos. El de Heroku también, desde el arreglo del punto de quiebre (H60, sección 3): se graba con el sitio
   que ya lo tiene. El de GitHub 2026, la caída reciente, tiene guion y se graba después del despliegue de H63
   (sección 3). Falta que Diego los publique: dónde, cuándo y con qué texto lo decide él.
+- **Desde el 2026-12-10** ([09](../09-jugar-sin-cuenta.md), sección 8): el ejercicio de Square se abre sin cuenta.
+  Los de Slack, Heroku y GitHub piden cuenta: el clip lleva a la puerta, donde se cuenta la visita, y la cuenta
+  creada ahí cuenta para el lugar. La señal no cambia.
 - **Base:** [07, sección 5](../07-rumbo.md) (experimento 3) y
   [F, "Seis experimentos baratos"](../research/F-mercado-y-diferenciacion.md#seis-experimentos-baratos-deciden-si-vale-la-pena-seguir).
   Cómo se cuenta de dónde llega la gente: [ADR-027](../adr/ADR-027-shared-exercise-links.md).

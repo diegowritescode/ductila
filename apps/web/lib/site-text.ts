@@ -58,6 +58,15 @@ export interface SiteText {
   frame: { toc: string; progress: string; goOn: string };
   /** The page for an address that leads nowhere (H99). */
   missing: { eyebrow: string; title: [string, string]; lede: string; home: string; art: string };
+  /** A lesson or an exercise that opens with an account, and the marks in the lists (09, amendment of 2026-12-10). */
+  locked: {
+    tag: string; openTag: string;
+    title: { lesson: string; exercise: string }; lede: { lesson: string; exercise: string };
+    register: string; signIn: string; tryTitle: string;
+    points: (n: { levels: number; incidents: number; challenges: number; lessons: number }) => string[];
+    art: { you: string; open: string; locked: string };
+    side: { title: string; text: (open: number, total: number) => string };
+  };
   accountPage: {
     title: string; lede: string; signedOut: string; signInLink: string;
     deleteTitle: string; deleteWhat: string[]; deleteKeeps: string; confirm: string; button: string; working: string;
@@ -130,6 +139,18 @@ export const site: Record<Locale, SiteText> = {
     footer: { product: "Product", about: "About", lessons: "Lessons", tagline: "Design systems that bend without breaking." },
     frame: { toc: "On this page", progress: "Your progress", goOn: "Go on" },
     missing: { eyebrow: "Error 404", title: ["This page", "does not exist."], lede: "The address may be mistyped, or the page may have moved.", home: "Go home", art: "No destination" },
+    locked: {
+      tag: "With an account", openTag: "No account needed",
+      title: { lesson: "This lesson opens with your account", exercise: "This exercise opens with your account" },
+      lede: {
+        lesson: "An account is free and takes a minute. Once in, you come back to this lesson.",
+        exercise: "An account is free and takes a minute. Once in, you come back here, with the case ready to run.",
+      },
+      register: "Create a free account", signIn: "I have an account", tryTitle: "or try without an account",
+      points: (n) => [`${n.levels} levels, ${n.incidents} real outages and ${n.challenges} interview challenges.`, `${n.lessons} lessons that run the same engine as the exercises.`, "Your progress, your designs and your stars, on any device."],
+      art: { you: "You", open: "No account", locked: "With your account" },
+      side: { title: "An account opens everything", text: (open, total) => `Without an account you can open ${open} of ${total}. An account opens all of them and keeps your progress.` },
+    },
     accountPage: {
       title: "Your account", lede: "The account keeps your email, your progress and the designs you run, so they follow you to any device.",
       signedOut: "You are not signed in.", signInLink: "Sign in",
@@ -203,6 +224,18 @@ export const site: Record<Locale, SiteText> = {
     footer: { product: "Producto", about: "Acerca de", lessons: "Lecciones", tagline: "Diseña sistemas que ceden sin romperse." },
     frame: { toc: "En esta página", progress: "Tu avance", goOn: "Sigue" },
     missing: { eyebrow: "Error 404", title: ["Esta página", "no existe."], lede: "Puede que la dirección esté mal escrita o que la página haya cambiado de lugar.", home: "Ir al inicio", art: "Sin destino" },
+    locked: {
+      tag: "Con cuenta", openTag: "Sin cuenta",
+      title: { lesson: "Esta lección se abre con tu cuenta", exercise: "Este ejercicio se abre con tu cuenta" },
+      lede: {
+        lesson: "Crear una cuenta es gratis y toma un minuto. Al entrar vuelves a esta lección.",
+        exercise: "Crear una cuenta es gratis y toma un minuto. Al entrar vuelves aquí, con el caso listo para correr.",
+      },
+      register: "Crear cuenta gratis", signIn: "Ya tengo cuenta", tryTitle: "o prueba sin cuenta",
+      points: (n) => [`${n.levels} niveles, ${n.incidents} caídas reales y ${n.challenges} retos de entrevista.`, `${n.lessons} lecciones que corren el mismo motor que los ejercicios.`, "Tu avance, tus diseños y tus estrellas, en cualquier dispositivo."],
+      art: { you: "Tú", open: "Sin cuenta", locked: "Con tu cuenta" },
+      side: { title: "Con cuenta se abre todo", text: (open, total) => `Sin cuenta puedes abrir ${open} de ${total}. Con una cuenta se abren todos y tu avance queda guardado.` },
+    },
     accountPage: {
       title: "Tu cuenta", lede: "La cuenta guarda tu correo, tu progreso y los diseños que corres, para que te sigan a cualquier dispositivo.",
       signedOut: "No has entrado.", signInLink: "Entrar",

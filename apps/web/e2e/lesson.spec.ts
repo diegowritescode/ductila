@@ -1,7 +1,11 @@
-import { expect, test } from "@playwright/test";
-import { watchErrors } from "./helpers";
+import { expect } from "@playwright/test";
+import { test, watchErrors } from "./helpers";
 
-/* Lessons (E-12): open to anyone, step by step, with the scenes run by the engine in the browser. */
+/*
+ * Lessons (E-12): step by step, with the scenes run by the engine in the browser. Two open without an account and the
+ * rest with one (09, amendment of 2026-12-10), so every test here starts signed in; what a visitor sees is in
+ * public.spec.ts.
+ */
 // The scenes that play show their last second at once, so the test does not wait for them.
 test.use({ reducedMotion: "reduce" });
 
@@ -684,7 +688,7 @@ test.describe("the lessons' index", () => {
     // Only lesson 1 has a city version.
     await expect(page.getByRole("link", { name: "También como ciudad" })).toHaveCount(1);
     await expect(cards.first().getByRole("link", { name: "También como ciudad" })).toHaveAttribute("href", "/es/learn/why-apis-fall?v=city");
-    // Every lesson is open, whatever was solved: the whole card opens it.
+    // Signed in, every lesson is open, whatever was solved: the whole card opens it.
     await expect(cards.nth(1).locator(".lesson-open")).toHaveText("Abrir la lección →");
     // A click anywhere on the card, here its middle, lands on the title's link that covers it.
     await cards.nth(1).click();

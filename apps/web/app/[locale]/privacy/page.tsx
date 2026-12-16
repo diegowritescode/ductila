@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import ConsentControls from "@/components/ConsentControls";
 import { isLocale } from "@/lib/i18n";
@@ -8,6 +7,7 @@ import { env } from "@/lib/server/env";
 import { pageMetadata } from "@/lib/site";
 import { EVENTS, RETENTION_DAYS } from "@/lib/telemetry";
 import { site } from "@/lib/site-text";
+import BackLink from "@/components/BackLink";
 import Toc from "@/components/Toc";
 
 export const dynamic = "force-dynamic";
@@ -74,7 +74,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
         </div>
         <aside className="wide-side">
           <Toc title={site[locale].frame.toc} items={toc} />
-          <Link href={`/${locale}`} className="back">← {pages[locale].model.back}</Link>
+          <BackLink locale={locale} label={pages[locale].model.back} />
         </aside>
       </div>
     </main>

@@ -30,8 +30,8 @@ export function landingText(locale: Locale, f: LandingFigures) {
   const L = f.level1;
   const B = L.before;
   const capacity = Math.round((L.concurrency * 1000) / L.serviceMs);
-  const count = { level: f.tracks.level.length, incident: f.tracks.incident.length, challenge: f.tracks.challenge.length, sandbox: f.tracks.sandbox.length };
-  const broken = count.level + count.incident + count.challenge;
+  const count = { level: f.tracks.level.length, incident: f.tracks.incident.length, challenge: f.tracks.challenge.length, proposal: f.tracks.proposal.length, sandbox: f.tracks.sandbox.length };
+  const broken = count.level + count.incident + count.challenge + count.proposal;
   const brokenWords = SPELLED[locale][broken - 10] ?? n(broken);
   const v = labVerdicts(f);
   const s = f.saturation;
@@ -83,6 +83,7 @@ export function landingText(locale: Locale, f: LandingFigures) {
           { key: "level", title: "Levels", tag: `${count.level} levels`, body: "One idea each, in order: capacity, caching, retries, queues, load shedding, autoscaling." },
           { key: "incident", title: "Real incidents", tag: `${count.incident} incidents`, body: "Simplified models of failures that a company described in public. You get the design as it was that day." },
           { key: "challenge", title: "Interview challenges", tag: `${count.challenge} challenges`, body: "The classic system design questions, as designs you can run." },
+          { key: "proposal", title: "The AI proposed this", tag: `${count.proposal} ${count.proposal === 1 ? "proposal" : "proposals"}`, body: "An assistant drew the design and explained it well. Run it and find what it missed." },
           { key: "sandbox", title: "Sandbox", tag: `${count.sandbox} templates`, body: "Start from a working design, raise the traffic, break a component and see what gives first." },
         ] as const,
       },
@@ -160,6 +161,7 @@ export function landingText(locale: Locale, f: LandingFigures) {
         { key: "level", title: "Niveles", tag: `${count.level} niveles`, body: "Una idea cada uno, en orden: capacidad, caché, reintentos, colas, descarte de carga, autoescalado." },
         { key: "incident", title: "Incidentes reales", tag: `${count.incident} incidentes`, body: "Modelos simplificados de fallas que una empresa contó en público. Recibes el diseño como estaba ese día." },
         { key: "challenge", title: "Retos de entrevista", tag: `${count.challenge} retos`, body: "Las preguntas clásicas de diseño de sistemas, como diseños que puedes correr." },
+        { key: "proposal", title: "La IA propuso esto", tag: `${count.proposal} ${count.proposal === 1 ? "propuesta" : "propuestas"}`, body: "Un asistente dibujó el diseño y lo explicó muy bien. Córrelo y encuentra lo que no vio." },
         { key: "sandbox", title: "Sandbox", tag: `${count.sandbox} plantillas`, body: "Parte de un diseño que funciona, sube el tráfico, rompe un componente y mira qué cede primero." },
       ] as const,
     },

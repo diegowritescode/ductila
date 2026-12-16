@@ -25,7 +25,7 @@ export default function Locked({ locale, kind, eyebrow, title, brief, path, from
   const m = messages[locale];
   const scenarios = allScenarios();
   const count = (k: string) => scenarios.filter((s) => s.kind === k).length;
-  const points = t.points({ levels: count("level"), incidents: count("incident"), challenges: count("challenge"), lessons: LESSONS.length });
+  const points = t.points({ levels: count("level"), incidents: count("incident"), challenges: count("challenge"), proposals: count("proposal"), lessons: LESSONS.length });
   const open = SHOWCASE.flatMap((o) => {
     if (o.kind === "lesson") {
       const l = lessonById(o.id);

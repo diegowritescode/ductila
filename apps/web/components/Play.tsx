@@ -23,6 +23,7 @@ import { useProgress } from "@/lib/progress";
 import { useAttempts, type Attempt, type AttemptOutcome, type Prediction } from "@/lib/attempts";
 import { cameFromOutside, sendRefStepOnce } from "@/lib/refs";
 import { useSession } from "@/lib/session";
+import BackLink from "./BackLink";
 import CaseView from "./CaseView";
 import Compare from "./Compare";
 import OurSolution from "./OurSolution";
@@ -457,7 +458,7 @@ export default function Play({ scenario: base, locale, next = null, before = [],
         {study && <span />}
         <div>
           {/* Where this level sits: back to the path, then the track and number, in one line above the title. */}
-          {!study && <p className="crumbs"><Link href={`/${locale}`} className="back">← {t.back}</Link><span className="eyebrow">{t.trackLabel(scenario.kind)} {scenario.order}</span></p>}
+          {!study && <p className="crumbs"><BackLink locale={locale} label={t.back} /><span className="eyebrow">{t.trackLabel(scenario.kind)} {scenario.order}</span></p>}
           <h1>{text.title}</h1>
           {/* The lessons that lead here, on the path (08). Not in the E-12 study, whose level stays as it was. */}
           {!study && before.length > 0 && (

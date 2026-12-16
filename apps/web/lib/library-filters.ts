@@ -5,7 +5,7 @@ import type { Filter, TrackKind } from "./site-text";
 export type ProgressFilter = "unsolved" | "started" | "solved";
 export interface Filters { kind?: TrackKind; topic?: Topic; difficulty?: 1 | 2 | 3; progress?: ProgressFilter }
 
-export const KINDS: readonly TrackKind[] = ["level", "incident", "challenge", "sandbox"];
+export const KINDS: readonly TrackKind[] = ["level", "incident", "challenge", "proposal", "sandbox"];
 export const PROGRESS: readonly ProgressFilter[] = ["unsolved", "started", "solved"];
 const ORDER: readonly Filter[] = ["kind", "topic", "difficulty", "progress"];
 

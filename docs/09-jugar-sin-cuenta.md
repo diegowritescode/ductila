@@ -108,6 +108,7 @@ bonito en la página.
 | Nivel | 1, "Más tráfico que servidores" | Es el que cuenta la maqueta del landing y el final de la lección 1 |
 | Caída real | Square 2017 | La lista de espera y el primer clip llevan ahí |
 | Reto | 1, el acortador de URLs | El primero de la ronda de entrevista |
+| Propuesta de IA | 1, "El checkout a prueba de fallos" (H106) | Es la primera de su tipo, y la idea se entiende sin haber visto nada más |
 | Plantilla | 1, el monolito | El sandbox más simple |
 
 **Lo demás pide cuenta.** Sin sesión, `/play/<id>` y `/learn/<id>` de algo cerrado muestran `Locked`: qué es (el
@@ -116,13 +117,14 @@ estilo de la página de entrar), qué abre una cuenta y una tarjeta con "Crear c
 que se abre sin cuenta. Al entrar vuelve al mismo lugar, con el diseño compartido (`#d=`) y el `?ref=` si los traía.
 
 **Las listas lo marcan.** En Ejercicios y en Lecciones, quien no tiene sesión ve "Sin cuenta" en lo abierto y un
-candado con "Con cuenta" en lo demás, y en la columna de al lado cuántos se abren sin cuenta ("4 de 29", "2 de
+candado con "Con cuenta" en lo demás, y en la columna de al lado cuántos se abren sin cuenta ("5 de 30", "2 de
 21") con los botones para entrar. Lo que sigue se elige entre lo abierto.
 
 *Cambio del 2026-12-10 (H104), pedido por Diego:* la marca chica no se notaba en el computador. Ahora lo abierto
 resalta con borde verde y "Sin cuenta · Pruébalo"; lo cerrado se ve apagado, con borde punteado y un candado, y
 vuelve a verse al pasar el cursor. El botón "Siguiente" de un nivel y las lecciones de antes llevan candado cuando
-piden cuenta. Sin sesión, ni el menú ni el pie de página muestran "Ruta", que llevaba a la presentación (H105).
+piden cuenta. Sin sesión, ni el menú ni el pie de página muestran "Ruta", que llevaba a la presentación (H105). Por lo
+mismo, el enlace para volver de una página lleva a Ejercicios, y el del final de una lección, a Lecciones (H106).
 
 **No cambia:** lo de la sección 7 para lo abierto (la tarjeta tras el pase, la subida del avance), el Lab, El
 modelo, los replays compartidos (`/r/<id>`), el reproductor (`/embed`) ni el estudio E-12. Sin cuentas en el

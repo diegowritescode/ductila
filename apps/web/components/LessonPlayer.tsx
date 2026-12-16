@@ -2,11 +2,13 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useBackend } from "@/lib/backend";
 import { messages, type Locale } from "@/lib/i18n";
 import { fill, lastSecond, lessonFigures, stepsFor, versionFor, wordsFor, type Lesson, type Step, type Version } from "@/lib/lessons";
 import { downAt } from "@/lib/doc";
 import { sayScene } from "@/lib/iso-read";
 import { markLessonSeen } from "@/lib/lessons-seen";
+import { useSession } from "@/lib/session";
 import { site } from "@/lib/site-text";
 import { useNarrow } from "@/lib/useNarrow";
 import { useRuns } from "@/lib/useRuns";
@@ -58,6 +60,10 @@ export interface LessonStudy { onAnswer: (a: { step: string; choice: string; ms:
 export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKind = "level", version: asked, study }: { lesson: Lesson; locale: Locale; practiceLevel: number; practiceKind?: string; version: Version; study?: LessonStudy }) {
   const t = messages[locale];
   const L = t.lessonPlayer;
+  const { enabled } = useBackend();
+  const { email } = useSession();
+  // For a visitor without an account the home page is the landing, not the path: the way back is the list of lessons.
+  const visitor = enabled && email === null;
   const specs = useMemo(() => lesson.designs.map((model) => ({ model, seed: lesson.run.seed, endUs: lesson.run.endS * 1_000_000, sampleUs: SAMPLE_US, ...(lesson.run.faults ? { faults: lesson.run.faults } : {}) })), [lesson]);
   const { runs, error } = useRuns(lesson.id, specs);
   const figures = useMemo(() => (runs ? lessonFigures(lesson, runs) : null), [lesson, runs]);
@@ -252,7 +258,9 @@ export default function LessonPlayer({ lesson, locale, practiceLevel, practiceKi
                     <>
                       <Link className="button primary big" href={`/${locale}/play/${step.practice}`}>{L.practice(practiceLevel, practiceKind)}</Link>
                       <button type="button" className="big" onClick={restart}>{L.restart}</button>
-                      <Link className="button big" href={`/${locale}`}>{site[locale].path.back}</Link>
+                      {visitor
+                        ? <Link className="button big" href={`/${locale}/learn`}>{site[locale].path.backToLessons}</Link>
+                        : <Link className="button big" href={`/${locale}`}>{site[locale].path.back}</Link>}
                     </>
                   )}
                 </div>

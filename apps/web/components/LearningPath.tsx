@@ -71,12 +71,13 @@ export default function LearningPath({ locale, exercises, lessons }: { locale: L
     );
   };
 
-  // How far, by kind of step: lessons seen, levels, real outages and design challenges solved.
+  // How far, by kind of step: lessons seen, levels, real outages, design challenges and AI proposals solved.
   const tally = ([
     ["lessons", (s: PathStep) => s.kind === "lesson"],
     ["levels", (s: PathStep) => s.kind === "exercise" && exercises[s.id]?.kind === "level"],
     ["incidents", (s: PathStep) => s.kind === "exercise" && exercises[s.id]?.kind === "incident"],
     ["challenges", (s: PathStep) => s.kind === "exercise" && exercises[s.id]?.kind === "challenge"],
+    ["proposals", (s: PathStep) => s.kind === "exercise" && exercises[s.id]?.kind === "proposal"],
   ] as const).map(([key, is]) => ({ key, of: PATH.filter(is).length, done: ready ? PATH.filter((s) => is(s) && done(s)).length : 0 })).filter((x) => x.of > 0);
 
   // The wide frame (H98): the units in the main column, and beside them, in a column that stays in view, the next step,

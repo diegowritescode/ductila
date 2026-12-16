@@ -25,7 +25,7 @@ Words used below:
 
 | Word | Meaning |
 |---|---|
-| Scenario | A level, an incident, an interview challenge or a sandbox template, by id (`saturation`). The server knows them from `LIBRARY` in `@strukt/scenarios` ([`lib/library.ts`](../apps/web/lib/library.ts), `findScenario`). |
+| Scenario | A level, an incident, an interview challenge, an AI proposal or a sandbox template, by id (`saturation`). The server knows them from `LIBRARY` in `@strukt/scenarios` ([`lib/library.ts`](../apps/web/lib/library.ts), `findScenario`). |
 | Design | A model document: the architecture a player submits. Untrusted JSON until the server loads it. |
 | Envelope | A replay: format, engine version, scenario id and version, the design, the fingerprint and the verdict ([ADR-008](adr/ADR-008-replay-y-versionado.md)). |
 | Fingerprint | 16 lowercase hex characters that identify one run of the deterministic engine. |

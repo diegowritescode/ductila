@@ -5,6 +5,9 @@ import type { Messages } from "@/lib/i18n";
 /** Paragraphs of a case's body: a blank line starts a new one. */
 const paragraphs = (body: string) => body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 
+/** A paragraph that is all a quotation, as what an AI assistant answered (10, idea 13), is set apart as one. */
+const quoted = (p: string) => /^[«"“].*[»"”]$/s.test(p);
+
 /**
  * The story of a case (07, section 3): the lead, the parts, what happened in order, the player's part, what the
  * model simplifies and the source. It holds no state and no handlers: `CaseView` adds the way into the exercise,
@@ -22,7 +25,7 @@ export default function CaseStory({ kase, source, t, children }: { kase: StoryCa
           {kase.sections.map((s) => (
             <section key={s.title}>
               <h2>{s.title}</h2>
-              {paragraphs(s.body).map((p, i) => <p key={i}>{p}</p>)}
+              {paragraphs(s.body).map((p, i) => (quoted(p) ? <blockquote key={i}><p>{p}</p></blockquote> : <p key={i}>{p}</p>))}
             </section>
           ))}
         </div>

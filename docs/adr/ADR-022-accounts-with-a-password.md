@@ -53,8 +53,8 @@ to try Ductila and ask for an account for the rest ([09](../09-jugar-sin-cuenta.
 accounts on:
 
 - Without a session, only a sample opens, one of each kind ([`lib/open.ts`](../../apps/web/lib/open.ts)): lessons 1
-  and 11 (Square's), level 1, the Square 2017 outage, challenge 1 and the monolith template. Everything in the
-  amendment above still holds for them.
+  and 11 (Square's), level 1, the Square 2017 outage, challenge 1, AI proposal 1 (since H106) and the monolith
+  template. Everything in the amendment above still holds for them.
 - Any other lesson or exercise shows the way in (`components/Locked.tsx`): what it is, a drawn maquette of a fenced
   block behind a closed gate, what an account opens, and links to create one or sign in that come back to the same
   address, with a shared design (`#d=`) and the place (`?ref=`). The page decides this on the server

@@ -10,7 +10,7 @@ describe("what opens without an account", () => {
   it("is one exercise of each kind, and lessons that exist", () => {
     const open = OPEN_EXERCISES.map((id) => scenarios.find((s) => s.id === id));
     expect(open.every(Boolean)).toBe(true);
-    expect(open.map((s) => s!.kind).sort()).toEqual(["challenge", "incident", "level", "sandbox"]);
+    expect(open.map((s) => s!.kind).sort()).toEqual(["challenge", "incident", "level", "proposal", "sandbox"]);
     for (const id of OPEN_LESSONS) expect(LESSONS.some((l) => l.id === id), id).toBe(true);
   });
 

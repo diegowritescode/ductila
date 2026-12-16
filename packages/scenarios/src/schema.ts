@@ -16,7 +16,7 @@ const us = z.number().int().nonnegative();
 /**
  * The case: the story the exercise opens with, before the run and the diagrams (07, section 3). An incident
  * tells only what its public postmortem says, cites it, and says what the model changes; a level tells an
- * invented company's situation. Bodies are plain text; a blank line starts a new paragraph.
+ * invented company's situation; a proposal tells one whose design an AI assistant drew, with what it said (10, idea 13). Bodies are plain text; a blank line starts a new paragraph.
  */
 const storyCase = z.object({
   /** Who, where and when, in one or two sentences. */
@@ -122,7 +122,7 @@ export const scenario = z.object({
   id,
   /** Bumped whenever the scenario changes in a way that affects results. Stored with every score. */
   version: z.number().int().positive(),
-  kind: z.enum(["level", "incident", "challenge", "sandbox"]),
+  kind: z.enum(["level", "incident", "challenge", "proposal", "sandbox"]),
   /** Position within its track. */
   order: z.number().int().nonnegative(),
   /** The one idea this scenario teaches, as a stable code. */

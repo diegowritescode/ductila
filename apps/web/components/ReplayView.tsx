@@ -10,6 +10,7 @@ import { messages, type Locale } from "@/lib/i18n";
 import { useSim } from "@/lib/useSim";
 import { useTimeline } from "@/lib/useTimeline";
 import { encoreTicks, useBreakPoint, useBreakReview, useDiagnosis } from "@/lib/useBreakPoint";
+import BackLink from "./BackLink";
 import { BreakNote, Chart, Verdict } from "./Results";
 
 const Canvas = dynamic(() => import("./Canvas"), { ssr: false });
@@ -66,7 +67,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
   if (state === null) return <main className={embed ? "embed" : "play"}><p className="muted">…</p></main>;
   if (state === "bad" || state === "unknown" || !scenario || !doc || !env) {
     if (embed) return <main className="embed"><p>{state === "unknown" ? t.replayUnknown : t.replayBad}</p></main>;
-    return <main className="play"><h1>{t.replayTitle}</h1><p>{state === "unknown" ? t.replayUnknown : t.replayBad}</p><Link href={`/${locale}`} className="back">← {t.back}</Link></main>;
+    return <main className="play"><h1>{t.replayTitle}</h1><p>{state === "unknown" ? t.replayUnknown : t.replayBad}</p><BackLink locale={locale} label={t.back} /></main>;
   }
   const text = scenario.text[locale];
   const statusText = !replayStatus ? "" : replayStatus === "engineChanged" ? t.replayStatus.engineChanged(env.engineVersion, ENGINE_VERSION) : replayStatus === "verified" ? t.replayStatus.verified(env.engineVersion) : t.replayStatus[replayStatus];
@@ -110,7 +111,7 @@ export default function ReplayView({ scenarios, locale, stored, embed }: { scena
     // `play-dock`, as on a level: on a wide screen the side column stays in view and scrolls on its own.
     <main className="play play-dock">
       <header className="play-head">
-        <div><p className="crumbs"><Link href={`/${locale}`} className="back">← {t.back}</Link><span className="eyebrow">{t.replayTitle} · {t.trackLabel(scenario.kind)} {scenario.order}</span></p><h1>{text.title}</h1></div>
+        <div><p className="crumbs"><BackLink locale={locale} label={t.back} /><span className="eyebrow">{t.replayTitle} · {t.trackLabel(scenario.kind)} {scenario.order}</span></p><h1>{text.title}</h1></div>
         <div className="actions"><Link className="button primary" href={`/${locale}/play/${scenario.id}#d=${state.text}`}>{t.openInEditor}</Link></div>
       </header>
       <div className="play-grid">

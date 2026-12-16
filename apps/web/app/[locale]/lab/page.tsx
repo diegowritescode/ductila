@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RESULTS, THEORY_RESULT, USL_RESULT, USL_TOLERANCE_PCT, median, type Row, type Summary, type TheoryFamily, type UslRow } from "@strukt/lab";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { lab, type LabText } from "@/lib/lab";
 import { pageMetadata } from "@/lib/site";
 import { site } from "@/lib/site-text";
+import BackLink from "@/components/BackLink";
 import Toc from "@/components/Toc";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -220,7 +220,7 @@ export default async function LabPage({ params }: { params: Promise<{ locale: st
             <p>{t.data}</p>
             <ul className="data-links">{Object.entries(t.dataLinks).map(([id, name]) => <li key={id}><a href={`/api/lab/${id}`}>{name}</a></li>)}</ul>
           </section>
-          <Link href={`/${locale}`} className="back">← {t.back}</Link>
+          <BackLink locale={locale} label={t.back} />
         </aside>
       </div>
     </main>

@@ -644,8 +644,8 @@ test.describe("playing", () => {
     const errors = watchErrors(page);
     await page.goto("/es/play/failure-proof-checkout");
     await expect(page.locator(".case")).toContainText("Lo que propuso la IA");
-    await expect(page.locator(".case")).toContainText("lista para producción");
-    await openLevel(page, "failure-proof-checkout");
+    await expect(page.locator(".case blockquote")).toContainText("lista para producción");
+    await startCase(page);
     await expect(page.locator(".play-head .eyebrow")).toHaveText("Propuesta de IA 1");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("El checkout a prueba de fallos");
     await expect(page.locator(".verdict.fail")).toBeVisible();

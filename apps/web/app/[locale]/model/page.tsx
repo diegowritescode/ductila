@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
 import { pages } from "@/lib/pages";
 import { pageMetadata } from "@/lib/site";
 import { site } from "@/lib/site-text";
+import BackLink from "@/components/BackLink";
 import Toc from "@/components/Toc";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -38,7 +38,7 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
         <aside className="wide-side">
           <Toc title={site[locale].frame.toc} items={text.sections.map((s, i) => ({ id: id(i), label: s.title }))} />
           <p className="closing">{text.closing}</p>
-          <Link href={`/${locale}`} className="back">← {text.back}</Link>
+          <BackLink locale={locale} label={text.back} />
         </aside>
       </div>
     </main>

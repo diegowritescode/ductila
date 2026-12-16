@@ -110,3 +110,10 @@ Point 7 of [10](../10-que-mas-construir.md)'s order (Spanish): engine 0.10.0 giv
 nothing taught them. Unit 17, "A balancer that checks", has lesson 21 ("What does a balancer check?") and level 17
 ("The balancer that never looked"), and no real outage yet. Its topic is availability; it comes last among the
 units, as new ones do. The path has 18 units with the challenges, 45 steps, 21 lessons and 24 exercises.
+
+## Amendment, 2026-12-16: the AI proposals close the path
+
+Idea 13 of [10](../10-que-mas-construir.md) (Spanish, H106) adds a kind of exercise whose starting design is one an AI
+assistant could propose. The last stretch, "The design round", has the three challenges and then the proposals: draw a
+design, then review one. They have no lesson of their own: the first uses the idea of unit 3, retries. The path has 18
+units with the challenges, 46 steps, 21 lessons and 25 exercises.

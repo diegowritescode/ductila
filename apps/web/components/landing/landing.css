@@ -470,7 +470,6 @@ body:has(> .landing) > .consent {
   background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 24px 50px -40px rgba(15, 59, 70, 0.6);
 }
 .landing .track-level { grid-row: span 2; background: linear-gradient(165deg, #0F3B46 0%, #0B2C35 100%); color: #EEF4F3; box-shadow: 0 30px 60px -36px rgba(15, 59, 70, 0.9); }
-.landing .track-sandbox { grid-column: span 2; }
 .landing .track-sandbox .track-items { display: flex; flex-wrap: wrap; }
 .landing .track header { display: grid; gap: 6px; }
 .landing .track-tag { justify-self: start; padding: 3px 9px; border-radius: 6px; font-size: 0.74rem; background: var(--copper-soft); color: var(--copper-text); }
@@ -511,8 +510,7 @@ body:has(> .landing) > .consent {
 
 @media (max-width: 1100px) {
   .landing .tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .landing .track-level { grid-row: span 3; }
-  .landing .track-sandbox { grid-column: auto; }
+  .landing .track-level { grid-row: span 4; }
 }
 
 /* Phones: the text above and below, the drawing between */
@@ -544,7 +542,6 @@ body:has(> .landing) > .consent {
   .landing .badge { font-size: 0.8rem; padding: 4px 10px; }
   .landing .tracks { grid-template-columns: minmax(0, 1fr); }
   .landing .track-level { grid-row: auto; }
-  .landing .track-sandbox { grid-column: auto; }
   .landing .close-grid { grid-template-columns: minmax(0, 1fr); }
   .landing .close-art { order: -1; }
   .landing .close-mark { width: 150px; }

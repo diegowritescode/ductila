@@ -25,7 +25,7 @@ describe("the path", () => {
     for (const s of PATH) if (s.kind === "lesson") expect(stepAfter(s)).toEqual({ kind: "exercise", id: practice(s.id) });
   });
 
-  it("goes from a level to its real outage, then to the next unit's lesson, and ends with the challenges", () => {
+  it("goes from a level to its real outage, then to the next unit's lesson, and ends with the challenges and the AI proposals", () => {
     expect(stepAfter({ kind: "exercise", id: "saturation" })).toEqual({ kind: "lesson", id: "what-a-cache-does" });
     expect(stepAfter({ kind: "exercise", id: "retry-storm" })).toEqual({ kind: "lesson", id: "what-happened-at-square" });
     expect(stepAfter({ kind: "exercise", id: "square-2017" })).toEqual({ kind: "lesson", id: "what-a-queue-is-for" });
@@ -33,7 +33,7 @@ describe("the path", () => {
     expect(stepAfter({ kind: "exercise", id: "slack-2021" })).toEqual({ kind: "lesson", id: "what-happened-at-github" });
     expect(stepAfter({ kind: "exercise", id: "github-2026" })).toEqual({ kind: "lesson", id: "what-a-balancer-decides" });
     // Losing a zone, a database past its best point, a message that always fails and copies that only read come last:
-    // then the challenges.
+    // then the challenges, and the AI proposals last.
     expect(stepAfter({ kind: "exercise", id: "sale-day" })).toEqual({ kind: "lesson", id: "what-two-zones-are-for" });
     expect(stepAfter({ kind: "exercise", id: "zone-loss" })).toEqual({ kind: "lesson", id: "why-more-connections-serve-less" });
     expect(stepAfter({ kind: "exercise", id: "too-many-connections" })).toEqual({ kind: "lesson", id: "a-message-that-always-fails" });
@@ -42,7 +42,8 @@ describe("the path", () => {
     expect(stepAfter({ kind: "exercise", id: "degradation" })).toEqual({ kind: "lesson", id: "why-a-retry-charges-twice" });
     expect(stepAfter({ kind: "exercise", id: "double-charge" })).toEqual({ kind: "lesson", id: "what-a-balancer-checks" });
     expect(stepAfter({ kind: "exercise", id: "region-loss" })).toEqual({ kind: "exercise", id: FINAL[0] });
-    expect(stepAfter({ kind: "exercise", id: "ticket-sale" })).toBeNull();
+    expect(stepAfter({ kind: "exercise", id: "ticket-sale" })).toEqual({ kind: "exercise", id: "failure-proof-checkout" });
+    expect(stepAfter({ kind: "exercise", id: "failure-proof-checkout" })).toBeNull();
     // A sandbox template is not on the path.
     expect(stepAfter({ kind: "exercise", id: "sandbox-queue-worker" })).toBeNull();
   });

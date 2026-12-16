@@ -67,12 +67,15 @@ test.describe("public pages", () => {
     await expect(door.getByRole("link", { name: "Crear cuenta gratis" })).toHaveAttribute("href", "/es/register?next=%2Fes%2Fplay%2Fretry-storm");
     await expect(door.getByRole("link", { name: "Ya tengo cuenta" })).toHaveAttribute("href", "/es/login?next=%2Fes%2Fplay%2Fretry-storm");
     const open = door.locator(".open-list a");
-    expect(await open.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["/es/learn/why-apis-fall", "/es/play/saturation", "/es/play/square-2017", "/es/play/url-shortener", "/es/play/sandbox-monolith"]);
+    expect(await open.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["/es/learn/why-apis-fall", "/es/play/saturation", "/es/play/square-2017", "/es/play/url-shortener", "/es/play/failure-proof-checkout", "/es/play/sandbox-monolith"]);
     // Level 1 is one of them, and it plays.
     await open.filter({ hasText: "Nivel 1" }).click();
     await expect(page).toHaveURL(/\/es\/play\/saturation$/);
     await startCase(page);
     await expect(page.locator(".verdict.fail")).toBeVisible();
+    // The home page is the landing for a visitor, not a path: the way back is the list of exercises (H106).
+    await expect(page.locator(".play-head .crumbs .back")).toHaveText("← Ejercicios");
+    await expect(page.locator(".play-head .crumbs .back")).toHaveAttribute("href", "/es/exercises");
     // Once solved, the next step opens with an account, and its button says so with a padlock (H104).
     await solveLevelOne(page);
     await expect(page.locator(".button.shut .lock-icon")).toBeVisible();
@@ -89,10 +92,10 @@ test.describe("public pages", () => {
     await page.goto("/es/exercises");
     await expect(page.locator('tr.is-open[data-id="saturation"] .access.open')).toHaveText("Sin cuenta · Pruébalo");
     await expect(page.locator('tr.is-locked[data-id="retry-storm"] .state.shut')).toHaveText("Con cuenta");
-    await expect(page.locator("tr.is-open")).toHaveCount(4);
+    await expect(page.locator("tr.is-open")).toHaveCount(5);
     await expect(page.locator("tr.is-locked")).toHaveCount(25);
     expect(Number(await page.locator('tr[data-id="retry-storm"] .c-exercise').evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(0.6);
-    await expect(page.locator(".visitor-card")).toContainText("Sin cuenta puedes abrir 4 de 29.");
+    await expect(page.locator(".visitor-card")).toContainText("Sin cuenta puedes abrir 5 de 30.");
     await page.goto("/es/learn");
     await expect(page.locator(".lesson-index li.is-open .access.open")).toHaveText(["Sin cuenta · Pruébala", "Sin cuenta · Pruébala"]);
     await expect(page.locator(".lesson-index li.is-locked .lock-corner")).toHaveCount(19);
@@ -280,7 +283,7 @@ test.describe("public pages", () => {
     await expect(page.locator(".consent")).toBeVisible();
     expect((await page.locator(".consent").boundingBox())!.y).toBeGreaterThan(500);
     expect((await page.locator(".landing main").boundingBox())!.y).toBe(0);
-    await expect(page.locator(".track")).toHaveCount(4);
+    await expect(page.locator(".track")).toHaveCount(5);
     await expect(page.locator(".track").first()).toContainText("17 niveles");
     // The figures are level 1 run by the engine: before its fix the goal is missed, after it is met.
     await expect(page.locator(".cmp .cmp-row.broke")).toHaveCount(1);

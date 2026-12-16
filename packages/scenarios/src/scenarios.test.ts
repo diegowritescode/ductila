@@ -14,19 +14,19 @@ const get = (id: string) => loaded.find((l) => l.scenario.id === id)!;
 describe("library", () => {
   it("has unique ids and consecutive order", () => {
     expect(new Set(loaded.map((l) => l.scenario.id)).size).toBe(loaded.length);
-    for (const kind of ["level", "incident", "challenge", "sandbox"] as const) {
+    for (const kind of ["level", "incident", "challenge", "proposal", "sandbox"] as const) {
       const of = loaded.filter((l) => l.scenario.kind === kind);
       expect(of.map((l) => l.scenario.order), kind).toEqual(of.map((_, i) => i + 1));
     }
   });
 
-  it("has the seventeen levels, four incidents and three challenges, and five sandbox templates", () => {
+  it("has the seventeen levels, four incidents, three challenges and one AI proposal, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("sandbox")]).toEqual([17, 4, 3, 5]);
+    expect([count("level"), count("incident"), count("challenge"), count("proposal"), count("sandbox")]).toEqual([17, 4, 3, 1, 5]);
   });
 
-  it("asks every challenge to hold under variations: an interview answer is argued, not lucky", () => {
-    for (const l of loaded.filter((x) => x.scenario.kind === "challenge")) expect(l.scenario.robustness?.minPasses, l.scenario.id).toBeGreaterThanOrEqual(8);
+  it("asks every challenge and proposal to hold under variations: an answer is argued, not lucky", () => {
+    for (const l of loaded.filter((x) => x.scenario.kind === "challenge" || x.scenario.kind === "proposal")) expect(l.scenario.robustness?.minPasses, l.scenario.id).toBeGreaterThanOrEqual(8);
   });
 
   it("cites a public source for every incident, and for nothing else", () => {
@@ -376,11 +376,11 @@ describe("the case each exercise opens with", () => {
     }
   });
 
-  // A level or a challenge tells an invented company's situation (07, section 3): it says so, and names no real one.
-  const invented = loaded.filter((l) => l.scenario.kind === "level" || l.scenario.kind === "challenge");
+  // A level, a challenge or an AI proposal tells an invented company's situation (07, section 3): it says so, and names no real one.
+  const invented = loaded.filter((l) => ["level", "challenge", "proposal"].includes(l.scenario.kind));
 
-  it("every level and challenge tells an invented company's case, in both languages with the same parts", () => {
-    expect(invented.length).toBe(20);
+  it("every level, challenge and proposal tells an invented company's case, in both languages with the same parts", () => {
+    expect(invented.length).toBe(21);
     for (const { scenario } of invented) {
       const es = scenario.text.es.case, en = scenario.text.en.case;
       expect(es && en, scenario.id).toBeTruthy();
@@ -391,6 +391,20 @@ describe("the case each exercise opens with", () => {
       expect(en!.simplified.length, scenario.id).toBe(es!.simplified.length);
       // It is not based on a public account, so it has no source to cite.
       expect(scenario.source, scenario.id).toBeUndefined();
+    }
+  });
+
+  it("every AI proposal quotes the assistant, and says its answer was written for the exercise and quotes no product", () => {
+    const proposals = loaded.filter((l) => l.scenario.kind === "proposal");
+    expect(proposals.length).toBeGreaterThan(0);
+    for (const { scenario } of proposals) {
+      const es = scenario.text.es.case!, en = scenario.text.en.case!;
+      expect(es.sections.find((s) => s.title === "Lo que propuso la IA")?.body, scenario.id).toMatch(/«.+»/s);
+      expect(en.sections.find((s) => s.title === "What the AI proposed")?.body, scenario.id).toMatch(/".+"/s);
+      expect(es.simplified[0], scenario.id).toMatch(/se escribió para este ejercicio.*No cita a ningún producto/);
+      expect(en.simplified[0], scenario.id).toMatch(/was written for this exercise.*quotes no product/);
+      // No assistant is named: the exercise is about the design, not about a product.
+      expect(JSON.stringify(scenario.text), scenario.id).not.toMatch(/claude|anthropic|chatgpt|openai|gemini|copilot|deepseek/i);
     }
   });
 
@@ -416,6 +430,7 @@ describe("the case each exercise opens with", () => {
       "url-shortener": /cach[eé]|cdn/i,
       "cold-cache": /breaker|circuito|circuit|presupuesto|budget|backoff|timeout más corto|shorter timeout/i,
       "ticket-sale": /sala de espera|waiting room|l[ií]mite de|rate limit|presupuesto|budget|backoff|puerta de enlace|gateway/i,
+      "failure-proof-checkout": /presupuesto|budget|un solo lugar|one place|breaker|circuito|circuit|(menos|quitar|sin) (los )?reintentos|(fewer|without|remove) retries|multiplic|multipl(y|ie)/i,
     };
     for (const { scenario } of invented) {
       for (const locale of ["es", "en"] as const) {
@@ -691,6 +706,7 @@ describe("static findings agree with the library", () => {
     "read-replicas": "overloadAtPeak@db",
     "double-charge": "retryWithoutKey@e2",
     "region-loss": "balancerWithoutHealthChecks@glb",
+    "failure-proof-checkout": "retriesExceedCapacity@db",
   };
   for (const l of loaded) {
     const expected = cause[l.scenario.id];
@@ -916,6 +932,12 @@ describe("the diagnosis of a break", () => {
     expect(d).not.toHaveProperty("retriesPerS");
   });
 
+  it("the failure-proof checkout: most of what reaches the database is the stock service asking again", () => {
+    const d = diagnosisOf("failure-proof-checkout")!;
+    expect(d).toMatchObject({ node: "db", retriedBy: "stock" });
+    expect(d.retriesPerS!).toBeGreaterThan(d.inPerS / 2);
+  });
+
   it("a retry storm: most of what reaches the database is the API's retries", () => {
     const d = diagnosisOf("retry-storm")!;
     expect(d).toMatchObject({ node: "db", retriedBy: "api" });
@@ -975,7 +997,7 @@ describe("the diagnosis of a break", () => {
 describe("the stars of a design that passes", () => {
   const all = LIBRARY.map((d) => loadScenario(d)).flatMap((l) => (l.ok && l.scenario.kind !== "sandbox" ? [l] : []));
 
-  it("give the reference all three in every level, incident and challenge, and nothing to a sandbox", () => {
+  it("give the reference all three in every exercise, and nothing to a sandbox", () => {
     for (const l of all) {
       const ref = loadModel(solutionDocument(l.scenario));
       if (!ref.ok) throw new Error(l.scenario.id);
@@ -987,6 +1009,23 @@ describe("the stars of a design that passes", () => {
     const sandbox = LIBRARY.map((d) => loadScenario(d)).find((l) => l.ok && l.scenario.kind === "sandbox");
     if (!sandbox?.ok) throw new Error("no sandbox");
     expect(gradeDesign(sandbox.scenario, sandbox.model, sandbox.model)).toBeNull();
+  });
+
+  it("the failure-proof checkout: more caution in every layer does not save it, nor does giving up on retries; retrying only the carrier does", () => {
+    const { scenario, model } = get("failure-proof-checkout");
+    const policy = (edge: string, p: Record<string, unknown>): Patch[] => Object.entries(p).map(([k, value]) => ({ op: "set", path: `edges.${edge}.policy.${k}`, value }));
+    const passes = (...p: Patch[][]) => { const r = checkSubmission(scenario, model, applyPatches(scenario.model, p.flat())); expect(r.violations).toEqual([]); return r.pass; };
+    const inner = ["e2", "e3", "e4"];
+    // A longer wait only puts the storm off.
+    expect(passes(...inner.map((e) => policy(e, { backoffBaseUs: 1_000_000 })))).toBe(false);
+    // One layer less, or one layer alone with its three retries, still keeps the database full.
+    expect(passes(policy("e2", { maxRetries: 0 }))).toBe(false);
+    expect(passes(policy("e2", { maxRetries: 0 }), policy("e3", { maxRetries: 0 }))).toBe(false);
+    // Without any retry the carrier's 4 % is lost.
+    expect(passes(...[...inner, "e5"].map((e) => policy(e, { maxRetries: 0 })))).toBe(false);
+    // Only the call that fails at random, or a retry next to the database with a cap.
+    expect(passes(...inner.map((e) => policy(e, { maxRetries: 0 })))).toBe(true);
+    expect(passes(policy("e2", { maxRetries: 0 }), policy("e3", { maxRetries: 0 }), policy("e4", { budgetRatio: 0.1 }))).toBe(true);
   });
 
   it("take the cost star from a design that buys its way out, and not the margin it bought", () => {

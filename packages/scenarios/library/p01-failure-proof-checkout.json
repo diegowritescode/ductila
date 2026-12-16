@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 1,
+  "id": "failure-proof-checkout",
+  "version": 1,
+  "kind": "proposal",
+  "order": 1,
+  "concept": "retries-in-every-layer",
+  "topics": [
+    "retries",
+    "dependencies"
+  ],
+  "difficulty": 2,
+  "text": {
+    "en": {
+      "title": "The failure-proof checkout",
+      "brief": "An AI assistant designed this checkout with every good practice: timeouts, retries with exponential backoff, and jitter. The database slows down for 8 seconds and recovers. The checkout does not.",
+      "goal": "From second 40 on, serve at least 98 % of requests. Your design must hold in 8 of 10 variations. You cannot change the app, the database or the carrier.",
+      "hints": [
+        "Count how many times one request can reach the database when every service on the way tries up to four times.",
+        "Two things fail here. Which one fails at random, so that asking again helps, and which one is out of room?",
+        "Taking every retry away falls short too: the carrier fails 4 times in 100."
+      ],
+      "lesson": "Each layer followed the good practice, and together they made a storm: three layers that try 4 times each turn one request into up to 64 database queries. Retry in one place, where the failure is brief and repeating does no harm, and cap it. A proposal can be right piece by piece and fall as a system. That is why you run it before you believe it.",
+      "names": {},
+      "case": {
+        "lead": "Medellín, a Wednesday afternoon. Rodada is an invented online shop: parts and accessories for motorcycles, shipped anywhere in the country.",
+        "sections": [
+          {
+            "title": "The shop",
+            "body": "When someone buys, the app calls the entry point, which passes the request to the orders service. Orders asks the stock service whether there are units, and stock reads the database. Then orders asks a carrier for the shipping price.\n\nThe carrier fails 4 times in 100, with no pattern: the same question, asked again, almost always gets its answer."
+          },
+          {
+            "title": "What the AI proposed",
+            "body": "The team asked an AI assistant for a failure-proof checkout. It answered with this design, and with this explanation:\n\n\"Every service sets a timeout and, if a call fails, retries up to 3 times with exponential backoff and jitter, following industry best practices. Timeouts are staggered: 300 ms to the database, 1 second to stock, 2.5 seconds at the entry point. No transient failure will reach your customers. This architecture is production-ready.\""
+          },
+          {
+            "title": "What the team saw",
+            "body": "It went live on Monday and everything went well: 300 requests per second and almost no errors.\n\nOn Wednesday an inventory report slowed the database down for 8 seconds. The report ended and the database was as fast as before. The shop did not come back."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "A normal afternoon: 300 requests per second."
+          },
+          {
+            "at": "Second 15",
+            "text": "The report starts: each query takes four times as long."
+          },
+          {
+            "at": "Second 23",
+            "text": "The report ends. The database is as fast as before."
+          },
+          {
+            "at": "Second 40",
+            "text": "From here on, the shop must be up again."
+          }
+        ],
+        "role": "You review the AI's proposal before it goes live again. You cannot change the app, the database or the carrier. From second 40 on, serve at least 98 % of requests. Your design must hold in 8 of 10 variations.",
+        "simplified": [
+          "The AI's answer was written for this exercise, in the style of an assistant. It quotes no product.",
+          "The carrier only gives a price, so asking it twice does no harm. A charge would need more care.",
+          "Rodada does not exist: the figures are the exercise's."
+        ]
+      }
+    },
+    "es": {
+      "title": "El checkout a prueba de fallos",
+      "brief": "Un asistente de IA diseñó este checkout con todas las buenas prácticas: timeouts, reintentos con backoff exponencial y jitter. La base de datos se pone lenta 8 segundos y se recupera. El checkout, no.",
+      "goal": "Desde el segundo 40, atiende al menos el 98 % de las solicitudes. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar la app, la base de datos ni la transportadora.",
+      "hints": [
+        "Cuenta cuántas veces puede llegar a la base de datos una sola solicitud, si cada servicio del camino intenta hasta cuatro veces.",
+        "Aquí fallan dos cosas. ¿Cuál falla al azar, y por eso sirve volver a preguntar, y cuál se quedó sin espacio?",
+        "Quitar todos los reintentos tampoco alcanza: la transportadora falla 4 de cada 100 veces."
+      ],
+      "lesson": "Cada capa siguió la buena práctica, y juntas armaron una tormenta: tres capas que intentan 4 veces cada una convierten una solicitud en hasta 64 consultas a la base de datos. Reintenta en un solo lugar, donde la falla es pasajera y repetir no hace daño, y ponle tope. Una propuesta puede estar bien pieza por pieza y caerse como sistema. Por eso se corre antes de creerle.",
+      "names": {
+        "client": "App de la tienda",
+        "gw": "Puerta de entrada",
+        "orders": "Pedidos",
+        "stock": "Inventario",
+        "db": "Base de datos",
+        "carrier": "Transportadora"
+      },
+      "case": {
+        "lead": "Medellín, un miércoles en la tarde. Rodada es una tienda en línea inventada: repuestos y accesorios para moto, con envíos a todo el país.",
+        "sections": [
+          {
+            "title": "La tienda",
+            "body": "Cuando alguien compra, la app llama a la puerta de entrada, que le pasa la solicitud al servicio de pedidos. Pedidos le pregunta al servicio de inventario si hay unidades, e inventario lee la base de datos. Después, pedidos le pide a una transportadora el precio del envío.\n\nLa transportadora falla 4 de cada 100 veces, sin ningún patrón: la misma pregunta, hecha otra vez, casi siempre recibe respuesta."
+          },
+          {
+            "title": "Lo que propuso la IA",
+            "body": "El equipo le pidió a un asistente de IA un checkout a prueba de fallos. Respondió con este diseño y con esta explicación:\n\n«Cada servicio define un timeout y, si la llamada falla, reintenta hasta 3 veces con backoff exponencial y jitter, siguiendo las mejores prácticas de la industria. Los timeouts van escalonados: 300 ms hacia la base de datos, 1 segundo hacia inventario y 2,5 segundos en la entrada. Ninguna falla transitoria llegará a tus clientes. Esta arquitectura está lista para producción.»"
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "Salió a producción el lunes y todo anduvo bien: 300 solicitudes por segundo y casi ningún error.\n\nEl miércoles, un reporte de inventario puso lenta la base de datos durante 8 segundos. El reporte terminó y la base quedó tan rápida como antes. La tienda no volvió."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Una tarde normal: 300 solicitudes por segundo."
+          },
+          {
+            "at": "Segundo 15",
+            "text": "Empieza el reporte: cada consulta tarda cuatro veces más."
+          },
+          {
+            "at": "Segundo 23",
+            "text": "Termina el reporte. La base de datos vuelve a ser tan rápida como antes."
+          },
+          {
+            "at": "Segundo 40",
+            "text": "Desde aquí, la tienda tiene que estar de pie otra vez."
+          }
+        ],
+        "role": "Revisas la propuesta de la IA antes de que vuelva a producción. No puedes cambiar la app, la base de datos ni la transportadora. Desde el segundo 40, atiende al menos el 98 % de las solicitudes. Tu diseño debe aguantar en 8 de 10 variaciones.",
+        "simplified": [
+          "La respuesta de la IA se escribió para este ejercicio, con el estilo de un asistente. No cita a ningún producto.",
+          "La transportadora solo da un precio, así que preguntarle dos veces no hace daño. Un cobro pediría más cuidado.",
+          "Rodada no existe: las cifras son las del ejercicio."
+        ]
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "failure-proof-checkout",
+    "name": "Failure-proof checkout",
+    "nodes": {
+      "client": {
+        "id": "client",
+        "name": "Shop app",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 300
+          }
+        ],
+        "policy": {
+          "timeoutUs": 3000000,
+          "maxRetries": 0
+        }
+      },
+      "gw": {
+        "id": "gw",
+        "name": "Entry point",
+        "kind": "gateway",
+        "instances": 2,
+        "concurrency": 2000,
+        "queueLimit": 0,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 1000,
+          "cv": 0.5
+        }
+      },
+      "orders": {
+        "id": "orders",
+        "name": "Orders",
+        "kind": "service",
+        "instances": 4,
+        "concurrency": 200,
+        "queueLimit": 400,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 3000,
+          "cv": 0.5
+        }
+      },
+      "stock": {
+        "id": "stock",
+        "name": "Stock",
+        "kind": "service",
+        "instances": 4,
+        "concurrency": 100,
+        "queueLimit": 400,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 3000,
+          "cv": 0.5
+        }
+      },
+      "db": {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 1000,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 40000,
+          "cv": 0.5
+        }
+      },
+      "carrier": {
+        "id": "carrier",
+        "name": "Carrier",
+        "kind": "external",
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 80000,
+          "cv": 0.5
+        },
+        "errorRate": 0.04
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "client",
+        "to": "gw",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "gw",
+        "to": "orders",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 2500000,
+          "maxRetries": 3,
+          "backoffBaseUs": 100000,
+          "jitter": true
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "orders",
+        "to": "stock",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1000000,
+          "maxRetries": 3,
+          "backoffBaseUs": 100000,
+          "jitter": true
+        }
+      },
+      "e4": {
+        "id": "e4",
+        "from": "stock",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 300000,
+          "maxRetries": 3,
+          "backoffBaseUs": 100000,
+          "jitter": true
+        }
+      },
+      "e5": {
+        "id": "e5",
+        "from": "orders",
+        "to": "carrier",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1000000,
+          "maxRetries": 3,
+          "backoffBaseUs": 100000,
+          "jitter": true
+        }
+      }
+    },
+    "layout": {
+      "client": {
+        "x": 0,
+        "y": 0
+      },
+      "gw": {
+        "x": 240,
+        "y": 0
+      },
+      "orders": {
+        "x": 480,
+        "y": 0
+      },
+      "stock": {
+        "x": 720,
+        "y": 0
+      },
+      "db": {
+        "x": 960,
+        "y": 0
+      },
+      "carrier": {
+        "x": 720,
+        "y": 200
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 75000000,
+    "faults": [
+      {
+        "node": "db",
+        "kind": "slow",
+        "atUs": 15000000,
+        "untilUs": 23000000,
+        "factor": 4
+      }
+    ]
+  },
+  "objective": {
+    "windows": [
+      {
+        "minSuccessRatio": 0.98,
+        "fromUs": 40000000
+      }
+    ]
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "client",
+      "db",
+      "carrier"
+    ],
+    "maxNodes": 6,
+    "maxCapacity": {
+      "gw": 4000,
+      "orders": 800,
+      "stock": 400
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "edges.e2.policy.maxRetries",
+      "value": 0
+    },
+    {
+      "op": "set",
+      "path": "edges.e3.policy.maxRetries",
+      "value": 0
+    },
+    {
+      "op": "set",
+      "path": "edges.e4.policy.maxRetries",
+      "value": 0
+    }
+  ]
+}

@@ -157,3 +157,17 @@ Un cliente bloqueado conserva su timeout y sus reintentos también en sus llamad
 política distinta de la suya se rechaza como `lockedNodeChanged`. Sin esto, el nivel 16 se pasaba poniéndole a la
 llamada de la app una política sin reintentos. En la biblioteca no pasaba nada (los cuatro escenarios con el cliente
 bloqueado fallan igual), pero la auditoría suma la trampa `calmerClient` para cada cliente bloqueado.
+
+## Enmienda 2026-12-16: el tipo "propuesta"
+
+`kind` suma `proposal` (idea 13 de [10](../10-que-mas-construir.md), H106): un ejercicio cuyo diseño inicial es el que
+un asistente de IA podría proponer, con las buenas prácticas puestas y una falla que solo se ve al correrlo. Se juzga
+como un reto: aguanta en al menos 8 de 10 variaciones. Su caso cumple lo mismo que el de un nivel (una empresa
+inventada, sin delatar el arreglo) y dos cosas más, que las pruebas exigen:
+
+- Una parte, "Lo que propuso la IA", cita la respuesta del asistente entre comillas.
+- Lo primero de `simplified` dice que la respuesta se escribió para el ejercicio y no cita a ningún producto. Ningún
+  texto nombra a un asistente real: el ejercicio es sobre el diseño, no sobre una marca.
+
+Se hizo un tipo y no un reto más porque el filtro, la ruta y la página de inicio hablan de cada tipo, y porque la idea
+("la IA dibuja, Ductila prueba") es lo que se comparte. Los escenarios que ya existían no cambian.

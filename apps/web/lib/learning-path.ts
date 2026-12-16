@@ -1,7 +1,8 @@
 /*
  * The path (08): one way through everything, unit by unit. Each unit is one idea: its lesson, its level, and when there
- * is one, the real outage that uses it, with that outage's own lesson first. The challenges close it, as the design
- * round of an interview. Plain data, so the home page, the lesson, the level and the tests read the same order.
+ * is one, the real outage that uses it, with that outage's own lesson first. The challenges and the AI proposals close
+ * it, as the design round of an interview: draw a design, then review one. Plain data, so the home page, the lesson,
+ * the level and the tests read the same order.
  */
 import type { Topic } from "@strukt/scenarios";
 
@@ -47,8 +48,8 @@ export const UNITS: Unit[] = [
   { id: "region-loss", topic: "availability", lesson: "what-a-balancer-checks", level: "region-loss", incidents: [] },
 ];
 
-/** The last stretch, after the units: the interview challenges. */
-export const FINAL = ["url-shortener", "cold-cache", "ticket-sale"];
+/** The last stretch, after the units: the interview challenges, then the designs an AI assistant proposed. */
+export const FINAL = ["url-shortener", "cold-cache", "ticket-sale", "failure-proof-checkout"];
 
 export type PathStep = { kind: "lesson"; id: string } | { kind: "exercise"; id: string };
 

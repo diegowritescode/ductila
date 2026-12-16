@@ -2,7 +2,7 @@
 import type { Topic } from "@strukt/scenarios";
 import type { Locale } from "./i18n";
 
-export type TrackKind = "level" | "incident" | "challenge" | "sandbox";
+export type TrackKind = "level" | "incident" | "challenge" | "proposal" | "sandbox";
 /** The library's filters, as they appear in its address. */
 export type Filter = "kind" | "topic" | "difficulty" | "progress";
 
@@ -35,11 +35,11 @@ export interface SiteText {
     lesson: (n: number) => string; outage: string; seen: string; solved: string;
     everything: string; exercises: string; lessons: string;
     /** How far, by kind of step, in the side column. */
-    tally: { lessons: string; levels: string; incidents: string; challenges: string };
+    tally: { lessons: string; levels: string; incidents: string; challenges: string; proposals: string };
     /** On a level and on the page a visitor sees: the lessons that lead to it. */
     before: string;
-    /** At the end of a lesson. */
-    back: string;
+    /** At the end of a lesson: the path, or the lessons for a visitor without an account. */
+    back: string; backToLessons: string;
   };
   auth: {
     signInTitle: string; signInLede: string; registerTitle: string; registerLede: string;
@@ -63,7 +63,7 @@ export interface SiteText {
     tag: string; openTag: string;
     title: { lesson: string; exercise: string }; lede: { lesson: string; exercise: string };
     register: string; signIn: string; tryTitle: string;
-    points: (n: { levels: number; incidents: number; challenges: number; lessons: number }) => string[];
+    points: (n: { levels: number; incidents: number; challenges: number; proposals: number; lessons: number }) => string[];
     art: { you: string; open: string; locked: string };
     side: { title: string; text: (open: number, total: number) => string };
     /** In the lists (H104): an open item's mark, and the line a locked lesson ends with. */
@@ -84,12 +84,13 @@ export const site: Record<Locale, SiteText> = {
     board: {
       hello: "Exercises", progress: (d, t) => `${d} of ${t} solved`, allDone: "You solved everything. The sandbox has no end.",
       nextEyebrow: "Next", resumeEyebrow: "Where you left off", open: "Open", resume: "Continue", again: "Open again",
-      kinds: { level: "Levels", incident: "Incidents", challenge: "Challenges", sandbox: "Sandbox" },
+      kinds: { level: "Levels", incident: "Incidents", challenge: "Challenges", proposal: "AI proposals", sandbox: "Sandbox" },
       state: { new: "New", started: "Started", solved: "Solved" },
       notes: {
         level: "One idea each, in order. Every level starts with a design that fails.",
         incident: "Each one is a simplified model of a failure that a company described in public. Solve the levels first: these use what they teach.",
         challenge: "The classic system design questions, as designs you can run. There is more than one good answer: the test is whether yours holds.",
+        proposal: "An AI assistant drew the design and explained why it is right. Run it, find what it missed and fix it. The answers were written for these exercises; they quote no product.",
         sandbox: "A free canvas. Start from a working design, then change the traffic, break a component and see what gives first. Nothing to solve.",
       },
       filtersLabel: "Filter the exercises",
@@ -116,8 +117,8 @@ export const site: Record<Locale, SiteText> = {
       units: { capacity: "Capacity", caching: "Caching", retries: "Retries", queues: "Queues", admission: "Saying no", dependencies: "Slow dependencies", scaling: "Autoscaling", balancing: "Balancing", backlog: "Queues that grow", together: "All together", availability: "Losing a zone", connections: "Too many at once", poison: "Messages that always fail", replicas: "Copies that only read" },
       lesson: (n) => `Lesson ${n}`, outage: "Real outage", seen: "Seen", solved: "Solved",
       everything: "Everything, in another order:", exercises: "every exercise, with filters", lessons: "every lesson",
-      tally: { lessons: "Lessons seen", levels: "Levels solved", incidents: "Real outages solved", challenges: "Design challenges solved" },
-      before: "Before:", back: "Back to your path",
+      tally: { lessons: "Lessons seen", levels: "Levels solved", incidents: "Real outages solved", challenges: "Design challenges solved", proposals: "AI proposals fixed" },
+      before: "Before:", back: "Back to your path", backToLessons: "Back to the lessons",
     },
     auth: {
       signInTitle: "Sign in", signInLede: "Your levels and your designs are where you left them.",
@@ -149,7 +150,7 @@ export const site: Record<Locale, SiteText> = {
         exercise: "An account is free and takes a minute. Once in, you come back here, with the case ready to run.",
       },
       register: "Create a free account", signIn: "I have an account", tryTitle: "or try without an account",
-      points: (n) => [`${n.levels} levels, ${n.incidents} real outages and ${n.challenges} interview challenges.`, `${n.lessons} lessons that run the same engine as the exercises.`, "Your progress, your designs and your stars, on any device."],
+      points: (n) => [`${n.levels} levels, ${n.incidents} real outages, ${n.challenges} interview challenges and ${n.proposals} AI ${n.proposals === 1 ? "proposal" : "proposals"} to fix.`, `${n.lessons} lessons that run the same engine as the exercises.`, "Your progress, your designs and your stars, on any device."],
       art: { you: "You", open: "No account", locked: "With your account" },
       side: { title: "An account opens everything", text: (open, total) => `Without an account you can open ${open} of ${total}. An account opens all of them and keeps your progress.` },
       tryIt: { lesson: "No account needed · Try it", exercise: "No account needed · Try it" }, cardCta: "Open it with your account",
@@ -170,12 +171,13 @@ export const site: Record<Locale, SiteText> = {
     board: {
       hello: "Ejercicios", progress: (d, t) => `${d} de ${t} resueltos`, allDone: "Resolviste todo. El sandbox no se acaba.",
       nextEyebrow: "Sigue este", resumeEyebrow: "Donde lo dejaste", open: "Abrir", resume: "Continuar", again: "Abrir de nuevo",
-      kinds: { level: "Niveles", incident: "Incidentes", challenge: "Retos", sandbox: "Sandbox" },
+      kinds: { level: "Niveles", incident: "Incidentes", challenge: "Retos", proposal: "Propuestas de IA", sandbox: "Sandbox" },
       state: { new: "Nuevo", started: "Empezado", solved: "Resuelto" },
       notes: {
         level: "Una idea cada uno, en orden. Todo nivel empieza con un diseño que falla.",
         incident: "Cada uno es un modelo simplificado de una falla que una empresa contó en público. Resuelve primero los niveles: estos usan lo que enseñan.",
         challenge: "Las preguntas clásicas de diseño de sistemas, como diseños que puedes correr. Hay más de una buena respuesta: la prueba es si la tuya aguanta.",
+        proposal: "Un asistente de IA dibujó el diseño y explicó por qué está bien. Córrelo, encuentra lo que no vio y arréglalo. Las respuestas se escribieron para estos ejercicios; no citan a ningún producto.",
         sandbox: "Un lienzo libre. Parte de un diseño que funciona, cambia el tráfico, rompe un componente y mira qué cede primero. No hay nada que resolver.",
       },
       filtersLabel: "Filtrar los ejercicios",
@@ -202,8 +204,8 @@ export const site: Record<Locale, SiteText> = {
       units: { capacity: "Capacidad", caching: "Cache", retries: "Reintentos", queues: "Colas", admission: "Decir que no", dependencies: "Dependencias lentas", scaling: "Autoescalado", balancing: "Balanceo", backlog: "Colas que crecen", together: "Todo junto", availability: "Perder una zona", connections: "Demasiadas a la vez", poison: "Mensajes que siempre fallan", replicas: "Copias que solo leen" },
       lesson: (n) => `Lección ${n}`, outage: "Caída real", seen: "Vista", solved: "Resuelto",
       everything: "Todo, en otro orden:", exercises: "todos los ejercicios, con filtros", lessons: "todas las lecciones",
-      tally: { lessons: "Lecciones vistas", levels: "Niveles resueltos", incidents: "Caídas reales resueltas", challenges: "Retos de diseño resueltos" },
-      before: "Antes:", back: "Volver a tu ruta",
+      tally: { lessons: "Lecciones vistas", levels: "Niveles resueltos", incidents: "Caídas reales resueltas", challenges: "Retos de diseño resueltos", proposals: "Propuestas de IA arregladas" },
+      before: "Antes:", back: "Volver a tu ruta", backToLessons: "Volver a las lecciones",
     },
     auth: {
       signInTitle: "Entrar", signInLede: "Tus niveles y tus diseños están donde los dejaste.",
@@ -235,7 +237,7 @@ export const site: Record<Locale, SiteText> = {
         exercise: "Crear una cuenta es gratis y toma un minuto. Al entrar vuelves aquí, con el caso listo para correr.",
       },
       register: "Crear cuenta gratis", signIn: "Ya tengo cuenta", tryTitle: "o prueba sin cuenta",
-      points: (n) => [`${n.levels} niveles, ${n.incidents} caídas reales y ${n.challenges} retos de entrevista.`, `${n.lessons} lecciones que corren el mismo motor que los ejercicios.`, "Tu avance, tus diseños y tus estrellas, en cualquier dispositivo."],
+      points: (n) => [`${n.levels} niveles, ${n.incidents} caídas reales, ${n.challenges} retos de entrevista y ${n.proposals} ${n.proposals === 1 ? "propuesta" : "propuestas"} de IA por arreglar.`, `${n.lessons} lecciones que corren el mismo motor que los ejercicios.`, "Tu avance, tus diseños y tus estrellas, en cualquier dispositivo."],
       art: { you: "Tú", open: "Sin cuenta", locked: "Con tu cuenta" },
       side: { title: "Con cuenta se abre todo", text: (open, total) => `Sin cuenta puedes abrir ${open} de ${total}. Con una cuenta se abren todos y tu avance queda guardado.` },
       tryIt: { lesson: "Sin cuenta · Pruébala", exercise: "Sin cuenta · Pruébalo" }, cardCta: "Ábrela con tu cuenta",

@@ -8,8 +8,8 @@ export function allScenarios(): Scenario[] {
     const r = loadScenario(doc);
     if (r.ok) out.push(r.scenario);
   }
-  // Levels first, then incidents, then interview challenges, then sandbox templates; each in its own order.
-  const TRACKS = ["level", "incident", "challenge", "sandbox"];
+  // Levels first, then incidents, then interview challenges, then AI proposals, then sandbox templates; each in its own order.
+  const TRACKS = ["level", "incident", "challenge", "proposal", "sandbox"];
   const rank = (s: Scenario) => (TRACKS.indexOf(s.kind) + 1 || TRACKS.length + 1) * 1000 + s.order;
   return out.sort((a, b) => rank(a) - rank(b));
 }

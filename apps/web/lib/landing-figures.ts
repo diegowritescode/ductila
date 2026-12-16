@@ -74,7 +74,7 @@ function compute(): Fixed {
 
 export function landingFigures(locale: Locale): LandingFigures {
   fixed ??= compute();
-  const tracks: LandingFigures["tracks"] = { level: [], incident: [], challenge: [], sandbox: [] };
+  const tracks: LandingFigures["tracks"] = { level: [], incident: [], challenge: [], proposal: [], sandbox: [] };
   for (const s of allScenarios()) {
     const kind = s.kind as TrackKind;
     // An incident names who told it and when: "Square Engineering, 2017" reads "Square, 2017".

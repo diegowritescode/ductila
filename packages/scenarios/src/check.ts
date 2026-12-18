@@ -8,7 +8,7 @@ import { evaluate, sensitivity, type Evaluation } from "@strukt/report";
 import { applyPatches } from "./patch.ts";
 import { scenario as scenarioSchema, type Locale, type Scenario, type ScenarioFault } from "./schema.ts";
 
-export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "givenChanged" | "nodeRemoved" | "callRemoved" | "tooMuchTraffic" | "zoneChanged" | "outsideZones" | "optionalNotAllowed" | "callNotWaited";
+export type ViolationCode = "lockedNodeChanged" | "lockedNodeRemoved" | "kindNotAllowed" | "tooManyNodes" | "capacityOverLimit" | "provisionTooShort" | "trafficChanged" | "givenChanged" | "nodeRemoved" | "callRemoved" | "tooMuchTraffic" | "zoneChanged" | "outsideZones" | "optionalNotAllowed" | "callNotWaited" | "cacheInFront";
 
 /** What a sandbox accepts, so that a run stays quick in a browser and cheap on the server. */
 export const SANDBOX_MAX_RPS = 5000;
@@ -169,6 +169,18 @@ export function limitViolations(s: Scenario, start: Model, submitted: Model): Vi
       if (e.optional && e.mode === "sync" && !allowed) out.push({ code: "optionalNotAllowed", edge: id });
     }
     if (network(submitted) !== network(start)) out.push({ code: "givenChanged" });
+    // A cache answers from what it remembers and does not call on. In front of work that has to happen (a worker's
+    // job, a message for a queue, a side effect such as a charge), it says yes and the work is never done: it stands
+    // in front of what reads data, never in front of that, directly or through other components.
+    const skipped = new Set<string>();
+    for (const c of Object.keys(submitted.nodes).sort()) {
+      if (submitted.nodes[c]!.kind !== "cache") continue;
+      for (const id of reachable(submitted, [c])) {
+        const n = submitted.nodes[id]!;
+        if (id !== c && (n.kind === "worker" || n.kind === "queue" || ("sideEffect" in n && n.sideEffect))) skipped.add(id);
+      }
+    }
+    for (const id of [...skipped].sort()) out.push({ code: "cacheInFront", node: id });
     // The work the level starts with is still to be done: a client that calls nothing, or a call taken away, has
     // served no one. Every component the requests reach at the start stays, and every call they make still gets
     // where it went, directly or through new components, or to a copy: one of the same kind that the world treats
@@ -241,7 +253,7 @@ export function checkSubmission(s: Scenario, start: Model, submission: unknown, 
     if (e instanceof Error && typeof err.code === "string" && typeof err.path === "string") return { ...base, modelIssues: [{ code: err.code as CompileErrorCode, path: err.path }] };
     throw e;
   }
-  const evaluation = evaluate(run, s.objective);
+  const evaluation = evaluate(run, s.objective, loaded.model);
   let robustness: CheckResult["robustness"] = null;
   let pass = evaluation.pass;
   if (pass && s.robustness) {

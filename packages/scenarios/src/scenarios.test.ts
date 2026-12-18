@@ -571,6 +571,52 @@ describe("traffic", () => {
     expect(at("zone-loss", ...scenario.solution, { op: "set", path: "edges.e4.mode", value: "async" }).violations).toEqual([{ code: "callNotWaited", node: "db", edge: "e4" }]);
   });
 
+  it("counts the work a level hands off: what a queue drops and what the callee turns away", () => {
+    for (const [id, handed, delivery] of [["async-queue", "e2", "e3"], ["sale-day", "e3", "e4"]] as const) {
+      const { scenario, model } = get(id);
+      const at = (...patches: Patch[]) => checkSubmission(scenario, model, applyPatches(solutionDocument(scenario), patches));
+      const missed = (r: ReturnType<typeof at>) => r.evaluation!.checks.filter((c) => !c.pass);
+      // A queue of one message turns most emails away while every order looks confirmed: it passed before.
+      const tiny = at({ op: "set", path: "nodes.q.capacityMessages", value: 1 });
+      expect(tiny.pass, id).toBe(false);
+      expect(missed(tiny).map((c) => c.code), id).toEqual(["dropped"]);
+      expect(missed(tiny)[0]!.value, id).toBeGreaterThan(500);
+      // Handed straight to the mailer, with nothing to hold the emails: the mailer turns away what it cannot take.
+      const direct = at({ op: "remove", path: "nodes.q" }, { op: "remove", path: `edges.${delivery}` }, { op: "set", path: `edges.${handed}`, value: { id: handed, from: "api", to: "mailer", mode: "async" } });
+      expect(direct.violations, id).toEqual([]);
+      expect(missed(direct), id).toMatchObject([{ code: "rejectedAt", node: "mailer" }]);
+      // A queue big enough for the sale drops nothing.
+      expect(at().evaluation!.checks.filter((c) => c.code === "dropped"), id).toEqual([{ code: "dropped", pass: true, value: 0, limit: 0 }]);
+    }
+  });
+
+  it("asks every level that hands a call off to count what is dropped and what the callee turns away", () => {
+    const handing = loaded.filter((l) => (l.scenario.constraints.asyncCalls ?? []).length > 0);
+    expect(handing.map((l) => l.scenario.id).sort()).toEqual(["async-queue", "sale-day"]);
+    for (const { scenario, model } of handing) {
+      expect(scenario.objective.maxDropped, scenario.id).toBeDefined();
+      for (const e of scenario.constraints.asyncCalls!) expect(scenario.objective.maxRejectedAt?.[model.edges[e]!.to], `${scenario.id} ${e}`).toBeDefined();
+    }
+  });
+
+  it("refuses a cache in front of work that has to happen, directly or through others, and keeps it in front of data", () => {
+    const { scenario, model } = get("sale-day");
+    const cache = (id: string) => ({ op: "set" as const, path: `nodes.${id}`, value: { id, name: "Cache", kind: "cache", instances: 1, concurrency: 500, queueLimit: 500, service: { dist: "const", meanUs: 500, cv: 1 }, steadyHitRatio: 0.95 } });
+    const at = (...patches: Patch[]) => checkSubmission(scenario, model, applyPatches(solutionDocument(scenario), patches));
+    // Behind the queue, a cache answered for 95 % of the emails and the mailer sent 344 of 7,074: it passed before.
+    expect(at(cache("c"), { op: "set", path: "edges.e4.to", value: "c" }, { op: "set", path: "edges.e9", value: { id: "e9", from: "c", to: "mailer", mode: "sync", policy: { timeoutUs: 800_000 } } }).violations).toEqual([{ code: "cacheInFront", node: "mailer" }]);
+    // In front of the whole API, it would answer for the queue and the mailer behind it.
+    expect(at(cache("c"), { op: "set", path: "edges.e1.to", value: "c" }, { op: "set", path: "edges.e9", value: { id: "e9", from: "c", to: "api", mode: "sync", policy: { timeoutUs: 1_500_000 } } }).violations).toEqual([{ code: "cacheInFront", node: "mailer" }, { code: "cacheInFront", node: "q" }]);
+    // In front of the database it reads from, it is what a cache is for.
+    expect(at(cache("c"), { op: "set", path: "edges.e2.to", value: "c" }, { op: "set", path: "edges.e9", value: { id: "e9", from: "c", to: "db", mode: "sync", policy: { timeoutUs: 600_000 } } }).violations).toEqual([]);
+    // A sandbox is the player's to try anything in.
+    const box = get("sandbox-queue-worker");
+    const worker = Object.values(box.model.nodes).find((n) => n.kind === "worker")!;
+    const into = Object.values(box.model.edges).find((e) => e.to === worker.id)!;
+    const r = checkSubmission(box.scenario, box.model, applyPatches(box.scenario.model, [cache("c"), { op: "set", path: `edges.${into.id}.to`, value: "c" }, { op: "set", path: "edges.e9", value: { id: "e9", from: "c", to: worker.id, mode: "sync", policy: { timeoutUs: 1_000_000 } } }]));
+    expect(r.violations).toEqual([]);
+  });
+
   it("keeps a locked client's timeout and retries, also on its own calls", () => {
     const { scenario, model } = get("double-charge");
     const run = (...patches: Patch[]) => checkSubmission(scenario, model, applyPatches(scenario.model, patches));

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { simulate } from "@strukt/engine";
 import { loadModel, type Model } from "@strukt/model";
-import { MS, SEC, fanOutModel, mustLoad, retryStormModel, saturationModel } from "@strukt/engine/testkit";
+import { MS, SEC, fanOutModel, mustLoad, redeliveryModel, retryStormModel, saturationModel } from "@strukt/engine/testkit";
 import { breakPoint, compare, diagnose, costUnits, designCost, evaluate, findings, findingsAt, structure, planVariations, scaleService, scaleTraffic, sensitivity, successRatio, surplus, trafficMargin, stressTraffic, MARGIN_LADDER, STRESS_LADDER, type Objective } from "./index.ts";
 
 /** After the spike ends, at least 95 % of requests must succeed. */
@@ -77,6 +77,51 @@ describe("duplicates objective", () => {
 
   it("reads a run of an engine before 0.10.0, which did not count them, as none", () => {
     expect(evaluate(result([undefined, undefined]), { maxDuplicates: 0 }).checks[0]).toMatchObject({ value: 0, pass: true });
+  });
+});
+
+describe("queue objectives", () => {
+  /** The redelivery model with its queue under another id, as a queue the player adds would be. */
+  const design = (change: (m: Model) => void) => {
+    const m = mustLoad(JSON.parse(JSON.stringify(redeliveryModel()).replaceAll('"q"', '"mine"')));
+    change(m);
+    return m;
+  };
+  const run = (m: Model) => simulate(m, { seed: 1, endUs: 60 * SEC, sampleUs: SEC });
+
+  it("counts what every queue drops, whatever its id, and nothing another component turns away", () => {
+    const m = design((m) => { const q = m.nodes.mine!; if (q.kind === "queue") q.capacityMessages = 5; });
+    const r = run(m);
+    const q = r.nodes.find((n) => n.id === "mine")!;
+    expect(q.rejected).toBeGreaterThan(100);
+    expect(evaluate(r, { maxDropped: 0 }, m).checks).toEqual([{ code: "dropped", pass: false, value: q.rejected + q.lost, limit: 0 }]);
+    expect(evaluate(r, { maxDropped: q.rejected + q.lost }, m).pass).toBe(true);
+    // A design with no queue drops nothing, though its service turns calls away.
+    const sat = saturationModel(2000);
+    const svc = sat.nodes.svc!;
+    if (svc.kind === "service") svc.queueLimit = 10;
+    const busy = simulate(sat, { seed: 1, endUs: 5 * SEC });
+    expect(busy.nodes.find((n) => n.id === "svc")!.rejected).toBeGreaterThan(1000);
+    expect(evaluate(busy, { maxDropped: 0, maxBacklog: 0 }, sat).pass).toBe(true);
+  });
+
+  it("counts the messages still waiting at the end, as the queue's last sample shows them", () => {
+    const m = design((m) => { const w = m.nodes.worker!; if (w.kind === "worker") { w.instances = 1; w.concurrency = 1; } });
+    const r = run(m);
+    const i = r.nodes.findIndex((n) => n.id === "mine");
+    const waiting = r.samples.at(-1)![i]!.queued;
+    expect(waiting).toBeGreaterThan(100);
+    expect(evaluate(r, { maxBacklog: 0 }, m).checks).toEqual([{ code: "backlog", pass: false, value: waiting, limit: 0 }]);
+    expect(evaluate(r, { maxBacklog: waiting }, m).pass).toBe(true);
+    // The workers the model has catch up once the spike is over: given time, nothing is left.
+    const fine = design(() => {});
+    expect(evaluate(simulate(fine, { seed: 1, endUs: 80 * SEC }), { maxBacklog: 0 }, fine).pass).toBe(true);
+  });
+
+  it("refuses to check the queues without the design that ran", () => {
+    const r = run(design(() => {}));
+    expect(() => evaluate(r, { maxDropped: 0 })).toThrow(/design/);
+    expect(() => evaluate(r, { maxBacklog: 0 })).toThrow(/design/);
   });
 });
 

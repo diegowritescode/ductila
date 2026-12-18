@@ -87,7 +87,7 @@ export function sensitivity(model: Model, opts: SensitivityOptions): Sensitivity
     if (v.trafficScale !== 1) m = scaleTraffic(m, v.trafficScale);
     if (v.serviceScale !== 1) m = scaleService(m, v.serviceScale);
     const r = engine.simulate(m, { seed: v.seed, endUs: opts.endUs, ...(opts.faults ? { faults: opts.faults } : {}) });
-    return { ...v, fingerprint: r.fingerprint, evaluation: evaluate(r, opts.objective) };
+    return { ...v, fingerprint: r.fingerprint, evaluation: evaluate(r, opts.objective, m) };
   });
   return {
     engineVersion: engine.version,

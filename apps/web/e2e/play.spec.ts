@@ -389,7 +389,7 @@ test.describe("playing", () => {
   test("component names follow the page language", async ({ page }) => {
     await openLevel(page, "sale-day");
     await expect(page.locator(".comp-name")).toHaveText(["Cliente", "API", "Base de datos", "Correos"]);
-    await expect(page.locator(".verdict li")).toHaveCount(2);
+    await expect(page.locator(".verdict li")).toHaveCount(4);
     await openLevel(page, "sale-day", "en");
     await expect(page.locator(".comp-name")).toHaveText(["Client", "API", "Database", "Mailer"]);
   });

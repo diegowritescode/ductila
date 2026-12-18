@@ -28,6 +28,21 @@ describe("the scenario audit", () => {
     expect(a.solutionPasses).toBe(true);
   });
 
+  it("aims the hand-off tricks at our solution of the queue level: each passed before the judge counted the work", () => {
+    const { scenario, model } = get("async-queue");
+    const a = auditScenario(scenario, model);
+    const handOff = a.traps.filter((t) => ["tinyQueue", "slowWorker", "directAsync", "cacheInFront"].includes(t.code));
+    expect(handOff.map((t) => `${t.code}@${t.node ?? t.edge}:${t.refusedBy.join("+")}`)).toEqual([
+      // The run fails them: the queue drops emails, the mailer turns them away.
+      "tinyQueue@q:",
+      "directAsync@e2:",
+      // A cache is not allowed in this level, and would be refused anywhere in front of a worker or a queue.
+      "cacheInFront@mailer:cacheInFront+tooManyNodes+kindNotAllowed",
+      "cacheInFront@q:cacheInFront+tooManyNodes+kindNotAllowed",
+    ]);
+    expect(handOff.every((t) => !t.passed)).toBe(true);
+  });
+
   it("says when the start already passes, and when our solution does not", () => {
     const { scenario, model } = get("saturation");
     expect(auditScenario({ ...scenario, objective: { minSuccessRatio: 0.5 } }, model).problems).toContain("startPasses");

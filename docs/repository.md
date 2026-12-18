@@ -35,7 +35,7 @@ strukt/                       codename; the product is Ductila (ADR-001: one Typ
 │   ├── engine-archive/       every published engine, frozen: 0.3.0 to 0.9.2 (ADR-008)
 │   ├── report/               objectives, A/B comparison, sensitivity, design review (ADR-015)
 │   ├── scenarios/            scenario format; library/ holds 17 levels, 3 challenges,
-│   │                         4 incidents, 2 AI proposals and 5 sandbox templates (ADR-007)
+│   │                         5 incidents, 2 AI proposals and 5 sandbox templates (ADR-007)
 │   ├── replay/               replay envelope, link codec, verification (ADR-008)
 │   └── lab/                  Strukt Lab: bench, raw runs, published results/
 ├── tools/

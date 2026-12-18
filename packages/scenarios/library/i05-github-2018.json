@@ -1,0 +1,353 @@
+{
+  "schemaVersion": 1,
+  "id": "github-2018",
+  "version": 1,
+  "kind": "incident",
+  "order": 5,
+  "concept": "cross-region-primary",
+  "topics": [
+    "availability",
+    "scaling"
+  ],
+  "difficulty": 3,
+  "source": {
+    "title": "October 21 post-incident analysis",
+    "publisher": "GitHub",
+    "url": "https://blog.github.com/news-insights/company-news/oct21-post-incident-analysis/",
+    "date": "2018-10-30"
+  },
+  "text": {
+    "en": {
+      "title": "43 seconds",
+      "brief": "On 21 October 2018 a network link inside GitHub was cut for 43 seconds. The database failover moved the MySQL primaries to the West Coast while the application kept running on the East Coast: every write crossed the country, and the site was degraded for 24 hours and 11 minutes. Here the run starts with the primary in the West, and the morning brings more traffic.",
+      "goal": "Serve at least 99 % of requests over the whole run, with a p99 of 200 ms at most. Your design must hold in 8 of 10 variations. The application and the primary cannot grow.",
+      "hints": [
+        "Look at how long each call from the application to the primary takes. Where is each of them?",
+        "A write that crosses the country keeps an application slot busy 60 ms longer. How many requests fit like that?",
+        "With the primary next to the application, look at what fills up at the peak, from second 45."
+      ],
+      "lesson": "Forty-three seconds became 24 hours because a failover put the primaries where the application could not live with them: every write paid a round trip across the country. GitHub writes that leader election within a region is generally safe, and that cross-country latency was a major contributing factor. At 11:12 the primaries were back in the East and the site became far more responsive; at the peak, more read replicas in the East took load off the others. Afterwards GitHub set Orchestrator to stop promoting primaries across regions.",
+      "names": {
+        "users": "Users",
+        "app": "github.com",
+        "replicas": "Read replicas",
+        "primary": "MySQL primary"
+      },
+      "case": {
+        "lead": "Sunday 21 October 2018, 22:52 UTC. Work to replace failing 100G optical equipment cuts the link between GitHub's US East Coast network hub and its primary US East Coast data center.",
+        "sections": [
+          {
+            "title": "43 seconds",
+            "body": "Connectivity came back after 43 seconds. GitHub keeps its data other than Git in MySQL clusters: each one writes to a primary and sends most reads to replicas. Orchestrator, the tool that manages the clusters and fails them over, decides by Raft consensus.\n\nDuring the cut, the Orchestrator nodes in the West Coast data center and in the East Coast public cloud formed a quorum and moved the clusters' writes to the West Coast. When the network came back, the application, which runs in the East, started writing there."
+          },
+          {
+            "title": "Why there was no going back",
+            "body": "The East had a few seconds of writes that never reached the West: 954 in one of the busiest clusters. The West, meanwhile, kept taking new writes. With writes on each side that the other did not have, the primaries could not simply move back.\n\nGitHub put the integrity of its users' data ahead of the site's usability: it paused webhook delivery and GitHub Pages builds, and decided to restore from backups."
+          },
+          {
+            "title": "Writes across the country",
+            "body": "The application in the East was not built for that: for most of its database calls it now waited for a round trip across the country. Pages that had to write something loaded slowly. GitHub's diagram puts 60 ms between the two coasts."
+          },
+          {
+            "title": "The long way back",
+            "body": "Backups are taken every four hours and kept in a public cloud: restoring multiple terabytes took hours. By 06:51 several clusters had been restored in the East and were replicating the new data from the West, and the status page promised consistent data within two hours. The morning was coming, in Europe and then in the US."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "22:52",
+            "text": "Maintenance cuts the link between the East Coast hub and data center. It is back in 43 seconds."
+          },
+          {
+            "at": "23:02",
+            "text": "The responders see database topologies with servers from the West Coast only."
+          },
+          {
+            "at": "23:09",
+            "text": "Status yellow."
+          },
+          {
+            "at": "23:13",
+            "text": "Status red. The database engineers are paged."
+          },
+          {
+            "at": "23:19",
+            "text": "Webhook delivery and Pages builds are paused."
+          },
+          {
+            "at": "00:05",
+            "text": "The plan: restore from backups, synchronize both sites, then go back to a stable topology."
+          },
+          {
+            "at": "00:41",
+            "text": "Restores from backups are under way for every affected cluster."
+          },
+          {
+            "at": "06:51",
+            "text": "Several clusters restored in the East start replicating from the West."
+          }
+        ],
+        "clock": "UTC, as GitHub's analysis gives it.",
+        "role": "You are on the database team at dawn on 22 October. The primary is in the West and the application in the East; Europe wakes up at second 25 and the peak arrives at second 45. The application and the primary cannot grow. Serve at least 99 % of requests with a p99 of 200 ms at most, in 8 of 10 variations.",
+        "simplified": [
+          "Four parts: the users, the application (github.com) and its read replicas in the East, and the primary, left in the West. GitHub has many MySQL clusters; here they are one.",
+          "Every page reads once and writes once; the analysis does not say how many queries a page makes. A round trip between the coasts takes 60 ms: the diagram says \"Latency 60ms\" without saying one way or round trip.",
+          "Moving the primary is one change of design. At GitHub it took hours of restoring backups, because each coast had writes the other did not. Orchestrator's decision is not simulated.",
+          "The model has no replication: the replicas hours behind, and the stale data users saw, are left out. At GitHub more replicas lowered the others' load so replication could catch up; here a busy replica shows as slow or failed reads.",
+          "Ninety seconds stand for about fourteen hours, from the night to the peak near 13:15. The traffic and capacity figures are illustrative, not GitHub's."
+        ]
+      }
+    },
+    "es": {
+      "title": "43 segundos",
+      "brief": "El 21 de octubre de 2018 se cortó un enlace de red de GitHub durante 43 segundos. La conmutación de las bases de datos llevó los primarios de MySQL a la costa oeste, mientras la aplicación seguía en la costa este: cada escritura cruzaba el país, y el sitio estuvo degradado 24 horas y 11 minutos. Aquí la corrida empieza con el primario en el oeste, y la mañana trae más tráfico.",
+      "goal": "Atiende al menos el 99 % de las solicitudes en toda la corrida, con un p99 de 200 ms como máximo. Tu diseño debe aguantar en 8 de 10 variaciones. La aplicación y el primario no pueden crecer.",
+      "hints": [
+        "Mira cuánto dura cada llamada de la aplicación al primario. ¿Dónde está cada uno?",
+        "Una escritura que cruza el país tiene ocupado un cupo de la aplicación 60 ms más. ¿Cuántas solicitudes caben así?",
+        "Con el primario al lado de la aplicación, mira qué se llena en el pico, desde el segundo 45."
+      ],
+      "lesson": "Cuarenta y tres segundos se volvieron 24 horas porque una conmutación dejó los primarios donde la aplicación no podía vivir con ellos: cada escritura pagaba una ida y vuelta de costa a costa. GitHub escribe que elegir un líder dentro de una región suele ser seguro, y que la latencia entre costas pesó mucho en el incidente. A las 11:12 los primarios volvieron al este y el sitio respondió mucho mejor; en el pico, más réplicas de lectura en el este le quitaron carga a las demás. Después, GitHub configuró Orchestrator para que no promueva primarios entre regiones.",
+      "names": {
+        "users": "Usuarios",
+        "app": "github.com",
+        "replicas": "Réplicas de lectura",
+        "primary": "Primario de MySQL"
+      },
+      "case": {
+        "lead": "Domingo 21 de octubre de 2018, 22:52 UTC. Un trabajo para reemplazar equipo óptico de 100G que estaba fallando corta el enlace entre el nodo de red de GitHub en la costa este de Estados Unidos y su datacenter principal de esa costa.",
+        "sections": [
+          {
+            "title": "43 segundos",
+            "body": "La conexión volvió a los 43 segundos. GitHub guarda sus datos que no son de Git en clusters de MySQL: cada uno escribe en un primario y manda la mayoría de las lecturas a réplicas. Orchestrator, la herramienta que administra los clusters y los conmuta, decide por consenso con Raft.\n\nDurante el corte, los nodos de Orchestrator del datacenter de la costa oeste y de la nube pública de la costa este formaron quórum y pasaron las escrituras de los clusters a la costa oeste. Cuando volvió la red, la aplicación, que corre en el este, empezó a escribir allá."
+          },
+          {
+            "title": "Por qué no había vuelta atrás",
+            "body": "El este tenía unos segundos de escrituras que nunca llegaron al oeste: 954 en uno de los clusters más ocupados. El oeste, mientras tanto, seguía recibiendo escrituras nuevas. Con escrituras en cada lado que el otro no tenía, los primarios no podían simplemente volver.\n\nGitHub puso la integridad de los datos de sus usuarios por encima de que el sitio se pudiera usar: pausó la entrega de webhooks y las builds de GitHub Pages, y decidió restaurar desde las copias de seguridad."
+          },
+          {
+            "title": "Escrituras de costa a costa",
+            "body": "La aplicación del este no estaba hecha para eso: en la mayoría de sus llamadas a la base de datos ahora esperaba una ida y vuelta de costa a costa. Las páginas que tenían que escribir algo cargaban lento. El diagrama de GitHub pone 60 ms entre las dos costas."
+          },
+          {
+            "title": "El camino largo",
+            "body": "Las copias de seguridad se hacen cada cuatro horas y se guardan en una nube pública: restaurar varios terabytes tomó horas. A las 06:51 varios clusters ya estaban restaurados en el este y replicaban los datos nuevos del oeste, y la página de estado prometía datos consistentes en dos horas. Venía la mañana, en Europa y después en Estados Unidos."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "22:52",
+            "text": "Un mantenimiento corta el enlace entre el nodo y el datacenter de la costa este. Vuelve a los 43 segundos."
+          },
+          {
+            "at": "23:02",
+            "text": "El equipo de respuesta ve topologías de bases de datos solo con servidores de la costa oeste."
+          },
+          {
+            "at": "23:09",
+            "text": "Estado amarillo."
+          },
+          {
+            "at": "23:13",
+            "text": "Estado rojo. Llaman a los ingenieros de bases de datos."
+          },
+          {
+            "at": "23:19",
+            "text": "Se pausan la entrega de webhooks y las builds de Pages."
+          },
+          {
+            "at": "00:05",
+            "text": "El plan: restaurar desde las copias de seguridad, sincronizar los dos sitios y después volver a una topología estable."
+          },
+          {
+            "at": "00:41",
+            "text": "Ya corren las restauraciones de todos los clusters afectados."
+          },
+          {
+            "at": "06:51",
+            "text": "Varios clusters restaurados en el este empiezan a replicar desde el oeste."
+          }
+        ],
+        "clock": "Hora UTC, como la da el análisis de GitHub.",
+        "role": "Estás en el equipo de bases de datos en la madrugada del 22 de octubre. El primario está en el oeste y la aplicación en el este; Europa despierta en el segundo 25 y el pico llega en el 45. La aplicación y el primario no pueden crecer. Atiende al menos el 99 % de las solicitudes con un p99 de 200 ms como máximo, en 8 de 10 variaciones.",
+        "simplified": [
+          "Cuatro piezas: los usuarios, la aplicación (github.com) y sus réplicas de lectura en el este, y el primario, que quedó en el oeste. GitHub tiene muchos clusters de MySQL; aquí son uno.",
+          "Cada página lee una vez y escribe una vez; el análisis no dice cuántas consultas hace una página. Una ida y vuelta entre costas toma 60 ms: el diagrama dice «Latency 60ms» sin aclarar si es de ida o de ida y vuelta.",
+          "Mover el primario es un cambio de diseño. En GitHub tomó horas de restaurar copias, porque cada costa tenía escrituras que la otra no. La decisión de Orchestrator no se simula.",
+          "El modelo no tiene replicación: las réplicas atrasadas horas, y los datos viejos que vio la gente, quedan fuera. En GitHub más réplicas bajaron la carga de las demás para que la replicación se pusiera al día; aquí una réplica ocupada se ve como lecturas lentas o fallidas.",
+          "Noventa segundos reemplazan unas catorce horas, de la noche al pico cerca de las 13:15. Las cifras de tráfico y de capacidad son ilustrativas, no las de GitHub."
+        ]
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "github-2018",
+    "name": "43 seconds",
+    "groups": {
+      "us-east": {
+        "id": "us-east",
+        "name": "US East",
+        "kind": "region"
+      },
+      "us-west": {
+        "id": "us-west",
+        "name": "US West",
+        "kind": "region"
+      }
+    },
+    "network": {
+      "acrossZonesUs": 0,
+      "acrossRegionsUs": 30000
+    },
+    "nodes": {
+      "users": {
+        "id": "users",
+        "name": "Users",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 1200
+          },
+          {
+            "fromUs": 25000000,
+            "rps": 1800
+          },
+          {
+            "fromUs": 45000000,
+            "rps": 2600
+          }
+        ],
+        "policy": {
+          "timeoutUs": 2000000,
+          "maxRetries": 0
+        }
+      },
+      "app": {
+        "id": "app",
+        "name": "github.com",
+        "kind": "service",
+        "group": "us-east",
+        "instances": 2,
+        "concurrency": 50,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 10000,
+          "cv": 0.5
+        }
+      },
+      "replicas": {
+        "id": "replicas",
+        "name": "Read replicas",
+        "kind": "database",
+        "group": "us-east",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 400,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 10000,
+          "cv": 0.5
+        }
+      },
+      "primary": {
+        "id": "primary",
+        "name": "MySQL primary",
+        "kind": "database",
+        "group": "us-west",
+        "instances": 1,
+        "concurrency": 40,
+        "queueLimit": 400,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 8000,
+          "cv": 0.5
+        }
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "users",
+        "to": "app",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "app",
+        "to": "replicas",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      },
+      "e3": {
+        "id": "e3",
+        "from": "app",
+        "to": "primary",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1000000
+        }
+      }
+    },
+    "layout": {
+      "users": {
+        "x": 0,
+        "y": 0
+      },
+      "app": {
+        "x": 260,
+        "y": 0
+      },
+      "replicas": {
+        "x": 540,
+        "y": -110
+      },
+      "primary": {
+        "x": 860,
+        "y": 110
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 90000000,
+    "faults": []
+  },
+  "objective": {
+    "minSuccessRatio": 0.99,
+    "maxP99Us": 200000
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "users"
+    ],
+    "allowedKinds": [],
+    "maxNodes": 4,
+    "inZones": true,
+    "maxCapacity": {
+      "app": 100,
+      "primary": 40,
+      "replicas": 100
+    }
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.primary.group",
+      "value": "us-east"
+    },
+    {
+      "op": "set",
+      "path": "nodes.replicas.instances",
+      "value": 2
+    }
+  ]
+}

@@ -35,7 +35,8 @@ Each part has its own README: [apps/web](../apps/web/README.md), [packages](../p
 
 The planning documents (`00` to `07`, `research/`, `experiments/`) and ADR-001 to ADR-018 are in
 Spanish and describe what was thought then; they are not rewritten. Where the product went another
-way, the newer page or record says so.
+way, the newer page or record says so. The notes behind each real incident exercise
+([research/incidents/](research/incidents/)) are in English, from H109 on.
 
 **Words used throughout**
 

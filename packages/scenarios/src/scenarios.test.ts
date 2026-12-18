@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diffModels, loadModel } from "@strukt/model";
-import { breakPoint, diagnose, findings, findingsAt } from "@strukt/report";
+import { breakPoint, diagnose, findings, findingsAt, successRatio } from "@strukt/report";
 import { COST_NEAR, LIBRARY, SANDBOX_MAX_RPS, TOPICS, applyPatches, checkSubmission, engineFaults, gradeDesign, loadScenario, localizedModel, localizedSolution, solutionDocument, verifyScenario, withFaults, type Patch } from "./index.ts";
 
 const loaded = LIBRARY.map((doc) => {
@@ -20,9 +20,9 @@ describe("library", () => {
     }
   });
 
-  it("has the seventeen levels, four incidents, three challenges and two AI proposals, and five sandbox templates", () => {
+  it("has the seventeen levels, five incidents, three challenges and two AI proposals, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("proposal"), count("sandbox")]).toEqual([17, 4, 3, 2, 5]);
+    expect([count("level"), count("incident"), count("challenge"), count("proposal"), count("sandbox")]).toEqual([17, 5, 3, 2, 5]);
   });
 
   it("asks every challenge and proposal to hold under variations: an answer is argued, not lucky", () => {
@@ -266,6 +266,28 @@ describe("incidents", () => {
     expect(run({ ...grow, value: { ...grow.value, provisionUs: 1_000_000 } }).violations[0]).toMatchObject({ code: "provisionTooShort", node: "sidecar" });
   });
 
+  it("GitHub 2018: the primary must sit next to the application and the replicas must grow for the peak; either alone fails", () => {
+    const { scenario, model } = get("github-2018");
+    const run = (...p: Patch[]) => { const r = checkSubmission(scenario, model, applyPatches(scenario.model, p)); expect(r.violations, JSON.stringify(p)).toEqual([]); return r; };
+    const east: Patch = { op: "set", path: "nodes.primary.group", value: "us-east" };
+    const replicas: Patch = { op: "set", path: "nodes.replicas.instances", value: 2 };
+    // Every write pays a round trip across the country: the application fills, whatever the replicas.
+    expect(run(replicas).pass).toBe(false);
+    expect(run({ op: "set", path: "nodes.replicas.instances", value: 5 }).pass).toBe(false);
+    // A shorter wait for the primary does not bring it closer.
+    expect(run(replicas, { op: "set", path: "edges.e3.policy.timeoutUs", value: 200_000 }).pass).toBe(false);
+    // The primary back in the East holds the night and the morning, and the peak fills the one replica server.
+    const onlyEast = run(east);
+    expect(onlyEast.pass).toBe(false);
+    expect(successRatio(onlyEast.run!, 0, 45_000_000)).toBeGreaterThan(0.99);
+    expect(run(east, replicas).pass).toBe(true);
+    // Moving the application to the West instead puts the reads across the country; moving everything there is the same design.
+    expect(run(replicas, { op: "set", path: "nodes.app.group", value: "us-west" }).pass).toBe(false);
+    expect(run(replicas, { op: "set", path: "nodes.app.group", value: "us-west" }, { op: "set", path: "nodes.replicas.group", value: "us-west" }).pass).toBe(true);
+    // The network between the coasts is the world's, and nothing can be added in front of the primary.
+    expect(checkSubmission(scenario, model, applyPatches(scenario.model, [{ op: "set", path: "network.acrossRegionsUs", value: 0 }])).violations).toEqual([{ code: "givenChanged" }]);
+  });
+
   it("one zone goes dark: the database needs a way out of zone A and each zone must carry everything; zones cannot be dodged", () => {
     const l = get("zone-loss");
     const run = (...patches: Patch[]) => checkSubmission(l.scenario, l.model, applyPatches(l.scenario.model, patches));
@@ -447,6 +469,14 @@ describe("the case each exercise opens with", () => {
     const square = get("square-2017").scenario.text.es.case!;
     const told = [square.lead, ...square.sections.map((s) => s.body), ...square.timeline.map((m) => m.text), square.role].join(" ");
     expect(told).not.toMatch(/11:4|11:5|12:00|reducir los reintentos/);
+  });
+
+  it("GitHub 2018's case stops before the primaries went back and the replicas were added: the fixes stay in the takeaway", () => {
+    for (const locale of ["es", "en"] as const) {
+      const c = get("github-2018").scenario.text[locale].case!;
+      const told = [c.lead, ...c.sections.map((s) => s.body), ...c.timeline.map((m) => m.text), c.role].join(" ");
+      expect(told, locale).not.toMatch(/11:12|13:15|(m[aá]s|nuevas|adicionales) r[eé]plicas|r[eé]plicas (nuevas|adicionales)|(more|additional|new) (read )?replicas|volvieron al este|back (in|to) the east/i);
+    }
   });
 
   it("GitHub's case stops before the retries were cut: the fixes stay in the takeaway", () => {

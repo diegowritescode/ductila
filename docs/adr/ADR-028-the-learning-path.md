@@ -123,3 +123,10 @@ units with the challenges, 46 steps, 21 lessons and 25 exercises.
 H108 adds "Where is my order?" after "The failure-proof checkout": an assistant proposes read replicas for a load
 that is 9 in 10 writes, and the fix is unit 4's idea, a queue, with a writer fast enough to empty it. It has no lesson
 of its own either. The path has 47 steps, 21 lessons and 26 exercises.
+
+## Amendment, 2026-12-18: GitHub 2018 in the last unit
+
+H109 adds GitHub's outage of 21 October 2018 ("43 seconds") as a real outage of unit 17, after level 17: the failover
+left the primary across the country from the application, and the replicas fell short at the peak. It uses zones
+(unit 11), replicas (unit 14) and regions (unit 17), and names those three lessons. It has no lesson of its own yet, so
+the path goes from level 17 straight to it. The path has 48 steps, 21 lessons and 27 exercises.

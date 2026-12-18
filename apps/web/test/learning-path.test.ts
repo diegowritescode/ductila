@@ -41,7 +41,9 @@ describe("the path", () => {
     expect(stepAfter({ kind: "exercise", id: "read-replicas" })).toEqual({ kind: "lesson", id: "what-a-page-can-do-without" });
     expect(stepAfter({ kind: "exercise", id: "degradation" })).toEqual({ kind: "lesson", id: "why-a-retry-charges-twice" });
     expect(stepAfter({ kind: "exercise", id: "double-charge" })).toEqual({ kind: "lesson", id: "what-a-balancer-checks" });
-    expect(stepAfter({ kind: "exercise", id: "region-loss" })).toEqual({ kind: "exercise", id: FINAL[0] });
+    // GitHub 2018 follows the region unit, with no lesson of its own yet.
+    expect(stepAfter({ kind: "exercise", id: "region-loss" })).toEqual({ kind: "exercise", id: "github-2018" });
+    expect(stepAfter({ kind: "exercise", id: "github-2018" })).toEqual({ kind: "exercise", id: FINAL[0] });
     expect(stepAfter({ kind: "exercise", id: "ticket-sale" })).toEqual({ kind: "exercise", id: "failure-proof-checkout" });
     expect(stepAfter({ kind: "exercise", id: "failure-proof-checkout" })).toEqual({ kind: "exercise", id: "where-is-my-order" });
     expect(stepAfter({ kind: "exercise", id: "where-is-my-order" })).toBeNull();
@@ -54,6 +56,8 @@ describe("the path", () => {
     expect(lessonBefore("square-2017")).toBe("what-happened-at-square");
     expect(lessonBefore("github-2026")).toBe("what-happened-at-github");
     expect(lessonBefore("url-shortener")).toBeNull();
+    expect(lessonBefore("github-2018")).toBeNull();
+    expect(lessonsFor("github-2018")).toEqual(["what-two-zones-are-for", "what-a-replica-is-for", "what-a-balancer-checks"]);
     expect(lessonsFor("square-2017")).toEqual(["why-outages-stay", "what-happened-at-square"]);
     expect(lessonsFor("github-2026")).toEqual(["why-scaling-lags", "why-outages-stay", "what-happened-at-github"]);
     expect(lessonsFor("read-cache")).toEqual([]);

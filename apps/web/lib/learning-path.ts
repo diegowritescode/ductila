@@ -45,7 +45,11 @@ export const UNITS: Unit[] = [
   // A part the answer can live without: an optional call, waited for briefly (engine 0.10.0).
   { id: "degradation", topic: "dependencies", lesson: "what-a-page-can-do-without", level: "degradation", incidents: [] },
   { id: "double-charge", topic: "retries", lesson: "why-a-retry-charges-twice", level: "double-charge", incidents: [] },
-  { id: "region-loss", topic: "availability", lesson: "what-a-balancer-checks", level: "region-loss", incidents: [] },
+  {
+    id: "region-loss", topic: "availability", lesson: "what-a-balancer-checks", level: "region-loss",
+    // A primary moved across the country, and replicas short for the peak: zones and regions (units 11 and 17), copies (unit 14).
+    incidents: [{ exercise: "github-2018", needs: ["what-two-zones-are-for", "what-a-replica-is-for", "what-a-balancer-checks"] }],
+  },
 ];
 
 /** The last stretch, after the units: the interview challenges, then the designs an AI assistant proposed. */

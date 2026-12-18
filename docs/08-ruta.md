@@ -59,6 +59,10 @@ Square va en la unidad 3 porque su lección es reintentos sin espera. Heroku va 
 reparte mal. Slack y GitHub van en la 7: los dos son capacidad que no llegó a tiempo, y GitHub suma reintentos (unidad
 3). Los retos van al final, como la ronda de diseño de una entrevista.
 
+GitHub 2018 (H109) va en la unidad 17, la última: la base principal quedó al otro lado del país y las réplicas no
+alcanzaron en el pico. Usa las zonas (unidad 11), las réplicas (unidad 14) y las regiones (unidad 17). Todavía no
+tiene lección propia.
+
 ## 4. Cómo se ve
 
 - **El inicio, con sesión: "Tu ruta".** Arriba, una tarjeta grande con el siguiente paso: una lección o un ejercicio.

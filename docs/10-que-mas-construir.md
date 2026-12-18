@@ -17,7 +17,8 @@
   está en H81, con la página interna en H82. El 2026-12-08 Diego pidió un bloque grande sobre varios puntos, que
   Claude fusiona y despliega por partes: el punto 7 empezó con el motor 0.10.0 en H83 (llamada opcional, efectos
   dobles con clave de idempotencia, health checks y tiempo de red), su interfaz en H84 (el inspector, el lienzo y dos reglas de revisión), y la degradación en H85, con la lección 19 y el nivel 15. Al diseñar el cobro doble apareció un hueco del juez: cambiar una llamada a asíncrona pasaba 19 de 21 ejercicios; se cerró en H86 (`callNotWaited`). El cobro doble está en H87, con la lección 20 y el nivel 16, y la región aislada en H88, con la lección 21 y el nivel 17: con eso, el punto 7 tiene sus tres niveles. El punto 8 empezó el 2026-12-16 con la idea 13 en H106: el tipo "Propuesta de IA" y la primera, "El checkout a prueba de fallos". Al diseñar la segunda apareció otro hueco del juez: una cola que bota mensajes no hace fallar la solicitud, y los niveles 4 y 10 pasaban con una cola de un mensaje; se cerró en H107 (`maxDropped`, `maxBacklog`, `cacheInFront`). La segunda, "¿Dónde va mi pedido?", está en H108. De la higiene, borrar la cuenta (idea 24) está en H89, y la comparación del motor con las fórmulas de teoría de colas (idea 23), como una sección del Lab, en H90. Pregunta 5: Diego eligió
-  GitHub 2018 el 2026-12-18.
+  GitHub 2018 el 2026-12-18; el ejercicio, "43 segundos", está en H109, con la investigación en
+  [research/incidents/github-2018.md](research/incidents/github-2018.md), y todavía no tiene lección propia.
 - **Pidió:** Diego, el 2026-12-07: analizar todo lo que hay y la visión, y evaluar qué más se le puede meter al
   producto que agregue valor. "Tenemos tiempo, no hay afán, me gustaría hacer un buen producto."
 - **Base:** [F](research/F-mercado-y-diferenciacion.md) (mercado), [07](07-rumbo.md) (rumbo), [08](08-ruta.md) (ruta),
@@ -295,4 +296,4 @@ juez no explica. El cobro espera a que alguien muestre que pagaría.
 2. ¿Se muestra la referencia después de pasar (idea 4)? Cambia la regla de que nunca se muestra.
 3. ¿Predecir antes de correr se puede saltar, o es parte del ejercicio (idea 7)?
 4. ¿El teléfono va antes del 9 (idea 16)?
-5. ¿Qué caídas reales se investigan primero (idea 12)?
+5. ¿Qué caídas reales se investigan primero (idea 12)? *Respondida el 2026-12-18: GitHub 2018 (H109).*

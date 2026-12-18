@@ -40,7 +40,7 @@ figure says the engine version and the assumptions it rests on.
 | What there is | What it teaches | Where |
 |---|---|---|
 | 17 levels | One idea each, in order: capacity, caching, retries, queues, load shedding, autoscaling, losing a zone, too many connections, messages that always fail, read replicas, what a page can do without, a retry that charges twice, a balancer that checks | `/play/<level>` |
-| 4 real incidents | Simplified models of failures that a company described in public | `/play/<incident>` |
+| 5 real incidents | Simplified models of failures that a company described in public | `/play/<incident>` |
 | 3 interview challenges | Classic system design questions, as designs that must hold under variations | `/play/<challenge>` |
 | 2 AI proposals | Designs an AI assistant drew and explained well, to run, doubt and fix | `/play/<proposal>` |
 | A sandbox | 5 working designs to load, break and compare freely | `/play/<template>` |
@@ -115,7 +115,7 @@ run it again and refuse one that was tampered with.
 
 ## By the numbers
 
-- **26 broken designs** to fix (17 levels, 4 real incidents, 3 interview challenges, 2 AI proposals) and
+- **27 broken designs** to fix (17 levels, 5 real incidents, 3 interview challenges, 2 AI proposals) and
   5 sandbox templates, each in English and Spanish.
 - **311 unit and API tests**, and **61 browser journeys** run in Chromium, Firefox and WebKit.
 - **11 golden runs** checked bit for bit in three browsers and two operating systems.

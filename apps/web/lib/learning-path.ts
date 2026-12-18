@@ -49,7 +49,7 @@ export const UNITS: Unit[] = [
 ];
 
 /** The last stretch, after the units: the interview challenges, then the designs an AI assistant proposed. */
-export const FINAL = ["url-shortener", "cold-cache", "ticket-sale", "failure-proof-checkout"];
+export const FINAL = ["url-shortener", "cold-cache", "ticket-sale", "failure-proof-checkout", "where-is-my-order"];
 
 export type PathStep = { kind: "lesson"; id: string } | { kind: "exercise"; id: string };
 

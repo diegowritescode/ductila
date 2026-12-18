@@ -20,9 +20,9 @@ describe("library", () => {
     }
   });
 
-  it("has the seventeen levels, four incidents, three challenges and one AI proposal, and five sandbox templates", () => {
+  it("has the seventeen levels, four incidents, three challenges and two AI proposals, and five sandbox templates", () => {
     const count = (kind: string) => loaded.filter((l) => l.scenario.kind === kind).length;
-    expect([count("level"), count("incident"), count("challenge"), count("proposal"), count("sandbox")]).toEqual([17, 4, 3, 1, 5]);
+    expect([count("level"), count("incident"), count("challenge"), count("proposal"), count("sandbox")]).toEqual([17, 4, 3, 2, 5]);
   });
 
   it("asks every challenge and proposal to hold under variations: an answer is argued, not lucky", () => {
@@ -380,7 +380,7 @@ describe("the case each exercise opens with", () => {
   const invented = loaded.filter((l) => ["level", "challenge", "proposal"].includes(l.scenario.kind));
 
   it("every level, challenge and proposal tells an invented company's case, in both languages with the same parts", () => {
-    expect(invented.length).toBe(21);
+    expect(invented.length).toBe(22);
     for (const { scenario } of invented) {
       const es = scenario.text.es.case, en = scenario.text.en.case;
       expect(es && en, scenario.id).toBeTruthy();
@@ -431,6 +431,7 @@ describe("the case each exercise opens with", () => {
       "cold-cache": /breaker|circuito|circuit|presupuesto|budget|backoff|timeout más corto|shorter timeout/i,
       "ticket-sale": /sala de espera|waiting room|l[ií]mite de|rate limit|presupuesto|budget|backoff|puerta de enlace|gateway/i,
       "failure-proof-checkout": /presupuesto|budget|un solo lugar|one place|breaker|circuito|circuit|(menos|quitar|sin) (los )?reintentos|(fewer|without|remove) retries|multiplic|multipl(y|ie)/i,
+      "where-is-my-order": /\bcolas?\b|queue|worker|escritor|writer|as[ií]ncron|async|sin esperar|without waiting|9 de cada 10|9 in 10|escritura|write-heavy|mostly writes/i,
     };
     for (const { scenario } of invented) {
       for (const locale of ["es", "en"] as const) {
@@ -590,9 +591,9 @@ describe("traffic", () => {
     }
   });
 
-  it("asks every level that hands a call off to count what is dropped and what the callee turns away", () => {
+  it("asks every exercise that hands a call off to count what is dropped and what the callee turns away", () => {
     const handing = loaded.filter((l) => (l.scenario.constraints.asyncCalls ?? []).length > 0);
-    expect(handing.map((l) => l.scenario.id).sort()).toEqual(["async-queue", "sale-day"]);
+    expect(handing.map((l) => l.scenario.id).sort()).toEqual(["async-queue", "sale-day", "where-is-my-order"]);
     for (const { scenario, model } of handing) {
       expect(scenario.objective.maxDropped, scenario.id).toBeDefined();
       for (const e of scenario.constraints.asyncCalls!) expect(scenario.objective.maxRejectedAt?.[model.edges[e]!.to], `${scenario.id} ${e}`).toBeDefined();
@@ -1072,6 +1073,26 @@ describe("the stars of a design that passes", () => {
     // Only the call that fails at random, or a retry next to the database with a cap.
     expect(passes(...inner.map((e) => policy(e, { maxRetries: 0 })))).toBe(true);
     expect(passes(policy("e2", { maxRetries: 0 }), policy("e3", { maxRetries: 0 }), policy("e4", { budgetRatio: 0.1 }))).toBe(true);
+  });
+
+  it("where is my order: more replicas or a bigger API do not help; the positions need a queue big enough and a writer fast enough", () => {
+    const { scenario, model } = get("where-is-my-order");
+    const run = (from: unknown, ...p: Patch[]) => { const r = checkSubmission(scenario, model, applyPatches(from, p)); expect(r.violations, JSON.stringify(p)).toEqual([]); return r; };
+    const missed = (r: ReturnType<typeof run>) => r.evaluation!.checks.filter((c) => !c.pass).map((c) => c.code);
+    // The AI's recipe, pushed further: the reads were never the load.
+    expect(run(scenario.model, { op: "set", path: "nodes.db.readReplicas", value: 12 }).pass).toBe(false);
+    const api = run(scenario.model, { op: "set", path: "nodes.pos.instances", value: 10 }, { op: "set", path: "nodes.pos.autoscale.min", value: 10 });
+    expect(missed(api)).toEqual(["successRatio", "p99", "rejectedAt"]);
+    // Not waiting for the database, with nothing to hold the positions: it turns them away.
+    expect(missed(run(scenario.model, { op: "set", path: "edges.e3", value: { id: "e3", from: "pos", to: "db", mode: "async" } }))).toContain("rejectedAt");
+    // A queue too small drops positions; a writer too slow leaves them waiting at the end.
+    const sol = solutionDocument(scenario);
+    expect(missed(run(sol, { op: "set", path: "nodes.q.capacityMessages", value: 500 }))).toEqual(["dropped"]);
+    expect(missed(run(sol, { op: "set", path: "nodes.w.concurrency", value: 8 }))).toEqual(["backlog"]);
+    // Our solution, and the same with the AI's replicas kept, which cost more and change nothing.
+    expect(run(sol).pass).toBe(true);
+    const kept = run(sol, { op: "set", path: "nodes.db.readReplicas", value: 3 });
+    expect(kept.pass).toBe(true);
   });
 
   it("take the cost star from a design that buys its way out, and not the margin it bought", () => {

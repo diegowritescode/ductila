@@ -117,3 +117,9 @@ Idea 13 of [10](../10-que-mas-construir.md) (Spanish, H106) adds a kind of exerc
 assistant could propose. The last stretch, "The design round", has the three challenges and then the proposals: draw a
 design, then review one. They have no lesson of their own: the first uses the idea of unit 3, retries. The path has 18
 units with the challenges, 46 steps, 21 lessons and 25 exercises.
+
+## Amendment, 2026-12-18: a second AI proposal
+
+H108 adds "Where is my order?" after "The failure-proof checkout": an assistant proposes read replicas for a load
+that is 9 in 10 writes, and the fix is unit 4's idea, a queue, with a writer fast enough to empty it. It has no lesson
+of its own either. The path has 47 steps, 21 lessons and 26 exercises.

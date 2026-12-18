@@ -96,8 +96,9 @@ function climb(model: Model, ladder: readonly number[], opts: MarginOptions): St
   const engine = opts.engine ?? CURRENT_ENGINE;
   let holds = 1;
   for (const factor of ladder) {
-    const run = engine.simulate(scaleTraffic(model, factor), { seed: opts.seed, endUs: opts.endUs, ...(opts.faults ? { faults: opts.faults } : {}) });
-    if (!evaluate(run, opts.objective).pass) return { holds, breaksAt: factor };
+    const scaled = scaleTraffic(model, factor);
+    const run = engine.simulate(scaled, { seed: opts.seed, endUs: opts.endUs, ...(opts.faults ? { faults: opts.faults } : {}) });
+    if (!evaluate(run, opts.objective, scaled).pass) return { holds, breaksAt: factor };
     holds = factor;
   }
   return { holds };

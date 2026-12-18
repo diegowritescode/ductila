@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sale-day",
-  "version": 2,
+  "version": 3,
   "kind": "level",
   "order": 10,
   "concept": "resilience-review",
@@ -14,7 +14,7 @@
     "en": {
       "title": "Sale day",
       "brief": "A flash sale triples traffic for fifteen seconds. Every order reads the database, then waits for the mailer. In the middle of the sale the database slows down for three seconds. Every caller retries three times, right away. After the sale the shop stays down.",
-      "goal": "During the sale (seconds 15 to 30), serve at least 30 % of orders. After it, from second 40, serve at least 97 %. Your design must hold in 8 of 10 variations. You cannot change the database or the mailer.",
+      "goal": "During the sale (seconds 15 to 30), serve at least 30 % of orders. After it, from second 40, serve at least 97 %. No email may be lost. Your design must hold in 8 of 10 variations. You cannot change the database or the mailer.",
       "hints": [
         "Two different things break here. Find the slowest one first.",
         "Does the customer have to wait for the email?",
@@ -63,7 +63,7 @@
             "text": "Ten seconds later, the shop is still failing."
           }
         ],
-        "role": "You lead Enchufe's technical team that night. You cannot change the database or the mailer. During the sale (seconds 15 to 30) serve at least 30 % of orders, and from second 40, at least 97 %. Your design must hold in 8 of 10 variations.",
+        "role": "You lead Enchufe's technical team that night. You cannot change the database or the mailer. During the sale (seconds 15 to 30) serve at least 30 % of orders, and from second 40, at least 97 %, and lose no email. Your design must hold in 8 of 10 variations.",
         "simplified": [
           "The wave lasts fifteen seconds: the real VAT-free day lasts all day.",
           "A single database and a single mailer.",
@@ -74,7 +74,7 @@
     "es": {
       "title": "Día de ofertas",
       "brief": "Una oferta relámpago triplica el tráfico durante quince segundos. Cada pedido lee la base de datos y después espera al servicio de correos. En plena oferta la base de datos se pone lenta durante tres segundos. Todo el que llama reintenta tres veces, de inmediato. Después de la oferta la tienda sigue caída.",
-      "goal": "Durante la oferta (segundos 15 a 30), atiende al menos el 30 % de los pedidos. Después, desde el segundo 40, atiende al menos el 97 %. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar la base de datos ni el servicio de correos.",
+      "goal": "Durante la oferta (segundos 15 a 30), atiende al menos el 30 % de los pedidos. Después, desde el segundo 40, atiende al menos el 97 %. No se puede perder ningún correo. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar la base de datos ni el servicio de correos.",
       "hints": [
         "Aquí se rompen dos cosas distintas. Busca primero la más lenta.",
         "¿El cliente tiene que esperar al correo?",
@@ -129,7 +129,7 @@
             "text": "Diez segundos después, la tienda sigue fallando."
           }
         ],
-        "role": "Diriges el equipo técnico de Enchufe esa noche. No puedes cambiar la base de datos ni el servicio de correos. Durante la venta (segundos 15 a 30) atiende al menos el 30 % de los pedidos, y desde el segundo 40, al menos el 97 %. Tu diseño debe aguantar en 8 de 10 variaciones.",
+        "role": "Diriges el equipo técnico de Enchufe esa noche. No puedes cambiar la base de datos ni el servicio de correos. Durante la venta (segundos 15 a 30) atiende al menos el 30 % de los pedidos, y desde el segundo 40, al menos el 97 %, sin perder ningún correo. Tu diseño debe aguantar en 8 de 10 variaciones.",
         "simplified": [
           "La oleada dura quince segundos: el día sin IVA real dura todo el día.",
           "Una sola base de datos y un solo servicio de correos.",
@@ -259,7 +259,11 @@
         "minSuccessRatio": 0.97,
         "fromUs": 40000000
       }
-    ]
+    ],
+    "maxRejectedAt": {
+      "mailer": 0
+    },
+    "maxDropped": 0
   },
   "robustness": {
     "variations": 10,

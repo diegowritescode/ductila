@@ -45,9 +45,9 @@ export interface Comparison {
 
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0);
 
-function summarize(runs: RunResult[], seeds: number[], objective: Objective): SideSummary {
+function summarize(runs: RunResult[], seeds: number[], objective: Objective, model: Model): SideSummary {
   const perSeed = runs.map((r, i) => ({
-    seed: seeds[i]!, fingerprint: r.fingerprint, successRatio: successRatio(r, objective.fromUs, objective.toUs), p99Us: r.latency.p99Us, evaluation: evaluate(r, objective),
+    seed: seeds[i]!, fingerprint: r.fingerprint, successRatio: successRatio(r, objective.fromUs, objective.toUs), p99Us: r.latency.p99Us, evaluation: evaluate(r, objective, model),
   }));
   return {
     passes: perSeed.filter((s) => s.evaluation.pass).length,
@@ -70,8 +70,8 @@ export function compare(a: Model, b: Model, opts: CompareOptions): Comparison {
   const runOpts = (seed: number) => ({ seed, endUs: opts.endUs, ...(opts.faults ? { faults: opts.faults } : {}) });
   const runsA = opts.seeds.map((seed) => simulate(a, runOpts(seed)));
   const runsB = opts.seeds.map((seed) => simulate(b, runOpts(seed)));
-  const sa = summarize(runsA, opts.seeds, opts.objective);
-  const sb = summarize(runsB, opts.seeds, opts.objective);
+  const sa = summarize(runsA, opts.seeds, opts.objective, a);
+  const sb = summarize(runsB, opts.seeds, opts.objective, b);
   const n = opts.seeds.length;
 
   const successRatioDiff = sa.perSeed.map((x, i) => sb.perSeed[i]!.successRatio - x.successRatio);

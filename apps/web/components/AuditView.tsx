@@ -32,6 +32,10 @@ const TRAPS: Record<TrapCode, string> = {
   optional: "A call the caller goes on without",
   async: "A call the caller stops waiting for",
   calmerClient: "A locked client that waits longer and never retries",
+  tinyQueue: "Our solution with a queue it adds holding one message",
+  slowWorker: "Our solution with a worker it adds doing one job at a time",
+  directAsync: "Our solution with the handed-off call sent straight to its callee, no queue",
+  cacheInFront: "Our solution with a cache in front of work that has to happen",
 };
 
 const yesNo = (b: boolean | null) => (b === null ? "–" : b ? "yes" : "no");

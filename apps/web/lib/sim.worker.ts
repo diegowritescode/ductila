@@ -102,7 +102,7 @@ function runStress(s: Scenario, req: StressRequest): StressResponse {
   const scaled = scaleTraffic(m.model, breaksAt);
   const run = simulate(scaled, { seed: s.run.seed, endUs: s.run.endUs, sampleUs: req.sampleUs, faults });
   const bp = breakPoint(scaled, run, { faults });
-  const missed = evaluate(run, s.objective).checks.filter((c) => !c.pass).map((c) => c.code);
+  const missed = evaluate(run, s.objective, scaled).checks.filter((c) => !c.pass).map((c) => c.code);
   return { id: req.id, ok: true, data: { holds, breaksAt, breakPoint: bp, diagnosis: diagnose(scaled, run, bp), missed } };
 }
 

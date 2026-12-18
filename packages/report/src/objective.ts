@@ -3,6 +3,7 @@
  * never prose, so any interface language can present them (ADR-012).
  */
 import type { RunResult } from "@strukt/engine";
+import type { Model } from "@strukt/model";
 
 export interface Objective {
   /** Minimum share of requests that must succeed, measured over the window below. */
@@ -35,11 +36,23 @@ export interface Objective {
    * customer charged twice. Engines before 0.10.0 did not count them.
    */
   maxDuplicates?: number | undefined;
+  /**
+   * Upper limit of messages thrown away by every queue in the design together, the ones the player adds included:
+   * turned away because the queue was full or down, or lost after their only delivery failed. A call handed off to
+   * a queue does not fail its request when the message is dropped, so without this a queue of one message would
+   * pass while the work is never done.
+   */
+  maxDropped?: number | undefined;
+  /**
+   * Upper limit of messages still waiting in every queue of the design together when the run ends: work handed off
+   * and not done in time, as when the worker behind the queue is too slow to ever catch up.
+   */
+  maxBacklog?: number | undefined;
 }
 
 export interface SuccessWindow { minSuccessRatio: number; fromUs?: number | undefined; toUs?: number | undefined }
 
-export type CheckCode = "successRatio" | "p99" | "rejectedAt" | "lostAt" | "degraded" | "duplicates";
+export type CheckCode = "successRatio" | "p99" | "rejectedAt" | "lostAt" | "degraded" | "duplicates" | "dropped" | "backlog";
 
 export interface Check {
   code: CheckCode; pass: boolean; value: number; limit: number; node?: string;
@@ -62,7 +75,26 @@ export function successRatio(r: RunResult, fromUs = 0, toUs = r.endUs): number {
   return arrivals === 0 ? 1 : Math.min(1, ok / arrivals);
 }
 
-export function evaluate(r: RunResult, objective: Objective): Evaluation {
+/**
+ * What every queue of the design did with its messages: thrown away (turned away when full or down, or lost after
+ * their only delivery failed), and still waiting when the run ended. Everything a queue took in was handed out, is
+ * still there, or was thrown away when it went down, which the engine counts as turned away.
+ */
+export function queueTotals(r: RunResult, model: Pick<Model, "nodes">): { dropped: number; backlog: number } {
+  let dropped = 0, backlog = 0;
+  for (const n of r.nodes) {
+    if (model.nodes[n.id]?.kind !== "queue") continue;
+    dropped += n.rejected + (n.lost ?? 0);
+    backlog += Math.max(0, n.received + (n.redelivered ?? 0) - n.completed - n.rejected);
+  }
+  return { dropped, backlog };
+}
+
+/**
+ * Checks a run against an objective. `model` is the design that ran: the queue checks look at every queue in it,
+ * whatever its id, so they need it and refuse to run without it.
+ */
+export function evaluate(r: RunResult, objective: Objective, model?: Pick<Model, "nodes">): Evaluation {
   const checks: Check[] = [];
   const ratio = (w: SuccessWindow) => {
     const value = successRatio(r, w.fromUs, w.toUs);
@@ -99,6 +131,12 @@ export function evaluate(r: RunResult, objective: Objective): Evaluation {
   if (objective.maxDuplicates !== undefined) {
     const value = r.nodes.reduce((t, n) => t + (n.duplicates ?? 0), 0);
     checks.push({ code: "duplicates", pass: value <= objective.maxDuplicates, value, limit: objective.maxDuplicates });
+  }
+  if (objective.maxDropped !== undefined || objective.maxBacklog !== undefined) {
+    if (!model) throw new Error("evaluate: the queue checks need the design that ran");
+    const q = queueTotals(r, model);
+    if (objective.maxDropped !== undefined) checks.push({ code: "dropped", pass: q.dropped <= objective.maxDropped, value: q.dropped, limit: objective.maxDropped });
+    if (objective.maxBacklog !== undefined) checks.push({ code: "backlog", pass: q.backlog <= objective.maxBacklog, value: q.backlog, limit: objective.maxBacklog });
   }
   return { pass: checks.every((c) => c.pass), checks };
 }

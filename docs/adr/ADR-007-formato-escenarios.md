@@ -171,3 +171,34 @@ inventada, sin delatar el arreglo) y dos cosas más, que las pruebas exigen:
 
 Se hizo un tipo y no un reto más porque el filtro, la ruta y la página de inicio hablan de cada tipo, y porque la idea
 ("la IA dibuja, Ductila prueba") es lo que se comparte. Los escenarios que ya existían no cambian.
+
+## Enmienda 2026-12-18: el trabajo que se entrega tiene que hacerse
+
+Una llamada asíncrona a una cola no hace fallar la solicitud cuando la cola bota el mensaje. Por eso los niveles 4
+y 10 pasaban con una cola de un solo mensaje: se perdían 2.070 de 5.619 correos en el 4 y 955 de 7.102 en el 10, y
+cada pedido igual salía confirmado. También pasaban mandando el correo directo al servicio de correos, sin cola
+(el servicio rechazaba lo que no podía tomar), y en el 10 con un cache delante del servicio de correos, que
+"respondía" por el 95 % de los correos sin mandarlos. La auditoría no lo veía porque sus trampas parten del diseño
+inicial, y este hueco está en lo que agrega la solución.
+
+- **El objetivo suma `maxDropped` y `maxBacklog`** (enteros, opcionales). `maxDropped` es el tope de mensajes que
+  botan todas las colas del diseño juntas, las que agrega el jugador incluidas, sin importar su id: los que rechazan
+  llenas o caídas y los que pierden tras su única entrega fallida (`rejected` más `lost`). `maxBacklog` es el tope
+  de mensajes que siguen esperando en todas las colas cuando termina la corrida (recibidos más reentregados, menos
+  entregados y rechazados), para un worker tan lento que nunca se pone al día. Como miran cada cola del diseño,
+  `evaluate` recibe el modelo que corrió y se niega a revisarlas sin él. No hace falta otro motor: salen de los
+  totales que ya da el 0.10.0.
+- **Un cache no puede tener detrás trabajo que tiene que hacerse** (`cacheInFront`): un worker, una cola o un
+  componente con efecto secundario, directo o pasando por otros. Un cache responde de memoria, y ese trabajo nunca
+  se haría. Vale para todo nivel, no para un sandbox. Ninguna solución ni ningún diseño inicial de la biblioteca
+  tiene un cache así.
+- **Los niveles que entregan una llamada (`asyncCalls`) cuentan lo que se pierde**: `maxDropped` y un tope de
+  `maxRejectedAt` para el destino de cada llamada entregada. Las pruebas lo exigen. Los niveles 4 y 10 piden 0 de
+  los dos (versiones 2 y 3), y su meta lo dice: sin perder ningún correo. Sus soluciones de referencia ya botaban 0
+  y el servicio de correos rechazaba 0 en las 10 variaciones.
+- **La auditoría suma cuatro trampas que parten de la solución**: `tinyQueue` (una cola que agrega, de un mensaje),
+  `slowWorker` (un worker que agrega, con un solo hilo), `directAsync` (la llamada entregada directo a su destino,
+  sin lo que la solución agregó para ella) y `cacheInFront` (un cache delante de cada worker, cola o efecto
+  secundario). Ninguna debe pasar.
+
+Los niveles 9 y 13 ya tenían topes sobre su cola, y su límite de componentes no deja agregar otra.

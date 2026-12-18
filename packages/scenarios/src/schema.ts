@@ -70,6 +70,10 @@ const objective = z.object({
   maxDegradedRatio: z.number().min(0).max(1).optional(),
   /** Upper limit of side effects done twice for the same request, on all components (engine 0.10.0 on). */
   maxDuplicates: z.number().int().nonnegative().optional(),
+  /** Upper limit of messages every queue of the design threw away together, a queue the player adds included. */
+  maxDropped: z.number().int().nonnegative().optional(),
+  /** Upper limit of messages still waiting in every queue of the design together when the run ends. */
+  maxBacklog: z.number().int().nonnegative().optional(),
 });
 
 /** One edit of the model document. Paths use dots: "nodes.db.concurrency". */

@@ -2,16 +2,19 @@
  * Auditing a scenario before it ships (10, idea 15): whether it is fair, whether the usual tricks fail, and whether
  * its case tells the run. The tricks are the ones that passed live exercises before the judge refused them: a faster
  * component, a call or a component taken away, a component turned into another kind, fewer requests making a call,
- * a kinder world, less traffic, more capacity than the level allows. Each one must not pass. Codes and numbers, never
- * prose (ADR-012): the internal page and `pnpm scenario:audit` show them.
+ * a kinder world, less traffic, more capacity than the level allows. Some are aimed at our solution instead, since
+ * they undo what it adds: work handed off and never done (a queue of one message, a worker too slow to catch up, the
+ * call handed straight to its callee with nothing to hold it) and a cache that answers for work that has to happen.
+ * Each one must not pass. Codes and numbers, never prose (ADR-012): the internal page and `pnpm scenario:audit` show
+ * them.
  */
-import type { Model } from "@strukt/model";
+import { loadModel, type Model } from "@strukt/model";
 import { breakPoint } from "@strukt/report";
-import { checkSubmission, engineFaults, verifyScenario, type CheckResult, type ViolationCode } from "./check.ts";
+import { checkSubmission, engineFaults, solutionDocument, verifyScenario, type CheckResult, type ViolationCode } from "./check.ts";
 import { applyPatches } from "./patch.ts";
 import type { Patch, Scenario } from "./schema.ts";
 
-export type TrapCode = "faster" | "removeCall" | "removeNode" | "otherKind" | "share" | "kinderWorld" | "lessTraffic" | "bigger" | "optional" | "async" | "calmerClient";
+export type TrapCode = "faster" | "removeCall" | "removeNode" | "otherKind" | "share" | "kinderWorld" | "lessTraffic" | "bigger" | "optional" | "async" | "calmerClient" | "tinyQueue" | "slowWorker" | "directAsync" | "cacheInFront";
 export interface Trap { code: TrapCode; node?: string; edge?: string; patches: Patch[] }
 /** A trap and what the judge said: `passed` is a hole. */
 export interface TrapResult { code: TrapCode; node?: string; edge?: string; passed: boolean; refusedBy: ViolationCode[] }
@@ -78,6 +81,47 @@ export function trapsFor(s: Scenario, start: Model): Trap[] {
     if (e.mode === "sync" && !e.optional && !optional.has(e.id) && from !== "source" && from !== "loadBalancer" && from !== "queue") out.push({ code: "optional", edge: e.id, patches: [{ op: "set", path: `edges.${e.id}.optional`, value: true }] });
     // Not waiting for a call the caller waited for, where the level does not allow it: the answer comes before the work.
     if (e.mode === "sync" && !handOff.has(e.id) && from !== "queue") out.push({ code: "async", edge: e.id, patches: [{ op: "set", path: `edges.${e.id}.mode`, value: "async" }] });
+  }
+  return [...out, ...solutionTraps(s, start)];
+}
+
+/** The tricks that undo what our solution adds: they start from it, so everything else it fixes stays fixed. */
+function solutionTraps(s: Scenario, start: Model): Trap[] {
+  const loaded = loadModel(solutionDocument(s));
+  if (!loaded.ok) return [];
+  const sol = loaded.model, out: Trap[] = [];
+  const added = Object.values(sol.nodes).filter((n) => !(n.id in start.nodes));
+  for (const n of added) {
+    if (n.kind === "queue") out.push({ code: "tinyQueue", node: n.id, patches: [...s.solution, { op: "set", path: `nodes.${n.id}.capacityMessages`, value: 1 }] });
+    if (n.kind === "worker") out.push({ code: "slowWorker", node: n.id, patches: [...s.solution, { op: "set", path: `nodes.${n.id}.instances`, value: 1 }, { op: "set", path: `nodes.${n.id}.concurrency`, value: 1 }, { op: "remove", path: `nodes.${n.id}.autoscale` }] });
+  }
+  // A handed-off call sent straight to the component it called at the start, with no queue in between: whatever
+  // the solution added only for it, and no longer reached, goes too.
+  for (const id of s.constraints.asyncCalls ?? []) {
+    const e = start.edges[id];
+    if (!e) continue;
+    const direct = applyPatches(solutionDocument(s), [{ op: "set", path: `edges.${id}`, value: { id, from: e.from, to: e.to, mode: "async" } }]);
+    const m = loadModel(direct);
+    if (!m.ok) continue;
+    const sources = Object.keys(m.model.nodes).filter((n) => m.model.nodes[n]!.kind === "source");
+    const seen = new Set(sources), todo = [...sources];
+    while (todo.length) { const at = todo.pop()!; for (const x of Object.values(m.model.edges)) if (x.from === at && !seen.has(x.to)) { seen.add(x.to); todo.push(x.to); } }
+    const gone = added.filter((n) => !seen.has(n.id)).map((n) => n.id);
+    const cut = Object.values(m.model.edges).filter((x) => gone.includes(x.from) || gone.includes(x.to)).map((x) => x.id);
+    out.push({ code: "directAsync", edge: id, patches: [...s.solution, { op: "set", path: `edges.${id}`, value: { id, from: e.from, to: e.to, mode: "async" } }, ...gone.map((n): Patch => ({ op: "remove", path: `nodes.${n}` })), ...cut.map((x): Patch => ({ op: "remove", path: `edges.${x}` }))] });
+  }
+  // A cache that remembers the answer of work that has to happen: every call into it goes through the cache.
+  for (const n of Object.values(sol.nodes)) {
+    if (!(n.kind === "worker" || n.kind === "queue" || ("sideEffect" in n && n.sideEffect))) continue;
+    const into = Object.values(sol.edges).filter((x) => x.to === n.id);
+    if (!into.length) continue;
+    const c = `trap-cache-${n.id}`;
+    out.push({ code: "cacheInFront", node: n.id, patches: [
+      ...s.solution,
+      { op: "set", path: `nodes.${c}`, value: { id: c, name: "Cache", kind: "cache", instances: 1, concurrency: 1000, queueLimit: 1000, service: { dist: "const", meanUs: 500, cv: 1 }, steadyHitRatio: 0.99 } },
+      ...into.map((x): Patch => ({ op: "set", path: `edges.${x.id}.to`, value: c })),
+      { op: "set", path: `edges.${c}-out`, value: { id: `${c}-out`, from: c, to: n.id, mode: "sync", policy: { timeoutUs: 60 * S } } },
+    ] });
   }
   return out;
 }

@@ -76,9 +76,9 @@ is comparative: design or repair an architecture, put it under load and failures
 alternatives under explicit assumptions, with an engine that publishes how often it agrees with
 real systems ([ADR-015](adr/ADR-015-supuestos-visibles.md)). It does not size a production system.
 
-The content is data, in 30 scenario files in
+The content is data, in 31 scenario files in
 [`packages/scenarios/library`](../packages/scenarios/library): 17 levels, 4 real incidents (each
-with its public source), 3 interview challenges, 1 AI proposal and 5 sandbox templates. The 25 non-sandbox
+with its public source), 3 interview challenges, 2 AI proposals and 5 sandbox templates. The 26 non-sandbox
 scenarios have a goal and a reference solution; a sandbox has neither, and the player may change
 its traffic and inject up to 4 faults ([`check.ts`](../packages/scenarios/src/check.ts)).
 

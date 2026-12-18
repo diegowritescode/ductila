@@ -1,0 +1,413 @@
+{
+  "schemaVersion": 1,
+  "id": "where-is-my-order",
+  "version": 1,
+  "kind": "proposal",
+  "order": 2,
+  "concept": "replicas-for-a-write-load",
+  "topics": [
+    "queues",
+    "scaling"
+  ],
+  "difficulty": 2,
+  "text": {
+    "en": {
+      "title": "Where is my order?",
+      "brief": "An AI assistant reviewed a delivery app's live tracking and proposed read replicas and autoscaling: \"tracking is a read workload\". At lunchtime the couriers multiply, and during the peak more than a third of the requests fail.",
+      "goal": "Serve at least 99 % of requests with a p99 of 500 ms at most, and lose no position. Your design must hold in 8 of 10 variations. You cannot change the couriers' and customers' apps, or make the database bigger.",
+      "hints": [
+        "Count what reaches the database: how many queries are new positions, and how many are maps?",
+        "A replica is a copy for reading. Who writes a position?",
+        "Does the courier's phone need to wait until its position is written before it can keep riding?"
+      ],
+      "lesson": "Measure the load before you apply a recipe. Tracking looked like reads, but 9 in 10 queries were new positions: replicas do not write, and more servers in the API only send more writes to the same database. What works is not making the phone wait: the position goes into a queue, and a worker writes it at the pace the database holds. The cost is delay: at the peak the map shows positions several seconds old. And the queue has to be big and the worker fast enough, or positions are lost anyway.",
+      "names": {},
+      "case": {
+        "lead": "Bogotá, a Friday at noon. Vuelta is an invented delivery app: restaurants, pharmacies and groceries, with every order on a map.",
+        "sections": [
+          {
+            "title": "The app",
+            "body": "Every courier online sends their position every 5 seconds. The positions API writes it to the database and answers the phone. Customers watch their order on a map, which reads the last position from the same database.\n\nOn a normal day about 1,000 couriers are online: 200 positions per second. Customers ask for the map about 22 times per second."
+          },
+          {
+            "title": "What the AI proposed",
+            "body": "Before Friday lunch the map used to get slow. The team asked an AI assistant how to get ready. It answered:\n\n\"A real-time tracking system is a typical read workload: many customers looking at the map at the same time. Add 3 read replicas to take load off the primary database, and autoscaling on the positions API, between 2 and 10 servers, to absorb the peaks. With that, the database breathes and the map stays smooth.\""
+          },
+          {
+            "title": "What the team saw",
+            "body": "On Friday at noon 5,500 couriers came online: 1,100 positions per second. The positions API filled up first, because each call waited on the database. It grew, as planned, and a few seconds later the database started turning queries away. During the peak more than a third of the requests failed, and the three replicas had almost nothing to do."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Second 0",
+            "text": "A normal Friday: 200 positions and 22 maps per second."
+          },
+          {
+            "at": "Second 15",
+            "text": "Lunch starts: 1,100 positions and 122 maps per second."
+          },
+          {
+            "at": "Second 16",
+            "text": "The positions API fills up: each call waits on the database."
+          },
+          {
+            "at": "Second 21",
+            "text": "The database starts turning queries away."
+          },
+          {
+            "at": "Second 27",
+            "text": "The peak ends."
+          }
+        ],
+        "role": "You review the AI's proposal before next Friday. You cannot change the couriers' and customers' apps, or make the database bigger. Serve at least 99 % of requests with a p99 of 500 ms at most, and lose no position. Your design must hold in 8 of 10 variations.",
+        "simplified": [
+          "The AI's answer was written for this exercise, in the style of an assistant. It quotes no product.",
+          "The model does not know which query reads and which writes: 1 in 10 queries to the database is a read, about what the map asks for.",
+          "Half an hour of lunch fits in 12 seconds, and Vuelta does not exist: the figures are the exercise's."
+        ]
+      }
+    },
+    "es": {
+      "title": "¿Dónde va mi pedido?",
+      "brief": "Un asistente de IA revisó el rastreo en vivo de una app de domicilios y propuso réplicas de lectura y autoescalado: «el rastreo es una carga de lectura». A la hora del almuerzo los domiciliarios se multiplican, y durante el pico falla más de un tercio de las solicitudes.",
+      "goal": "Atiende al menos el 99 % de las solicitudes con un p99 de 500 ms como máximo, sin perder ninguna posición. Tu diseño debe aguantar en 8 de 10 variaciones. No puedes cambiar las apps de los domiciliarios y de los clientes, ni hacer más grande la base de datos.",
+      "hints": [
+        "Cuenta qué le llega a la base de datos: ¿cuántas consultas son posiciones nuevas y cuántas son mapas?",
+        "Una réplica es una copia para leer. ¿Quién escribe una posición?",
+        "¿El teléfono del domiciliario necesita esperar a que su posición quede escrita para seguir manejando?"
+      ],
+      "lesson": "Mide la carga antes de aplicar una receta. El rastreo parecía de lectura, pero 9 de cada 10 consultas eran posiciones nuevas: las réplicas no escriben, y más servidores en la API solo le mandan más escrituras a la misma base. Lo que sí funciona es no hacer esperar al teléfono: la posición entra a una cola, y un worker la escribe al ritmo que la base aguanta. El costo es la demora: en el pico el mapa muestra posiciones de hace varios segundos. Y la cola tiene que ser grande y el worker lo bastante rápido, o las posiciones se pierden igual.",
+      "names": {
+        "couriers": "Domiciliarios",
+        "customers": "Clientes",
+        "pos": "API de posiciones",
+        "map": "API del mapa",
+        "db": "Base de datos",
+        "q": "Posiciones por escribir",
+        "w": "Escritor de posiciones"
+      },
+      "case": {
+        "lead": "Bogotá, un viernes al mediodía. Vuelta es una app de domicilios inventada: restaurantes, farmacias y mercados, con cada pedido en un mapa.",
+        "sections": [
+          {
+            "title": "La app",
+            "body": "Cada domiciliario conectado manda su posición cada 5 segundos. La API de posiciones la escribe en la base de datos y le contesta al teléfono. Los clientes miran su pedido en un mapa, que lee la última posición de la misma base.\n\nUn día normal hay unos 1.000 domiciliarios conectados: 200 posiciones por segundo. Los clientes piden el mapa unas 22 veces por segundo."
+          },
+          {
+            "title": "Lo que propuso la IA",
+            "body": "Antes del almuerzo de los viernes, el mapa se ponía lento. El equipo le preguntó a un asistente de IA cómo prepararse. Respondió:\n\n«Un sistema de rastreo en tiempo real es una carga típica de lectura: muchos clientes mirando el mapa al mismo tiempo. Agrega 3 réplicas de lectura para quitarle carga a la base principal, y autoescalado en la API de posiciones, entre 2 y 10 servidores, para absorber los picos. Con eso la base de datos respira y el mapa se mantiene fluido.»"
+          },
+          {
+            "title": "Lo que vio el equipo",
+            "body": "El viernes al mediodía se conectaron 5.500 domiciliarios: 1.100 posiciones por segundo. Primero se llenó la API de posiciones, porque cada llamada esperaba a la base de datos. Creció, como estaba previsto, y pocos segundos después la base empezó a rechazar consultas. Durante el pico falló más de un tercio de las solicitudes, y las tres réplicas casi no tenían trabajo."
+          }
+        ],
+        "timeline": [
+          {
+            "at": "Segundo 0",
+            "text": "Un viernes normal: 200 posiciones y 22 mapas por segundo."
+          },
+          {
+            "at": "Segundo 15",
+            "text": "Empieza el almuerzo: 1.100 posiciones y 122 mapas por segundo."
+          },
+          {
+            "at": "Segundo 16",
+            "text": "Se llena la API de posiciones: cada llamada espera a la base de datos."
+          },
+          {
+            "at": "Segundo 21",
+            "text": "La base de datos empieza a rechazar consultas."
+          },
+          {
+            "at": "Segundo 27",
+            "text": "Termina el pico."
+          }
+        ],
+        "role": "Revisas la propuesta de la IA antes del próximo viernes. No puedes cambiar las apps de los domiciliarios y de los clientes, ni hacer más grande la base de datos. Atiende al menos el 99 % de las solicitudes con un p99 de 500 ms como máximo, sin perder ninguna posición. Tu diseño debe aguantar en 8 de 10 variaciones.",
+        "simplified": [
+          "La respuesta de la IA se escribió para este ejercicio, con el estilo de un asistente. No cita a ningún producto.",
+          "El modelo no sabe qué consulta lee y cuál escribe: 1 de cada 10 consultas a la base es una lectura, más o menos lo que pide el mapa.",
+          "Media hora de almuerzo cabe en 12 segundos, y Vuelta no existe: las cifras son las del ejercicio."
+        ]
+      }
+    }
+  },
+  "model": {
+    "schemaVersion": 1,
+    "id": "where-is-my-order",
+    "name": "Where is my order",
+    "nodes": {
+      "couriers": {
+        "id": "couriers",
+        "name": "Couriers",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 200
+          },
+          {
+            "fromUs": 15000000,
+            "rps": 1100
+          },
+          {
+            "fromUs": 27000000,
+            "rps": 200
+          }
+        ],
+        "policy": {
+          "timeoutUs": 2000000,
+          "maxRetries": 0
+        }
+      },
+      "customers": {
+        "id": "customers",
+        "name": "Customers",
+        "kind": "source",
+        "phases": [
+          {
+            "fromUs": 0,
+            "rps": 22
+          },
+          {
+            "fromUs": 15000000,
+            "rps": 122
+          },
+          {
+            "fromUs": 27000000,
+            "rps": 22
+          }
+        ],
+        "policy": {
+          "timeoutUs": 2000000,
+          "maxRetries": 0
+        }
+      },
+      "pos": {
+        "id": "pos",
+        "name": "Positions API",
+        "kind": "service",
+        "instances": 2,
+        "concurrency": 100,
+        "queueLimit": 200,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 3000,
+          "cv": 0.5
+        },
+        "autoscale": {
+          "min": 2,
+          "max": 10,
+          "targetUtilization": 0.6,
+          "provisionUs": 5000000
+        }
+      },
+      "map": {
+        "id": "map",
+        "name": "Map API",
+        "kind": "service",
+        "instances": 2,
+        "concurrency": 50,
+        "queueLimit": 100,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 3000,
+          "cv": 0.5
+        }
+      },
+      "db": {
+        "id": "db",
+        "name": "Database",
+        "kind": "database",
+        "instances": 1,
+        "concurrency": 20,
+        "queueLimit": 400,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 30000,
+          "cv": 0.5
+        },
+        "readReplicas": 3,
+        "readRatio": 0.1
+      }
+    },
+    "edges": {
+      "e1": {
+        "id": "e1",
+        "from": "couriers",
+        "to": "pos",
+        "mode": "sync"
+      },
+      "e2": {
+        "id": "e2",
+        "from": "customers",
+        "to": "map",
+        "mode": "sync"
+      },
+      "e3": {
+        "id": "e3",
+        "from": "pos",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1000000,
+          "maxRetries": 1,
+          "backoffBaseUs": 100000,
+          "jitter": true,
+          "budgetRatio": 0.1
+        }
+      },
+      "e4": {
+        "id": "e4",
+        "from": "map",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 1000000,
+          "maxRetries": 1,
+          "backoffBaseUs": 100000,
+          "jitter": true,
+          "budgetRatio": 0.1
+        }
+      }
+    },
+    "layout": {
+      "couriers": {
+        "x": 0,
+        "y": 0
+      },
+      "customers": {
+        "x": 0,
+        "y": 220
+      },
+      "pos": {
+        "x": 280,
+        "y": 0
+      },
+      "map": {
+        "x": 280,
+        "y": 220
+      },
+      "db": {
+        "x": 600,
+        "y": 110
+      }
+    }
+  },
+  "run": {
+    "seed": 1,
+    "endUs": 75000000,
+    "faults": []
+  },
+  "objective": {
+    "windows": [
+      {
+        "minSuccessRatio": 0.99
+      }
+    ],
+    "maxP99Us": 500000,
+    "maxRejectedAt": {
+      "db": 0
+    },
+    "maxDropped": 0,
+    "maxBacklog": 0
+  },
+  "robustness": {
+    "variations": 10,
+    "minPasses": 8
+  },
+  "constraints": {
+    "locked": [
+      "couriers",
+      "customers"
+    ],
+    "allowedKinds": [
+      "queue",
+      "worker"
+    ],
+    "maxNodes": 7,
+    "maxCapacity": {
+      "db": 20,
+      "pos": 1000,
+      "map": 100
+    },
+    "asyncCalls": [
+      "e3"
+    ]
+  },
+  "solution": [
+    {
+      "op": "set",
+      "path": "nodes.q",
+      "value": {
+        "id": "q",
+        "name": "Positions to write",
+        "kind": "queue",
+        "capacityMessages": 20000,
+        "maxDeliveries": 3
+      }
+    },
+    {
+      "op": "set",
+      "path": "nodes.w",
+      "value": {
+        "id": "w",
+        "name": "Position writer",
+        "kind": "worker",
+        "instances": 1,
+        "concurrency": 18,
+        "queueLimit": 0,
+        "service": {
+          "dist": "lognormal",
+          "meanUs": 1000,
+          "cv": 0.5
+        }
+      }
+    },
+    {
+      "op": "remove",
+      "path": "edges.e3"
+    },
+    {
+      "op": "set",
+      "path": "edges.e5",
+      "value": {
+        "id": "e5",
+        "from": "pos",
+        "to": "q",
+        "mode": "async"
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e6",
+      "value": {
+        "id": "e6",
+        "from": "q",
+        "to": "w",
+        "mode": "async"
+      }
+    },
+    {
+      "op": "set",
+      "path": "edges.e7",
+      "value": {
+        "id": "e7",
+        "from": "w",
+        "to": "db",
+        "mode": "sync",
+        "policy": {
+          "timeoutUs": 2000000,
+          "maxRetries": 0
+        }
+      }
+    },
+    {
+      "op": "set",
+      "path": "nodes.db.readReplicas",
+      "value": 0
+    }
+  ]
+}

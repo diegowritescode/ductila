@@ -44,7 +44,7 @@ apoya.
 | 17 niveles | Una idea cada uno, en orden: capacidad, caché, reintentos, colas, descarte de carga, autoescalado, perder una zona, demasiadas conexiones, mensajes que siempre fallan, réplicas de lectura, de qué puede prescindir una página, un reintento que cobra dos veces, un balanceador que revisa | `/play/<nivel>` |
 | 4 incidentes reales | Modelos simplificados de fallas que una empresa contó en público | `/play/<incidente>` |
 | 3 retos de entrevista | Preguntas clásicas de diseño de sistemas, como diseños que deben aguantar variaciones | `/play/<reto>` |
-| 1 propuesta de IA | Un diseño que un asistente de IA dibujó y explicó muy bien, para correrlo, dudar y arreglarlo | `/play/<propuesta>` |
+| 2 propuestas de IA | Diseños que un asistente de IA dibujó y explicó muy bien, para correrlo, dudar y arreglarlo | `/play/<propuesta>` |
 | Un sandbox | 5 diseños que funcionan, para cargar, romper y comparar libremente | `/play/<plantilla>` |
 | Comparar | Tu diseño contra el inicial con el mismo tráfico, en 5 semillas | en cada escenario |
 | Replays | Un link corto que vuelve a correr exactamente la misma simulación para cualquiera, con o sin cuenta | `/r/<id>` |
@@ -119,7 +119,7 @@ la corrida, así que el servidor puede correrlo de nuevo y rechazar uno alterado
 
 ## En números
 
-- **25 diseños rotos** por arreglar (17 niveles, 4 incidentes reales, 3 retos de entrevista, 1 propuesta
+- **26 diseños rotos** por arreglar (17 niveles, 4 incidentes reales, 3 retos de entrevista, 2 propuestas
   de IA) y 5 plantillas de sandbox, cada uno en inglés y en español.
 - **311 pruebas unitarias y de API**, y **61 recorridos en navegador** que corren en Chromium,
   Firefox y WebKit.

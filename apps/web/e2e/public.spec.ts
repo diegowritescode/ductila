@@ -93,9 +93,9 @@ test.describe("public pages", () => {
     await expect(page.locator('tr.is-open[data-id="saturation"] .access.open')).toHaveText("Sin cuenta · Pruébalo");
     await expect(page.locator('tr.is-locked[data-id="retry-storm"] .state.shut')).toHaveText("Con cuenta");
     await expect(page.locator("tr.is-open")).toHaveCount(5);
-    await expect(page.locator("tr.is-locked")).toHaveCount(25);
+    await expect(page.locator("tr.is-locked")).toHaveCount(26);
     expect(Number(await page.locator('tr[data-id="retry-storm"] .c-exercise').evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(0.6);
-    await expect(page.locator(".visitor-card")).toContainText("Sin cuenta puedes abrir 5 de 30.");
+    await expect(page.locator(".visitor-card")).toContainText("Sin cuenta puedes abrir 5 de 31.");
     await page.goto("/es/learn");
     await expect(page.locator(".lesson-index li.is-open .access.open")).toHaveText(["Sin cuenta · Pruébala", "Sin cuenta · Pruébala"]);
     await expect(page.locator(".lesson-index li.is-locked .lock-corner")).toHaveCount(19);

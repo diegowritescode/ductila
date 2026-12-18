@@ -53,7 +53,7 @@ Todo el contenido existe. La lección de GitHub 2026, la última que faltaba, es
 | 8 | Balanceo | 8 · ¿Qué decide un balanceador? | 8 | Lección 12 y Heroku 2013 |
 | 9 | Colas que crecen | 9 · ¿Por qué se llena una cola? | 9 | |
 | 10 | Todo junto | 10 · ¿Por qué un incidente tiene más de una causa? | 10 | |
-| Final | La ronda de diseño | | | Los tres retos y las propuestas de IA (H106) |
+| Final | La ronda de diseño | | | Los tres retos y las propuestas de IA (H106, H108) |
 
 Square va en la unidad 3 porque su lección es reintentos sin espera. Heroku va en la 8 porque es un router que
 reparte mal. Slack y GitHub van en la 7: los dos son capacidad que no llegó a tiempo, y GitHub suma reintentos (unidad
